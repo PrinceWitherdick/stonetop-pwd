@@ -735,3 +735,37 @@ describe("the Plans pointers centre on the house inline button", () => {
 		expect(readRepo(file)).toMatch(pattern);
 	});
 });
+
+// The introduction-questions editor's "Add a question" (the dashed .stonetop-cf-mini-btn--add), its "Restore the
+// book's questions" and the Introductions pre-check's "Edit the questions and prompts" (both the house
+// .stonetop-inline-btn) centre by their skins' flex, unnudged. The Add's own `line-height: normal` only takes core's
+// 28px button leading back off (the bar was 36px tall); flex still centres the line box it leaves. Measured 11-29 with
+// the text-centring audit (intro-questions-centre.mjs, chip limit raised) at 1x/1.25x/1.5x: Add -0.5px, Restore and
+// Edit -1px, Save/Close -0.7px; an 8px padding-top patch reads +3 to +3.5px, so the check can fail.
+describe("the introduction-questions buttons centre on the house skins", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin-top", "padding-top", "padding-bottom", "vertical-align"];
+
+	it.each([
+		".stonetop-intro-questions-add",
+		".stonetop-intro-questions-restore",
+		".stonetop-intros-edit-questions-btn",
+	])("%s carries no nudge of its own", sel => {
+		const own = declarations(MAIN, sel) ?? "";
+		for (const prop of NUDGES) expect(declared(own, prop), `${sel} nudges with ${prop}`).toBeNull();
+		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
+	});
+
+	it("the actions column spaces its buttons by gap", () => {
+		const body = declarations(MAIN, ".stonetop-intro-questions-actions");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it.each([
+		["templates/dialogs/intro-questions.hbs", /class="stonetop-cf-mini-btn stonetop-cf-mini-btn--add stonetop-intro-questions-add"/],
+		["templates/dialogs/intro-questions.hbs", /class="stonetop-inline-btn stonetop-intro-questions-restore"/],
+		["templates/dialogs/introductions.hbs", /class="stonetop-inline-btn stonetop-intros-edit-questions-btn"/],
+	])("%s draws the shared skin", (file, pattern) => {
+		expect(readRepo(file)).toMatch(pattern);
+	});
+});

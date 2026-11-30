@@ -492,7 +492,7 @@ The glyph is `fa-pencil`.
 | Hover, on text that does something | Nothing new on the words: text you can press or that has hover help is **bold** at rest, and the row or field under it may take a faint wash. Never an underline (solid or dotted) or a dotted border as the cue. |
 | Selected (one of a set: tab, filter, segment) | `.is-active` — slate fill, `--st-btn-primary-text` |
 | Chosen (an option you have taken) | `.is-selected` / `.is-checked` — the green family, or a slate border |
-| Disabled control or option | `opacity: 0.4`, and `cursor: not-allowed` on a button; a disabled primary also drops its slate fill. A control that is locked but must still read keeps `opacity: 1`. |
+| Disabled control or option | `opacity: 0.4`, and `cursor: not-allowed` on a button; a disabled primary also drops its slate fill. A control that is locked but must still read keeps `opacity: 1`. One whose tooltip says why it is unavailable is `aria-disabled="true"` with a guard in its click handler, not `disabled`: a disabled button takes no pointer events, so its tooltip never shows. |
 | Disabled check or mark | `opacity: 0.35` (the master skin's) |
 | Focus | `outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px` on `:focus-visible` (text fields keep the glow instead). Never the primary *fill* token: it is darker than the page on Lamplit, and the ring disappears. An inset ring (`outline-offset: -2px`) is right inside a container that clips. |
 
@@ -757,6 +757,13 @@ delete an entry when it is done.
 7. **The field "well" is written out three times** (`.stonetop-themed`, `.stonetop-cf-input`, the
    struggle window).
 8. **No shared class for a quiet icon-only button**; five windows each draw their own.
+8a. **`.stonetop-cf-mini-btn` does not undo core's `line-height: 28px`**, though section 7 says the
+   shared classes undo it. Its dashed `--add` form comes out about 36px tall in the wizards. The
+   Introduction Questions editor sets `line-height: normal` on its own Add; folding that into the
+   shared rule re-heights every wizard's add and mini button, so it wants each looked at.
+8b. **A `select.stonetop-cf-input` keeps core's fixed height**, so its words are cut off at the
+   larger Sheet Text Sizes. The Introduction Questions editor sets `height: auto` on its own; the
+   wizards' selects still need it.
 9. **Focus-ring offsets vary** (2px, 1px, -2px). The colour is one token now; the offsets depend
    on each control's surroundings.
 

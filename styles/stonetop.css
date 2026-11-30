@@ -35499,7 +35499,8 @@ th:has(> .stonetop-roll-table-btn) {
    The fill is `!important` for the reason the guide's primary gives: a window that also writes a
    `.its-footer button` rule outspecifies this one class with a descendant selector. */
 .stonetop-cta,
-.stonetop-intro-match-foot button {
+.stonetop-intro-match-foot button,
+.stonetop-intro-questions-foot button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -36007,6 +36008,14 @@ th:has(> .stonetop-roll-table-btn) {
 	color: var(--color-text-dark-secondary);
 }
 
+/* An answer to a question the GM has since removed: it stays listed but is left out of the
+   "Recorded so far (n / total)" count, so the line says so. */
+.stonetop-intros-recorded-retired {
+	font-weight: normal;
+	font-style: italic;
+	font-size: var(--st-fs-floor);
+}
+
 .stonetop-intros-recorded-a {
 	display: block;
 	white-space: pre-wrap;
@@ -36225,6 +36234,121 @@ th:has(> .stonetop-roll-table-btn) {
 }
 .stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) > :last-child {
 	justify-self: end;
+}
+
+/* The GM's way into the question editor, under the pre-check's reminder. */
+.stonetop-intros-questions-edit { margin: 0; }
+
+/* ── Introduction Questions (the GM's question editor) ──────────────────────── */
+/* Its rows, fields, remove X, Add and Restore wear the shared form skins (.stonetop-cf-gear-row,
+   .stonetop-cf-input, .stonetop-cf-mini-btn--danger / --add, .stonetop-inline-btn); the footer's
+   buttons take their sizing from the .stonetop-cta rule, which names this footer. */
+
+.stonetop-intro-questions {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px 16px 16px;
+	font-family: var(--font-stonetop);
+}
+
+.stonetop-intro-questions-lede,
+.stonetop-intro-questions-hint,
+.stonetop-intro-questions-note { margin: 0; }
+
+.stonetop-intro-questions-lede { line-height: 1.45; }
+
+.stonetop-intro-questions-hint,
+.stonetop-intro-questions-note {
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+
+/* Core pins a select at one field height, which cuts its words in half at the larger Sheet Text Sizes. */
+.stonetop-intro-questions-playbook {
+	height: auto;
+	min-height: calc(var(--form-field-height) + 1px);
+}
+
+.stonetop-intro-questions-note { font-style: italic; }
+
+.stonetop-intro-questions-group {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+/* Core draws an h2 with a bottom rule and margins; this one is a label like the h3s under it. */
+.stonetop-intro-questions-group-title {
+	margin: 0;
+	border: 0;
+	font-size: var(--st-fs-lg);
+	font-weight: 700;
+	color: var(--st-text-body);
+}
+
+.stonetop-intro-questions-step {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+/* Core draws an h3 with a bottom rule and margins; this one is a section label. */
+.stonetop-intro-questions-title {
+	margin: 0;
+	border: 0;
+	font-size: var(--st-fs-md);
+	font-weight: 700;
+	color: var(--st-text-body);
+}
+
+/* A form's rows, not prose: no marker and no framework margin under an entry, spaced by gap. */
+.stonetop-intro-questions-list {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.stonetop-intro-questions-row { margin: 0; padding: 0; }
+
+.stonetop-intro-questions-actions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+/* Core's 28px button leading made the add bar 36px tall, twice the rows above it. Guarded by
+   tests/styles/chip-centring.test.js ("the introduction-questions buttons centre on the house skins"). */
+.stonetop-intro-questions-add { line-height: normal; }
+
+/* At the cap. Still hoverable and focusable, so the tooltip can say why: `aria-disabled`, not
+   `disabled`, which takes no pointer events (as .stonetop-pdi-outcome-btn does). The dashed
+   skin's hover is held back so the bar does not light up as if it would add. */
+.stonetop-intro-questions-add[aria-disabled="true"],
+.stonetop-intro-questions-add[aria-disabled="true"]:hover {
+	opacity: 0.4;
+	cursor: not-allowed;
+	border-color: var(--color-border-light, #ccc);
+	background: transparent;
+}
+
+/* Affirmative on the LEFT. */
+.stonetop-intro-questions-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	/* The lists run past a screen, so Save stays in reach while they scroll under it. The margins
+	   take the footer over the body's own padding, or a row shows in the gap beside and below it. */
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin: 0 -16px -16px;
+	padding: 8px 16px;
+	background: var(--st-page);
+	border-top: 1px solid var(--st-card-rule);
 }
 
 /* ── Welcome / first-session guide ─────────────────────────────────────────── */

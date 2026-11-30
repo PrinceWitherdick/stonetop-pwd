@@ -1,0 +1,85 @@
+{{!-- The GM's own Character Introductions questions for a book playbook.
+
+      One root element, as AppV1 requires. Driven by module/dialogs/IntroQuestionsDialog.js. Every
+      value prints escaped: the questions are plain text the GM typed, or the book's decoded. --}}
+<div class="stonetop-intro-questions">
+
+  <p class="stonetop-intro-questions-lede">
+    Change what the table is asked during Character Introductions. Answers already recorded keep
+    their question: reword one and the Chronicle follows, remove one and its answers stay as written.
+  </p>
+
+  {{#each this.groups}}
+  <section class="stonetop-intro-questions-group">
+  {{#if this.isPlaybook}}
+  <label class="stonetop-cf-label">Playbook
+    <select class="stonetop-cf-input stonetop-intro-questions-playbook" data-iq-focus="playbook">
+      {{#each @root.playbooks}}
+      <option value="{{this.slug}}"{{#if this.isSelected}} selected{{/if}}>{{this.name}}</option>
+      {{/each}}
+    </select>
+  </label>
+  <p class="stonetop-intro-questions-hint">The rest applies to every character with this playbook in this world.</p>
+  {{#if @root.hasHomebrew}}
+  <p class="stonetop-intro-questions-note">A homebrew playbook's questions are edited in the Playbook Builder, on its Introductions panel.</p>
+  {{/if}}
+  {{else}}
+  <h2 class="stonetop-intro-questions-group-title">{{this.title}}</h2>
+  {{/if}}
+
+  {{#each this.steps}}
+  <section class="stonetop-intro-questions-step" data-step-key="{{this.key}}">
+    <h3 class="stonetop-intro-questions-title">{{this.title}}</h3>
+    <p class="stonetop-intro-questions-hint">{{this.hint}}</p>
+
+    {{#if this.isSingle}}
+    {{#each this.rows}}
+    <textarea class="stonetop-cf-textarea" rows="2" maxlength="{{../maxChars}}" placeholder="{{this.placeholder}}"
+              data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">{{this.text}}</textarea>
+    {{/each}}
+    {{else if this.isEmpty}}
+    {{#if this.emptyNote}}<p class="stonetop-intro-questions-note">{{this.emptyNote}}</p>{{/if}}
+    {{else}}
+    <ol class="stonetop-intro-questions-list">
+      {{#each this.rows}}
+      <li class="stonetop-cf-gear-row stonetop-field-btns stonetop-intro-questions-row">
+        <input type="text" class="stonetop-cf-input" maxlength="{{../maxChars}}" value="{{this.text}}"
+               data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">
+        <button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--danger stonetop-intro-questions-remove"
+                data-row-key="{{this.key}}" data-iq-focus="remove:{{this.key}}" aria-label="{{this.removeLabel}}" data-tooltip="{{this.removeTip}}">
+          <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+      </li>
+      {{/each}}
+    </ol>
+    {{/if}}
+
+    <div class="stonetop-intro-questions-actions">
+      {{#unless this.isSingle}}
+      <button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--add stonetop-intro-questions-add"
+              data-iq-focus="add:{{this.key}}"{{#if this.isFull}} aria-disabled="true" data-tooltip="{{this.fullTooltip}}"{{/if}}>
+        <i class="fas fa-plus" aria-hidden="true"></i> {{this.addLabel}}
+      </button>
+      {{/unless}}
+      {{#if this.isCustomised}}
+      <button type="button" class="stonetop-inline-btn stonetop-intro-questions-restore" data-iq-focus="restore:{{this.key}}">
+        <i class="fas fa-rotate-left" aria-hidden="true"></i> {{this.restoreLabel}}
+      </button>
+      {{/if}}
+    </div>
+  </section>
+  {{/each}}
+  </section>
+  {{/each}}
+
+  {{!-- Affirmative on the left, as everywhere else in the system. --}}
+  <footer class="stonetop-intro-questions-foot">
+    <button type="button" class="stonetop-cta stonetop-intro-questions-save">
+      <i class="fas fa-floppy-disk" aria-hidden="true"></i> <span>Save questions</span>
+    </button>
+    <button type="button" class="stonetop-intro-questions-cancel">
+      <i class="fas fa-xmark" aria-hidden="true"></i> <span>Close without saving</span>
+    </button>
+  </footer>
+
+</div>

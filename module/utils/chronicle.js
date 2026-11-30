@@ -31,7 +31,7 @@ import {
 	buildChroniclePages,
 	INTRODUCTIONS_JOURNAL_NAME,
 	EXPEDITIONS_JOURNAL_NAME,
-	EXPEDITION_PAGE_KEY_PREFIX,
+	EXPEDITION_PAGE_KEY_PREFIX, SPRING_PAGE_KEY,
 } from "./chronicle-core.js";
 import { countOf } from "./plural.js";
 
@@ -144,6 +144,19 @@ function compileChroniclePages() {
 		introPages: pages.filter(p => !p.key.startsWith(EXPEDITION_PAGE_KEY_PREFIX)),
 		expePages:  pages.filter(p =>  p.key.startsWith(EXPEDITION_PAGE_KEY_PREFIX)),
 	};
+}
+
+/**
+ * Bring the PCs' pages that are already in the introductions journal up to date, making nothing:
+ * for a change nobody asked to publish (a reworded question, with no session open). The journal is
+ * readable by players, so a save that created it, or wrote its Spring page, would publish what the
+ * GM never saved. GM only.
+ */
+export async function refreshIntroductionPages() {
+	const journal = game.user?.isGM ? findChronicleJournal(INTRODUCTIONS_JOURNAL_NAME) : null;
+	if (!journal) return;
+	await seedChroniclePages(journal, () => compileChroniclePages().introPages
+		.filter(page => page.key !== SPRING_PAGE_KEY && findChroniclePage(journal, page.key)), { followNames: true });
 }
 
 /**

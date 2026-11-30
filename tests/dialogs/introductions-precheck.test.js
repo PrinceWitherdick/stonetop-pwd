@@ -81,6 +81,12 @@ describe("the introductions pre-check", () => {
 		expect(html).not.toContain("stonetop-intros-shuffle");
 	});
 
+	it("offers the question editor to a GM only", () => {
+		expect(template(precheck())).toContain("Edit the questions and prompts");
+		expect(template(precheck())).toContain("stonetop-intros-edit-questions-btn");
+		expect(template(precheck({ isGM: false }))).not.toContain("stonetop-intros-edit-questions-btn");
+	});
+
 	it("still says when there are no player characters", () => {
 		const html = template(precheck({ names: [] }));
 		expect(html).toContain("No characters with a playbook were found");

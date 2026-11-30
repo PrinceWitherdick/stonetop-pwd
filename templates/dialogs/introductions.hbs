@@ -57,6 +57,14 @@
       <em>When someone reveals something and you want to know more, ask them about it. When someone asks you a question, answer it truthfully.</em>
     </p>
 
+    {{#if isGM}}
+    <p class="stonetop-intros-questions-edit">
+      <button type="button" class="stonetop-inline-btn stonetop-intros-edit-questions-btn">
+        <i class="fas fa-pencil" aria-hidden="true"></i> Edit the questions and prompts
+      </button>
+    </p>
+    {{/if}}
+
   </div>
 
   {{!-- ── Main intro content ─────────────────────────────────────────────────── --}}
@@ -122,7 +130,7 @@
         {{#each capture.recorded}}
         <li{{#if ../capture.canManage}} class="stonetop-intros-recorded-item--managed"{{/if}}>
           <div class="stonetop-intros-recorded-body">
-          {{#if this.question}}<span class="stonetop-intros-recorded-q">{{{this.question}}}</span>{{/if}}
+          {{#if this.question}}<span class="stonetop-intros-recorded-q">{{{this.question}}}{{#if this.retired}} <span class="stonetop-intros-recorded-retired">(question since removed, not counted)</span>{{/if}}</span>{{/if}}
           {{#if this.editing}}
           {{!-- The GM rewording a recorded answer in place. --}}
           <textarea class="stonetop-intros-recorded-edit-field" rows="3" aria-label="{{this.editLabel}}">{{this.editText}}</textarea>

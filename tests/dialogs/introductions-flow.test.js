@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	stepPcDone,
+	answersThatCount,
 	nextActiveIndex,
 	firstActiveIndex,
 	turnsUntilActive,
@@ -24,6 +25,27 @@ describe("stepPcDone", () => {
 	});
 	it("treats a step with no questions as done (can't answer, can't exhaust)", () => {
 		expect(stepPcDone({ answers: [], passed: false }, 0)).toBe(true);
+	});
+});
+
+describe("answersThatCount", () => {
+	it("drops answers given to a question no longer offered", () => {
+		const answers = [{ q: 0, a: "x" }, { q: 2, a: "y" }, { q: 4, a: "z" }];
+		expect(answersThatCount(answers, [0, 1, 3, 4])).toEqual([{ q: 0, a: "x" }, { q: 4, a: "z" }]);
+	});
+	it("keeps an answer with no question index", () => {
+		expect(answersThatCount([{ a: "free" }, { q: null, a: "n" }], [])).toHaveLength(2);
+	});
+	it("reads a missing list as empty and never mutates its input", () => {
+		expect(answersThatCount(undefined, [0])).toEqual([]);
+		const answers = [{ q: 1 }];
+		answersThatCount(answers, []);
+		expect(answers).toEqual([{ q: 1 }]);
+	});
+	it("with all live answered, the PC is done; a removed answer leaves them a turn", () => {
+		const answers = [{ q: 0 }, { q: 1 }, { q: 2 }, { q: 3 }];
+		expect(stepPcDone({ answers: answersThatCount(answers, [0, 1, 2, 3]) }, 4)).toBe(true);
+		expect(stepPcDone({ answers: answersThatCount(answers, [0, 1, 3, 4]) }, 4)).toBe(false);
 	});
 });
 

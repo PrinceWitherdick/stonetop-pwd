@@ -92,7 +92,7 @@ The **New to Foundry?** button opens a short primer for first-time GMs. In brief
 **Start Introductions** opens **Character Introductions**, which takes the table around in turn order, round by round.
 
 1. **Pick the order.** The first screen lists every character with a playbook. Use the up and down arrows beside a name to move it, or **Randomize** to shuffle. Then click **Begin Introductions**.
-2. **Go around.** The steps are **Introduce yourself**, **Possessions & contribution**, **Your place in Stonetop**, **Bonds & ties**, **Asking the others** and **Let spring burst forth**. The first three are one pass around the table. **Bonds & ties** and **Asking the others** loop: each turn a player picks one of their playbook's questions to answer (or ask), until everyone has passed or used all four.
+2. **Go around.** The steps are **Introduce yourself**, **Possessions & contribution**, **Your place in Stonetop**, **Bonds & ties**, **Asking the others** and **Let spring burst forth**. The first three are one pass around the table. **Bonds & ties** and **Asking the others** loop: each turn a player picks one of their playbook's questions to answer (or ask), until everyone has passed or used them all (four each in the book; see the GM's own questions below).
 3. **Each player's turn opens on their screen.** When the turn reaches a player, the window opens for them and they type their answer into it while everyone watches it appear. Players press **Done** to record an answer on the looping steps, or **Pass** to sit out the rest of a step (they are asked to confirm). The GM moves on with **Next**, which reads **Everyone's done, continue** once the step is finished.
 4. **Finish.** On the last step, each player adds their home to the steading's Places of Interest (players reach the steading from the **Stonetop** button on their character sheet). The GM clicks **Save to Chronicle**, which compiles every answer into a **Player Introductions** journal in a folder named **The Chronicle**, readable by the whole table.
 
@@ -100,6 +100,17 @@ The **New to Foundry?** button opens a short primer for first-time GMs. In brief
 > - If a player closed their window, click **Show players** in the GM's window header. It force-opens the introductions on every player's screen at the GM's current spot. It only works after you have begun.
 > - The GM's left rail lets you jump straight to any step.
 > - On the looping steps, a player who is waiting sees how many turns until they are up.
+
+### Your own questions
+
+The GM can change what the table is asked. Click **Edit questions** in the Character Introductions window's header, or **Edit the questions and prompts** on its first screen.
+
+- **For everyone:** reword **Introduce yourself** and **Possessions & contribution**, or **Add a prompt** of your own (up to eight). Each prompt you add is another turn around the table, before **Bonds & ties**, and everyone's answers go in the Chronicle under **The GM's questions**.
+- **For one playbook:** pick it, then reword **Your place in Stonetop**, and reword, remove (✕) or add **Bonds & ties** and **Asking the others** questions (up to eight per step).
+
+**Restore the book's prompt** and **Restore the book's questions** put them back as printed; clearing one of the three book prompts does the same. Click **Save questions** when you're done.
+
+Changes take effect at once, even mid-session, for everyone or for every character with that playbook. Answers already recorded keep their question: reword one and the Chronicle follows; remove one and its answers stay as written. A reworded book prompt is printed above its answer in the Chronicle. A homebrew playbook's own questions are edited in the Playbook Builder, on its Introductions panel.
 
 ## Let Spring Burst Forth
 
