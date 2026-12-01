@@ -70,6 +70,7 @@ These are for GMs who are comfortable opening the browser console (`F12`, then t
 | `game.stonetop.openWelcome()` | The first-session guide (GM only). |
 | `game.stonetop.openFoundryBasics()` | The **New to Foundry?** primer. |
 | `game.stonetop.openIntroductions()` | The guided Character Introductions. |
+| `game.stonetop.openIntroQuestions()` | Edit the Character Introductions questions and prompts. GM only. |
 | `game.stonetop.openSpringBurst()` | The "Spring bursts forth" step that starts the campaign. |
 | `game.stonetop.openCharacterCreation(actor)` | Character creation for any character, for previewing what a player sees. With no argument it uses your own assigned character. |
 | `game.stonetop.openExpedition()` | The expedition walkthrough. |

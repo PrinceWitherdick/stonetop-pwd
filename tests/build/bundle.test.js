@@ -75,6 +75,7 @@ describe("the release bundle", () => {
 		}
 	});
 
+	// Compiles every template: seconds alone, past the 5s default under a full run's load.
 	it("carries every template precompiled, so a release never fetches or compiles one", () => {
 		const keys = Object.keys(precompileTemplates());
 		expect(keys.length).toBeGreaterThan(150);
@@ -84,7 +85,7 @@ describe("the release bundle", () => {
 		expect(keys.filter(key => !code.includes(JSON.stringify(key)))).toEqual([]);
 		// A checkout keeps compiling live: only the bundle's copy of the stand-in is filled.
 		expect(read(PRECOMPILED_TEMPLATES_MODULE)).toContain("export default null");
-	});
+	}, 30_000);
 
 	it("maps back to the module files a release ships beside it", () => {
 		const dist = path.dirname(path.join(ROOT, BUNDLE_OUTFILE));

@@ -1,4 +1,4 @@
-import { replaceTextMatches } from "./text-nodes.js";
+import { replaceTextMatches, TEXT_RUN_TAG } from "./text-nodes.js";
 import { stripHtmlToText } from "./strings.js";
 
 /**
@@ -214,15 +214,19 @@ export function wrapStonetopGlyphsInEl(container) {
  * has a marker of its own, so CSS drops the spiral bullet that would otherwise sit beside it, the
  * same way it does for the sheet's injected arcanum checkboxes. Done here, once the walk has placed
  * the run, because `:first-child` ignores text nodes and so cannot tell this from "Carry a ◇ item"
- * in CSS alone; the CSS then matches it as `li > .--lead` or `li > p:first-child > .--lead`. Only a
- * run that starts with the glyph itself counts; "(□)" at the head of an item is prose. Asked only
- * of the runs this walk made, so a re-walk that wraps nothing costs nothing.
+ * in CSS alone; the CSS then matches it as `li > .--lead` or `li > p:first-child > .--lead`, each with
+ * or without the text run between. Only a run that starts with the glyph itself counts; "(□)" at the
+ * head of an item is prose. Asked only of the runs this walk made, so a re-walk that wraps nothing
+ * costs nothing.
  */
 function _markIfLeading(run) {
 	if (!run.firstChild?.classList?.contains("stonetop-glyph") || !_opensParent(run)) return;
+	// In a flex or grid item the run and the words after it share one element (text-nodes.js).
+	const textRun = run.parentElement?.localName === TEXT_RUN_TAG ? run.parentElement : null;
+	if (textRun && !_opensParent(textRun)) return;
 	// Text through the rich-text editor reads "<li><p>□ …</p></li>": the paragraph that opens the
 	// item stands in for it.
-	const parent = run.parentElement;
+	const parent = (textRun ?? run).parentElement;
 	const item = parent?.tagName === "P" && _opensParent(parent) ? parent.parentElement : parent;
 	if (item?.tagName === "LI") run.classList.add("stonetop-glyph-run--lead");
 }

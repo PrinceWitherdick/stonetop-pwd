@@ -12,8 +12,10 @@
 // of the others become editable prompt/answer pairs, like a location's "In Play"
 // questions). `group:"glance"` keeps the sheet from drawing act banners.
 
-import { escHtml, decodeEntities, normaliseEditorText } from "./strings.js";
-import { step4Questions, step6Questions, SUPERSEDED_INTRO_QUESTIONS } from "../dialogs/introductions-data.js";
+import { escHtml, decodeEntities, normaliseEditorText, capitalizeFirst } from "./strings.js";
+import {
+	step4Questions, step6Questions, SUPERSEDED_INTRO_QUESTIONS, customNarrationPrompt, addedPrompts, addedRoundKey,
+} from "../dialogs/introductions-data.js";
 import { CHART_GROUPS, chartPicked, chartEntryText } from "../dialogs/expedition-data.js";
 import {
 	journeyRoute, routePhrase, routeLegLines, routeLine, fillChartBlank, chartsFirstTravel,
@@ -104,7 +106,7 @@ function qaSection(heading, pairs) {
 		? {
 			kind: "qa", heading, group: SECTION_GROUP,
 			pairs:    pairs.map(({ prompt, answer }) => ({ prompt, answer })),
-			pairKeys: pairs.map(({ q, answer }) => qaSourceKey(q, answer)),
+			pairKeys: pairs.map(({ key, q, answer }) => key ?? qaSourceKey(q, answer)),
 		}
 		: null;
 }
@@ -656,6 +658,24 @@ function mergeQaPairs(current, source, record) {
 	return { pairs: pairs.filter((_, i) => !gone.has(i)), managed, changes, removed: gone.size, kept };
 }
 
+// A narration round's body: the answer, under the GM's own prompt when they reworded it (the
+// section's heading names the book's, and an answer to other words would read oddly under it).
+function narrationBody(text, roundKey, slug) {
+	const body = paragraphs(text);
+	const prompt = body ? customNarrationPrompt(roundKey, slug) : "";
+	return prompt ? `<p><strong>${escHtml(capitalizeFirst(prompt))}</strong></p>${body}` : body;
+}
+
+// The answers to the GM's own narration prompts, removed prompts included (the answer stays). Keyed
+// by the prompt alone, not its answer: there is one answer, compiled live while it is typed, and a
+// key that moved with it would add a second pair beside one the GM had edited in the journal.
+function addedPromptPairs(record) {
+	return addedPrompts().html.flatMap((html, index) => {
+		const answer = String(record?.[addedRoundKey(index)] ?? "").trim();
+		return answer ? [{ prompt: decodeEntities(html), answer, key: `${addedRoundKey(index)}#` }] : [];
+	});
+}
+
 /**
  * Build the Chronicle's pages from the recorded answers.
  *
@@ -688,9 +708,10 @@ export function buildChroniclePages({ pcs = [], introAnswers = {}, springAnswers
 		const said = introQaPairs(a, pc.slug);
 
 		const { sections, cleared } = sectionsAndCleared([
-			proseCandidate("Introduction", paragraphs(a.r1)),
-			proseCandidate("Possessions & contribution", paragraphs(a.r2)),
-			proseCandidate("Their place in Stonetop", paragraphs(a.r3)),
+			proseCandidate("Introduction", narrationBody(a.r1, "r1", pc.slug)),
+			proseCandidate("Possessions & contribution", narrationBody(a.r2, "r2", pc.slug)),
+			proseCandidate("Their place in Stonetop", narrationBody(a.r3, "r3", pc.slug)),
+			qaCandidate("The GM's questions", addedPromptPairs(a)),
 			qaCandidate("Bonds & ties", said.step4),
 			qaCandidate("Asked of the others", said.step6),
 			proseCandidate("What excites their player", paragraphs(excites[pc.id])),

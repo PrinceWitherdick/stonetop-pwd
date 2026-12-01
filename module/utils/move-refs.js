@@ -15,6 +15,7 @@
 import { escapeRegExp } from "./strings.js";
 import { ensurePackIndex } from "./pack-index.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { replaceTextMatches } from "./text-nodes.js";
 
 // Longest names first so the alternation prefers the longer match.
 export const MOVE_REF_NAMES = [
@@ -73,34 +74,15 @@ export async function fetchMoveRef(name) {
 // `<span class="stonetop-move-ref" data-move-name="…">`. Idempotent against its own
 // output: text already inside a `.stonetop-move-ref` is skipped.
 export function enrichMoveRefsInEl(container) {
-	const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
-		acceptNode: node =>
-			node.parentElement?.closest(".stonetop-move-ref")
-				? NodeFilter.FILTER_REJECT
-				: NodeFilter.FILTER_ACCEPT,
-	});
-	const toReplace = [];
-	let node;
-	while ((node = walker.nextNode())) {
-		MOVE_REF_RE.lastIndex = 0;
-		if (MOVE_REF_RE.test(node.textContent)) toReplace.push(node);
-	}
-	for (const textNode of toReplace) {
-		const text = textNode.textContent;
-		const frag = document.createDocumentFragment();
-		let lastIdx = 0;
-		MOVE_REF_RE.lastIndex = 0;
-		let m;
-		while ((m = MOVE_REF_RE.exec(text)) !== null) {
-			if (m.index > lastIdx) frag.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+	replaceTextMatches(container, {
+		skip:   ".stonetop-move-ref",
+		regex:  MOVE_REF_RE,
+		render: ([name]) => {
 			const span = document.createElement("span");
 			span.className = "stonetop-move-ref";
-			span.dataset.moveName = m[1];
-			span.textContent = m[1];
-			frag.appendChild(span);
-			lastIdx = m.index + m[1].length;
-		}
-		if (lastIdx < text.length) frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-		textNode.parentNode?.replaceChild(frag, textNode);
-	}
+			span.dataset.moveName = name;
+			span.textContent = name;
+			return span;
+		},
+	});
 }

@@ -1100,6 +1100,7 @@ export function registerSettings() {
 	// shared "Chronicle" journal (utils/chronicle.js). Shape, keyed by actor id:
 	//   { <actorId>: {
 	//       r1, r2, r3: "<text>",                    // narration rounds (harvested from intro.narration)
+	//       x0, x1, …: "<text>",                     // the GM's own narration prompts, by index
 	//       step4: { answers: [ { q: <questionIndex>, a: "<text>" }, … ], passed: <bool> },
 	//       step6: { answers: [ { q, a }, … ], passed: <bool> },   // ask step
 	//       r4..r7: { q, a }                          // LEGACY single-answer rounds, read-only
@@ -1147,6 +1148,22 @@ export function registerSettings() {
 		type: Object,
 		default: { ids: [] },
 		onChange: value => game.stonetop?.onIntroductionsOrder?.(value),
+	});
+
+	// The GM's own "Bonds & ties" (step4) and "Asking the others" (step6) questions for a book
+	// playbook, edited in dialogs/IntroQuestionsDialog.js. A GM writes it; everyone reads it.
+	// Also the narration rounds' prompts.
+	// Shape: { "<book playbook slug>": { step3?, step4?, step6?: Entry[] },
+	//          narration: { r1?, r2?, added?: Entry[] } }, Entry by position.
+	// Answers store a question's INDEX, so a list never reorders: removing leaves a tombstone,
+	// adding appends. The shape and that rule live in dialogs/introductions-questions.js.
+	game.settings.register(SYSTEM_ID, "introductionsQuestions", {
+		name: "Character Introductions Questions",
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: () => game.stonetop?.onIntroQuestions?.(),
 	});
 
 	// Notes the GM records in the Expedition walkthrough (see dialogs/ExpeditionDialog.js).

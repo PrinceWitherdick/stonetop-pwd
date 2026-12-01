@@ -116,6 +116,26 @@ describe("a window that keeps its reader's place", () => {
 		expect(app._drawnPlaceKey).toBe("review");
 	});
 
+	// Focusing a fresh text field puts its caret at the start, in front of a word half-typed.
+	it("puts the caret back where it was in a text field, and leaves a control with no text alone", async () => {
+		const field = (at) => ({
+			...control({ "data-kept-focus": "name" }),
+			selectionStart: at, selectionEnd: at + 2, selectionDirection: "backward", setSelectionRange: vi.fn(),
+		});
+		const had = field(5);
+		const again = field(0);
+		focusOn(had);
+		await redrawing(new Kept(), draw([had]), draw([again]))._render(false, {});
+		expect(again.focus).toHaveBeenCalled();
+		expect(again.setSelectionRange).toHaveBeenCalledWith(5, 7, "backward");
+
+		const box = { ...control({ "data-kept-focus": "name" }), selectionStart: null, setSelectionRange: vi.fn() };
+		focusOn(had);
+		await redrawing(new Kept(), draw([had]), draw([box]))._render(false, {});
+		expect(box.focus).toHaveBeenCalled();
+		expect(box.setSelectionRange).not.toHaveBeenCalled();
+	});
+
 	// Undeath: destroying the tether takes away the dispersal note above that very box, so the same
 	// offset drew the box a paragraph higher, out from under the pointer.
 	it("keeps the pressed control where it stood on screen when a line above it came or went", async () => {

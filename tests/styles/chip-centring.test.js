@@ -735,3 +735,62 @@ describe("the Plans pointers centre on the house inline button", () => {
 		expect(readRepo(file)).toMatch(pattern);
 	});
 });
+
+// The introduction-questions editor's "Add a question" (the dashed .stonetop-cf-mini-btn--add), its "Restore the
+// book's questions" and the Introductions pre-check's "Edit the questions and prompts" (both the house
+// .stonetop-inline-btn) centre by their skins' flex, unnudged. The Add's own `line-height: normal` only takes core's
+// 28px button leading back off (the bar was 36px tall); flex still centres the line box it leaves. Measured 11-30 on the
+// rail layout with the text-centring audit (intro-questions-rail-centre.mjs, every row printed) at 1x/1.25x/1.5x: Add
+// -0.5px, Restore and Edit -1px. The full-width Save (.stonetop-cta--wide), the rail's title and its "edited" mark
+// against their icon and line, which the audit skips, at roots 14-24 in Signika, Libre Caslon and IM Fell: Save within
+// 1px, title within 0.9px of its icon, mark within 0.4px of its title. A 12px padding-top on Save reads +3px, so the
+// check can fail.
+describe("the introduction-questions buttons centre on the house skins", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin-top", "padding-top", "padding-bottom", "vertical-align"];
+
+	it.each([
+		".stonetop-intro-questions-add",
+		".stonetop-intro-questions-restore",
+		".stonetop-intros-edit-questions-btn",
+	])("%s carries no nudge of its own", sel => {
+		const own = declarations(MAIN, sel) ?? "";
+		for (const prop of NUDGES) expect(declared(own, prop), `${sel} nudges with ${prop}`).toBeNull();
+		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
+	});
+
+	// The timeline toolbar's quieter buttons stand beside New Entry, a CTA, and keep its leading.
+	it.each([
+		".stonetop-timeline-open-full", ".stonetop-timeline-ages-open", ".stonetop-timeline-colours-open", ".stonetop-timeline-show-summary",
+	])("%s has the slate button's whole-pixel line", sel => {
+		expect(declarations(MAIN, sel)).toMatch(/line-height:\s*1\.25em;\s*line-height:\s*round\(1\.25em, 1px\)/);
+	});
+
+	// At a fractional line the Save read up to 1.4px high (IM Fell at a 20px root, Caslon and Signika at 18px).
+	it.each([".stonetop-cta", ".stonetop-content-picker-footer > .stonetop-content-picker-secondary"])(
+		"%s centres its label by flex on a whole-pixel line", sel => {
+			const body = declarations(MAIN, sel);
+			expect(declared(body, "display")).toBe("inline-flex");
+			expect(declared(body, "align-items")).toBe("center");
+			expect(body).toMatch(/line-height:\s*1\.25em;\s*line-height:\s*round\(1\.25em, 1px\)/);
+		});
+
+	it("the full-width Save and the rail change nothing but width", () => {
+		for (const sel of [".stonetop-cta--wide", ".stonetop-intro-questions-split > .stonetop-guide-toc"]) {
+			expect(declarations(MAIN, sel).trim(), sel).toMatch(/^width:[^;]+;$/);
+		}
+	});
+
+	it("the actions column spaces its buttons by gap", () => {
+		const body = declarations(MAIN, ".stonetop-intro-questions-actions");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it.each([
+		["templates/dialogs/intro-questions.hbs", /class="stonetop-cf-mini-btn stonetop-cf-mini-btn--add stonetop-intro-questions-add"/],
+		["templates/dialogs/intro-questions.hbs", /class="stonetop-inline-btn stonetop-intro-questions-restore"/],
+		["templates/dialogs/introductions.hbs", /class="stonetop-inline-btn stonetop-intros-edit-questions-btn"/],
+	])("%s draws the shared skin", (file, pattern) => {
+		expect(readRepo(file)).toMatch(pattern);
+	});
+});

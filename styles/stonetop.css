@@ -5782,6 +5782,9 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
    element in the card, so the move-card divider reads as a stray line — drop it. */
 :is(#chat, #chat-notifications, #chat-popout) .message .stonetop-roll-card-description.stonetop-roll-result-body {
 	border-bottom: none;
+	/* A table row's own prose, where every other result body is a column of labelled lines: as a
+	   flex column each bold word and link in it took a line to itself. */
+	display: block;
 }
 
 :is(#chat, #chat-notifications, #chat-popout) .message .stonetop-roll-card-description p { margin: 0 0 4px; }
@@ -9864,11 +9867,14 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    and Make a Monster: the rail switches which group of fields is shown above a pinned
    Save/Back/Next footer. Full-bleed flex column, so the rail + panel split fills the
    space above that footer and only the panel column scrolls. */
-/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog). */
+/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog), and so does
+   the Introduction Questions editor. */
 .stonetop-custom-move-dialog.window-app,
-.stonetop-add-item-dialog.window-app { max-height: 92vh; }
+.stonetop-add-item-dialog.window-app,
+.stonetop-intro-questions-app.window-app { max-height: 92vh; }
 .stonetop-custom-move-dialog .window-content,
-.stonetop-add-item-dialog .window-content {
+.stonetop-add-item-dialog .window-content,
+.stonetop-intro-questions-app .window-content {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
@@ -12135,7 +12141,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 /* The same holds for a walked □/○ that opens the item (`stonetop-glyph-run--lead`, set by
    wrapStonetopGlyphsInEl): the arcanum item sheet and the Arcana tab's lone ○ draw the
    book's mark as a glyph rather than an injected checkbox, and would show it beside a spiral. */
-.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, .stonetop-arcanum-unlock-check, > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead)::before {
+.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, .stonetop-arcanum-unlock-check, > .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead)::before {
 	content: none;
 }
 
@@ -12144,7 +12150,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    width and stacks vertically — matching the printed cards — rather than being squeezed
    into a narrow column to the right of the boxes (which also strands trailing tracks like
    ○○○). Scoped to inline markers; unlock options keep their own checkbox + text flex row. */
-.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead) {
+.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, > .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead) {
 	display: block;
 }
 
@@ -12805,7 +12811,7 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 	background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0.5;
 }
 /* An item that opens with its own □/○ needs no spiral beside it (see the arcanum body above). */
-.stonetop-arcanum-chat-card li:has(> .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead)::before {
+.stonetop-arcanum-chat-card li:has(> .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead)::before {
 	content: none;
 }
 
@@ -26943,6 +26949,8 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
 	display: inline-block;
 	text-align: center;
 	text-box: trim-both cap alphabetic;
+	/* A long label beside it wraps; squeezed, the badge's words ran out of its border. */
+	flex: none;
 	margin-left: auto;
 	min-width: 64px;
 	padding: calc(2px + var(--st-trim-top)) 7px calc(2px + var(--st-trim-bottom));
@@ -27599,12 +27607,6 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
 
 .stonetop-onboarding-bg-option input[type="radio"]:checked {
 	background: radial-gradient(circle, var(--st-accent-fill) 0 44%, transparent 48%);
-}
-
-.stonetop-onboarding-bg-option > span {
-	display: flex;
-	align-items: center;
-	min-height: 13px;
 }
 
 .stonetop-onboarding-background-setup-text {
@@ -35226,9 +35228,6 @@ ul:has(> li.st-treasure-line:only-child) {
 	overflow-y: auto;
 }
 .stonetop-content-picker-footer { flex: none; }
-/* Lone footer button: the slate `.stonetop-cta` (its fill, box and centred label), only full width.
-   Two classes, because the CTA's own one-class `width: auto` comes later in this file. */
-.stonetop-content-picker-footer > .stonetop-content-picker-confirm { width: 100%; }
 /* With a second button (ContentPickerDialog's `secondary`), the two share the footer equally,
    Confirm first. The second wears `.stonetop-cta`'s BOX, font and leading so the pair is one
    height and one width (a flex basis of 0 still floors at each button's own padding and border,
@@ -35247,7 +35246,8 @@ ul:has(> li.st-treasure-line:only-child) {
 	white-space: nowrap;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	border: 1px solid var(--color-border-dark, #7a7971);
 	border-radius: var(--st-radius-sm);
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
@@ -35336,10 +35336,15 @@ th:has(> .stonetop-roll-table-btn) {
 
 .stonetop-guide-banner-info { flex: 1; min-width: 0; }
 
+/* The margin, border, face and colour undo what core gives a title drawn as an <h2>. */
 .stonetop-guide-banner-title {
+	margin: 0;
+	border: 0;
+	font-family: inherit;
 	font-weight: 700;
 	font-size: 1em;
 	line-height: 1.2;
+	color: inherit;
 }
 
 .stonetop-guide-banner-sub {
@@ -35492,8 +35497,9 @@ th:has(> .stonetop-roll-table-btn) {
    larger the reader has set their UI font, since the 28px does not scale with it.
 
    So: `width: auto` and `flex: 0 0 auto` to stop the squeeze, `white-space: nowrap` so the label
-   cannot wrap even in a narrow window, and `line-height: 1.25` with a `min-height` to put the
-   leading back under our own control. Unlayered, which is what lets one class beat core's
+   cannot wrap even in a narrow window, and a 1.25em `line-height` with a `min-height` to put the
+   leading back under our own control, rounded to a whole pixel: at a fractional one the label sat up
+   to 1.4px high (chip-centring.test.js). Unlayered, which is what lets one class beat core's
    two-class rule: everything in this file sits outside `@layer compatibility`.
 
    The fill is `!important` for the reason the guide's primary gives: a window that also writes a
@@ -35511,7 +35517,8 @@ th:has(> .stonetop-roll-table-btn) {
 	white-space: nowrap;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	cursor: pointer;
 	border: 1px solid var(--color-border-dark, #7a7971);
 	border-radius: var(--st-radius-sm);
@@ -35525,6 +35532,9 @@ th:has(> .stonetop-roll-table-btn) {
 	   instantly, as `.stonetop-guide-nav button` has always done. */
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
 }
+
+/* A window's lone footer button runs its width. */
+.stonetop-cta--wide { width: 100%; }
 
 /* The fill and its two state rules are the primary's, above. Only the dimming is the CTA's own. */
 .stonetop-cta:disabled {
@@ -35754,6 +35764,14 @@ th:has(> .stonetop-roll-table-btn) {
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
+}
+
+/* The question's words in one box: printed bare into the flex row, a lore name's <strong>
+   (utils/lore-terms.js) became an item of its own with the row's gap on both sides. Guarded by
+   tests/templates/flex-row-html.test.js. */
+.stonetop-intros-question-text {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 /* Read-only highlight (players) for the question the GM marked as chosen. */
@@ -36007,6 +36025,14 @@ th:has(> .stonetop-roll-table-btn) {
 	color: var(--color-text-dark-secondary);
 }
 
+/* An answer to a question the GM has since removed: it stays listed but is left out of the
+   "Recorded so far (n / total)" count, so the line says so. */
+.stonetop-intros-recorded-retired {
+	font-weight: normal;
+	font-style: italic;
+	font-size: var(--st-fs-floor);
+}
+
 .stonetop-intros-recorded-a {
 	display: block;
 	white-space: pre-wrap;
@@ -36225,6 +36251,95 @@ th:has(> .stonetop-roll-table-btn) {
 }
 .stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) > :last-child {
 	justify-self: end;
+}
+
+/* The GM's way into the question editor, under the pre-check's reminder. */
+.stonetop-intros-questions-edit { margin: 0; }
+
+/* ── Introduction Questions (the GM's question editor) ──────────────────────── */
+/* Its rows, fields, remove X, Add and Restore wear the shared form skins (.stonetop-cf-gear-row,
+   .stonetop-cf-input, .stonetop-cf-mini-btn--danger / --add, .stonetop-inline-btn); Save is the
+   .stonetop-cta. The frame is the custom-move dialog's and the page column scrolls by the rail
+   dialogs' shared rule; both name this window. */
+
+.stonetop-intro-questions {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	font-family: var(--font-stonetop);
+}
+
+/* In em, so it grows with the Sheet Text Size, and with no font-size of its own: the entries set
+   theirs, and a second em would multiply it. Wide enough that the longest playbook, bold and marked
+   "edited", keeps one line in Libre Caslon, the widest face, and fixed so the mark coming and going
+   never moves the page beside it. The page keeps the larger half at the largest text, where that
+   entry may wrap. */
+.stonetop-intro-questions-split > .stonetop-guide-toc { width: min(19em, 42%); }
+
+.stonetop-intro-questions-hint,
+.stonetop-intro-questions-note {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+
+.stonetop-intro-questions-note { font-style: italic; }
+
+.stonetop-intro-questions-step {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+/* Core draws an h3 with a bottom rule and margins; this one is a section label. */
+.stonetop-intro-questions-title {
+	margin: 0;
+	border: 0;
+	font-size: var(--st-fs-md);
+	font-weight: 700;
+	color: var(--st-text-body);
+}
+
+/* A form's rows, not prose: no marker and no framework margin under an entry, spaced by gap. */
+.stonetop-intro-questions-list {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.stonetop-intro-questions-row { margin: 0; padding: 0; }
+
+.stonetop-intro-questions-actions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+/* Core's 28px button leading made the add bar 36px tall, twice the rows above it. Guarded by
+   tests/styles/chip-centring.test.js ("the introduction-questions buttons centre on the house skins"). */
+.stonetop-intro-questions-add { line-height: normal; }
+
+/* At the cap. Still hoverable and focusable, so the tooltip can say why: `aria-disabled`, not
+   `disabled`, which takes no pointer events (as .stonetop-pdi-outcome-btn does). The dashed
+   skin's hover is held back so the bar does not light up as if it would add. */
+.stonetop-intro-questions-add[aria-disabled="true"],
+.stonetop-intro-questions-add[aria-disabled="true"]:hover {
+	opacity: 0.4;
+	cursor: not-allowed;
+	border-color: var(--color-border-light, #ccc);
+	background: transparent;
+}
+
+/* Pinned: the page column above it is what scrolls. */
+.stonetop-intro-questions-foot {
+	flex: none;
+	padding: 8px 16px;
+	background: var(--st-page);
+	border-top: 1px solid var(--st-card-rule);
 }
 
 /* ── Welcome / first-session guide ─────────────────────────────────────────── */
@@ -37054,6 +37169,7 @@ th:has(> .stonetop-roll-table-btn) {
 .stonetop-custom-move-dialog .stonetop-guide-main,
 .stonetop-add-item-dialog .stonetop-guide-main,
 .stonetop-improvement-builder .stonetop-guide-main,
+.stonetop-intro-questions-app .stonetop-guide-main,
 .deaths-door-choices-main {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -37141,14 +37257,15 @@ th:has(> .stonetop-roll-table-btn) {
 
 /* How many rows the panel behind this entry holds (see partials/guide-tabs.hbs). Tabular figures
    so a column of them lines up, and `flex: none` so a two-digit count crowds the title rather than
-   being squeezed itself — the number is the part that has to stay readable. Muted against the
-   title, and it takes the active entry's accent with the rest of the row. */
+   being squeezed itself — the number is the part that has to stay readable. Lighter than the
+   title, but not `--st-text-muted`, which is under 4.5:1 on paper. It takes the active entry's
+   accent with the rest of the row. */
 .stonetop-guide-toc-count {
 	flex: none;
 	margin-left: 0.4em;
 	font-size: var(--st-fs-2xs);
 	font-variant-numeric: tabular-nums;
-	color: var(--st-text-muted);
+	color: var(--st-text-secondary);
 }
 .stonetop-guide-toc-item.is-active .stonetop-guide-toc-count { color: inherit; }
 
@@ -55203,7 +55320,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 	padding: 4px 14px;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
 }
 

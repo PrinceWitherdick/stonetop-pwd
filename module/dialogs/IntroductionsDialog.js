@@ -12,13 +12,16 @@ import { introductionsRoster, adoptLegacyIntroOrder, writeIntroOrder, moveId, re
 import { wrapLoreTerms } from "../utils/lore-terms.js";
 // Authored prompts/questions live in introductions-data.js so the Chronicle
 // compiler can resolve a recorded answer's question index back to its text.
-import { introDataFor } from "./introductions-data.js";
-import { saveChronicleFromButton, writeChronicle } from "../utils/chronicle.js";
+import {
+	introDataFor, liveQuestionIndexes, narrationPrompt, addedPrompts, addedRoundKey, isAddedRoundKey,
+} from "./introductions-data.js";
+import { IntroQuestionsDialog } from "./IntroQuestionsDialog.js";
+import { saveChronicleFromButton, writeChronicle, refreshIntroductionPages } from "../utils/chronicle.js";
 import { getSetting, setSetting } from "../settings.js";
 import { getWalkthroughResume, patchWalkthroughResume, markWalkthroughDone, saveWalkthroughPosition } from "./walkthrough-resume.js";
 // Pure round-robin/done logic for the looping answer/ask steps (unit-tested).
 import {
-	stepPcDone, nextActiveIndex, firstActiveIndex, prevActiveIndex, lastActiveIndex, turnsUntilActive,
+	stepPcDone, answersThatCount, nextActiveIndex, firstActiveIndex, prevActiveIndex, lastActiveIndex, turnsUntilActive,
 	cursorReaction, cursorPositionKey, withRecordedAnswer, withAnswerEdited, withoutAnswer,
 } from "./introductions-flow.js";
 import { isPrimaryGM, isActingPrimaryGM, anyActiveGM, primaryGM } from "../utils/primary-gm.js";
@@ -68,25 +71,28 @@ const _NARRATE_PLACEHOLDER = {
 // Index = phase number (1-6); index 0 unused (phase 0 = pre-check). The two "go
 // around again" laps of the old flow are collapsed into single LOOPING steps: the
 // answer step (kind "answer", stepKey "step4") and the ask step (kind "ask",
-// stepKey "step6") each cycle the table until every PC has passed or answered all
-// four of their playbook's questions. Narration phases (kind "narrate") are a single
+// stepKey "step6") each cycle the table until every PC has passed or answered every
+// question their playbook still offers (`getLive`; the GM may have edited the list, see
+// introductions-questions.js). `getQuestions` is the full list by index, removed
+// questions included, so a recorded answer still reads. Narration phases (kind "narrate") are a single
 // linear pass storing a string under roundKey. The final phase (kind "final") is not
 // round-robin. `title` labels the step in the nav.
 
+// `asksPlaybook`: the words are the character's playbook's, so Edit questions opens on its page.
 const _PHASES = [
 	null,
 	{
 		kind: "narrate", title: "Introduce yourself", icon: "fa-user", roundKey: "r1",
-		getInstruction: () => `On your <strong>first turn</strong>, <strong>introduce yourself</strong>: your name, pronouns, background, origin, and appearance.`,
+		getInstruction: () => narrationPrompt("r1"),
 		getQuestions:   () => null,
 	},
 	{
 		kind: "narrate", title: "Possessions & contribution", icon: "fa-hand-holding-heart", roundKey: "r2",
-		getInstruction: () => `On your <strong>second turn</strong>, <strong>describe your special possessions</strong> and how you contribute to the village (beyond working the fields).`,
+		getInstruction: () => narrationPrompt("r2"),
 		getQuestions:   () => null,
 	},
 	{
-		kind: "narrate", title: "Your place in Stonetop", icon: "fa-location-dot", roundKey: "r3",
+		kind: "narrate", title: "Your place in Stonetop", icon: "fa-location-dot", roundKey: "r3", asksPlaybook: true,
 		getInstruction: (pc) => {
 			const d = introDataFor(playbookSlug(pc));
 			return d?.step3
@@ -96,14 +102,16 @@ const _PHASES = [
 		getQuestions: () => null,
 	},
 	{
-		kind: "answer", title: "Bonds & ties", icon: "fa-link", stepKey: "step4",
+		kind: "answer", title: "Bonds & ties", icon: "fa-link", stepKey: "step4", asksPlaybook: true,
 		getInstruction: () => `<strong>Answer a question</strong> from your playbook, naming one or more NPCs who live in Stonetop. Each turn, answer another, or pass. When everyone has passed, go on.`,
 		getQuestions:   (pc) => introDataFor(playbookSlug(pc))?.step4 ?? null,
+		getLive:        (pc) => liveQuestionIndexes(playbookSlug(pc), "step4"),
 	},
 	{
-		kind: "ask", title: "Asking the others", icon: "fa-comments", stepKey: "step6",
+		kind: "ask", title: "Asking the others", icon: "fa-comments", stepKey: "step6", asksPlaybook: true,
 		getInstruction: () => `<strong>Ask your fellow PCs one of these.</strong> When others ask you, answer as you like. Each turn, ask another, or pass. When everyone has passed, go on.`,
 		getQuestions:   (pc) => introDataFor(playbookSlug(pc))?.step6 ?? null,
+		getLive:        (pc) => liveQuestionIndexes(playbookSlug(pc), "step6"),
 	},
 	{
 		kind: "final", title: "Let spring burst forth", icon: "fa-seedling",
@@ -114,6 +122,44 @@ const _PHASES = [
 
 // The last real phase (the final "let spring burst forth" screen).
 const _LAST_PHASE = _PHASES.length - 1;
+
+// The GM's own narration prompts each get a round of their own, between "Your place in Stonetop" and
+// "Bonds & ties". The phase number is saved (the cursor, the resume record), so theirs are the
+// prompt's permanent index from here up and the book's 1-6 never move.
+const _ADDED_PHASE_BASE = 100;
+const _PHASE_BEFORE_ADDED = 3;
+
+/** A phase's definition by number, or null when there is no such phase (0 included). */
+function _phaseDef(number) {
+	if (!Number.isInteger(number)) return null;
+	if (number < _ADDED_PHASE_BASE) return _PHASES[number] ?? null;
+	const { html, live } = addedPrompts();
+	const index = number - _ADDED_PHASE_BASE;
+	if (!html[index]) return null;
+	const at = live.indexOf(index);
+	return {
+		kind: "narrate", icon: "fa-comment", roundKey: addedRoundKey(index),
+		title: live.length > 1 && at >= 0 ? `The GM's question ${at + 1}` : "The GM's question",
+		getInstruction: () => `On your turn, answer the GM's question: <strong>${html[index]}</strong>`,
+		getQuestions:   () => null,
+	};
+}
+
+/** The phases in playing order: the GM's live prompts after the book's narration rounds. */
+function _phaseOrder() {
+	const book = _PHASES.map((_, i) => i).slice(1);
+	return [
+		...book.slice(0, _PHASE_BEFORE_ADDED),
+		...addedPrompts().live.map(index => _ADDED_PHASE_BASE + index),
+		...book.slice(_PHASE_BEFORE_ADDED),
+	];
+}
+
+// Where a phase falls in that order. By rank rather than position, so a round whose prompt the GM
+// removed while the table was on it still has a next and a previous.
+const _phaseRank = (n) => (n >= _ADDED_PHASE_BASE ? _PHASE_BEFORE_ADDED + (n - _ADDED_PHASE_BASE + 1) / 1000 : n);
+const _nextPhase = (n) => _phaseOrder().find(p => _phaseRank(p) > _phaseRank(n)) ?? null;
+const _prevPhase = (n) => _phaseOrder().findLast(p => _phaseRank(p) < _phaseRank(n)) ?? null;
 
 // A round-robin phase goes around the table (narration + the two steps); only the
 // final phase does not. A "step" phase is a looping answer/ask step.
@@ -248,7 +294,7 @@ export class IntroductionsDialog extends StonetopDialog {
 			cursor,
 			prevKey:       dialog?._cursorKey ?? null,
 			userId:        game.user?.id ?? "",
-			isRoundRobin:  _isRoundRobin(_PHASES[cursor.phase]),
+			isRoundRobin:  _isRoundRobin(_phaseDef(cursor.phase)),
 			hasDialog:     !!dialog,
 			// The caret being inside this window is what makes a repaint destructive: it
 			// rebuilds the capture textarea from the stored value mid-word.
@@ -279,7 +325,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// Whether this is a NEW turn (rather than one of the repeated writes a single turn
 	// attracts) is cursorReaction's call; by here it has already been made.
 	static _notifyMyTurn(cursor) {
-		const kind = _PHASES[cursor.phase]?.kind;
+		const kind = _phaseDef(cursor.phase)?.kind;
 		const what = kind === "ask" ? "ask the others a question"
 			: kind === "answer" ? "answer a question"
 			: "share your introduction";
@@ -354,6 +400,138 @@ export class IntroductionsDialog extends StonetopDialog {
 		if (dialog && dialog._phase === 0) dialog.render(false);
 	}
 
+	// onChange handler for the GM's question lists (wired in Ready.js). Runs on every client. A
+	// redraw rebuilds the capture field mid-word, so with the caret in a field only the questions
+	// and the prompt are changed, in place: a list left standing would offer a removed question,
+	// and the pick of it would then count as offered (_liveQuestions). The Chronicle sync is primary-GM-guarded
+	// inside, and carries a reworded question to the recorded pairs.
+	//
+	// The Chronicle follows even with this window shut (the editor promises "reword one and the
+	// Chronicle follows", and is opened from the macro as often as from here): the primary GM
+	// compiles from the saved answers. A removal can leave the PC whose turn it is with nothing
+	// left; the turn moves on, or it would sit with nobody while others still had questions. The
+	// cursor is re-synced even when a field has focus, since it carries no typing.
+	//
+	// A turn that moved redraws even with the caret in the field. The field on screen belongs to
+	// the PC whose turn just ended, and _scheduleLiveWrite drops every keystroke made for anyone
+	// but the current PC, so waiting would silently lose the typing. The render flushes the
+	// field to its own PC's draft first (_flushCaptureFromDom), as the GM's Next does.
+	static onQuestionsChanged() {
+		const dialog = IntroductionsDialog._current();
+		if (!dialog) { IntroductionsDialog._scheduleClosedChronicleSync(); return; }
+		let turnMoved = false;
+		if (runsIntroductions() && !dialog._closing) {
+			const phase = _phaseDef(dialog._phase);
+			const actor = dialog._pcs?.[dialog._pcIndex];
+			if (phase && _isStep(phase) && actor && dialog._isPcDone(actor, phase)) {
+				dialog._stepToNextActivePc(phase);
+				turnMoved = dialog._pcs[dialog._pcIndex] !== actor;
+			}
+		}
+		const active = globalThis.document?.activeElement;
+		const typing = !!active && !!dialog.element?.[0]?.contains(active) && active.matches("textarea, input, select");
+		if (turnMoved || !typing || !dialog._refreshQuestionsInPlace()) dialog.render(false);
+		else dialog._syncCursorFromLocal();
+		// On the first screen no session is running, so an edit publishes no more than it does with
+		// the window shut (_scheduleClosedChronicleSync).
+		if (dialog._phase === 0) IntroductionsDialog._scheduleClosedChronicleSync();
+		else dialog._scheduleChronicleSync();
+	}
+
+	// Bring the questions on offer, the prompt and the counts up to date without rebuilding the field
+	// being typed in. False when the step's shape changed too (its questions all went, or came back), which
+	// only a redraw can show.
+	_refreshQuestionsInPlace() {
+		const root = this.element?.[0];
+		const data = this.getData();
+		const { instruction, questions, capture } = data;
+		const prompt = root?.querySelector(".stonetop-intros-instruction");
+		const list = root?.querySelector(".stonetop-intros-questions");
+		const offered = capture?.isStep && !capture.passed ? questions ?? [] : [];
+		if (!prompt || !!list !== offered.length > 0) return false;
+		prompt.innerHTML = instruction;
+		this._refreshCountsInPlace(root, data);
+		if (!list) return true;
+		list.replaceChildren(...offered.map(question => {
+			const item = document.createElement("li");
+			const face = capture.canEdit ? document.createElement("button") : item;
+			face.className = capture.canEdit ? "stonetop-intros-question-pick" : "stonetop-intros-question-static";
+			face.classList.toggle("is-selected", question.isSelected);
+			face.classList.toggle("is-used", question.isUsed);
+			// In one element, as the template prints it: bare in the flex row, a lore name's <strong> is
+			// an item of its own.
+			const words = document.createElement("span");
+			words.className = "stonetop-intros-question-text";
+			words.innerHTML = question.html;
+			face.append(words);
+			if (face !== item) {
+				face.type = "button";
+				Object.assign(face.dataset, { actorId: capture.actorId, stepKey: capture.stepKey, qIndex: question.index });
+				face.disabled = question.isUsed;
+				if (question.isUsed) face.dataset.tooltip = "Already answered: pick a different one";
+				item.append(face);
+			}
+			return item;
+		}));
+		return true;
+	}
+
+	// The rest of what an edit to the lists changes on screen: the recorded answers' count, wording
+	// and "since removed" notes, the done tally and the Next label it lights, the step's name, and
+	// the step rail (an added prompt is a round of its own).
+	_refreshCountsInPlace(root, { capture, stepReady, stepLabel, nextLabel, steps }) {
+		const say = (selector, words) => {
+			const el = root.querySelector(selector);
+			if (el) el.textContent = words ?? "";
+		};
+		say(".stonetop-intros-step-label", stepLabel);
+		say(".stonetop-intros-next-label", nextLabel);
+		say(".stonetop-intros-ready-words", stepReady?.label);
+		root.querySelector(".stonetop-intros-ready-tally")?.classList.toggle("is-all", !!stepReady?.all);
+		say(".stonetop-intros-recorded-count", capture?.recordedLabel);
+		// Matched by place, so only while the list on screen is the whole record: an answer recorded
+		// meanwhile waits for the redraw that draws it.
+		const recorded = capture?.recorded ?? [];
+		const rows = [...root.querySelectorAll(".stonetop-intros-recorded-list li")];
+		if (rows.length === recorded.length) rows.forEach((row, i) => {
+			const { question, retired, retiredNote } = recorded[i];
+			const words = row.querySelector(".stonetop-intros-recorded-q");
+			if (!words) return;
+			words.innerHTML = question;
+			if (!retired) return;
+			const note = document.createElement("span");
+			note.className = "stonetop-intros-recorded-retired";
+			note.textContent = retiredNote;
+			words.append(" ", note);
+		});
+		const rail = root.querySelector(".stonetop-guide-toc-list");
+		const entry = rail?.querySelector(".stonetop-guide-toc-item");
+		if (!entry || !steps) return;
+		rail.replaceChildren(...steps.map(({ index, title, icon, isActive }) => {
+			const item = entry.cloneNode(true);
+			item.classList.toggle("is-active", isActive);
+			const button = item.querySelector(".stonetop-guide-toc-btn");
+			button.dataset.stepIndex = index;
+			if (isActive) button.setAttribute("aria-current", "step");
+			else button.removeAttribute("aria-current");
+			item.querySelector(".stonetop-guide-toc-icon").className = `fas ${icon} stonetop-guide-toc-icon`;
+			item.querySelector(".stonetop-guide-toc-text").textContent = title;
+			return item;
+		}));
+	}
+
+	// The window-shut counterpart of _scheduleChronicleSync: the answers are already in the
+	// setting (the window harvests them as it goes and on close), so there is nothing to harvest.
+	// Only pages already in the journal: an edit to a question must not publish a Chronicle.
+	static _scheduleClosedChronicleSync() {
+		if (!runsIntroductions()) return;
+		clearTimeout(IntroductionsDialog._closedChronicleTimer);
+		IntroductionsDialog._closedChronicleTimer = setTimeout(() => {
+			IntroductionsDialog._closedChronicleTimer = null;
+			refreshIntroductionPages().catch(err => console.warn("Stonetop | Introductions: Chronicle sync after a question edit failed", err));
+		}, 1500);
+	}
+
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {
 			id:        "stonetop-introductions",
@@ -417,6 +595,12 @@ export class IntroductionsDialog extends StonetopDialog {
 				icon:  "fas fa-eye",
 				onclick: () => this._showPlayers(),
 			});
+			buttons.unshift({
+				label: "Edit questions",
+				class: "stonetop-intros-edit-questions",
+				icon:  "fas fa-pencil",
+				onclick: () => IntroQuestionsDialog.open({ slug: _phaseDef(this._phase)?.asksPlaybook ? playbookSlug(this._pcs?.[this._pcIndex]) : null }),
+			});
 			buttons.unshift(stonetopSteadingHeaderButton());
 		}
 		return buttons;
@@ -450,13 +634,15 @@ export class IntroductionsDialog extends StonetopDialog {
 			this._moveInOrder(el.dataset.actorId, Number(el.dataset.delta));
 		});
 		html.find(".stonetop-intros-begin").on("click", () => this._begin());
+		html.find(".stonetop-intros-edit-questions-btn").on("click", () => IntroQuestionsDialog.open());
 		html.find(".stonetop-intros-next").on("click",  () => this._advance());
 		html.find(".stonetop-intros-pass").on("click",  () => this._confirmPass());
 		html.find(".stonetop-intros-done").on("click",  () => this._recordCurrentDraft());
 		html.find(".stonetop-intros-back").on("click",  () => this._retreat());
 		html.find(".stonetop-intros-close").on("click", ev => this._finish(ev.currentTarget));
-		// GM sidebar: jump straight to a step (the shared TOC-rail chrome).
-		html.find(".stonetop-guide-toc-btn").on("click", ev => this._jumpToPhase(Number(ev.currentTarget.dataset.stepIndex)));
+		// GM sidebar: jump straight to a step (the shared TOC-rail chrome). Delegated, so the entries
+		// _refreshCountsInPlace makes are wired too.
+		html.on("click", ".stonetop-guide-toc-btn", ev => this._jumpToPhase(Number(ev.currentTarget.dataset.stepIndex)));
 
 		// The GM's corrections to a step already taken: un-pass a PC, and edit or delete one of
 		// their recorded answers. Each control carries the PC, the step and (for an answer) its
@@ -530,7 +716,8 @@ export class IntroductionsDialog extends StonetopDialog {
 		});
 		// Pick (or toggle off) which question the draft answers/asks, preserving any typed
 		// text, then re-render to move the highlight and update the answered gray-out.
-		html.find(".stonetop-intros-question-pick").on("click", async ev => {
+		// Delegated, so the buttons _refreshQuestionsInPlace makes are wired too.
+		html.on("click", ".stonetop-intros-question-pick", async ev => {
 			const el      = ev.currentTarget;
 			const idx     = Number(el.dataset.qIndex);
 			const { q: current } = composed(el.dataset.actorId, el.dataset.stepKey);
@@ -686,7 +873,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		this._liveDraftTimer = setTimeout(async () => {
 			this._liveDraftTimer = null;
 			const shown = this._pcs?.[this._pcIndex];
-			if (!shown || shown.id !== actorId || !matchesPhase(_PHASES[this._phase])) return;
+			if (!shown || shown.id !== actorId || !matchesPhase(_phaseDef(this._phase))) return;
 			if (!this._canEditActor(shown)) return;
 			await write();
 			this._setSaveStatus("saved");
@@ -785,7 +972,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	_absorbCaptureWrite(actor, userId) {
 		const root = this.element?.[0];
 		if (!root || !actor) return false;
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		// A readonly mirror carries no data-*, so it's matched to the PC shown. Nothing is typed
 		// into one, so it simply takes the text as it stands. A step's draft that has just been
 		// recorded is left alone: the re-render moves it into the recorded list.
@@ -1081,7 +1268,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		}
 		if (!actor?.isOwner) return false;
 		const cur = this._cursor();
-		return !!cur.active && _isRoundRobin(_PHASES[cur.phase])
+		return !!cur.active && _isRoundRobin(_phaseDef(cur.phase))
 			&& cur.activeActorId === actor.id && cur.activeUserId === game.user?.id;
 	}
 
@@ -1137,8 +1324,8 @@ export class IntroductionsDialog extends StonetopDialog {
 		if (!runsIntroductions()) return; // only the primary GM authors the cursor
 		if (this._closing) return;
 		const phase = this._phase;
-		if (phase < 1 || phase > _LAST_PHASE) return;
-		const def = _PHASES[phase];
+		const def = _phaseDef(phase);
+		if (!def) return;
 		let actor = _isRoundRobin(def) ? (this._pcs[this._pcIndex] ?? null) : null;
 		// NOBODY'S TURN on a step where the PC this dialog is parked on is done with it: everyone
 		// has passed or answered everything (the GM's "Everyone's done, continue" wait), or the PC
@@ -1175,7 +1362,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		// a same-position bump (see handleIntroCursor).
 		this._cursorKey = cursorPositionKey(cur);
 		this._pcs = this._cursorRoster(cur);
-		if (!cur.active || !Number.isInteger(cur.phase) || cur.phase < 1 || cur.phase > _LAST_PHASE) {
+		if (!cur.active || !_phaseDef(cur.phase)) {
 			this._phase   = 0;
 			this._pcIndex = 0;
 			this._waitingOnTurn = false;
@@ -1187,18 +1374,28 @@ export class IntroductionsDialog extends StonetopDialog {
 		// On a round of turns, a cursor naming nobody this client can find (nobody's turn on a
 		// step everyone is done with, or a PC deleted since the GM wrote it) is a wait, not the
 		// first PC's turn. Drawn as one (see getData), rather than showing PC #1 as up.
-		this._waitingOnTurn = _isRoundRobin(_PHASES[cur.phase]) && idx < 0;
+		this._waitingOnTurn = _isRoundRobin(_phaseDef(cur.phase)) && idx < 0;
 		return true;
 	}
 
-	// Total questions this PC's playbook offers for a step (4), used for exhaustion.
-	_totalQuestions(actor, phase) {
-		return (phase.getQuestions(actor) ?? []).length;
+	// The question indexes this PC is offered for a step, used for exhaustion and for the picker.
+	// Four in the book; the GM can reword, remove and add (introductions-questions.js). A question
+	// removed while it is this PC's draft pick stays offered until the pick moves, so removing it
+	// can't end the turn of a player halfway through answering it (and leave the answer unrecordable).
+	_liveQuestions(actor, phase) {
+		const live = phase.getLive?.(actor) ?? [];
+		const pick = _normQ(this._stepDraft(actor.id, phase.stepKey).q);
+		if (pick === null || live.includes(pick) || phase.getQuestions?.(actor)?.[pick] === undefined) return live;
+		return [...live, pick].sort((a, b) => a - b);
 	}
 
-	// Has a PC finished a step (passed or answered all their questions)?
+	// Has a PC finished a step (passed or answered every question still offered)? An answer to a
+	// question removed since does not count. Removing one leaves the count and the total one
+	// smaller alike, so only an added question gives a finished PC a turn back.
 	_isPcDone(actor, phase) {
-		return stepPcDone(this._stepRecord(actor.id, phase.stepKey), this._totalQuestions(actor, phase));
+		const live = this._liveQuestions(actor, phase);
+		const rec  = this._stepRecord(actor.id, phase.stepKey);
+		return stepPcDone({ passed: rec?.passed, answers: answersThatCount(rec?.answers, live) }, live.length);
 	}
 
 	// How many turns until the PC at `myIdx` is up: 0 = it's their turn now, N = N turns
@@ -1250,7 +1447,7 @@ export class IntroductionsDialog extends StonetopDialog {
 
 	// ── GM harvest: mirror player flags into the world setting for the Chronicle ────
 	// The GM is the only client that can write the world-scoped introductionsAnswers, so
-	// the primary GM copies each PC's intro flag into it: the narration rounds (r1–r3, from
+	// the primary GM copies each PC's intro flag into it: the narration rounds (r1–r3 and the GM's own x0, x1, …, from
 	// intro.narration) and the answer/ask steps (step4/step6), merged so a value the GM
 	// typed directly (or an untouched field) is preserved.
 
@@ -1265,7 +1462,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		// Only report a change when a value actually differs, so the live Chronicle sync
 		// (which harvests on a debounce as people type) doesn't rewrite the world setting on
 		// every tick. The close/finish harvest forces a final write regardless (see _harvestAll).
-		if (nar) for (const roundKey of ["r1", "r2", "r3"]) {
+		if (nar) for (const roundKey of ["r1", "r2", "r3", ...Object.keys(nar).filter(isAddedRoundKey)]) {
 			if (typeof nar[roundKey] === "string" && rec[roundKey] !== nar[roundKey]) {
 				rec[roundKey] = nar[roundKey];
 				touched = true;
@@ -1356,7 +1553,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// other PC's legacy page is ever touched, and null off a narration round (Q&A is additive,
 	// nothing to adopt).
 	_liveAdoptActorId() {
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		if (_isRoundRobin(phase) && !_isStep(phase)) return this._pcs?.[this._pcIndex]?.id ?? null;
 		return null;
 	}
@@ -1469,7 +1666,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		const wasTurn = at === this._pcIndex;
 		this._pcs = this._pcs.filter(pc => pc.id !== actorId);
 		if (at < this._pcIndex) this._pcIndex--;
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		if (wasTurn && this._pcs.length) {
 			if (_isStep(phase)) {
 				// From the PC before the gap, so the one who slid into it is first in line.
@@ -1477,7 +1674,8 @@ export class IntroductionsDialog extends StonetopDialog {
 					i => this._isPcDone(this._pcs[i], phase));
 				this._pcIndex = next >= 0 ? next : Math.min(at, this._pcs.length - 1);
 			} else if (_isRoundRobin(phase) && at >= this._pcs.length) {
-				if (this._phase < _LAST_PHASE) this._enterPhase(this._phase + 1);
+				const following = _nextPhase(this._phase);
+				if (following !== null) this._enterPhase(following);
 				else this._pcIndex = this._pcs.length - 1;
 			}
 		}
@@ -1554,6 +1752,7 @@ export class IntroductionsDialog extends StonetopDialog {
 			// self-write here would double-hop. When it advances it re-renders itself, so skip
 			// the debounced render below.
 			if (stepChanged && userId !== game.user?.id && this._autoAdvanceOnRemoteStep(actor)) return;
+			if (!stepChanged && this._advanceIfUnpicked(actor, introDelta)) return;
 			scheduleRender(actor);
 		});
 	}
@@ -1654,7 +1853,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		// A second GM watches, with a note saying who is running it in place of those controls.
 		const isDriver = runsIntroductions();
 		const pcs   = this._pcs;
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		// Nobody's turn as far as this follower can tell (see _syncFromCursor): drawn as a wait
 		// rather than as the first PC being up.
 		const waiting = !isDriver && _isRoundRobin(phase) && !!this._waitingOnTurn;
@@ -1697,9 +1896,13 @@ export class IntroductionsDialog extends StonetopDialog {
 				// the one drafted right now, which stays pickable so it can be toggled off.
 				const usedQ     = new Set(answers.map(x => x.q).filter(Number.isInteger));
 				const selectedQ = _normQ(draft.q);
-				questions = qList.map((html, index) => ({
+				// Only the questions still offered (the GM may have removed some, and a removed one
+				// stays while it is this draft's pick: _liveQuestions). `qList` stays the full list
+				// by index, so a recorded answer to a removed one still reads below.
+				const live    = this._liveQuestions(actor, phase);
+				questions = live.map(index => ({
 					index,
-					html:       wrapLoreTerms(html),
+					html:       wrapLoreTerms(qList[index] ?? ""),
 					isSelected: index === selectedQ,
 					isUsed:     usedQ.has(index) && index !== selectedQ,
 				}));
@@ -1719,6 +1922,9 @@ export class IntroductionsDialog extends StonetopDialog {
 				const recorded = answers.map((x, index) => ({
 					index,
 					question: Number.isInteger(x.q) ? wrapLoreTerms(qList[x.q] ?? "") : "",
+					// The count above leaves these out (answersThatCount), so the line says why.
+					retired:  Number.isInteger(x.q) && !live.includes(x.q),
+					retiredNote: "(question since removed, not counted)",
 					answer:   x.a,
 					// The GM's inline edit of this answer, when it is the one open for editing; the
 					// text is what has been typed into it so far, so a redraw mid-edit keeps it.
@@ -1732,15 +1938,17 @@ export class IntroductionsDialog extends StonetopDialog {
 					// removed from the run resolves to nothing and simply is not shown.
 					about:    nameOf(x.who),
 				}));
-				const total   = qList.length;
+				const total   = live.length;
 				// A playbook with no questions for this step (one the introductions have no data
-				// for): the PC counts as done, the turn passes them by, and if they are shown anyway
+				// for, or whose every question the GM removed): the PC counts as done, the turn passes them by, and if they are shown anyway
 				// the window says why there is nothing to pick, rather than offering a Done that can
 				// only ever answer "Tap the question".
 				const noQuestions = total === 0;
+				const isAsk = phase.kind === "ask";
+				const answeredCount = answersThatCount(answers, live).length;
 				capture = {
 					isStep:       true,
-					isAsk:        phase.kind === "ask",
+					isAsk,
 					actorId:      actor.id,
 					stepKey,
 					coEdit,
@@ -1752,7 +1960,7 @@ export class IntroductionsDialog extends StonetopDialog {
 					// What the read-only watcher sees instead of the control.
 					aboutName:    nameOf(draft.who),
 					saveState:    String(draft.a ?? "").trim() ? "saved" : "idle",
-					placeholder:  phase.kind === "ask" ? "Who you asked, and what they answered…" : "Their answer…",
+					placeholder:  isAsk ? "Who you asked, and what they answered…" : "Their answer…",
 					canEdit,
 					// The GM watches a present player's live typing read-only (it can't write the
 					// shared draft), so it still sees the answer appear but never clobbers it.
@@ -1768,8 +1976,9 @@ export class IntroductionsDialog extends StonetopDialog {
 					// The GM's corrections: un-pass, and edit or delete a recorded answer.
 					canManage:    isDriver,
 					unpassLabel:  `Un-pass ${actor.name}`,
-					answeredCount: answers.length,
+					answeredCount,
 					total,
+					recordedLabel: `${isAsk ? "Asked" : "Recorded"} so far (${answeredCount}${total ? ` / ${total}` : ""})`,
 				};
 			} else {
 				// Narration round (1–3): a single plain-string answer, authored on the PC's
@@ -1804,7 +2013,11 @@ export class IntroductionsDialog extends StonetopDialog {
 		let stepReady = null;
 		if (isGM && _isStep(phase) && pcs.length) {
 			const count = pcs.reduce((n, pc) => n + (this._isPcDone(pc, phase) ? 1 : 0), 0);
-			stepReady = { count, total: pcs.length, all: count >= pcs.length };
+			const all = count >= pcs.length;
+			stepReady = {
+				count, total: pcs.length, all,
+				label: `${count} / ${pcs.length} done${all ? ", everyone's passed or answered all" : ""}`,
+			};
 		}
 
 		// Player-side "where you are in the turn order" strip, shown while it isn't the
@@ -1817,12 +2030,10 @@ export class IntroductionsDialog extends StonetopDialog {
 		// phase (1..last), the current one flagged active. Only the primary GM drives the
 		// cursor (see _jumpToPhase), so players AND secondary GMs follow it and get no rail
 		// (a rendered-but-inert rail would click into _jumpToPhase's isPrimaryGM guard).
-		const steps = isDriver ? _PHASES.slice(1).map((p, i) => ({
-			index:    i + 1,
-			title:    p.title,
-			icon:     p.icon,
-			isActive: i + 1 === this._phase,
-		})) : null;
+		const steps = isDriver ? _phaseOrder().map(index => {
+			const { title, icon } = _phaseDef(index);
+			return { index, title, icon, isActive: index === this._phase };
+		}) : null;
 
 		return {
 			isPreCheck:     false,
@@ -1838,6 +2049,7 @@ export class IntroductionsDialog extends StonetopDialog {
 			hasQuestions:   !!(questions?.length),
 			capture,
 			stepReady,
+			nextLabel:      stepReady?.all ? "Everyone's done, continue" : "Next",
 			stepLabel:      phase.title ?? `Step ${this._phase} of ${_LAST_PHASE}`,
 			isPrevDisabled: this._phase === 1 && this._pcIndex === 0,
 			placeInLine,
@@ -1907,12 +2119,13 @@ export class IntroductionsDialog extends StonetopDialog {
 	}
 
 	async _advanceNow() {
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		if (_isStep(phase)) { await this._advanceStep(phase); return; }
 		if (_isRoundRobin(phase) && this._pcIndex < this._pcs.length - 1) {
 			this._pcIndex++;
-		} else if (this._phase < _LAST_PHASE) {
-			this._enterPhase(this._phase + 1);
+		} else {
+			const following = _nextPhase(this._phase);
+			if (following !== null) this._enterPhase(following);
 		}
 		// Advancing a narration turn writes no actor flag, so nudge the live Chronicle sync
 		// here too — the PC just left is now finished with this round and safe to compile.
@@ -2048,8 +2261,13 @@ export class IntroductionsDialog extends StonetopDialog {
 		const actor = this._pcs[this._pcIndex];
 		const from  = { phase: this._phase, id: actor?.id ?? null };
 		// Record the shown PC's draft first; a draft with text but no chosen question is
-		// rejected (below) and holds the turn. No actor (empty roster) still advances.
-		if (actor && !(await this._commitComposedDraft(actor, phase, "Tap the question they chose before recording it."))) return;
+		// rejected (below) and holds the turn. No actor (empty roster) still advances. A PC with no
+		// question left to tap (the GM removed the rest) is not held: there may be nothing on screen
+		// to pick, and their text stays in the draft, unrecorded.
+		const nothingToPick = actor && _normQ(this._stepDraft(actor.id, phase.stepKey).q) === null && this._isPcDone(actor, phase);
+		if (nothingToPick) {
+			if (this._canEditActor(actor)) await this._flushDraftFromDom(actor, phase);
+		} else if (actor && !(await this._commitComposedDraft(actor, phase, "Tap the question they chose before recording it."))) return;
 		if (this._phase === from.phase && (this._pcs[this._pcIndex]?.id ?? null) === from.id) this._advanceStepCursor(phase);
 		this.render(false);
 	}
@@ -2080,7 +2298,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// the GM's Next: flush the latest typed text, require a chosen question, append it.
 	async _recordCurrentDraft() {
 		return this._navLatch(async () => {
-			const phase = _PHASES[this._phase];
+			const phase = _phaseDef(this._phase);
 			if (!_isStep(phase)) return;
 			const actor = this._pcs[this._pcIndex];
 			if (!actor || !this._canEditActor(actor)) return;
@@ -2097,7 +2315,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// takes to read it, and the GM may move the table on meanwhile. Passing whatever step and PC
 	// the window shows by the time they answer passed the wrong one.
 	async _confirmPass() {
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		if (!_isStep(phase)) return;
 		const target = { phaseIndex: this._phase, actorId: this._pcs[this._pcIndex]?.id ?? null };
 		if (game.user?.isGM) return this._pass(target);
@@ -2122,7 +2340,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// _confirmPass); when the table has moved on from either since, nothing is passed.
 	async _pass(target = null) {
 		return this._navLatch(async () => {
-			const phase = _PHASES[this._phase];
+			const phase = _phaseDef(this._phase);
 			if (!_isStep(phase)) return;
 			const actor = this._pcs[this._pcIndex];
 			if (!actor || !this._canEditActor(actor)) return;
@@ -2157,7 +2375,8 @@ export class IntroductionsDialog extends StonetopDialog {
 	// PC (cycling), or — when everyone is passed/exhausted — on to the next phase.
 	_advanceStepCursor(phase) {
 		if (this._stepToNextActivePc(phase)) return;
-		if (this._phase < _LAST_PHASE) this._enterPhase(this._phase + 1);
+		const following = _nextPhase(this._phase);
+		if (following !== null) this._enterPhase(following);
 	}
 
 	// Primary-GM auto-advance for a looping answer/ask step: when the ACTIVE PC's own player
@@ -2170,7 +2389,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// re-rendered), false to fall through to the ordinary debounced re-render.
 	_autoAdvanceOnRemoteStep(actor) {
 		if (!runsIntroductions()) return false;
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		if (!_isStep(phase)) return false;
 		if (this._pcs?.[this._pcIndex]?.id !== actor.id) return false; // only the active PC's own turn
 		this._cancelLiveDraft();
@@ -2181,13 +2400,28 @@ export class IntroductionsDialog extends StonetopDialog {
 		return true;
 	}
 
+	// Primary GM: letting go of a pick can end a turn. A removed question is offered only while it is
+	// picked (_liveQuestions), so a PC whose last one it was has nothing left once it is un-picked,
+	// and the cursor would name nobody while others still had questions. Only on a write that clears
+	// the pick, so typing never moves the turn. True when the turn moved.
+	_advanceIfUnpicked(actor, introDelta) {
+		if (!runsIntroductions() || this._closing) return false;
+		const phase = _phaseDef(this._phase);
+		if (!_isStep(phase) || this._pcs?.[this._pcIndex]?.id !== actor.id) return false;
+		if (introDelta?.drafts?.[phase.stepKey]?.q !== null || !this._isPcDone(actor, phase)) return false;
+		this._cancelLiveDraft();
+		if (!this._stepToNextActivePc(phase)) return false;
+		this.render(false);
+		return true;
+	}
+
 	// Enter a phase, parking the cursor: on a looping step, on the first still-active
 	// PC (so a re-entered step skips PCs already done); otherwise on the first PC.
 	// A step everyone is already done with parks on the first PC for the GM's own view, but names
 	// nobody in the cursor (see _syncCursorFromLocal), so no player is summoned to it.
 	_enterPhase(phase) {
 		this._phase = phase;
-		const def = _PHASES[phase];
+		const def = _phaseDef(phase);
 		if (_isStep(def)) {
 			const first = firstActiveIndex(this._pcs.length, i => this._isPcDone(this._pcs[i], def));
 			this._pcIndex = first >= 0 ? first : 0;
@@ -2204,16 +2438,16 @@ export class IntroductionsDialog extends StonetopDialog {
 		// Back is GM-paced too: only the primary GM moves the shared cursor (see _advance).
 		if (game.user?.isGM && !isPrimaryGM()) return;
 		if (this._phase === 0 || this._navBusy) return;
-		const phase = _PHASES[this._phase];
+		const phase = _phaseDef(this._phase);
 		const doneIn = def => i => this._isPcDone(this._pcs[i], def);
 		const prevHere = !_isRoundRobin(phase) ? -1
 			: _isStep(phase) ? prevActiveIndex(this._pcIndex, doneIn(phase))
 			: this._pcIndex - 1;
 		if (prevHere >= 0) {
 			this._pcIndex = prevHere;
-		} else if (this._phase > 1) {
-			this._phase--;
-			const prev = _PHASES[this._phase];
+		} else if (_prevPhase(this._phase) !== null) {
+			this._phase = _prevPhase(this._phase);
+			const prev = _phaseDef(this._phase);
 			if (_isStep(prev)) {
 				const last = lastActiveIndex(this._pcs.length, doneIn(prev));
 				this._pcIndex = last >= 0 ? last : Math.max(this._pcs.length - 1, 0);
@@ -2236,7 +2470,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// click on the current step is a no-op so it can't reset the per-PC turn.
 	_jumpToPhase(index) {
 		if (!runsIntroductions()) return;
-		if (!Number.isInteger(index) || index < 1 || index > _LAST_PHASE || index === this._phase) return;
+		if (!_phaseDef(index) || index === this._phase) return;
 		if (this._navBusy) return;
 		this._cancelLiveDraft();
 		this._enterPhase(index);
@@ -2261,8 +2495,14 @@ export class IntroductionsDialog extends StonetopDialog {
 		// old 8-round numbering, so remap each legacy round to the step it was actually on;
 		// otherwise old round 5 (the second answer lap) would resume on the ASK step, skipping
 		// the remaining answers. Current-format saves pass through, clamped only if past the end.
+		//
+		// A prompt the GM has removed since keeps its words, so its round can still be drawn for a
+		// table that is on it; a session being reopened goes on to the round after it instead.
+		let wasRemoved = false;
 		if (Number(saved?.v) >= _RESUME_VERSION) {
-			if (phase > _LAST_PHASE) phase = _LAST_PHASE;
+			wasRemoved = phase >= _ADDED_PHASE_BASE && !_phaseOrder().includes(phase);
+			if (wasRemoved) phase = _nextPhase(phase);
+			else if (!_phaseDef(phase)) phase = _LAST_PHASE;
 		} else {
 			phase = _LEGACY_RESUME_PHASE_MAP[phase] ?? _LAST_PHASE;
 		}
@@ -2270,8 +2510,12 @@ export class IntroductionsDialog extends StonetopDialog {
 		const pcs = this._cursorRoster(cur.active ? cur : {});
 		if (!pcs.length) return false;
 		this._pcs     = pcs;
+		if (wasRemoved) {
+			this._enterPhase(phase);
+			return true;
+		}
 		this._phase   = phase;
-		const maxIdx  = _isRoundRobin(_PHASES[phase]) ? pcs.length - 1 : 0;
+		const maxIdx  = _isRoundRobin(_phaseDef(phase)) ? pcs.length - 1 : 0;
 		const idx     = Number(saved?.pcIndex);
 		this._pcIndex = Number.isInteger(idx) ? Math.min(Math.max(idx, 0), maxIdx) : 0;
 		return true;

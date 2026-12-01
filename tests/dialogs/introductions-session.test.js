@@ -80,6 +80,7 @@ afterEach(() => {
 	delete globalThis.ui;
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 function addPcs(...list) { for (const pc of list) pcs.set(pc.id, pc); return list; }
@@ -583,5 +584,270 @@ describe("a session left running (B8)", () => {
 		store.introCursor = { active: true, phase: 2, showNonce: 5 };
 		IntroductionsDialog.openForActiveSession();
 		expect(IntroductionsDialog._lastShowNonce).toBe(5);
+	});
+});
+
+// ── The GM's own question lists (introductions-questions.js) ────────────────────────────────────
+// An answer stores its question's index. A question the GM removed is not offered and its answer
+// no longer counts toward finishing, but the answer still shows with its question.
+
+describe("a step reading the GM's question lists", () => {
+	const removeBlessedQ2 = () => {
+		store.introductionsQuestions = { "the-blessed": { step4: [null, null, { removed: true }, null] } };
+	};
+
+	it("offers only the live questions, and an answer to a removed one does not count", () => {
+		removeBlessedQ2();
+		const list = addPcs(makePc("a", { intro: { step4: { answers: [{ q: 2, a: "My teacher" }], passed: false } } }));
+		const d = dialogAt(4, list, 0);
+		const { questions, capture } = d.getData();
+		expect(questions.map(q => q.index)).toEqual([0, 1, 3]);
+		expect(capture.total).toBe(3);
+		expect(capture.answeredCount).toBe(0);
+		expect(capture.recorded[0].question).toContain("Who taught you the secret ways?");
+		expect(d._isPcDone(list[0], { stepKey: "step4", getLive: () => [0, 1, 3] })).toBe(false);
+	});
+
+	it("keeps offering a removed question while it is the draft's pick", () => {
+		removeBlessedQ2();
+		const list = addPcs(makePc("a", { intro: { drafts: { step4: { q: 2, a: "half typed" } } } }));
+		const { questions } = dialogAt(4, list, 0).getData();
+		expect(questions.map(q => q.index)).toEqual([0, 1, 2, 3]);
+		expect(questions.find(q => q.index === 2).isSelected).toBe(true);
+	});
+
+	it("a removed question that is the draft's pick keeps the turn, so the answer can still be recorded", () => {
+		removeBlessedQ2();
+		const answers = [0, 1, 3].map(q => ({ q, a: `answer ${q}` }));
+		const list = addPcs(makePc("a", { intro: { step4: { answers, passed: false }, drafts: { step4: { q: 2, a: "half typed" } } } }));
+		const d = dialogAt(4, list, 0);
+		const phase = { stepKey: "step4", getLive: () => [0, 1, 3], getQuestions: () => ["q0", "q1", "q2", "q3"] };
+		expect(d._isPcDone(list[0], phase)).toBe(false);
+		const { capture } = d.getData();
+		expect(capture.noQuestions).toBe(false);
+		expect(capture.canPass).toBe(true);
+	});
+
+	it("a PC who answered every live question is done; an added question gives them a turn", () => {
+		removeBlessedQ2();
+		const answers = [0, 1, 3].map(q => ({ q, a: `answer ${q}` }));
+		const list = addPcs(makePc("a", { intro: { step4: { answers, passed: false } } }));
+		const d = dialogAt(4, list, 0);
+		const phase = { stepKey: "step4", getLive: () => [0, 1, 3] };
+		expect(d._isPcDone(list[0], phase)).toBe(true);
+		store.introductionsQuestions = { "the-blessed": { step4: [null, null, { removed: true }, null, { text: "Who else?" }] } };
+		expect(d.getData().capture.total).toBe(4);
+		expect(d._isPcDone(list[0], { ...phase, getLive: () => [0, 1, 3, 4] })).toBe(false);
+	});
+
+	it("a PC who passed stays passed when a question is added", () => {
+		store.introductionsQuestions = { "the-blessed": { step4: [null, null, null, null, { text: "Who else?" }] } };
+		const list = addPcs(makePc("a", { intro: { step4: { answers: [], passed: true } } }));
+		expect(dialogAt(4, list, 0)._isPcDone(list[0], { stepKey: "step4", getLive: () => [0, 1, 2, 3, 4] })).toBe(true);
+	});
+
+	it("every question removed: the PC sits the step out", () => {
+		store.introductionsQuestions = { "the-blessed": { step4: [{ removed: true }, { removed: true }, { removed: true }, { removed: true }] } };
+		const list = addPcs(makePc("a"));
+		const { capture } = dialogAt(4, list, 0).getData();
+		expect(capture.noQuestions).toBe(true);
+		expect(capture.canPass).toBe(false);
+	});
+
+	it("a change to the lists redraws an open window and syncs the Chronicle", () => {
+		const d = dialogAt(4, addPcs(makePc("a")), 0);
+		d._scheduleChronicleSync = vi.fn();
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d.render).toHaveBeenCalledWith(false);
+		expect(d._scheduleChronicleSync).toHaveBeenCalledTimes(1);
+	});
+
+	it("on the first screen a change to the lists only refreshes pages already there, and publishes nothing", () => {
+		vi.useFakeTimers();
+		const d = dialogAt(0, addPcs(makePc("a")), 0);
+		d._scheduleChronicleSync = vi.fn();
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		const closed = vi.spyOn(IntroductionsDialog, "_scheduleClosedChronicleSync").mockImplementation(() => {});
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d._scheduleChronicleSync).not.toHaveBeenCalled();
+		expect(closed).toHaveBeenCalledTimes(1);
+	});
+
+	it("a removal that leaves the PC whose turn it is with nothing hands the turn on", () => {
+		const list = addPcs(makePc("a"), makePc("b"));
+		const d = dialogAt(4, list, 0);
+		d._isPcDone = (pc) => pc.id === "a";
+		d._scheduleChronicleSync = vi.fn();
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d._pcs[d._pcIndex].id).toBe("b");
+	});
+
+	it("with a field focused it skips the redraw but still syncs the cursor", () => {
+		const d = dialogAt(4, addPcs(makePc("a")), 0);
+		d._scheduleChronicleSync = vi.fn();
+		d._syncCursorFromLocal = vi.fn();
+		d._refreshQuestionsInPlace = vi.fn(() => true);
+		d.element = [{ contains: () => true }];
+		vi.stubGlobal("document", { activeElement: { matches: () => true } });
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d._refreshQuestionsInPlace).toHaveBeenCalledTimes(1);
+		expect(d.render).not.toHaveBeenCalled();
+		expect(d._syncCursorFromLocal).toHaveBeenCalledTimes(1);
+	});
+
+	it("with a field focused, a turn the edit moved on still redraws, so the field is flushed rather than left on the old PC", () => {
+		const list = addPcs(makePc("a"), makePc("b"));
+		const d = dialogAt(4, list, 0);
+		d._isPcDone = (pc) => pc.id === "a";
+		d._scheduleChronicleSync = vi.fn();
+		d.element = [{ contains: () => true }];
+		vi.stubGlobal("document", { activeElement: { matches: () => true } });
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d._pcs[d._pcIndex].id).toBe("b");
+		expect(d.render).toHaveBeenCalledWith(false);
+	});
+
+	it("a focused button, or a list whose shape changed, redraws", () => {
+		const d = dialogAt(4, addPcs(makePc("a")), 0);
+		d._scheduleChronicleSync = vi.fn();
+		d.element = [{ contains: () => true }];
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		vi.stubGlobal("document", { activeElement: { matches: () => false } });
+		IntroductionsDialog.onQuestionsChanged();
+		d._refreshQuestionsInPlace = () => false;
+		vi.stubGlobal("document", { activeElement: { matches: () => true } });
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d.render).toHaveBeenCalledTimes(2);
+	});
+
+	it("the in-place refresh swaps the offered questions and the prompt, and leaves a changed shape to a redraw", () => {
+		removeBlessedQ2();
+		const el = () => ({ dataset: {}, classList: { toggle() {} }, children: [], append(c) { this.children.push(c); } });
+		const prompt = {};
+		const list = { replaceChildren(...items) { this.items = items; } };
+		vi.stubGlobal("document", { createElement: el });
+		const d = dialogAt(4, addPcs(makePc("a")), 0);
+		d._canEditActor = () => true;
+		// The counts beside them have a suite of their own (introductions-counts-in-place.test.js).
+		d._refreshCountsInPlace = vi.fn();
+		d.element = [{ querySelector: s => (s.endsWith("-instruction") ? prompt : list) }];
+		expect(d._refreshQuestionsInPlace()).toBe(true);
+		expect(list.items.map(li => li.children[0].dataset.qIndex)).toEqual([0, 1, 3]);
+		// The words in one element, as the template prints them (tests/templates/flex-row-html.test.js).
+		for (const { children: [face] } of list.items) {
+			expect(face.innerHTML).toBeUndefined();
+			expect(face.children.map(c => [c.className, !!c.innerHTML])).toEqual([["stonetop-intros-question-text", true]]);
+		}
+		expect(prompt.innerHTML).toBeTruthy();
+		expect(d._refreshCountsInPlace).toHaveBeenCalledTimes(1);
+		store.introductionsQuestions = { "the-blessed": { step4: [{ removed: true }, { removed: true }, { removed: true }, { removed: true }] } };
+		expect(d._refreshQuestionsInPlace()).toBe(false);
+	});
+
+	it("Next is not held by a draft with no pick when every question is gone", async () => {
+		store.introductionsQuestions = { "the-blessed": { step4: [{ removed: true }, { removed: true }, { removed: true }, { removed: true }] } };
+		const d = dialogAt(4, addPcs(makePc("a", { intro: { drafts: { step4: { q: null, a: "typed" } } } })), 0);
+		await d._advanceNow();
+		expect(ui.notifications.warn).not.toHaveBeenCalled();
+		expect(d._phase).toBe(5);
+		expect(pcs.get("a").getFlag(SCOPE, "intro.drafts.step4").a).toBe("typed");
+	});
+
+	it("Next still holds a draft with no pick while a question is left", async () => {
+		const d = dialogAt(4, addPcs(makePc("a", { intro: { drafts: { step4: { q: null, a: "typed" } } } })), 0);
+		await d._advanceNow();
+		expect(ui.notifications.warn).toHaveBeenCalled();
+		expect(d._phase).toBe(4);
+	});
+
+	it("un-picking a removed question that was the last one hands the turn on; typing does not", () => {
+		removeBlessedQ2();
+		const answers = [0, 1, 3].map(q => ({ q, a: `answer ${q}` }));
+		const list = addPcs(makePc("a", { intro: { step4: { answers, passed: false }, drafts: { step4: { q: null, a: "x" } } } }), makePc("b"));
+		const d = dialogAt(4, list, 0);
+		expect(d._advanceIfUnpicked(list[0], { drafts: { step4: { a: "x" } } })).toBe(false);
+		expect(d._pcIndex).toBe(0);
+		expect(d._advanceIfUnpicked(list[0], { drafts: { step4: { q: null } } })).toBe(true);
+		expect(d._pcIndex).toBe(1);
+	});
+
+	it("with the window shut, the GM running the table still compiles the Chronicle; a player does not", () => {
+		vi.useFakeTimers();
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(null);
+		IntroductionsDialog.onQuestionsChanged();
+		expect(IntroductionsDialog._closedChronicleTimer).toBeTruthy();
+		clearTimeout(IntroductionsDialog._closedChronicleTimer);
+		IntroductionsDialog._closedChronicleTimer = null;
+		setUser({ id: "player", isGM: false });
+		IntroductionsDialog.onQuestionsChanged();
+		expect(IntroductionsDialog._closedChronicleTimer).toBeFalsy();
+	});
+});
+
+describe("the GM's own narration prompts", () => {
+	const add = (...added) => { store.introductionsQuestions = { narration: { added } }; };
+
+	it("are rounds between the third and Bonds & ties, forward and back, the book's numbers unmoved", async () => {
+		add({ text: "One" }, { text: "Gone", removed: true }, { text: "Three" });
+		const d = dialogAt(3, addPcs(makePc("a")), 0);
+		const walk = [];
+		for (let i = 0; i < 3; i++) { await d._advanceNow(); walk.push(d._phase); }
+		expect(walk).toEqual([100, 102, 4]);
+		d._retreat(); walk.push(d._phase);
+		d._retreat(); walk.push(d._phase);
+		d._retreat(); walk.push(d._phase);
+		expect(walk.slice(3)).toEqual([102, 100, 3]);
+	});
+
+	it("show the prompt and record under the prompt's own key", () => {
+		add({ text: "Why <b>stay</b>?" });
+		const d = dialogAt(100, addPcs(makePc("a", { intro: { narration: { x0: "Love." } } })), 0);
+		const data = d.getData();
+		expect(data.instruction).toContain("Why &lt;b&gt;stay&lt;/b&gt;?");
+		expect(data.capture).toMatchObject({ key: "x0", answer: "Love." });
+		expect(data.steps.map(s => s.index)).toEqual([1, 2, 3, 100, 4, 5, 6]);
+		expect(d._mergeActorIntoDraft(pcs.get("a"))).toBe(true);
+		expect(d._answers().a.x0).toBe("Love.");
+	});
+
+	it("a prompt removed while the table is on it still has a Next and a Back", async () => {
+		add({ text: "One" }, { text: "Two" });
+		const list = addPcs(makePc("a"));
+		const d = dialogAt(100, list, 0);
+		add({ text: "One", removed: true }, { text: "Two" });
+		expect(d.getData().instruction).toContain("One");
+		await d._advanceNow();
+		expect(d._phase).toBe(101);
+		d._retreat();
+		expect(d._phase).toBe(3);
+	});
+
+	it("reopened on a prompt removed since, the session goes on to the round after it", () => {
+		const reopenAt = (phase, pcIndex = 1) => {
+			store.walkthroughResume = { [WORLD]: { introductions: { open: false, v: 2, phase, pcIndex } } };
+			const d = new IntroductionsDialog();
+			expect(d._restorePosition()).toBe(true);
+			return [d._phase, d._pcs[d._pcIndex].id];
+		};
+		addPcs(makePc("a", { intro: { step4: { answers: [], passed: true } } }), makePc("b"), makePc("c"));
+		add({ text: "One" }, { text: "Two" });
+		expect(reopenAt(100)).toEqual([100, "b"]);
+		add({ text: "One", removed: true }, { text: "Two" });
+		expect(reopenAt(100)).toEqual([101, "a"]);
+		add({ text: "One", removed: true }, { text: "Two", removed: true });
+		// Bonds & ties, on the first PC still answering.
+		expect(reopenAt(100)).toEqual([4, "b"]);
+		expect(reopenAt(105)).toEqual([4, "b"]);
+	});
+
+	it("a saved place on a prompt that does not exist is the pre-check, not a broken window", () => {
+		store.introCursor = { active: true, phase: 105, pcOrder: ["a"], nonce: 1 };
+		const d = dialogAt(1, addPcs(makePc("a")), 0);
+		expect(d._syncFromCursor()).toBe(false);
+		expect(d._phase).toBe(0);
 	});
 });

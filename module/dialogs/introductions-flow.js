@@ -5,16 +5,26 @@
 // can be unit-tested without a running Foundry — IntroductionsDialog.js and the GM's
 // step-advance detection both call in. A PC's per-step record is
 // { answers: [{q,a}], passed } (see the introductionsAnswers / flags.stonetop-pwd.intro
-// shapes); `total` is that playbook's question count for the step (4).
+// shapes); `total` is how many questions that playbook still offers for the step (four
+// in the book; the GM can change it, introductions-questions.js).
 
 // Is a PC finished with a step? Done when they passed, when they've answered every
-// question, or when the step has no questions to offer them (defensive — every
-// playbook has four, but a PC with none can neither answer nor be exhausted, so treat
-// them as done rather than letting them trap the loop forever).
+// question, or when the step has no questions to offer them (the GM removed them all,
+// or a homebrew playbook has none: a PC with none can neither answer nor be exhausted,
+// so treat them as done rather than letting them trap the loop forever).
 export function stepPcDone(step, total) {
 	if (!Number.isFinite(total) || total <= 0) return true;
 	const answers = Array.isArray(step?.answers) ? step.answers : [];
 	return !!step?.passed || answers.length >= total;
+}
+
+// The answers that count toward finishing a step: every one except those given to a
+// question since removed (`live` = the indexes still offered). An answer with no
+// question index counts, as it always has.
+export function answersThatCount(answers, live) {
+	const list = Array.isArray(answers) ? answers : [];
+	const offered = Array.isArray(live) ? live : [];
+	return list.filter((a) => !Number.isInteger(a?.q) || offered.includes(a.q));
 }
 
 // The next still-active PC index at or after `fromIndex` (exclusive), cycling with

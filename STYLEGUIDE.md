@@ -397,7 +397,7 @@ Four skins. Pick one; do not restate its colours in a new rule.
 
 | Skin | Class | Look | Use |
 |---|---|---|---|
-| **Primary** (slate solid) | `.stonetop-cta`; `.stonetop-guide-btn--primary` in a guide's nav; any button in `.stonetop.dialog .dialog-buttons` | `--st-btn-primary-*`, weight 600, `--st-radius-sm`, `padding: 4px 14px`, min-height 32px | The one thing the window is for |
+| **Primary** (slate solid) | `.stonetop-cta` (`--wide` for a lone footer button); `.stonetop-guide-btn--primary` in a guide's nav; any button in `.stonetop.dialog .dialog-buttons` | `--st-btn-primary-*`, weight 600, `--st-radius-sm`, `padding: 4px 14px`, min-height 32px | The one thing the window is for |
 | **Secondary** (paper outline) | `.stonetop-guide-nav button`, `.stonetop-cf-mini-btn`, `.stonetop-camp-inline-btn` | `1px solid var(--color-border-dark)`, fill `--stonetop-bg`, hover `--st-on-dark-hover` | Back, Cancel, a neutral action beside a primary |
 | **Inline** (slate outline, small) | `.stonetop-inline-btn` | transparent, `--st-slate-rule` border, `--st-quiet-ink`, `--st-fs-xs`, `padding: 2px 8px` | An action inside a card or row (Spend, Pay cost) |
 | **Add** (dashed) | `.steading-list-add` and siblings; `.stonetop-add-chip` for the pill form | dashed border, transparent | Adding an entry to a list |
@@ -475,6 +475,13 @@ Centring is not optional and not done by eye (`tests/styles/chip-centring.test.j
   `--st-trim-ex-top` / `-bottom`.
 - No per-chip pixel nudges.
 
+**A sentence in a flex or grid row goes in one element.** Printed bare beside an icon or a checkbox,
+each bold word, link or live value in it becomes an item of its own, with the row's gap around it and
+its spaces gone ("power of  Danu  ?"). `<span>{{{html}}}</span>`, never `{{{html}}}` on its own
+(`tests/templates/flex-row-html.test.js`). Code
+that wraps words in text already drawn goes through `replaceTextMatches`
+(`module/utils/text-nodes.js`), which keeps the pieces one item (`tests/utils/text-nodes.test.js`).
+
 ### The edit pencil
 
 Editable sections show a pencil only on hover: `.stonetop-section-edit` at opacity 0, fading to
@@ -492,7 +499,7 @@ The glyph is `fa-pencil`.
 | Hover, on text that does something | Nothing new on the words: text you can press or that has hover help is **bold** at rest, and the row or field under it may take a faint wash. Never an underline (solid or dotted) or a dotted border as the cue. |
 | Selected (one of a set: tab, filter, segment) | `.is-active` — slate fill, `--st-btn-primary-text` |
 | Chosen (an option you have taken) | `.is-selected` / `.is-checked` — the green family, or a slate border |
-| Disabled control or option | `opacity: 0.4`, and `cursor: not-allowed` on a button; a disabled primary also drops its slate fill. A control that is locked but must still read keeps `opacity: 1`. |
+| Disabled control or option | `opacity: 0.4`, and `cursor: not-allowed` on a button; a disabled primary also drops its slate fill. A control that is locked but must still read keeps `opacity: 1`. One whose tooltip says why it is unavailable is `aria-disabled="true"` with a guard in its click handler, not `disabled`: a disabled button takes no pointer events, so its tooltip never shows. |
 | Disabled check or mark | `opacity: 0.35` (the master skin's) |
 | Focus | `outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px` on `:focus-visible` (text fields keep the glow instead). Never the primary *fill* token: it is darker than the page on Lamplit, and the ring disappears. An inset ring (`outline-offset: -2px`) is right inside a container that clips. |
 
@@ -757,6 +764,13 @@ delete an entry when it is done.
 7. **The field "well" is written out three times** (`.stonetop-themed`, `.stonetop-cf-input`, the
    struggle window).
 8. **No shared class for a quiet icon-only button**; five windows each draw their own.
+8a. **`.stonetop-cf-mini-btn` does not undo core's `line-height: 28px`**, though section 7 says the
+   shared classes undo it. Its dashed `--add` form comes out about 36px tall in the wizards. The
+   Introduction Questions editor sets `line-height: normal` on its own Add; folding that into the
+   shared rule re-heights every wizard's add and mini button, so it wants each looked at.
+8b. **A `select.stonetop-cf-input` keeps core's fixed height**, so its words are cut off at the
+   larger Sheet Text Sizes. The wizards' selects need `height: auto` with the field height as their
+   `min-height`.
 9. **Focus-ring offsets vary** (2px, 1px, -2px). The colour is one token now; the offsets depend
    on each control's surroundings.
 

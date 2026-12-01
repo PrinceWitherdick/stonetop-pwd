@@ -11,7 +11,7 @@ let roster = [];
 vi.mock("../../module/utils/introductions-order.js", () => ({ introductionsRoster: () => roster }));
 vi.mock("../../module/utils/playbook-actors.js", () => ({ playbookSlug: a => a.slug ?? "" }));
 
-const { writeChronicle } = await import("../../module/utils/chronicle.js");
+const { writeChronicle, refreshIntroductionPages } = await import("../../module/utils/chronicle.js");
 
 let folders, journals, notices;
 function doc(data) {
@@ -74,6 +74,24 @@ describe("writeChronicle", () => {
 		expect(folders).toHaveLength(1);
 		expect(named("Player Introductions")).toHaveLength(1);
 		expect(named("Player Introductions")[0].pages).toHaveLength(1);
+	});
+
+	it("refreshIntroductionPages makes no journal and no page, and follows a page already there", async () => {
+		roster = [{ id: "pc1", name: "Ana", system: { playbook: { name: "" } } }];
+		settings.introductionsAnswers = { pc1: { r1: "Hi." } };
+		await refreshIntroductionPages();
+		expect(journals).toHaveLength(0);
+		await writeChronicle({ silent: true });
+		const [intro] = named("Player Introductions");
+		settings.introductionsAnswers.pc1.r1 = "Hello.";
+		roster.push({ id: "pc2", name: "Bo", system: { playbook: { name: "" } } });
+		settings.introductionsAnswers.pc2 = { r1: "Yo." };
+		settings.springBurstAnswers = { hook: "A secret." };
+		settings.expeditionAnswers = { list: [{ id: "t1", title: "North", running: "Cold." }] };
+		await refreshIntroductionPages();
+		expect(journals).toHaveLength(1);
+		expect(intro.pages).toHaveLength(1);
+		expect(intro.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
 	});
 
 	it("says what it kept as edited rather than that everything is up to date", async () => {

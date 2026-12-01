@@ -219,6 +219,10 @@ export class StonetopDialog extends Application {
 		if (!before) return null;
 		const active = globalThis.document?.activeElement;
 		const focused = active && before.contains?.(active) ? this._focusSelector(active) : null;
+		// Where the caret is in that control, when it is a text field: focusing a fresh one puts the caret
+		// at its start, in front of a word half-typed.
+		const caret = focused && Number.isInteger(active.selectionStart)
+			? [active.selectionStart, active.selectionEnd, active.selectionDirection ?? "none"] : null;
 		const holders = [];
 		const columns = this._keptScrollSelectors().map(selector => {
 			const column = before.querySelector?.(selector);
@@ -233,7 +237,7 @@ export class StonetopDialog extends Application {
 		const holder = innermost(holders.filter(h => scrolls(h.column))) ?? innermost(holders);
 		const top = holder ? topIn(active, holder.column) : null;
 		const anchor = top != null ? { selector: holder.selector, top } : null;
-		return { columns, focused, anchor };
+		return { columns, focused, caret, anchor };
 	}
 
 	/**
@@ -255,6 +259,7 @@ export class StonetopDialog extends Application {
 		}
 		const control = place.focused ? after?.querySelector?.(place.focused) : null;
 		control?.focus?.({ preventScroll: true });
+		if (place.caret && Number.isInteger(control?.selectionStart)) control.setSelectionRange(...place.caret);
 		// The same offset is not always the same view: a line above the control that the press added
 		// or took away (Undeath's dispersal note goes when the tether is destroyed) moves the control
 		// itself, out from under the pointer. Shift the column by however far it moved. Measured from the

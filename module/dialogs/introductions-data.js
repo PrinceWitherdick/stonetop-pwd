@@ -6,12 +6,19 @@
 // text. Keep this the single source so the dialog and the recorded journal agree.
 //
 //   step3  — the round-3 narration prompt (HTML), themed per playbook.
-//   step4  — the four "answer one, naming an NPC" questions for the looping "Bonds & ties" step.
-//   step6  — the four "ask your fellow PCs" questions for the looping "Asking the others" step.
+//   step4  — the book's four "answer one, naming an NPC" questions for the looping "Bonds & ties" step.
+//   step6  — the book's four "ask your fellow PCs" questions for the looping "Asking the others" step.
+//
+// The GM can reword step3 (and the table's first two prompts), add narration prompts of their own,
+// and reword, remove and add step4/step6 questions per world (the introductionsQuestions
+// setting, introductions-questions.js); introDataFor applies that. A removed question stays in the
+// list at its index, so a recorded answer still reads; liveQuestionIndexes says which are offered.
 
 import { homebrewIntroData } from "../playbooks/playbook-catalog.js";
 import { escHtml } from "../utils/strings.js";
 import { formatPlaybookInline } from "../playbooks/playbook-text.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { storedStep, resolveStep, bookQuestionText, NARRATION_KEY } from "./introductions-questions.js";
 
 export const INTRO_PLAYBOOK_DATA = {
 	"the-blessed": {
@@ -166,15 +173,94 @@ export const SUPERSEDED_INTRO_QUESTIONS = Object.freeze({
 });
 
 /**
- * A playbook's Introductions data: the book's (above), else a HOMEBREW playbook's own
- * (playbooks/playbook-catalog.js homebrewIntroData), else null. The book's entries are HTML; a
- * homebrew playbook's are the GM's text, escaped here so both read the same way (step 3 keeps its
- * **bold** and *italic*, as the book's step 3s set words in bold). A homebrew
+ * The world's question overrides as stored (each step is sanitised where it is read), or {} outside
+ * a world or before settings register. Read through `game` rather than settings.js because the
+ * Chronicle core imports this file and runs under vitest with no Foundry.
+ */
+export function introQuestionOverrides() {
+	try {
+		const raw = globalThis.game?.settings?.get(SYSTEM_ID, "introductionsQuestions");
+		return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+	} catch {
+		return {};
+	}
+}
+
+/**
+ * The book's first two narration prompts, the same for every character; the third is each
+ * playbook's `step3`.
+ */
+export const NARRATION_PROMPTS = Object.freeze({
+	r1: "On your <strong>first turn</strong>, <strong>introduce yourself</strong>: your name, pronouns, background, origin, and appearance.",
+	r2: "On your <strong>second turn</strong>, <strong>describe your special possessions</strong> and how you contribute to the village (beyond working the fields).",
+});
+
+/** A table-wide narration prompt ("r1" | "r2") as HTML, the GM's wording if they gave one. */
+export function narrationPrompt(roundKey) {
+	const shipped = [NARRATION_PROMPTS[roundKey]];
+	return resolveStep(shipped, storedStep(introQuestionOverrides(), NARRATION_KEY, roundKey, 1)).html[0];
+}
+
+/** The GM's own narration prompts: { html, live } by index, removed ones included in `html`. */
+export function addedPrompts() {
+	return resolveStep([], storedStep(introQuestionOverrides(), NARRATION_KEY, "added", 0));
+}
+
+/** The flag and answer key an added prompt's answers are kept under, by its permanent index. */
+export const addedRoundKey = (index) => `x${index}`;
+/** Is this one of those keys? */
+export const isAddedRoundKey = (key) => /^x\d+$/.test(key);
+
+/**
+ * The GM's own wording of a narration prompt ("r1" | "r2" | "r3") as plain text, or "" while it is
+ * the book's: what the Chronicle prints above the answer, since its heading names the book's prompt.
+ */
+export function customNarrationPrompt(roundKey, slug) {
+	const overrides = introQuestionOverrides();
+	const [owner, stepKey, book] = roundKey === "r3"
+		? [slug, "step3", INTRO_PLAYBOOK_DATA[slug]?.step3]
+		: [NARRATION_KEY, roundKey, NARRATION_PROMPTS[roundKey]];
+	if (!book) return "";
+	const text = storedStep(overrides, owner, stepKey, 1)?.[0].text ?? "";
+	return text === bookQuestionText(book) ? "" : text;
+}
+
+/** A book playbook's step with the world's override applied: { html, live }. */
+function resolvedBookStep(slug, stepKey, overrides = introQuestionOverrides()) {
+	const own = INTRO_PLAYBOOK_DATA[slug][stepKey];
+	const shipped = Array.isArray(own) ? own : [own];
+	return resolveStep(shipped, storedStep(overrides, slug, stepKey, shipped.length));
+}
+
+/**
+ * The indexes of the questions a playbook still offers for a step ("step4" | "step6"), ascending;
+ * [] when it has none. A question the GM removed is left out, though answers to it still resolve.
+ */
+export function liveQuestionIndexes(slug, stepKey) {
+	if (INTRO_PLAYBOOK_DATA[slug]) return resolvedBookStep(slug, stepKey).live;
+	const list = introDataFor(slug)?.[stepKey];
+	return Array.isArray(list) ? list.map((_, i) => i) : [];
+}
+
+/**
+ * A playbook's Introductions data: the book's (above, with the GM's question edits applied), else a
+ * HOMEBREW playbook's own (playbooks/playbook-catalog.js homebrewIntroData), else null. The book's
+ * entries are HTML; a homebrew playbook's are the GM's text, escaped here so both read the same way
+ * (step 3 keeps its **bold** and *italic*, as the book's step 3s set words in bold). A homebrew
  * step left empty answers null, which skips that round for the playbook, as an unknown one does.
+ * With no edits a book playbook's own object comes back (tests/playbooks/homebrew-in-play.test.js).
  */
 export function introDataFor(slug) {
 	const shipped = INTRO_PLAYBOOK_DATA[slug];
-	if (shipped) return shipped;
+	if (shipped) {
+		const overrides = introQuestionOverrides();
+		if (!overrides[slug]) return shipped;
+		const step4 = resolvedBookStep(slug, "step4", overrides).html;
+		const step6 = resolvedBookStep(slug, "step6", overrides).html;
+		const step3 = resolvedBookStep(slug, "step3", overrides).html[0];
+		if (step3 === shipped.step3 && step4 === shipped.step4 && step6 === shipped.step6) return shipped;
+		return { step3, step4, step6 };
+	}
 	const own = homebrewIntroData(slug);
 	if (!own) return null;
 	return {

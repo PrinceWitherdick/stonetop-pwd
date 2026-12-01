@@ -33,6 +33,7 @@ import { applySheetFont, applySheetFontScale, applyEditPencilRevealDelay, applyR
 import { applyTimelineKindColours } from "../timeline/timeline-colours.js";
 import { EndOfSessionDialog } from "../dialogs/EndOfSessionDialog.js";
 import { IntroductionsDialog } from "../dialogs/IntroductionsDialog.js";
+import { IntroQuestionsDialog } from "../dialogs/IntroQuestionsDialog.js";
 import { SpringBurstDialog } from "../dialogs/SpringBurstDialog.js";
 import { pastWelcomeGuide, reopenOpenWalkthroughs } from "../dialogs/walkthrough-resume.js";
 import { reopenOpenBookReaders } from "../books/reader-resume.js";
@@ -490,6 +491,15 @@ export async function onReady() {
 	// Order onChange dispatcher (the introductionsOrder world setting): redraws an open
 	// pre-check on every client when a GM randomizes or moves someone.
 	game.stonetop.onIntroductionsOrder = () => IntroductionsDialog.onOrderChanged();
+	// The GM's question editor, and the introductionsQuestions onChange: an open Introductions
+	// window redraws with the new lists (and the Chronicle follows, window open or not). An editor
+	// open on another GM's client rebuilds every step its GM has not touched from the new value,
+	// and its save writes only the steps that GM did touch.
+	game.stonetop.openIntroQuestions = (options) => IntroQuestionsDialog.open(options);
+	game.stonetop.onIntroQuestions   = () => {
+		IntroQuestionsDialog.onSettingChanged();
+		IntroductionsDialog.onQuestionsChanged();
+	};
 	game.stonetop.openSpringBurst   = () => SpringBurstDialog.open();
 	// Run the steading's Seasons Change homefront move from the hotbar: launch the
 	// season-picker → roll flow (the same one the sheet's Seasons Change move uses)
