@@ -19,11 +19,11 @@
     "@eslint/js": "^10.0.1",
     "@foundryvtt/foundryvtt-cli": "^3.0.5",
     "esbuild": "^0.28.2",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-promise": "^7.3.0",
-    "globals": "^17.13.0",
+    "globals": "^17.14.0",
     "handlebars": "^4.7.10",
     "happy-dom": "^21.0.4",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
