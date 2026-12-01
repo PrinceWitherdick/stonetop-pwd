@@ -12,12 +12,15 @@
         tabs      {key, title, icon, count, selected} in rail order
         ariaLabel what the rail is a list OF, for a screen reader
         btnClass  the host dialog's own class on each button, which it binds its click to
+        focusAttr (optional) the host's `_focusKeyAttribute`: each button carries it as `tab:<key>`,
+                  so it keeps the keyboard through a redraw
 
       `count` is how many rows the panel behind this entry holds. It rides the rail because the
       one thing worth knowing about a list you are NOT looking at is whether there is anything on
       it: a Blessed clicking through five kinds to find which ones have marks out would be worse
       served by the rail than by the stack it replaced. Suppressed at zero by the caller, which
-      passes no count at all for an empty list.
+      passes no count at all for an empty list. It may be a word instead, where what is worth
+      knowing is a state (the Introduction Questions' "edited").
 
       `unsure` (optional) paints that count red: the page holds something the GM should look at
       (the playbook import review's flagged pieces, where the count is then of those alone).
@@ -26,7 +29,7 @@
 	<ol class="stonetop-guide-toc-list">
 		{{#each tabs}}
 		<li class="stonetop-guide-toc-item{{#if selected}} is-active{{/if}}{{#if unsure}} is-unsure{{/if}}">
-			<button type="button" class="stonetop-guide-toc-btn {{../btnClass}}" data-tab="{{this.key}}"{{#if selected}} aria-current="true"{{/if}}>
+			<button type="button" class="stonetop-guide-toc-btn {{../btnClass}}" data-tab="{{this.key}}"{{#if ../focusAttr}} {{../focusAttr}}="tab:{{this.key}}"{{/if}}{{#if selected}} aria-current="true"{{/if}}>
 				<i class="fas {{this.icon}} stonetop-guide-toc-icon" aria-hidden="true"></i>
 				<span class="stonetop-guide-toc-text">{{this.title}}</span>
 				{{#if count}}<span class="stonetop-guide-toc-count"{{#if this.countTip}} data-tooltip="{{this.countTip}}"{{/if}}>{{this.count}}</span>{{/if}}

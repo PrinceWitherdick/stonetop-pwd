@@ -35333,10 +35333,15 @@ th:has(> .stonetop-roll-table-btn) {
 
 .stonetop-guide-banner-info { flex: 1; min-width: 0; }
 
+/* The margin, border, face and colour undo what core gives a title drawn as an <h2>. */
 .stonetop-guide-banner-title {
+	margin: 0;
+	border: 0;
+	font-family: inherit;
 	font-weight: 700;
 	font-size: 1em;
 	line-height: 1.2;
+	color: inherit;
 }
 
 .stonetop-guide-banner-sub {
@@ -37275,14 +37280,15 @@ th:has(> .stonetop-roll-table-btn) {
 
 /* How many rows the panel behind this entry holds (see partials/guide-tabs.hbs). Tabular figures
    so a column of them lines up, and `flex: none` so a two-digit count crowds the title rather than
-   being squeezed itself — the number is the part that has to stay readable. Muted against the
-   title, and it takes the active entry's accent with the rest of the row. */
+   being squeezed itself — the number is the part that has to stay readable. Lighter than the
+   title, but not `--st-text-muted`, which is under 4.5:1 on paper. It takes the active entry's
+   accent with the rest of the row. */
 .stonetop-guide-toc-count {
 	flex: none;
 	margin-left: 0.4em;
 	font-size: var(--st-fs-2xs);
 	font-variant-numeric: tabular-nums;
-	color: var(--st-text-muted);
+	color: var(--st-text-secondary);
 }
 .stonetop-guide-toc-item.is-active .stonetop-guide-toc-count { color: inherit; }
 

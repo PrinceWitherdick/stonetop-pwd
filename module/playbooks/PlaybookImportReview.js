@@ -1,5 +1,5 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
-import { applyGuideRail } from "../utils/guide-rail.js";
+import { applyGuideRail, setRailCount } from "../utils/guide-rail.js";
 import { notePristineWork } from "../utils/close-guard.js";
 import { persistOpenWindowsSoon } from "../utils/window-restore.js";
 import { IMPORT_REVIEW_RESTORE_KIND, reopenPlaybookBuilder } from "./playbook-builder-restore.js";
@@ -684,13 +684,7 @@ export class PlaybookImportReview extends StonetopDialog {
 		const tab = root.querySelector(`.stonetop-pb-review-tab[data-tab="${OVERVIEW.key}"]`);
 		if (tab) {
 			tab.closest(".stonetop-guide-toc-item")?.classList.toggle("is-unsure", open > 0);
-			let count = tab.querySelector(".stonetop-guide-toc-count");
-			if (open && !count) {
-				count = tab.ownerDocument.createElement("span");
-				count.className = "stonetop-guide-toc-count";
-				tab.append(count);
-			}
-			if (count) { if (open) count.textContent = String(open); else count.remove(); }
+			setRailCount(tab, open || "");
 		}
 	}
 

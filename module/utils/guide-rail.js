@@ -67,6 +67,26 @@ export function applyGuideRail(root, {
 }
 
 /**
+ * Write a rail entry's count, or its one-word mark, for a panel edited without a redraw. The span is
+ * the one partials/guide-tabs.hbs draws, and goes when there is nothing to say.
+ *
+ * @param {HTMLElement} tab          the rail button.
+ * @param {string|number} count      the figure or word; empty for none.
+ * @param {string} [tooltip]         our own words, shown when the count is pointed at.
+ */
+export function setRailCount(tab, count, tooltip = "") {
+	let el = tab.querySelector(".stonetop-guide-toc-count");
+	if (count === "") { el?.remove(); return; }
+	if (!el) {
+		el = tab.ownerDocument.createElement("span");
+		el.className = "stonetop-guide-toc-count";
+		if (tooltip) el.dataset.tooltip = tooltip;
+		tab.append(el);
+	}
+	el.textContent = String(count);
+}
+
+/**
  * The section one step along the rail, or undefined at either end.
  *
  * Every rail dialog walks its own SECTIONS array by index for Back/Next; sharing the
