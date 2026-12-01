@@ -78,6 +78,7 @@ const _NARRATE_PLACEHOLDER = {
 // linear pass storing a string under roundKey. The final phase (kind "final") is not
 // round-robin. `title` labels the step in the nav.
 
+// `asksPlaybook`: the words are the character's playbook's, so Edit questions opens on its page.
 const _PHASES = [
 	null,
 	{
@@ -91,7 +92,7 @@ const _PHASES = [
 		getQuestions:   () => null,
 	},
 	{
-		kind: "narrate", title: "Your place in Stonetop", icon: "fa-location-dot", roundKey: "r3",
+		kind: "narrate", title: "Your place in Stonetop", icon: "fa-location-dot", roundKey: "r3", asksPlaybook: true,
 		getInstruction: (pc) => {
 			const d = introDataFor(playbookSlug(pc));
 			return d?.step3
@@ -101,13 +102,13 @@ const _PHASES = [
 		getQuestions: () => null,
 	},
 	{
-		kind: "answer", title: "Bonds & ties", icon: "fa-link", stepKey: "step4",
+		kind: "answer", title: "Bonds & ties", icon: "fa-link", stepKey: "step4", asksPlaybook: true,
 		getInstruction: () => `<strong>Answer a question</strong> from your playbook, naming one or more NPCs who live in Stonetop. Each turn, answer another, or pass. When everyone has passed, go on.`,
 		getQuestions:   (pc) => introDataFor(playbookSlug(pc))?.step4 ?? null,
 		getLive:        (pc) => liveQuestionIndexes(playbookSlug(pc), "step4"),
 	},
 	{
-		kind: "ask", title: "Asking the others", icon: "fa-comments", stepKey: "step6",
+		kind: "ask", title: "Asking the others", icon: "fa-comments", stepKey: "step6", asksPlaybook: true,
 		getInstruction: () => `<strong>Ask your fellow PCs one of these.</strong> When others ask you, answer as you like. Each turn, ask another, or pass. When everyone has passed, go on.`,
 		getQuestions:   (pc) => introDataFor(playbookSlug(pc))?.step6 ?? null,
 		getLive:        (pc) => liveQuestionIndexes(playbookSlug(pc), "step6"),
@@ -549,7 +550,7 @@ export class IntroductionsDialog extends StonetopDialog {
 				label: "Edit questions",
 				class: "stonetop-intros-edit-questions",
 				icon:  "fas fa-pencil",
-				onclick: () => IntroQuestionsDialog.open({ slug: playbookSlug(this._pcs?.[this._pcIndex]) || null }),
+				onclick: () => IntroQuestionsDialog.open({ slug: _phaseDef(this._phase)?.asksPlaybook ? playbookSlug(this._pcs?.[this._pcIndex]) : null }),
 			});
 			buttons.unshift(stonetopSteadingHeaderButton());
 		}

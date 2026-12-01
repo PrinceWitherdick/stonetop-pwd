@@ -105,8 +105,10 @@ The **New to Foundry?** button opens a short primer for first-time GMs. In brief
 
 The GM can change what the table is asked. Click **Edit questions** in the Character Introductions window's header, or **Edit the questions and prompts** on its first screen.
 
-- **For everyone:** reword **Introduce yourself** and **Possessions & contribution**, or **Add a prompt** of your own (up to eight). Each prompt you add is another turn around the table, before **Bonds & ties**, and everyone's answers go in the Chronicle under **The GM's questions**.
-- **For one playbook:** pick it, then reword **Your place in Stonetop**, and reword, remove (✕) or add **Bonds & ties** and **Asking the others** questions (up to eight per step).
+The rail on the left lists who is asked: **Everyone**, then each playbook. An entry you have changed is marked **edited**. Each step carries its number from the playbook's printed Introductions; steps 5 and 7 there go around again with the questions from 4 and 6.
+
+- **Everyone:** reword **Introduce yourself** and **Possessions & contribution**, or **Add a prompt** of your own (up to eight). Each prompt you add is another turn around the table, before **Bonds & ties**, and everyone's answers go in the Chronicle under **The GM's questions**.
+- **A playbook:** reword **Your place in Stonetop**, and reword, remove (✕) or add **Bonds & ties** and **Asking the others** questions (up to eight per step).
 
 **Restore the book's prompt** and **Restore the book's questions** put them back as printed; clearing one of the three book prompts does the same. Click **Save questions** when you're done.
 

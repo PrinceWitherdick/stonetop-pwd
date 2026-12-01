@@ -769,8 +769,8 @@ delete an entry when it is done.
    Introduction Questions editor sets `line-height: normal` on its own Add; folding that into the
    shared rule re-heights every wizard's add and mini button, so it wants each looked at.
 8b. **A `select.stonetop-cf-input` keeps core's fixed height**, so its words are cut off at the
-   larger Sheet Text Sizes. The Introduction Questions editor sets `height: auto` on its own; the
-   wizards' selects still need it.
+   larger Sheet Text Sizes. The wizards' selects need `height: auto` with the field height as their
+   `min-height`.
 9. **Focus-ring offsets vary** (2px, 1px, -2px). The colour is one token now; the offsets depend
    on each control's surroundings.
 

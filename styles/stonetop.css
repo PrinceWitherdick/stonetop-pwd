@@ -9867,11 +9867,14 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    and Make a Monster: the rail switches which group of fields is shown above a pinned
    Save/Back/Next footer. Full-bleed flex column, so the rail + panel split fills the
    space above that footer and only the panel column scrolls. */
-/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog). */
+/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog), and so does
+   the Introduction Questions editor. */
 .stonetop-custom-move-dialog.window-app,
-.stonetop-add-item-dialog.window-app { max-height: 92vh; }
+.stonetop-add-item-dialog.window-app,
+.stonetop-intro-questions-app.window-app { max-height: 92vh; }
 .stonetop-custom-move-dialog .window-content,
-.stonetop-add-item-dialog .window-content {
+.stonetop-add-item-dialog .window-content,
+.stonetop-intro-questions-app .window-content {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
@@ -35502,8 +35505,7 @@ th:has(> .stonetop-roll-table-btn) {
    The fill is `!important` for the reason the guide's primary gives: a window that also writes a
    `.its-footer button` rule outspecifies this one class with a descendant selector. */
 .stonetop-cta,
-.stonetop-intro-match-foot button,
-.stonetop-intro-questions-foot button {
+.stonetop-intro-match-foot button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -36256,51 +36258,33 @@ th:has(> .stonetop-roll-table-btn) {
 
 /* ── Introduction Questions (the GM's question editor) ──────────────────────── */
 /* Its rows, fields, remove X, Add and Restore wear the shared form skins (.stonetop-cf-gear-row,
-   .stonetop-cf-input, .stonetop-cf-mini-btn--danger / --add, .stonetop-inline-btn); the footer's
-   buttons take their sizing from the .stonetop-cta rule, which names this footer. */
+   .stonetop-cf-input, .stonetop-cf-mini-btn--danger / --add, .stonetop-inline-btn); Save is the
+   .stonetop-cta. The frame is the custom-move dialog's and the page column scrolls by the rail
+   dialogs' shared rule; both name this window. */
 
 .stonetop-intro-questions {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	padding: 12px 16px 16px;
+	flex: 1 1 auto;
+	min-height: 0;
 	font-family: var(--font-stonetop);
 }
 
-.stonetop-intro-questions-lede,
-.stonetop-intro-questions-hint,
-.stonetop-intro-questions-note { margin: 0; }
-
-.stonetop-intro-questions-lede { line-height: 1.45; }
+/* In em, so it grows with the Sheet Text Size, and with no font-size of its own: the entries set
+   theirs, and a second em would multiply it. Wide enough that the longest playbook, bold and marked
+   "edited", keeps one line in Libre Caslon, the widest face, and fixed so the mark coming and going
+   never moves the page beside it. The page keeps the larger half at the largest text, where that
+   entry may wrap. */
+.stonetop-intro-questions-split > .stonetop-guide-toc { width: min(19em, 42%); }
 
 .stonetop-intro-questions-hint,
 .stonetop-intro-questions-note {
+	margin: 0;
 	font-size: var(--st-fs-sm);
 	color: var(--st-text-secondary);
 }
 
-/* Core pins a select at one field height, which cuts its words in half at the larger Sheet Text Sizes. */
-.stonetop-intro-questions-playbook {
-	height: auto;
-	min-height: calc(var(--form-field-height) + 1px);
-}
-
 .stonetop-intro-questions-note { font-style: italic; }
-
-.stonetop-intro-questions-group {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-/* Core draws an h2 with a bottom rule and margins; this one is a label like the h3s under it. */
-.stonetop-intro-questions-group-title {
-	margin: 0;
-	border: 0;
-	font-size: var(--st-fs-lg);
-	font-weight: 700;
-	color: var(--st-text-body);
-}
 
 .stonetop-intro-questions-step {
 	display: flex;
@@ -36350,17 +36334,9 @@ th:has(> .stonetop-roll-table-btn) {
 	background: transparent;
 }
 
-/* Affirmative on the LEFT. */
+/* Pinned: the page column above it is what scrolls. */
 .stonetop-intro-questions-foot {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5em;
-	/* The lists run past a screen, so Save stays in reach while they scroll under it. The margins
-	   take the footer over the body's own padding, or a row shows in the gap beside and below it. */
-	position: sticky;
-	bottom: 0;
-	z-index: 1;
-	margin: 0 -16px -16px;
+	flex: none;
 	padding: 8px 16px;
 	background: var(--st-page);
 	border-top: 1px solid var(--st-card-rule);
@@ -37193,6 +37169,7 @@ th:has(> .stonetop-roll-table-btn) {
 .stonetop-custom-move-dialog .stonetop-guide-main,
 .stonetop-add-item-dialog .stonetop-guide-main,
 .stonetop-improvement-builder .stonetop-guide-main,
+.stonetop-intro-questions-app .stonetop-guide-main,
 .deaths-door-choices-main {
 	flex: 1 1 auto;
 	min-width: 0;
