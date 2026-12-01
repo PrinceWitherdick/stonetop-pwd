@@ -26946,6 +26946,8 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
 	display: inline-block;
 	text-align: center;
 	text-box: trim-both cap alphabetic;
+	/* A long label beside it wraps; squeezed, the badge's words ran out of its border. */
+	flex: none;
 	margin-left: auto;
 	min-width: 64px;
 	padding: calc(2px + var(--st-trim-top)) 7px calc(2px + var(--st-trim-bottom));
