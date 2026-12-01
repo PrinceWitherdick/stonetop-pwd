@@ -758,6 +758,13 @@ describe("the introduction-questions buttons centre on the house skins", () => {
 		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
 	});
 
+	// The timeline toolbar's quieter buttons stand beside New Entry, a CTA, and keep its leading.
+	it.each([
+		".stonetop-timeline-open-full", ".stonetop-timeline-ages-open", ".stonetop-timeline-colours-open", ".stonetop-timeline-show-summary",
+	])("%s has the slate button's whole-pixel line", sel => {
+		expect(declarations(MAIN, sel)).toMatch(/line-height:\s*1\.25em;\s*line-height:\s*round\(1\.25em, 1px\)/);
+	});
+
 	// At a fractional line the Save read up to 1.4px high (IM Fell at a 20px root, Caslon and Signika at 18px).
 	it.each([".stonetop-cta", ".stonetop-content-picker-footer > .stonetop-content-picker-secondary"])(
 		"%s centres its label by flex on a whole-pixel line", sel => {

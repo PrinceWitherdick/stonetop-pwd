@@ -55320,7 +55320,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 	padding: 4px 14px;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
 }
 
