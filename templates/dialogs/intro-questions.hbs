@@ -1,78 +1,78 @@
 {{!-- The GM's own Character Introductions questions: a rail of who is asked (the whole table, then
-      each book playbook), and the lists of the one picked.
+	each book playbook), and the lists of the one picked.
 
-      One root element, as AppV1 requires. Driven by module/dialogs/IntroQuestionsDialog.js. Every
-      value prints escaped: the questions are plain text the GM typed, or the book's decoded. --}}
+	One root element, as AppV1 requires. Driven by module/dialogs/IntroQuestionsDialog.js. Every
+	value prints escaped: the questions are plain text the GM typed, or the book's decoded. --}}
 <div class="stonetop-intro-questions">
 
-  <div class="stonetop-guide-split stonetop-intro-questions-split">
+	<div class="stonetop-guide-split stonetop-intro-questions-split">
 
-    {{> "stonetop.guide-tabs" tabs=this.tabs btnClass="stonetop-intro-questions-tab" focusAttr="data-iq-focus" ariaLabel="Who is asked"}}
+		{{> "stonetop.guide-tabs" tabs=this.tabs btnClass="stonetop-intro-questions-tab" focusAttr="data-iq-focus" ariaLabel="Who is asked"}}
 
-    <div class="stonetop-guide-main stonetop-intro-questions-main">
+		<div class="stonetop-guide-main stonetop-intro-questions-main">
 
-      <div class="stonetop-guide-banner">
-        <i class="fas {{this.page.icon}} stonetop-guide-banner-icon" aria-hidden="true"></i>
-        <div class="stonetop-guide-banner-info">
-          <h2 class="stonetop-guide-banner-title">{{this.page.title}}</h2>
-          <div class="stonetop-guide-banner-sub">{{this.page.sub}}</div>
-        </div>
-      </div>
+			<div class="stonetop-guide-banner">
+				<i class="fas {{this.page.icon}} stonetop-guide-banner-icon" aria-hidden="true"></i>
+				<div class="stonetop-guide-banner-info">
+					<h2 class="stonetop-guide-banner-title">{{this.page.title}}</h2>
+					<div class="stonetop-guide-banner-sub">{{this.page.sub}}</div>
+				</div>
+			</div>
 
-      {{#each this.page.steps}}
-      <section class="stonetop-intro-questions-step" data-step-key="{{this.key}}">
-        <h3 class="stonetop-intro-questions-title">{{#if this.number}}{{this.number}}. {{/if}}{{this.title}}</h3>
-        <p class="stonetop-intro-questions-hint">{{this.hint}}</p>
+			{{#each this.page.steps}}
+			<section class="stonetop-intro-questions-step" data-step-key="{{this.key}}">
+				<h3 class="stonetop-intro-questions-title">{{#if this.number}}{{this.number}}. {{/if}}{{this.title}}</h3>
+				<p class="stonetop-intro-questions-hint">{{this.hint}}</p>
 
-        {{#if this.isSingle}}
-        {{#each this.rows}}
-        <textarea class="stonetop-cf-textarea" rows="2" maxlength="{{../maxChars}}" placeholder="{{this.placeholder}}"
-                  data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">{{this.text}}</textarea>
-        {{/each}}
-        {{else if this.isEmpty}}
-        {{#if this.emptyNote}}<p class="stonetop-intro-questions-note">{{this.emptyNote}}</p>{{/if}}
-        {{else}}
-        <ol class="stonetop-intro-questions-list">
-          {{#each this.rows}}
-          <li class="stonetop-cf-gear-row stonetop-field-btns stonetop-intro-questions-row">
-            <input type="text" class="stonetop-cf-input" maxlength="{{../maxChars}}" value="{{this.text}}"
-                   data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">
-            <button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--danger stonetop-intro-questions-remove"
-                    data-row-key="{{this.key}}" data-iq-focus="remove:{{this.key}}" aria-label="{{this.removeLabel}}" data-tooltip="{{this.removeTip}}">
-              <i class="fas fa-xmark" aria-hidden="true"></i>
-            </button>
-          </li>
-          {{/each}}
-        </ol>
-        {{/if}}
+				{{#if this.isSingle}}
+				{{#each this.rows}}
+				<textarea class="stonetop-cf-textarea" rows="2" maxlength="{{../maxChars}}" placeholder="{{this.placeholder}}"
+									data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">{{this.text}}</textarea>
+				{{/each}}
+				{{else if this.isEmpty}}
+				{{#if this.emptyNote}}<p class="stonetop-intro-questions-note">{{this.emptyNote}}</p>{{/if}}
+				{{else}}
+				<ol class="stonetop-intro-questions-list">
+					{{#each this.rows}}
+					<li class="stonetop-cf-gear-row stonetop-field-btns stonetop-intro-questions-row">
+						<input type="text" class="stonetop-cf-input" maxlength="{{../maxChars}}" value="{{this.text}}"
+									 data-row-key="{{this.key}}" data-iq-focus="{{this.key}}" aria-label="{{this.label}}">
+						<button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--danger stonetop-intro-questions-remove"
+										data-row-key="{{this.key}}" data-iq-focus="remove:{{this.key}}" aria-label="{{this.removeLabel}}" data-tooltip="{{this.removeTip}}">
+							<i class="fas fa-xmark" aria-hidden="true"></i>
+						</button>
+					</li>
+					{{/each}}
+				</ol>
+				{{/if}}
 
-        <div class="stonetop-intro-questions-actions">
-          {{#unless this.isSingle}}
-          <button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--add stonetop-intro-questions-add"
-                  data-iq-focus="add:{{this.key}}"{{#if this.isFull}} aria-disabled="true" data-tooltip="{{this.fullTooltip}}"{{/if}}>
-            <i class="fas fa-plus" aria-hidden="true"></i> {{this.addLabel}}
-          </button>
-          {{/unless}}
-          {{#if this.canRestore}}
-          {{!-- Drawn hidden, so typing can show it without a redraw (_syncEditedMarks). --}}
-          <button type="button" class="stonetop-inline-btn stonetop-intro-questions-restore" data-iq-focus="restore:{{this.key}}"{{#unless this.isCustomised}} hidden{{/unless}}>
-            <i class="fas fa-rotate-left" aria-hidden="true"></i> {{this.restoreLabel}}
-          </button>
-          {{/if}}
-        </div>
-      </section>
-      {{/each}}
-      {{#if this.showHomebrewNote}}
-      <p class="stonetop-intro-questions-note">A homebrew playbook's questions are edited in the Playbook Builder, on its Introductions panel.</p>
-      {{/if}}
+				<div class="stonetop-intro-questions-actions">
+					{{#unless this.isSingle}}
+					<button type="button" class="stonetop-cf-mini-btn stonetop-cf-mini-btn--add stonetop-intro-questions-add"
+									data-iq-focus="add:{{this.key}}"{{#if this.isFull}} aria-disabled="true" data-tooltip="{{this.fullTooltip}}"{{/if}}>
+						<i class="fas fa-plus" aria-hidden="true"></i> {{this.addLabel}}
+					</button>
+					{{/unless}}
+					{{#if this.canRestore}}
+					{{!-- Drawn hidden, so typing can show it without a redraw (_syncEditedMarks). --}}
+					<button type="button" class="stonetop-inline-btn stonetop-intro-questions-restore" data-iq-focus="restore:{{this.key}}"{{#unless this.isCustomised}} hidden{{/unless}}>
+						<i class="fas fa-rotate-left" aria-hidden="true"></i> {{this.restoreLabel}}
+					</button>
+					{{/if}}
+				</div>
+			</section>
+			{{/each}}
+			{{#if this.showHomebrewNote}}
+			<p class="stonetop-intro-questions-note">A homebrew playbook's questions are edited in the Playbook Builder, on its Introductions panel.</p>
+			{{/if}}
 
-    </div>
-  </div>
+		</div>
+	</div>
 
-  <footer class="stonetop-intro-questions-foot">
-    <button type="button" class="stonetop-cta stonetop-cta--wide stonetop-intro-questions-save">
-      <i class="fas fa-floppy-disk" aria-hidden="true"></i> <span>Save questions</span>
-    </button>
-  </footer>
+	<footer class="stonetop-intro-questions-foot">
+		<button type="button" class="stonetop-cta stonetop-cta--wide stonetop-intro-questions-save">
+			<i class="fas fa-floppy-disk" aria-hidden="true"></i> <span>Save questions</span>
+		</button>
+	</footer>
 
 </div>

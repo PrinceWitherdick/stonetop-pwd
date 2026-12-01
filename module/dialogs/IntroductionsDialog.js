@@ -432,20 +432,25 @@ export class IntroductionsDialog extends StonetopDialog {
 		const typing = !!active && !!dialog.element?.[0]?.contains(active) && active.matches("textarea, input, select");
 		if (turnMoved || !typing || !dialog._refreshQuestionsInPlace()) dialog.render(false);
 		else dialog._syncCursorFromLocal();
-		dialog._scheduleChronicleSync();
+		// On the first screen no session is running, so an edit publishes no more than it does with
+		// the window shut (_scheduleClosedChronicleSync).
+		if (dialog._phase === 0) IntroductionsDialog._scheduleClosedChronicleSync();
+		else dialog._scheduleChronicleSync();
 	}
 
-	// Bring the questions on offer and the prompt up to date without rebuilding the field being
-	// typed in. False when the step's shape changed too (its questions all went, or came back), which
+	// Bring the questions on offer, the prompt and the counts up to date without rebuilding the field
+	// being typed in. False when the step's shape changed too (its questions all went, or came back), which
 	// only a redraw can show.
 	_refreshQuestionsInPlace() {
 		const root = this.element?.[0];
-		const { instruction, questions, capture } = this.getData();
+		const data = this.getData();
+		const { instruction, questions, capture } = data;
 		const prompt = root?.querySelector(".stonetop-intros-instruction");
 		const list = root?.querySelector(".stonetop-intros-questions");
 		const offered = capture?.isStep && !capture.passed ? questions ?? [] : [];
 		if (!prompt || !!list !== offered.length > 0) return false;
 		prompt.innerHTML = instruction;
+		this._refreshCountsInPlace(root, data);
 		if (!list) return true;
 		list.replaceChildren(...offered.map(question => {
 			const item = document.createElement("li");
@@ -469,6 +474,50 @@ export class IntroductionsDialog extends StonetopDialog {
 			return item;
 		}));
 		return true;
+	}
+
+	// The rest of what an edit to the lists changes on screen: the recorded answers' count, wording
+	// and "since removed" notes, the done tally and the Next label it lights, the step's name, and
+	// the step rail (an added prompt is a round of its own).
+	_refreshCountsInPlace(root, { capture, stepReady, stepLabel, nextLabel, steps }) {
+		const say = (selector, words) => {
+			const el = root.querySelector(selector);
+			if (el) el.textContent = words ?? "";
+		};
+		say(".stonetop-intros-step-label", stepLabel);
+		say(".stonetop-intros-next-label", nextLabel);
+		say(".stonetop-intros-ready-words", stepReady?.label);
+		root.querySelector(".stonetop-intros-ready-tally")?.classList.toggle("is-all", !!stepReady?.all);
+		say(".stonetop-intros-recorded-count", capture?.recordedLabel);
+		// Matched by place, so only while the list on screen is the whole record: an answer recorded
+		// meanwhile waits for the redraw that draws it.
+		const recorded = capture?.recorded ?? [];
+		const rows = [...root.querySelectorAll(".stonetop-intros-recorded-list li")];
+		if (rows.length === recorded.length) rows.forEach((row, i) => {
+			const { question, retired, retiredNote } = recorded[i];
+			const words = row.querySelector(".stonetop-intros-recorded-q");
+			if (!words) return;
+			words.innerHTML = question;
+			if (!retired) return;
+			const note = document.createElement("span");
+			note.className = "stonetop-intros-recorded-retired";
+			note.textContent = retiredNote;
+			words.append(" ", note);
+		});
+		const rail = root.querySelector(".stonetop-guide-toc-list");
+		const entry = rail?.querySelector(".stonetop-guide-toc-item");
+		if (!entry || !steps) return;
+		rail.replaceChildren(...steps.map(({ index, title, icon, isActive }) => {
+			const item = entry.cloneNode(true);
+			item.classList.toggle("is-active", isActive);
+			const button = item.querySelector(".stonetop-guide-toc-btn");
+			button.dataset.stepIndex = index;
+			if (isActive) button.setAttribute("aria-current", "step");
+			else button.removeAttribute("aria-current");
+			item.querySelector(".stonetop-guide-toc-icon").className = `fas ${icon} stonetop-guide-toc-icon`;
+			item.querySelector(".stonetop-guide-toc-text").textContent = title;
+			return item;
+		}));
 	}
 
 	// The window-shut counterpart of _scheduleChronicleSync: the answers are already in the
@@ -591,8 +640,9 @@ export class IntroductionsDialog extends StonetopDialog {
 		html.find(".stonetop-intros-done").on("click",  () => this._recordCurrentDraft());
 		html.find(".stonetop-intros-back").on("click",  () => this._retreat());
 		html.find(".stonetop-intros-close").on("click", ev => this._finish(ev.currentTarget));
-		// GM sidebar: jump straight to a step (the shared TOC-rail chrome).
-		html.find(".stonetop-guide-toc-btn").on("click", ev => this._jumpToPhase(Number(ev.currentTarget.dataset.stepIndex)));
+		// GM sidebar: jump straight to a step (the shared TOC-rail chrome). Delegated, so the entries
+		// _refreshCountsInPlace makes are wired too.
+		html.on("click", ".stonetop-guide-toc-btn", ev => this._jumpToPhase(Number(ev.currentTarget.dataset.stepIndex)));
 
 		// The GM's corrections to a step already taken: un-pass a PC, and edit or delete one of
 		// their recorded answers. Each control carries the PC, the step and (for an answer) its
@@ -1874,6 +1924,7 @@ export class IntroductionsDialog extends StonetopDialog {
 					question: Number.isInteger(x.q) ? wrapLoreTerms(qList[x.q] ?? "") : "",
 					// The count above leaves these out (answersThatCount), so the line says why.
 					retired:  Number.isInteger(x.q) && !live.includes(x.q),
+					retiredNote: "(question since removed, not counted)",
 					answer:   x.a,
 					// The GM's inline edit of this answer, when it is the one open for editing; the
 					// text is what has been typed into it so far, so a redraw mid-edit keeps it.
@@ -1893,9 +1944,11 @@ export class IntroductionsDialog extends StonetopDialog {
 				// the window says why there is nothing to pick, rather than offering a Done that can
 				// only ever answer "Tap the question".
 				const noQuestions = total === 0;
+				const isAsk = phase.kind === "ask";
+				const answeredCount = answersThatCount(answers, live).length;
 				capture = {
 					isStep:       true,
-					isAsk:        phase.kind === "ask",
+					isAsk,
 					actorId:      actor.id,
 					stepKey,
 					coEdit,
@@ -1907,7 +1960,7 @@ export class IntroductionsDialog extends StonetopDialog {
 					// What the read-only watcher sees instead of the control.
 					aboutName:    nameOf(draft.who),
 					saveState:    String(draft.a ?? "").trim() ? "saved" : "idle",
-					placeholder:  phase.kind === "ask" ? "Who you asked, and what they answered…" : "Their answer…",
+					placeholder:  isAsk ? "Who you asked, and what they answered…" : "Their answer…",
 					canEdit,
 					// The GM watches a present player's live typing read-only (it can't write the
 					// shared draft), so it still sees the answer appear but never clobbers it.
@@ -1923,8 +1976,9 @@ export class IntroductionsDialog extends StonetopDialog {
 					// The GM's corrections: un-pass, and edit or delete a recorded answer.
 					canManage:    isDriver,
 					unpassLabel:  `Un-pass ${actor.name}`,
-					answeredCount: answersThatCount(answers, live).length,
+					answeredCount,
 					total,
+					recordedLabel: `${isAsk ? "Asked" : "Recorded"} so far (${answeredCount}${total ? ` / ${total}` : ""})`,
 				};
 			} else {
 				// Narration round (1–3): a single plain-string answer, authored on the PC's
@@ -1959,7 +2013,11 @@ export class IntroductionsDialog extends StonetopDialog {
 		let stepReady = null;
 		if (isGM && _isStep(phase) && pcs.length) {
 			const count = pcs.reduce((n, pc) => n + (this._isPcDone(pc, phase) ? 1 : 0), 0);
-			stepReady = { count, total: pcs.length, all: count >= pcs.length };
+			const all = count >= pcs.length;
+			stepReady = {
+				count, total: pcs.length, all,
+				label: `${count} / ${pcs.length} done${all ? ", everyone's passed or answered all" : ""}`,
+			};
 		}
 
 		// Player-side "where you are in the turn order" strip, shown while it isn't the
@@ -1991,6 +2049,7 @@ export class IntroductionsDialog extends StonetopDialog {
 			hasQuestions:   !!(questions?.length),
 			capture,
 			stepReady,
+			nextLabel:      stepReady?.all ? "Everyone's done, continue" : "Next",
 			stepLabel:      phase.title ?? `Step ${this._phase} of ${_LAST_PHASE}`,
 			isPrevDisabled: this._phase === 1 && this._pcIndex === 0,
 			placeInLine,
@@ -2436,8 +2495,14 @@ export class IntroductionsDialog extends StonetopDialog {
 		// old 8-round numbering, so remap each legacy round to the step it was actually on;
 		// otherwise old round 5 (the second answer lap) would resume on the ASK step, skipping
 		// the remaining answers. Current-format saves pass through, clamped only if past the end.
+		//
+		// A prompt the GM has removed since keeps its words, so its round can still be drawn for a
+		// table that is on it; a session being reopened goes on to the round after it instead.
+		let wasRemoved = false;
 		if (Number(saved?.v) >= _RESUME_VERSION) {
-			if (!_phaseDef(phase)) phase = _LAST_PHASE;
+			wasRemoved = phase >= _ADDED_PHASE_BASE && !_phaseOrder().includes(phase);
+			if (wasRemoved) phase = _nextPhase(phase);
+			else if (!_phaseDef(phase)) phase = _LAST_PHASE;
 		} else {
 			phase = _LEGACY_RESUME_PHASE_MAP[phase] ?? _LAST_PHASE;
 		}
@@ -2445,6 +2510,10 @@ export class IntroductionsDialog extends StonetopDialog {
 		const pcs = this._cursorRoster(cur.active ? cur : {});
 		if (!pcs.length) return false;
 		this._pcs     = pcs;
+		if (wasRemoved) {
+			this._enterPhase(phase);
+			return true;
+		}
 		this._phase   = phase;
 		const maxIdx  = _isRoundRobin(_phaseDef(phase)) ? pcs.length - 1 : 0;
 		const idx     = Number(saved?.pcIndex);

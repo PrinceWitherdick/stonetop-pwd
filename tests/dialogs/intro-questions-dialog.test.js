@@ -352,6 +352,37 @@ describe("the editor window", () => {
 		expect(d.bringToTop).toHaveBeenCalledTimes(5);
 	});
 
+	it("a minimized window asked for again is restored, not just restacked", () => {
+		const d = dialogOn("the-fox");
+		Object.assign(d, { render: vi.fn(), rendered: true, bringToTop: vi.fn(), maximize: vi.fn() });
+		vi.stubGlobal("ui", { ...ui, windows: { 1: d } });
+		IntroQuestionsDialog.open({ slug: "the-fox" });
+		expect(d.maximize).not.toHaveBeenCalled();
+		d._minimized = true;
+		IntroQuestionsDialog.open({ slug: "the-fox" });
+		expect(d.maximize).toHaveBeenCalledTimes(1);
+	});
+
+	it("another GM's save waits for an input method to finish its word before it redraws", () => {
+		const d = dialogOn("the-fox");
+		Object.assign(d, { render: vi.fn(), rendered: true });
+		const root = document.createElement("div");
+		root.innerHTML = template(d.getData());
+		vi.spyOn(StonetopDialog.prototype, "activateListeners").mockImplementation(() => {});
+		d.activateListeners([root]);
+		const field = root.querySelector('input[data-row-key="step4:0"]');
+		const fire = name => field.dispatchEvent(new Event(name, { bubbles: true }));
+		fire("compositionstart");
+		d._onSettingChanged();
+		expect(d.render).not.toHaveBeenCalled();
+		fire("compositionend");
+		expect(d.render).toHaveBeenCalledTimes(1);
+		// Nothing owed, nothing drawn.
+		fire("compositionstart");
+		fire("compositionend");
+		expect(d.render).toHaveBeenCalledTimes(1);
+	});
+
 	it("keeps the place of both columns that scroll, as the template draws them", () => {
 		const root = document.createElement("div");
 		root.innerHTML = template(data());

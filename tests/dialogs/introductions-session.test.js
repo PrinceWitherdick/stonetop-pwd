@@ -663,6 +663,17 @@ describe("a step reading the GM's question lists", () => {
 		expect(d._scheduleChronicleSync).toHaveBeenCalledTimes(1);
 	});
 
+	it("on the first screen a change to the lists only refreshes pages already there, and publishes nothing", () => {
+		vi.useFakeTimers();
+		const d = dialogAt(0, addPcs(makePc("a")), 0);
+		d._scheduleChronicleSync = vi.fn();
+		vi.spyOn(IntroductionsDialog, "_current").mockReturnValue(d);
+		const closed = vi.spyOn(IntroductionsDialog, "_scheduleClosedChronicleSync").mockImplementation(() => {});
+		IntroductionsDialog.onQuestionsChanged();
+		expect(d._scheduleChronicleSync).not.toHaveBeenCalled();
+		expect(closed).toHaveBeenCalledTimes(1);
+	});
+
 	it("a removal that leaves the PC whose turn it is with nothing hands the turn on", () => {
 		const list = addPcs(makePc("a"), makePc("b"));
 		const d = dialogAt(4, list, 0);
@@ -721,6 +732,8 @@ describe("a step reading the GM's question lists", () => {
 		vi.stubGlobal("document", { createElement: el });
 		const d = dialogAt(4, addPcs(makePc("a")), 0);
 		d._canEditActor = () => true;
+		// The counts beside them have a suite of their own (introductions-counts-in-place.test.js).
+		d._refreshCountsInPlace = vi.fn();
 		d.element = [{ querySelector: s => (s.endsWith("-instruction") ? prompt : list) }];
 		expect(d._refreshQuestionsInPlace()).toBe(true);
 		expect(list.items.map(li => li.children[0].dataset.qIndex)).toEqual([0, 1, 3]);
@@ -730,6 +743,7 @@ describe("a step reading the GM's question lists", () => {
 			expect(face.children.map(c => [c.className, !!c.innerHTML])).toEqual([["stonetop-intros-question-text", true]]);
 		}
 		expect(prompt.innerHTML).toBeTruthy();
+		expect(d._refreshCountsInPlace).toHaveBeenCalledTimes(1);
 		store.introductionsQuestions = { "the-blessed": { step4: [{ removed: true }, { removed: true }, { removed: true }, { removed: true }] } };
 		expect(d._refreshQuestionsInPlace()).toBe(false);
 	});
@@ -810,6 +824,24 @@ describe("the GM's own narration prompts", () => {
 		expect(d._phase).toBe(101);
 		d._retreat();
 		expect(d._phase).toBe(3);
+	});
+
+	it("reopened on a prompt removed since, the session goes on to the round after it", () => {
+		const reopenAt = (phase, pcIndex = 1) => {
+			store.walkthroughResume = { [WORLD]: { introductions: { open: false, v: 2, phase, pcIndex } } };
+			const d = new IntroductionsDialog();
+			expect(d._restorePosition()).toBe(true);
+			return [d._phase, d._pcs[d._pcIndex].id];
+		};
+		addPcs(makePc("a", { intro: { step4: { answers: [], passed: true } } }), makePc("b"), makePc("c"));
+		add({ text: "One" }, { text: "Two" });
+		expect(reopenAt(100)).toEqual([100, "b"]);
+		add({ text: "One", removed: true }, { text: "Two" });
+		expect(reopenAt(100)).toEqual([101, "a"]);
+		add({ text: "One", removed: true }, { text: "Two", removed: true });
+		// Bonds & ties, on the first PC still answering.
+		expect(reopenAt(100)).toEqual([4, "b"]);
+		expect(reopenAt(105)).toEqual([4, "b"]);
 	});
 
 	it("a saved place on a prompt that does not exist is the pre-check, not a broken window", () => {

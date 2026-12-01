@@ -96,6 +96,9 @@ export class IntroQuestionsDialog extends StonetopDialog {
 		// While this window's own save is in flight (see _onSettingChanged).
 		this._saving = false;
 		this._missedChange = false;
+		// An input method is mid-word in one of the fields, and a redraw waits for it (see _onSettingChanged).
+		this._composing = false;
+		this._redrawOwed = false;
 	}
 
 	/** Open the editor (one at a time), on `slug`'s page when it is a book playbook, else the table's. GM only. */
@@ -111,6 +114,8 @@ export class IntroQuestionsDialog extends StonetopDialog {
 				existing._owner = page;
 				existing.render(false);
 			}
+			// bringToTop only restacks a minimized window.
+			if (existing._minimized) existing.maximize?.();
 			existing.bringToTop?.();
 			return existing;
 		}
@@ -166,6 +171,8 @@ export class IntroQuestionsDialog extends StonetopDialog {
 	 * NOT FOR THIS WINDOW'S OWN SAVE, whose onChange runs before _save has closed the window: the
 	 * merge would add each new question, now indexed, beside its unsaved copy. A change that lands
 	 * meanwhile is merged only if the save then fails.
+	 *
+	 * The redraw waits for an input method to finish its word: a fresh field drops one half-composed.
 	 */
 	_onSettingChanged() {
 		if (this._saving) { this._missedChange = true; return; }
@@ -176,7 +183,8 @@ export class IntroQuestionsDialog extends StonetopDialog {
 				else this._rebaseStep(slug, stepKey, overrides);
 			}
 		}
-		if (this.rendered) this.render(false);
+		if (this._composing) this._redrawOwed = true;
+		else if (this.rendered) this.render(false);
 	}
 
 	/** A touched step's rows moved onto `overrides`, which becomes their baseline. */
@@ -296,6 +304,15 @@ export class IntroQuestionsDialog extends StonetopDialog {
 	activateListeners(html) {
 		super.activateListeners(html);
 		const root = html[0];
+		this._composing = false;
+		this._redrawOwed = false;
+		root.addEventListener("compositionstart", () => { this._composing = true; });
+		root.addEventListener("compositionend", () => {
+			this._composing = false;
+			if (!this._redrawOwed) return;
+			this._redrawOwed = false;
+			if (this.rendered) this.render(false);
+		});
 		root.querySelectorAll(".stonetop-intro-questions-tab").forEach(button => {
 			button.addEventListener("click", () => {
 				if (button.dataset.tab === this._owner) return;
