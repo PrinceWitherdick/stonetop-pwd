@@ -28,6 +28,18 @@ describe("wrapStonetopGlyphsInEl: a glyph that opens its list item", () => {
 			.toEqual([true, false]);
 	});
 
+	// In a flex item the run and the words after it are put in one element, which must not hide that it leads.
+	it("marks a run leading a flex item, and not one behind an icon there", () => {
+		const root = document.createElement("div");
+		root.innerHTML = '<ul><li style="display: flex">□ Lose 1d6 HP</li><li style="display: flex"><p style="display: flex">□ Lose</p></li>'
+			+ '<li style="display: flex"><i></i>□ Lose</li></ul>';
+		document.body.append(root);
+		wrapStonetopGlyphsInEl(root);
+		expect(root.querySelectorAll("stonetop-text-run")).toHaveLength(3);
+		expect([...root.querySelectorAll("li")].map(li => !!li.querySelector(".stonetop-glyph-run--lead"))).toEqual([true, true, false]);
+		root.remove();
+	});
+
 	it("is idempotent across a second walk", () => {
 		const root = document.createElement("div");
 		root.innerHTML = "<ul><li>□ Lose 1d6 HP</li></ul>";

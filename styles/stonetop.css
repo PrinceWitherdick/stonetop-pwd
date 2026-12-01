@@ -12135,7 +12135,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 /* The same holds for a walked □/○ that opens the item (`stonetop-glyph-run--lead`, set by
    wrapStonetopGlyphsInEl): the arcanum item sheet and the Arcana tab's lone ○ draw the
    book's mark as a glyph rather than an injected checkbox, and would show it beside a spiral. */
-.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, .stonetop-arcanum-unlock-check, > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead)::before {
+.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, .stonetop-arcanum-unlock-check, > .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead)::before {
 	content: none;
 }
 
@@ -12144,7 +12144,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    width and stacks vertically — matching the printed cards — rather than being squeezed
    into a narrow column to the right of the boxes (which also strands trailing tracks like
    ○○○). Scoped to inline markers; unlock options keep their own checkbox + text flex row. */
-.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead) {
+.stonetop-arcanum-body li:has(> .stonetop-arcanum-box, > .stonetop-arcanum-circle, > .stonetop-arcanum-diamond, > .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead) {
 	display: block;
 }
 
@@ -12805,7 +12805,7 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 	background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0.5;
 }
 /* An item that opens with its own □/○ needs no spiral beside it (see the arcanum body above). */
-.stonetop-arcanum-chat-card li:has(> .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead)::before {
+.stonetop-arcanum-chat-card li:has(> .stonetop-glyph-run--lead, > stonetop-text-run > .stonetop-glyph-run--lead, > p:first-child > .stonetop-glyph-run--lead, > p:first-child > stonetop-text-run > .stonetop-glyph-run--lead)::before {
 	content: none;
 }
 
