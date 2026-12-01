@@ -35225,9 +35225,6 @@ ul:has(> li.st-treasure-line:only-child) {
 	overflow-y: auto;
 }
 .stonetop-content-picker-footer { flex: none; }
-/* Lone footer button: the slate `.stonetop-cta` (its fill, box and centred label), only full width.
-   Two classes, because the CTA's own one-class `width: auto` comes later in this file. */
-.stonetop-content-picker-footer > .stonetop-content-picker-confirm { width: 100%; }
 /* With a second button (ContentPickerDialog's `secondary`), the two share the footer equally,
    Confirm first. The second wears `.stonetop-cta`'s BOX, font and leading so the pair is one
    height and one width (a flex basis of 0 still floors at each button's own padding and border,
@@ -35246,7 +35243,8 @@ ul:has(> li.st-treasure-line:only-child) {
 	white-space: nowrap;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	border: 1px solid var(--color-border-dark, #7a7971);
 	border-radius: var(--st-radius-sm);
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
@@ -35491,8 +35489,9 @@ th:has(> .stonetop-roll-table-btn) {
    larger the reader has set their UI font, since the 28px does not scale with it.
 
    So: `width: auto` and `flex: 0 0 auto` to stop the squeeze, `white-space: nowrap` so the label
-   cannot wrap even in a narrow window, and `line-height: 1.25` with a `min-height` to put the
-   leading back under our own control. Unlayered, which is what lets one class beat core's
+   cannot wrap even in a narrow window, and a 1.25em `line-height` with a `min-height` to put the
+   leading back under our own control, rounded to a whole pixel: at a fractional one the label sat up
+   to 1.4px high (chip-centring.test.js). Unlayered, which is what lets one class beat core's
    two-class rule: everything in this file sits outside `@layer compatibility`.
 
    The fill is `!important` for the reason the guide's primary gives: a window that also writes a
@@ -35511,7 +35510,8 @@ th:has(> .stonetop-roll-table-btn) {
 	white-space: nowrap;
 	font-family: var(--font-stonetop);
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
-	line-height: 1.25;
+	line-height: 1.25em;
+	line-height: round(1.25em, 1px);
 	cursor: pointer;
 	border: 1px solid var(--color-border-dark, #7a7971);
 	border-radius: var(--st-radius-sm);
@@ -35525,6 +35525,9 @@ th:has(> .stonetop-roll-table-btn) {
 	   instantly, as `.stonetop-guide-nav button` has always done. */
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
 }
+
+/* A window's lone footer button runs its width. */
+.stonetop-cta--wide { width: 100%; }
 
 /* The fill and its two state rules are the primary's, above. Only the dimming is the CTA's own. */
 .stonetop-cta:disabled {

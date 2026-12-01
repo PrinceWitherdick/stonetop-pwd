@@ -397,7 +397,7 @@ Four skins. Pick one; do not restate its colours in a new rule.
 
 | Skin | Class | Look | Use |
 |---|---|---|---|
-| **Primary** (slate solid) | `.stonetop-cta`; `.stonetop-guide-btn--primary` in a guide's nav; any button in `.stonetop.dialog .dialog-buttons` | `--st-btn-primary-*`, weight 600, `--st-radius-sm`, `padding: 4px 14px`, min-height 32px | The one thing the window is for |
+| **Primary** (slate solid) | `.stonetop-cta` (`--wide` for a lone footer button); `.stonetop-guide-btn--primary` in a guide's nav; any button in `.stonetop.dialog .dialog-buttons` | `--st-btn-primary-*`, weight 600, `--st-radius-sm`, `padding: 4px 14px`, min-height 32px | The one thing the window is for |
 | **Secondary** (paper outline) | `.stonetop-guide-nav button`, `.stonetop-cf-mini-btn`, `.stonetop-camp-inline-btn` | `1px solid var(--color-border-dark)`, fill `--stonetop-bg`, hover `--st-on-dark-hover` | Back, Cancel, a neutral action beside a primary |
 | **Inline** (slate outline, small) | `.stonetop-inline-btn` | transparent, `--st-slate-rule` border, `--st-quiet-ink`, `--st-fs-xs`, `padding: 2px 8px` | An action inside a card or row (Spend, Pay cost) |
 | **Add** (dashed) | `.steading-list-add` and siblings; `.stonetop-add-chip` for the pill form | dashed border, transparent | Adding an entry to a list |

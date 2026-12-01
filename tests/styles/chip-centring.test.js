@@ -755,6 +755,15 @@ describe("the introduction-questions buttons centre on the house skins", () => {
 		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
 	});
 
+	// At a fractional line the Save read up to 1.4px high (IM Fell at a 20px root, Caslon and Signika at 18px).
+	it.each([".stonetop-cta", ".stonetop-content-picker-footer > .stonetop-content-picker-secondary"])(
+		"%s centres its label by flex on a whole-pixel line", sel => {
+			const body = declarations(MAIN, sel);
+			expect(declared(body, "display")).toBe("inline-flex");
+			expect(declared(body, "align-items")).toBe("center");
+			expect(body).toMatch(/line-height:\s*1\.25em;\s*line-height:\s*round\(1\.25em, 1px\)/);
+		});
+
 	it("the actions column spaces its buttons by gap", () => {
 		const body = declarations(MAIN, ".stonetop-intro-questions-actions");
 		expect(declared(body, "display")).toBe("flex");
