@@ -724,6 +724,11 @@ describe("a step reading the GM's question lists", () => {
 		d.element = [{ querySelector: s => (s.endsWith("-instruction") ? prompt : list) }];
 		expect(d._refreshQuestionsInPlace()).toBe(true);
 		expect(list.items.map(li => li.children[0].dataset.qIndex)).toEqual([0, 1, 3]);
+		// The words in one element, as the template prints them (tests/templates/flex-row-html.test.js).
+		for (const { children: [face] } of list.items) {
+			expect(face.innerHTML).toBeUndefined();
+			expect(face.children.map(c => [c.className, !!c.innerHTML])).toEqual([["stonetop-intros-question-text", true]]);
+		}
 		expect(prompt.innerHTML).toBeTruthy();
 		store.introductionsQuestions = { "the-blessed": { step4: [{ removed: true }, { removed: true }, { removed: true }, { removed: true }] } };
 		expect(d._refreshQuestionsInPlace()).toBe(false);

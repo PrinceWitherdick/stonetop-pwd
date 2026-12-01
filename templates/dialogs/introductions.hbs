@@ -195,11 +195,11 @@
           <button type="button" class="stonetop-intros-question-pick{{#if isSelected}} is-selected{{/if}}{{#if isUsed}} is-used{{/if}}"
                   {{#if isUsed}}disabled data-tooltip="Already answered: pick a different one"{{/if}}
                   data-actor-id="{{../capture.actorId}}" data-step-key="{{../capture.stepKey}}" data-q-index="{{this.index}}">
-            {{{this.html}}}
+            <span class="stonetop-intros-question-text">{{{this.html}}}</span>
           </button>
         </li>
         {{else}}
-        <li class="stonetop-intros-question-static{{#if isSelected}} is-selected{{/if}}{{#if isUsed}} is-used{{/if}}">{{{this.html}}}</li>
+        <li class="stonetop-intros-question-static{{#if isSelected}} is-selected{{/if}}{{#if isUsed}} is-used{{/if}}"><span class="stonetop-intros-question-text">{{{this.html}}}</span></li>
         {{/if}}
         {{/each}}
       </ul>

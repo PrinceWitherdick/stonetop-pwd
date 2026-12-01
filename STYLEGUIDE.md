@@ -475,6 +475,13 @@ Centring is not optional and not done by eye (`tests/styles/chip-centring.test.j
   `--st-trim-ex-top` / `-bottom`.
 - No per-chip pixel nudges.
 
+**A sentence in a flex or grid row goes in one element.** Printed bare beside an icon or a checkbox,
+each bold word, link or live value in it becomes an item of its own, with the row's gap around it and
+its spaces gone ("power of  Danu  ?"). `<span>{{{html}}}</span>`, never `{{{html}}}` on its own
+(`tests/templates/flex-row-html.test.js`). Code
+that wraps words in text already drawn goes through `replaceTextMatches`
+(`module/utils/text-nodes.js`), which keeps the pieces one item (`tests/utils/text-nodes.test.js`).
+
 ### The edit pencil
 
 Editable sections show a pencil only on hover: `.stonetop-section-edit` at opacity 0, fading to

@@ -452,7 +452,12 @@ export class IntroductionsDialog extends StonetopDialog {
 			face.className = capture.canEdit ? "stonetop-intros-question-pick" : "stonetop-intros-question-static";
 			face.classList.toggle("is-selected", question.isSelected);
 			face.classList.toggle("is-used", question.isUsed);
-			face.innerHTML = question.html;
+			// In one element, as the template prints it: bare in the flex row, a lore name's <strong> is
+			// an item of its own.
+			const words = document.createElement("span");
+			words.className = "stonetop-intros-question-text";
+			words.innerHTML = question.html;
+			face.append(words);
 			if (face !== item) {
 				face.type = "button";
 				Object.assign(face.dataset, { actorId: capture.actorId, stepKey: capture.stepKey, qIndex: question.index });

@@ -2060,7 +2060,7 @@ export function createStonetopSteadingSheetClass(Base) {
 					<i class="fas fa-comment-dots" aria-hidden="true"></i> Ask the most hopeful to roll (in chat)
 				</button>`
 				: `<button class="stonetop-season-btn" data-action="roll-fortunes">
-					<i class="fas fa-dice-d6" aria-hidden="true"></i> Roll +Fortunes (current: <span data-season-live="fortunes">${sign(fortunes)}</span>)
+					<i class="fas fa-dice-d6" aria-hidden="true"></i> <span>Roll +Fortunes (current: <span data-season-live="fortunes">${sign(fortunes)}</span>)</span>
 				</button>`;
 			// Both figures are kept live by the render callback: winter is the one season whose
 			// Fortunes moves BEFORE its roll (a shortfall), and a shortfall at −1 can mark
@@ -2068,7 +2068,7 @@ export function createStonetopSteadingSheetClass(Base) {
 			const fortunesBtns = `<div class="stonetop-season-actions">
 				${rollOrAskBtn}
 				<button class="stonetop-season-btn" data-action="reset-fortunes">
-					<i class="fas fa-rotate-left" aria-hidden="true"></i> Then reset Fortunes to <span data-season-live="reset">${sign(resetFortunes)}</span>
+					<i class="fas fa-rotate-left" aria-hidden="true"></i> <span>Then reset Fortunes to <span data-season-live="reset">${sign(resetFortunes)}</span></span>
 				</button>
 			</div>`;
 

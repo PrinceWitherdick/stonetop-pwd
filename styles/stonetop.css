@@ -5782,6 +5782,9 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
    element in the card, so the move-card divider reads as a stray line — drop it. */
 :is(#chat, #chat-notifications, #chat-popout) .message .stonetop-roll-card-description.stonetop-roll-result-body {
 	border-bottom: none;
+	/* A table row's own prose, where every other result body is a column of labelled lines: as a
+	   flex column each bold word and link in it took a line to itself. */
+	display: block;
 }
 
 :is(#chat, #chat-notifications, #chat-popout) .message .stonetop-roll-card-description p { margin: 0 0 4px; }
@@ -27601,12 +27604,6 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
 	background: radial-gradient(circle, var(--st-accent-fill) 0 44%, transparent 48%);
 }
 
-.stonetop-onboarding-bg-option > span {
-	display: flex;
-	align-items: center;
-	min-height: 13px;
-}
-
 .stonetop-onboarding-background-setup-text {
 	display: flex;
 	flex-direction: column;
@@ -35755,6 +35752,14 @@ th:has(> .stonetop-roll-table-btn) {
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
+}
+
+/* The question's words in one box: printed bare into the flex row, a lore name's <strong>
+   (utils/lore-terms.js) became an item of its own with the row's gap on both sides. Guarded by
+   tests/templates/flex-row-html.test.js. */
+.stonetop-intros-question-text {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 /* Read-only highlight (players) for the question the GM marked as chosen. */

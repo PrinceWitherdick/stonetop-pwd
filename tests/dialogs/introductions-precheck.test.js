@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import Handlebars from "handlebars";
+import { readRepo } from "../fakes/css.js";
+import { systemHandlebars } from "../fakes/hbs.js";
 
 // The introductions pre-check, COMPILED AND RENDERED against the shape getData builds for it.
 //
@@ -10,12 +9,7 @@ import Handlebars from "handlebars";
 // and the controls that replaced it (Randomize and the per-row arrows) must reach the GM only,
 // wired to the right character.
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
-const read = p => fs.readFileSync(path.join(ROOT, p), "utf8");
-
-Handlebars.registerPartial("stonetop.guide-toc", read("templates/dialogs/partials/guide-toc.hbs"));
-Handlebars.registerPartial("stonetop.intros-capture-head", read("templates/dialogs/partials/intros-capture-head.hbs"));
-const template = Handlebars.compile(read("templates/dialogs/introductions.hbs"));
+const template = systemHandlebars().compile(readRepo("templates/dialogs/introductions.hbs"));
 
 const row = (id, name, i, n) => ({
 	id, name, first: i === 0, last: i === n - 1,

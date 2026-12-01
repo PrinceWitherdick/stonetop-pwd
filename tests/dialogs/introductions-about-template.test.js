@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import Handlebars from "handlebars";
+import { readRepo } from "../fakes/css.js";
+import { systemHandlebars } from "../fakes/hbs.js";
 
 // The introductions template, COMPILED AND RENDERED against the context getData actually builds,
 // for the one control that is not just chrome: "Who is this about?".
@@ -12,12 +11,7 @@ import Handlebars from "handlebars";
 // the `{{#each}}`, or a `selected` that never lands, would ship green everywhere else and show up
 // as a picker that forgets what you chose.
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
-const read = p => fs.readFileSync(path.join(ROOT, p), "utf8");
-
-Handlebars.registerPartial("stonetop.guide-toc", read("templates/dialogs/partials/guide-toc.hbs"));
-Handlebars.registerPartial("stonetop.intros-capture-head", read("templates/dialogs/partials/intros-capture-head.hbs"));
-const template = Handlebars.compile(read("templates/dialogs/introductions.hbs"));
+const template = systemHandlebars().compile(readRepo("templates/dialogs/introductions.hbs"));
 
 /** The ask step as getData shapes it: the writer's turn, with the table to point at. */
 const context = (capture = {}) => ({
