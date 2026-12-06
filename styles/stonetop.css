@@ -9965,7 +9965,14 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 /* The Love Letter window's saved drafts, one outline button each, stacked. */
 .stonetop-love-letter-drafts-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-drafts-list > li { margin: 0; }
-.stonetop-love-letter-drafts-list .stonetop-love-letter-draft-open { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
+.stonetop-love-letter-drafts-list :is(.stonetop-love-letter-draft-open, .stonetop-love-letter-all-open) { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
+/* The same window's All letters fold (GM): every sent letter by character, each a row like a
+   draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
+   (.stonetop-love-letter-fold-*) and its tier chip, whose inks here are the window's own. */
+.stonetop-love-letter-all-recipient { margin: 8px 0 4px; font-size: var(--st-fs-sm); }
+.stonetop-love-letter-all-open { display: flex; align-items: center; gap: 8px; }
+.stonetop-love-letter-all-name { flex: 1 1 auto; min-width: 0; }
+.stonetop-love-letter-all-open .stonetop-love-letter-resolved-badge { margin-left: 0; color: var(--st-text-muted); }
 
 /* Moves-tab affordances for player-authored moves: the edit pencil mirrors the
    hover-revealed delete link, and owns the right-push so the two sit together. */

@@ -128,6 +128,29 @@ export async function backfillLoveLetterOutcomes(actors = globalThis.game?.actor
 }
 
 /**
+ * Every sent letter in the world, for the GM's "All letters" list in the writing window: one
+ * group per character that has any, in `actors` order, each with its letters newest first as
+ * { item, resolved, outcome } (`outcome` is loveLetterOutcomeView's, null while it waits or when
+ * none was recorded). Drafts are left out: the window lists those on their own.
+ *
+ * Read off the sheets each time, never copied, so the list cannot fall out of step with them.
+ */
+export function allLoveLetters(actors = globalThis.game?.actors ?? []) {
+	const groups = [];
+	// When a letter was last in play: answered, else sent, else (before the sent stamp) written.
+	const when = row => Number(row.outcome?.at ?? row.item.flags?.[STONETOP_SCOPE]?.loveLetterSentAt ?? row.item._stats?.createdTime) || 0;
+	for (const actor of actors) {
+		if (actor?.type !== "character") continue;
+		const letters = [...(actor.items ?? [])]
+			.filter(item => isLoveLetter(item) && !isDraftLoveLetter(item))
+			.map(item => ({ item, resolved: isResolvedLoveLetter(item), outcome: loveLetterOutcomeView(item) }))
+			.sort((a, b) => when(b) - when(a));
+		if (letters.length) groups.push({ actor, letters });
+	}
+	return groups;
+}
+
+/**
  * The outcome as the Moves tab prints it, or null for a letter with none recorded:
  * { rolled, tier, tierLabel, total, text, picks, at }. `text` is the rolled tier's own words from
  * the letter ("Pick 1 from the list below. …"); `labels` is pickLeadText's wording, the reader

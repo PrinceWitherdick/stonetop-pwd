@@ -9,7 +9,7 @@ import {
 	buildLoveLetterData, setLoveLetterResolved, LOVE_LETTER_OUTCOME_FLAG, LOVE_LETTER_RESOLVED_FLAG,
 } from "../../../module/actors/character/love-letters.js";
 import {
-	findLoveLetterCard, loveLetterOutcomeFromCard, loveLetterOutcomeView, syncLoveLetterOutcome,
+	allLoveLetters, findLoveLetterCard, loveLetterOutcomeFromCard, loveLetterOutcomeView, syncLoveLetterOutcome,
 } from "../../../module/actors/character/love-letter-outcome.js";
 
 const OUTCOME_PATH = `flags.${STONETOP_SCOPE}.${LOVE_LETTER_OUTCOME_FLAG}`;
@@ -135,5 +135,28 @@ describe("keeping the outcome in step with the card", () => {
 		const other = world({ author: player, me: player });
 		await syncLoveLetterOutcome({ ...other.message, id: "m2" });
 		expect(other.item.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("the GM's list of every letter", () => {
+	function sent(id, { at, resolved = false, draft = false, outcome = null } = {}) {
+		const item = { ...letter(), id, _id: id };
+		item.flags = { [STONETOP_SCOPE]: { loveLetter: true, loveLetterSentAt: at, loveLetterResolved: resolved, loveLetterDraft: draft } };
+		if (outcome) item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG] = outcome;
+		return item;
+	}
+
+	it("groups the sent letters by character, newest first, without drafts or other moves", () => {
+		const pim = { id: "a1", type: "character", items: [
+			sent("old", { at: 10 }),
+			sent("answered", { at: 5, resolved: true, outcome: { messageId: "m", at: 30, total: 10, tier: "success", picks: [] } }),
+			sent("draft", { at: 99, draft: true }),
+			{ id: "move", type: "move", flags: {} },
+		] };
+		const rows = allLoveLetters([pim, { id: "a2", type: "character", items: [] }, { id: "n", type: "npc", items: [sent("x", { at: 1 })] }]);
+		expect(rows).toHaveLength(1);
+		expect(rows[0].actor).toBe(pim);
+		expect(rows[0].letters.map(l => [l.item.id, l.resolved, l.outcome?.tierLabel ?? null]))
+			.toEqual([["answered", true, "10+"], ["old", false, null]]);
 	});
 });

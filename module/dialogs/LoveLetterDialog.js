@@ -8,6 +8,7 @@ import {
 import { docOrNewKey } from "../utils/window-restore.js";
 import { readFormFields, trackFormFields } from "./authoring-restore.js";
 import { LOVE_LETTER_RESTORE_KIND } from "./love-letter-restore.js";
+import { allLoveLetters } from "../actors/character/love-letter-outcome.js";
 
 /** The form fields a reload carries back, by `name`. */
 const FORM_FIELDS = [
@@ -25,7 +26,9 @@ const FORM_FIELDS = [
  *
  * A letter can also be saved as a draft: it goes onto the recipient's sheet unsent, where only
  * the GM sees it, and the window stays open on it. A blank window lists the saved drafts to pick
- * one back up; a draft's window offers Send beside Save as draft.
+ * one back up; a draft's window offers Send beside Save as draft. A blank window also carries the
+ * GM's "All letters" fold: every sent letter on every character with where it stands, each a
+ * button that opens its character's sheet at that letter.
  *
  * A reload brings the window back with the letter as typed, sent or not (love-letter-restore.js):
  * what is typed lives only in the form until a save, so the form is copied as it changes.
@@ -134,7 +137,22 @@ export class LoveLetterDialog extends StonetopDialog {
 		const drafts = this._item ? [] : loveLetterDrafts().map(({ actor, item }) => ({
 			actorId: actor.id, itemId: item.id, name: item.name, recipient: actor.name,
 		}));
+		// And every sent letter in the world, by character, with where each stands.
+		const allLetters = this._item ? [] : allLoveLetters().map(({ actor, letters }) => ({
+			recipient: actor.name,
+			letters: letters.map(({ item, resolved, outcome }) => ({
+				actorId: actor.id, itemId: item.id, name: item.name, resolved,
+				tier: outcome?.rolled ? outcome.tier : "",
+				tierLabel: outcome?.rolled ? outcome.tierLabel : "",
+				// "waiting" until it is resolved; then "read" for a no-roll letter, and plain
+				// "resolved" for one answered before outcomes were kept.
+				status: !resolved ? "waiting" : (outcome ? "read" : "resolved"),
+			})),
+		}));
 		return {
+			allLetters,
+			allLettersCount: allLetters.reduce((n, group) => n + group.letters.length, 0),
+			allLettersOpen: !!this._allLettersOpen,
 			isEdit: !!this._item,
 			isDraft,
 			// Save as draft is offered until the letter is sent; after that an edit just saves.
@@ -190,10 +208,29 @@ export class LoveLetterDialog extends StonetopDialog {
 		root.querySelector(".stonetop-love-letter-save")?.addEventListener("click", () => this._save(root));
 		root.querySelector(".stonetop-love-letter-draft")?.addEventListener("click", () => this._save(root, { draft: true }));
 		root.querySelector(".stonetop-love-letter-cancel")?.addEventListener("click", () => this.close());
+		// The All letters fold stays as the GM left it across this window's re-renders.
+		const allFold = root.querySelector(".stonetop-love-letter-all");
+		allFold?.addEventListener("toggle", () => { this._allLettersOpen = allFold.open; });
+		root.querySelectorAll(".stonetop-love-letter-all-open").forEach(btn => btn.addEventListener("click", () => {
+			const actor = game.actors.get(btn.dataset.actorId);
+			const item = actor?.items.get(btn.dataset.itemId);
+			if (item) this._openOnSheet(actor, item, { resolved: "resolved" in btn.dataset });
+		}));
 		root.querySelectorAll(".stonetop-love-letter-draft-open").forEach(btn => btn.addEventListener("click", () => {
 			const item = game.actors.get(btn.dataset.actorId)?.items.get(btn.dataset.itemId);
 			if (item) this._showLetter(item);
 		}));
+	}
+
+	// Open a letter's character sheet on its Moves tab, at the letter: a resolved one with the Past
+	// letters fold and its own line unfolded. The same one-shots the arrival notice arms.
+	_openOnSheet(actor, item, { resolved = false } = {}) {
+		const sheet = actor?.sheet;
+		if (!sheet) return;
+		sheet._activateTabOnRender = "moves";
+		sheet._revealLoveLettersOnRender = true;
+		if (resolved) (sheet._openLoveLetterFolds ??= new Set()).add("archive").add(item.id);
+		sheet.render(true);
 	}
 
 	// Turn this window onto a saved letter (a draft just saved, or one picked from the list).
