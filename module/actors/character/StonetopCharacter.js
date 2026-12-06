@@ -132,6 +132,7 @@ import {buildInventoryItemData, readInventoryItemData, WRITEUP_EDITED_FLAG} from
 import { bronzeRowOf } from "./bronze-lines.js";
 import {ARTIFACT_STATE, concealArtifactFields, isArtifactUpgrade, normalizeArtifactState} from "./artifact-identify.js";
 import {isLoveLetter, isResolvedLoveLetter, isDraftLoveLetter} from "./love-letters.js";
+import {loveLetterOutcomeView} from "./love-letter-outcome.js";
 import {deriveLoadLevel, loadLimitsFor} from "../../utils/load.js";
 import {maxDie, stepDie, normalizeDamageDie} from "../../utils/damage-die.js";
 import {WEAPONS_OF_WAR_COMMON, WEAPONS_OF_WAR_PIERCING, ALL_IN_THE_WRIST} from "../../data/weapons.js";
@@ -2125,6 +2126,7 @@ export class StonetopCharacter {
 				.withRollLabel(_rollLabelForMove(i.name, i.system?.rollType, i.system))
 				.withResolved(isResolvedLoveLetter(i))
 				.withDraft(isDraftLoveLetter(i))
+				.withOutcome(loveLetterOutcomeView(i))
 				.build());
 
 		const other = otherMoveItems

@@ -1,9 +1,9 @@
 // Love letters (Book I, "Writing Moves & Love Letters", p.568) — single-use, GM-authored
 // moves addressed to one PC. Mechanically a love letter is an embedded `move` item, forced
 // to moveType "other" (so it's a plain narrative/roll move) and flagged loveLetter so the
-// sheet surfaces it in its own top-of-Moves section. Resolving it HIDES it (the resolved
-// flag) rather than deleting it: the player stops seeing it, and the GM keeps it, dimmed,
-// with a Resend that hands it back. Unlike a player custom move it is NOT flagged `custom`, so it never
+// sheet surfaces it in its own top-of-Moves section. Resolving it ARCHIVES it (the resolved
+// flag) rather than deleting it: it moves to the section's Past letters fold with its outcome,
+// where the GM has a Resend that hands it back. Unlike a player custom move it is NOT flagged `custom`, so it never
 // shows the player an edit affordance and never lands in the "Other Moves" list.
 //
 // The document shaping lives here so both the authoring dialog (LoveLetterDialog, launched
@@ -25,6 +25,8 @@ export const LOVE_LETTER_SENT_FLAG = "loveLetterSentAt";
 // A letter the GM saved without sending. It sits on the recipient's sheet where only the GM
 // sees it (no card, no arrival notice, no move name for the player) until the GM sends it.
 export const LOVE_LETTER_DRAFT_FLAG = "loveLetterDraft";
+// What came of a resolved letter: its roll, tier and picks (love-letter-outcome.js reads and writes it).
+export const LOVE_LETTER_OUTCOME_FLAG = "loveLetterOutcome";
 
 // What a letter can roll: the six stats, or +Fortunes (the steading's, rolled by the PC the
 // way Requisition rolls it), for a letter about the steading rather than the hero.
@@ -63,10 +65,17 @@ export function loveLetterArrivalKey(item) {
 // Resolve (true) or resend (false) a letter. Edits leave this flag alone, so fixing a typo
 // in a resolved letter doesn't put it back in front of the player. A Resend is a new arrival,
 // so it restamps the sent time and the player's notice comes back.
-export async function setLoveLetterResolved(item, resolved) {
+// `outcome` is what came of a resolve (love-letter-outcome.js), recorded in the same write. A
+// Resend clears it: the letter is to be answered again.
+export async function setLoveLetterResolved(item, resolved, outcome = null) {
 	if (!item) return;
 	const update = { [`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: !!resolved };
-	if (!resolved) update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`] = Date.now();
+	if (!resolved) {
+		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`] = Date.now();
+		update[`flags.${STONETOP_SCOPE}.-=${LOVE_LETTER_OUTCOME_FLAG}`] = null;
+	} else if (outcome) {
+		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_OUTCOME_FLAG}`] = outcome;
+	}
 	await item.update(update);
 }
 
@@ -149,6 +158,7 @@ export async function sendLoveLetter(item) {
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_DRAFT_FLAG}`]: false,
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: false,
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: Date.now(),
+		[`flags.${STONETOP_SCOPE}.-=${LOVE_LETTER_OUTCOME_FLAG}`]: null,
 	});
 }
 

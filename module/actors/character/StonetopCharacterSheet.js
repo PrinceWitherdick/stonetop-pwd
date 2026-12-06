@@ -15,6 +15,7 @@ import {AddInventoryItemDialog, characterInventoryItemSaver} from "./dialogs/Add
 import {LoveLetterDialog} from "../../dialogs/LoveLetterDialog.js";
 import {LoveLetterReadDialog} from "../../dialogs/LoveLetterReadDialog.js";
 import {isLoveLetter, setLoveLetterResolved, sendLoveLetter} from "./love-letters.js";
+import {findLoveLetterCard, loveLetterOutcomeFromCard} from "./love-letter-outcome.js";
 import {prefersReducedMotion} from "../../utils/reduced-motion.js";
 import {LevelUpDialog} from "./dialogs/LevelUpDialog.js";
 import {attachLevelPickToggles, isLevelPick} from "./level-pick-toggle.js";
@@ -2352,13 +2353,27 @@ export function createStonetopCharacterSheetClass(Base) {
 			// Love letters are GM prep (Book I p.568): only the GM gets the edit/delete
 			// affordances on a letter's card. Players read and resolve their own letters.
 			context.stonetop.canAuthorLoveLetters = game.user.isGM;
-			// A resolved letter is hidden, not deleted: the player no longer sees it, and the
-			// GM keeps it on the card list, dimmed, with a Resend. And a letter is for the one
+			// A resolved letter is kept, not deleted: it leaves the cards for the Past letters
+			// fold below them, one line each, with what came of it. And a letter is for the one
 			// player it was written to: the rest of the table may read this sheet (see
-			// shared-sheets.js) but never sees its letters.
+			// shared-sheets.js) but never sees its letters, past ones included.
 			// A draft is the GM's until it's sent (the model already leaves it out for a player).
-			context.stonetop.loveLetters = (context.stonetop.movelist?.loveLetters ?? [])
-				.filter(letter => game.user.isGM || (this.actor.isOwner && !letter.resolved && !letter.draft));
+			const letters = context.stonetop.movelist?.loveLetters ?? [];
+			context.stonetop.loveLetters = letters
+				.filter(letter => (game.user.isGM && (letter.draft || !letter.resolved)) || (this.actor.isOwner && !letter.resolved && !letter.draft));
+			// Newest first. Which rows the reader has unfolded is the sheet's to remember: a
+			// <details> forgets it on every re-render (see the toggle handler).
+			const openFolds = this._openLoveLetterFolds ??= new Set();
+			context.stonetop.pastLoveLetters = (game.user.isGM || this.actor.isOwner)
+				? letters.filter(letter => letter.resolved && !letter.draft)
+					.map(letter => ({
+						...letter,
+						open: openFolds.has(letter.ownedId),
+						dateLabel: letter.outcome?.at ? new Date(letter.outcome.at).toLocaleDateString() : "",
+					}))
+					.sort((a, b) => (b.outcome?.at ?? 0) - (a.outcome?.at ?? 0))
+				: [];
+			context.stonetop.pastLoveLettersOpen = openFolds.has("archive");
 			// Creating homebrew arcana can be restricted to the GM independently of
 			// custom moves (arcanaCreationGmOnly). When restricted, players don't see
 			// the per-tier "Create arcanum" buttons, but still edit cards they own.
@@ -6567,6 +6582,16 @@ export function createStonetopCharacterSheetClass(Base) {
 			// resolving from there rolls/posts it like any move, then hides it from the player
 			// (single-use, but never deleted: the GM can Resend it). Edit, delete and resend are
 			// GM-only affordances (canAuthorLoveLetters gates the markup too).
+			// The Past letters fold and each letter in it: native <details>, so only the state
+			// is recorded, for the next render to honour (as the crew sections do).
+			html.find(".stonetop-love-letter-fold").on("toggle", ev => {
+				const fold = ev.currentTarget;
+				const id = fold.dataset.fold;
+				if (!id) return;
+				this._openLoveLetterFolds ??= new Set();
+				if (fold.open) this._openLoveLetterFolds.add(id);
+				else this._openLoveLetterFolds.delete(id);
+			});
 			html.find(".stonetop-love-letter-read").on("click", ev => {
 				const itemId = ev.currentTarget.dataset.itemId;
 				const item = this.actor.items.get(itemId);
@@ -7483,14 +7508,17 @@ export function createStonetopCharacterSheetClass(Base) {
 		// A stat letter asks the standard roll prompt and rolls through the standard engine
 		// (same chat card, XP-on-miss); a +Fortunes letter rolls the steading's Fortunes the way
 		// Requisition does; a no-roll letter posts its body as a description card. The letter is
-		// marked resolved (hidden from the player, kept for the GM's Resend) only once its card
-		// has posted, so backing out of the prompt keeps it.
+		// marked resolved (moved to the Past letters fold, where the GM has a Resend) only once
+		// its card has posted, so backing out of the prompt keeps it. What the card shows is
+		// recorded on the letter as its outcome (love-letter-outcome.js), in the same write.
 		// Returns true when resolved, false when the player backed out (the reader stays open).
 		async _onResolveLoveLetter(itemId) {
 			const item = this.actor?.items?.get(itemId);
 			if (!item) { ui.notifications.warn("That love letter is no longer on this character."); return false; }
 			if (!this.isEditable) return false;
 
+			// The cards already in the log, so the one this resolve posts can be told from them.
+			const before = new Set(game.messages?.keys?.() ?? []);
 			let rolled;
 			try {
 				rolled = await this._rollLoveLetter(item);
@@ -7503,7 +7531,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			if (!rolled) return false;
 
-			await setLoveLetterResolved(item, true);   // the section vanishes with the last letter
+			const card = findLoveLetterCard(item, this.actor, { skip: before });
+			await setLoveLetterResolved(item, true, card ? loveLetterOutcomeFromCard(item, card) : { messageId: null, at: Date.now() });
 			return true;
 		}
 

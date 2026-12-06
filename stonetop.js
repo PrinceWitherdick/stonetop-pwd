@@ -73,6 +73,7 @@ import { installMapPinNameToggle } from "./module/hooks/MapPinNameToggle.js";
 import { registerMapBrightness } from "./module/hooks/map-brightness.js";
 import { installTimeBanner } from "./module/seasons/time-banner.js";
 import { installLoveLetterNotice } from "./module/actors/character/love-letter-notice.js";
+import { syncLoveLetterOutcome, backfillLoveLetterOutcomes } from "./module/actors/character/love-letter-outcome.js";
 import { primeArcanaRules } from "./module/actors/character/repositories/FoundryArcanaRepository.js";
 import { registerExpeditionRouteHooks } from "./module/hooks/ExpeditionRouteOverlay.js";
 import { bumpEncounterNotesGeneration } from "./module/actors/gmtoolkit/gm-encounters-tab.js";
@@ -1129,6 +1130,9 @@ Hooks.once("ready", installTimeBanner);
 // A player's red "a love letter has arrived" notice, hung under that bar; after it, so it finds
 // the bar to hang from. See actors/character/love-letter-notice.js.
 Hooks.once("ready", installLoveLetterNotice);
+// What came of a resolved letter follows its chat card: a Shift, or an option ticked on its list.
+Hooks.on("updateChatMessage", message => { void syncLoveLetterOutcome(message); });
+Hooks.once("ready", () => { void backfillLoveLetterOutcomes(); });
 
 // The arcana cards whose boxes the fight reads by their printed labels (data/arcana-rules.js), read for the
 // characters that hold them so a blow struck before any sheet has opened still finds them; a card gained later

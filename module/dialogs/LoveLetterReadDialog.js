@@ -7,8 +7,8 @@ import { MOVE_TIERS, pickLeadText } from "../utils/move-results.js";
  * Player-facing reader for a love letter (Book I, p.568). Opened from the "Read letter"
  * button on the Moves tab, it shows the letter's full contents — body, any roll and its
  * 10+/7-9/6- outcomes, the shared "choose from this list" pool, and the sign-off — then
- * offers a single action that resolves it (rolls / posts to chat, then hides the letter
- * from the player; the GM keeps it, with a Resend).
+ * offers a single action that resolves it (rolls / posts to chat, then moves the letter to
+ * the Moves tab's Past letters fold with its outcome; the GM has a Resend there).
  * The resolve logic itself stays on the sheet (StonetopCharacterSheet._onResolveLoveLetter);
  * this dialog just reads it and calls back.
  */

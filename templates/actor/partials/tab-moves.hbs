@@ -18,20 +18,22 @@
 
 		{{!-- Love letters (Book I p.568): single-use, GM-authored moves addressed to this
 		      PC. The section exists only while this user has a letter to see. Resolving one
-		      hides it from the player (it is never deleted); the GM still sees it, dimmed,
-		      with Resend to hand it back. A draft (saved, not sent) is the GM's alone, marked
+		      never deletes it: it leaves the cards for the Past letters fold under them, a
+		      line each, which opens onto the letter and what came of it (the roll, the tier,
+		      what was picked), for the player and the GM alike; the GM also gets Resend there
+		      to hand it back. A draft (saved, not sent) is the GM's alone, marked
 		      Draft, with Send. Players read and resolve; only the GM sees the
 		      edit/delete/resend/send affordances. --}}
-		{{#if stonetop.loveLetters.length}}
+		{{#if (or stonetop.loveLetters.length stonetop.pastLoveLetters.length)}}
 		<div class="stonetop-move-group stonetop-love-letters-section">
 			{{> "stonetop.section-heading" title=(localize "stonetop.character.moves.loveLetter.sectionTitle") collapse="loveLetters"}}
+			{{#if stonetop.loveLetters.length}}
 			<ol class="items-list">
 			{{#each stonetop.loveLetters}}
-				<li class="item stonetop-item stonetop-love-letter{{#if resolved}} is-resolved{{/if}}{{#if draft}} is-draft{{/if}}" data-item-id="{{this.ownedId}}">
+				<li class="item stonetop-item stonetop-love-letter{{#if draft}} is-draft{{/if}}" data-item-id="{{this.ownedId}}">
 					<div class="stonetop-item-header">
 						<strong class="stonetop-item-name">{{this.name}}</strong>
-						{{#if draft}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.draftBadge"}}</span>
-						{{else if resolved}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.resolvedBadge"}}</span>{{/if}}
+						{{#if draft}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.draftBadge"}}</span>{{/if}}
 						{{#if (and @root.stonetop.canAuthorLoveLetters rollLabel)}}<span class="stonetop-move-roll-chip">+{{this.rollLabel}}</span>{{/if}}
 					</div>
 					{{#if description}}<div class="stonetop-item-description">{{{moveBody description moveResults}}}</div>{{/if}}
@@ -40,11 +42,6 @@
 						<button type="button" class="stonetop-love-letter-send" data-item-id="{{this.ownedId}}"
 						        data-tooltip="{{localize 'stonetop.character.moves.loveLetter.sendHint'}}">
 							<i class="fas fa-paper-plane" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.sendButton"}}
-						</button>
-						{{else if resolved}}
-						<button type="button" class="stonetop-love-letter-resend" data-item-id="{{this.ownedId}}"
-						        data-tooltip="{{localize 'stonetop.character.moves.loveLetter.resendHint'}}">
-							<i class="fas fa-paper-plane" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.resendButton"}}
 						</button>
 						{{else}}
 						<button type="button" class="stonetop-love-letter-read" data-item-id="{{this.ownedId}}">
@@ -63,6 +60,64 @@
 				</li>
 			{{/each}}
 			</ol>
+			{{/if}}
+			{{!-- Resolved letters. Both folds are native <details>, shut until asked for; the
+			      sheet remembers which are open across its re-renders (`data-fold`). The rows are
+			      not `.item`: a spent letter is not dragged to the hotbar to roll again. --}}
+			{{#if stonetop.pastLoveLetters.length}}
+			<details class="stonetop-love-letter-fold stonetop-love-letter-archive" data-fold="archive"{{#if stonetop.pastLoveLettersOpen}} open{{/if}}>
+				<summary class="stonetop-love-letter-fold-summary stonetop-love-letter-archive-summary">
+					<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+					{{localize "stonetop.character.moves.loveLetter.pastTitle"}}
+					<span class="stonetop-love-letter-archive-count">{{stonetop.pastLoveLetters.length}}</span>
+				</summary>
+				{{!-- Not `.items-list`: that is the move cards' packed columns, and these are a
+				      plain stack of lines. --}}
+				<ol class="stonetop-love-letter-archive-list">
+				{{#each stonetop.pastLoveLetters}}
+					<li class="stonetop-item stonetop-love-letter is-past" data-item-id="{{this.ownedId}}">
+						<details class="stonetop-love-letter-fold stonetop-love-letter-past" data-fold="{{this.ownedId}}"{{#if open}} open{{/if}}>
+							<summary class="stonetop-love-letter-fold-summary">
+								<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+								<strong class="stonetop-item-name">{{this.name}}</strong>
+								{{#if outcome.rolled}}<span class="stonetop-love-letter-outcome-chip stonetop-love-letter-outcome-chip--{{outcome.tier}}">{{outcome.tierLabel}}</span>
+								{{else if outcome}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.readBadge"}}</span>
+								{{else}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.resolvedBadge"}}</span>{{/if}}
+								{{#if dateLabel}}<span class="stonetop-love-letter-past-date">{{this.dateLabel}}</span>{{/if}}
+							</summary>
+							{{#if description}}<div class="stonetop-item-description">{{{moveBody description moveResults}}}</div>{{/if}}
+							{{#if outcome.rolled}}
+							<div class="stonetop-love-letter-outcome">
+								<p class="stonetop-love-letter-outcome-head">{{localize "stonetop.character.moves.loveLetter.outcomeRolled" total=outcome.total stat=rollLabel tier=outcome.tierLabel}}</p>
+								{{#if outcome.text}}<p>{{outcome.text}}</p>{{/if}}
+								{{#if outcome.picks.length}}
+								<p class="stonetop-love-letter-outcome-chosen">{{localize "stonetop.character.moves.loveLetter.outcomeChosen"}}</p>
+								<ul>
+									{{#each outcome.picks}}<li>{{this}}</li>{{/each}}
+								</ul>
+								{{/if}}
+							</div>
+							{{/if}}
+							{{#if @root.stonetop.canAuthorLoveLetters}}
+							<div class="stonetop-love-letter-actions">
+								<button type="button" class="stonetop-love-letter-resend" data-item-id="{{this.ownedId}}"
+								        data-tooltip="{{localize 'stonetop.character.moves.loveLetter.resendHint'}}">
+									<i class="fas fa-paper-plane" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.resendButton"}}
+								</button>
+								<a class="stonetop-love-letter-edit" data-item-id="{{this.ownedId}}" data-tooltip="{{localize 'stonetop.character.moves.loveLetter.editMove'}}" aria-label="{{localize 'stonetop.character.moves.loveLetter.editMove'}}">
+									<i class="fas fa-pencil" aria-hidden="true"></i>
+								</a>
+								<a class="stonetop-love-letter-delete" data-item-id="{{this.ownedId}}" data-tooltip="{{localize 'stonetop.character.moves.loveLetter.deleteMove'}}" aria-label="{{localize 'stonetop.character.moves.loveLetter.deleteMove'}}">
+									<i class="fas fa-trash" aria-hidden="true"></i>
+								</a>
+							</div>
+							{{/if}}
+						</details>
+					</li>
+				{{/each}}
+				</ol>
+			</details>
+			{{/if}}
 		</div>
 		{{/if}}
 

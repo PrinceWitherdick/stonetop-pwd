@@ -68,6 +68,8 @@ describe("a draft's data", () => {
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_DRAFT_FLAG}`]: false,
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: false,
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: 555,
+			// A letter sent again is to be answered again: what came of it last time is cleared.
+			[`flags.${STONETOP_SCOPE}.-=loveLetterOutcome`]: null,
 		});
 	});
 
