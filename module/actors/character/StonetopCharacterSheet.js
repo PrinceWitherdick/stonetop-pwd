@@ -7531,8 +7531,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			if (!rolled) return false;
 
+			// No card found leaves a rolled letter `unrecorded` (shown as Resolved, not as read aloud).
 			const card = findLoveLetterCard(item, this.actor, { skip: before });
-			await setLoveLetterResolved(item, true, card ? loveLetterOutcomeFromCard(item, card) : { messageId: null, at: Date.now() });
+			await setLoveLetterResolved(item, true, loveLetterOutcomeFromCard(item, card));
 			return true;
 		}
 

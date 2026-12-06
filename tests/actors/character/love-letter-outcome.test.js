@@ -9,7 +9,8 @@ import {
 	buildLoveLetterData, setLoveLetterResolved, LOVE_LETTER_OUTCOME_FLAG, LOVE_LETTER_RESOLVED_FLAG,
 } from "../../../module/actors/character/love-letters.js";
 import {
-	allLoveLetters, findLoveLetterCard, loveLetterOutcomeFromCard, loveLetterOutcomeView, syncLoveLetterOutcome,
+	allLoveLetters, backfillLoveLetterOutcomes, findLoveLetterCard, loveLetterAsRolled, loveLetterOutcomeFromCard,
+	loveLetterOutcomeView, syncLoveLetterOutcome,
 } from "../../../module/actors/character/love-letter-outcome.js";
 
 const OUTCOME_PATH = `flags.${STONETOP_SCOPE}.${LOVE_LETTER_OUTCOME_FLAG}`;
@@ -25,10 +26,10 @@ function letter(input = {}) {
 	return { ...data, id: "ll1", _id: "ll1", update: vi.fn(async () => {}) };
 }
 
-function card({ id = "m1", total = 8, picks = null, move = "A Quiet Winter", actor = "a1", rolled = null } = {}) {
+function card({ id = "m1", total = 8, picks = null, move = "A Quiet Winter", actor = "a1", rolled = null, timestamp = 1000 } = {}) {
 	const flags = { move, ...(picks ? { pickChecked: picks } : {}), ...(rolled ? { rolled } : {}) };
 	return {
-		id, timestamp: 1000, speaker: { actor },
+		id, timestamp, speaker: { actor },
 		rolls: total == null ? [] : [{ total }],
 		getFlag: (scope, key) => (scope === STONETOP_SCOPE ? flags[key] : undefined),
 	};
@@ -37,9 +38,41 @@ function card({ id = "m1", total = 8, picks = null, move = "A Quiet Winter", act
 afterEach(() => { delete globalThis.game; });
 
 describe("the outcome a letter's card shows", () => {
-	it("is the total, its tier and the ticked options", () => {
-		expect(loveLetterOutcomeFromCard(letter(), card({ total: 8, picks: [true, false, true] })))
-			.toEqual({ messageId: "m1", at: 1000, total: 8, tier: "partial", picks: ["Owain", "Crinwin"] });
+	it("is the total, its tier and the ticked options, beside the letter as it was rolled", () => {
+		const item = letter();
+		expect(loveLetterOutcomeFromCard(item, card({ total: 8, picks: [true, false, true] })))
+			.toEqual({ messageId: "m1", at: 1000, total: 8, tier: "partial", picks: ["Owain", "Crinwin"], asRolled: loveLetterAsRolled(item) });
+		expect(loveLetterAsRolled(item)).toEqual({
+			stat: "wis",
+			results: {
+				success: { value: item.system.moveResults.success.value, pick: 1 },
+				partial: { value: item.system.moveResults.partial.value, pick: 2 },
+				failure: { value: item.system.moveResults.failure.value, pick: 3 },
+			},
+			pool: ["Owain", "Wini", "Crinwin"],
+		});
+	});
+
+	// The card caps and auto-ticks its list from the declared count OR one its words state
+	// (roll-engine.js#tierPickCounts); the record has to read the same count, or ticks go missing.
+	it("reads a count the tier states only in its words, as the card does", () => {
+		const prose = letter({ results: { success: "Pick 3 of them.", partial: "", failure: "" }, picks: { success: 0, partial: 0, failure: 0 } });
+		expect(loveLetterOutcomeFromCard(prose, card({ total: 10 })).picks).toEqual(["Owain", "Wini", "Crinwin"]);
+		expect(loveLetterOutcomeFromCard(prose, card({ total: 10, picks: [false, true, false] })).picks).toEqual(["Wini"]);
+	});
+
+	it("keeps what was ticked even under a tier that states no count", () => {
+		const loose = letter({ picks: { success: 0, partial: 0, failure: 0 } });
+		expect(loveLetterOutcomeFromCard(loose, card({ total: 8, picks: [true, false, false] })).picks).toEqual(["Owain"]);
+	});
+
+	it("is marked unrecorded, not read aloud, for a rolled letter whose card was not found", () => {
+		const item = letter();
+		const outcome = loveLetterOutcomeFromCard(item, null);
+		expect(outcome).toMatchObject({ messageId: null, unrecorded: true });
+		expect(outcome.tier).toBeUndefined();
+		item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG] = outcome;
+		expect(loveLetterOutcomeView(item)).toMatchObject({ rolled: false, read: false });
 	});
 
 	it("counts a 12+ as the letter's 10+, and a bent 6- as a 7-9", () => {
@@ -55,6 +88,31 @@ describe("the outcome a letter's card shows", () => {
 	it("is only when it was read, for a letter with no roll", () => {
 		expect(loveLetterOutcomeFromCard(letter({ rollType: "" }), card({ total: null })))
 			.toEqual({ messageId: "m1", at: 1000 });
+	});
+});
+
+describe("finding a past letter's card at ready", () => {
+	function sentLetter(id, sentAt, name = "A Quiet Winter") {
+		const item = { ...letter({ name }), id, _id: id };
+		item.flags[STONETOP_SCOPE] = { ...item.flags[STONETOP_SCOPE], loveLetterSentAt: sentAt, [LOVE_LETTER_RESOLVED_FLAG]: true };
+		return item;
+	}
+
+	it("gives each card to one letter, never to a letter sent after it was posted", async () => {
+		const older = sentLetter("older", 100);
+		const newer = sentLetter("newer", 300);
+		const messages = [card({ id: "before", timestamp: 50, total: 11 }), card({ id: "first", timestamp: 200, total: 4 }), card({ id: "second", timestamp: 400, total: 8 })];
+		globalThis.game = { users: { activeGM: { isSelf: true } }, messages: { contents: messages } };
+		await backfillLoveLetterOutcomes([{ id: "a1", type: "character", items: [older, newer] }]);
+		expect(newer.update.mock.calls[0][0][OUTCOME_PATH]).toMatchObject({ messageId: "second", tier: "partial" });
+		expect(older.update.mock.calls[0][0][OUTCOME_PATH]).toMatchObject({ messageId: "first", tier: "failure" });
+	});
+
+	it("leaves a letter whose only same-named card predates it", async () => {
+		const item = sentLetter("late", 500);
+		globalThis.game = { users: { activeGM: { isSelf: true } }, messages: { contents: [card({ id: "old", timestamp: 100 })] } };
+		await backfillLoveLetterOutcomes([{ id: "a1", type: "character", items: [item] }]);
+		expect(item.update).not.toHaveBeenCalled();
 	});
 });
 
@@ -86,16 +144,26 @@ describe("what the Past letters fold prints", () => {
 		const item = letter();
 		item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG] = { messageId: "m1", at: 5, total: 11, tier: "success", picks: ["Wini"] };
 		expect(loveLetterOutcomeView(item)).toEqual({
-			rolled: true, tier: "success", tierLabel: "10+", total: 11,
+			rolled: true, tier: "success", tierLabel: "10+", total: 11, statLabel: "WIS",
 			text: "Pick 1 from the list below. All is well.", picks: ["Wini"], at: 5,
 		});
+	});
+
+	// The GM can still edit a resolved letter (its Past letters line has the pencil): the record
+	// keeps saying what was rolled, against what the letter said then.
+	it("is the letter as it was rolled, after the GM edits it", () => {
+		const item = letter();
+		item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG] = loveLetterOutcomeFromCard(item, card({ total: 11, picks: [false, true, false] }));
+		item.system.rollType = "cha";
+		item.system.moveResults.success = { label: "10+", value: "Something else entirely.", pick: 0 };
+		expect(loveLetterOutcomeView(item)).toMatchObject({ statLabel: "WIS", text: "Pick 1 from the list below. All is well.", picks: ["Wini"] });
 	});
 
 	it("is unrolled for a letter read aloud, and nothing for one with no outcome", () => {
 		const item = letter({ rollType: "" });
 		expect(loveLetterOutcomeView(item)).toBe(null);
 		item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG] = { messageId: "m1", at: 5 };
-		expect(loveLetterOutcomeView(item)).toEqual({ rolled: false, at: 5, picks: [] });
+		expect(loveLetterOutcomeView(item)).toEqual({ rolled: false, read: true, at: 5, picks: [] });
 	});
 });
 
@@ -113,7 +181,16 @@ describe("keeping the outcome in step with the card", () => {
 	it("is written by the card's author when a tick lands", async () => {
 		const { item, message } = world({ author: player, me: player, activeGM: gm });
 		await syncLoveLetterOutcome(message);
-		expect(item.update).toHaveBeenCalledWith({ [OUTCOME_PATH]: { messageId: "m1", at: 1000, total: 8, tier: "partial", picks: ["Wini"] } });
+		expect(item.update).toHaveBeenCalledWith({ [OUTCOME_PATH]: { messageId: "m1", at: 1000, total: 8, tier: "partial", picks: ["Wini"], asRolled: loveLetterAsRolled(item) } });
+	});
+
+	it("reads a Shift against the letter as it was rolled, not as it was edited since", async () => {
+		const { item, message } = world({ author: player, me: player });
+		const asRolled = loveLetterAsRolled(item);
+		item.flags[STONETOP_SCOPE][LOVE_LETTER_OUTCOME_FLAG].asRolled = asRolled;
+		item.system.pickOptions = ["Someone new"];
+		await syncLoveLetterOutcome(message);
+		expect(item.update.mock.calls[0][0][OUTCOME_PATH]).toMatchObject({ picks: ["Wini"], asRolled });
 	});
 
 	it("is left to the author by everyone else, and falls to the GM when the author is away", async () => {

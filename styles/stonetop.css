@@ -9963,6 +9963,10 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 }
 .stonetop-custom-move-cancel:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
 /* The Love Letter window's saved drafts, one outline button each, stacked. */
+/* The blank window's lists sit in a holder only so they can be redrawn in place
+   (LoveLetterDialog#_refreshLists). It is no box: its lists stay items of the form's column and
+   take its gap, and an empty holder adds none. */
+.stonetop-love-letter-lists { display: contents; }
 .stonetop-love-letter-drafts-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-drafts-list > li { margin: 0; }
 .stonetop-love-letter-drafts-list :is(.stonetop-love-letter-draft-open, .stonetop-love-letter-all-open) { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }

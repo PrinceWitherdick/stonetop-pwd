@@ -3,12 +3,16 @@ import { normalizeRollType } from "../utils/roll-types.js";
 import { customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
 import {
 	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter, loveLetterDrafts,
-	loveLetterRecipientOptions, loveLetterRollOptions,
+	loveLetterRecipientOptions, loveLetterRollOptions, isLoveLetter, isResolvedLoveLetter,
 } from "../actors/character/love-letters.js";
+import { renderTemplate } from "../utils/foundry-compat.js";
 import { docOrNewKey } from "../utils/window-restore.js";
 import { readFormFields, trackFormFields } from "./authoring-restore.js";
 import { LOVE_LETTER_RESTORE_KIND } from "./love-letter-restore.js";
 import { allLoveLetters } from "../actors/character/love-letter-outcome.js";
+
+/** How long a burst of letter changes (a resolve writes twice) is gathered before the lists redraw. */
+const LISTS_REFRESH_MS = 50;
 
 /** The form fields a reload carries back, by `name`. */
 const FORM_FIELDS = [
@@ -28,7 +32,8 @@ const FORM_FIELDS = [
  * the GM sees it, and the window stays open on it. A blank window lists the saved drafts to pick
  * one back up; a draft's window offers Send beside Save as draft. A blank window also carries the
  * GM's "All letters" fold: every sent letter on every character with where it stands, each a
- * button that opens its character's sheet at that letter.
+ * button that opens its character's sheet at that letter. Both lists follow the letters while the
+ * window is open: a letter sent, resolved, resent or deleted anywhere redraws them in place.
  *
  * A reload brings the window back with the letter as typed, sent or not (love-letter-restore.js):
  * what is typed lives only in the form until a save, so the form is copied as it changes.
@@ -145,8 +150,8 @@ export class LoveLetterDialog extends StonetopDialog {
 				tier: outcome?.rolled ? outcome.tier : "",
 				tierLabel: outcome?.rolled ? outcome.tierLabel : "",
 				// "waiting" until it is resolved; then "read" for a no-roll letter, and plain
-				// "resolved" for one answered before outcomes were kept.
-				status: !resolved ? "waiting" : (outcome ? "read" : "resolved"),
+				// "resolved" for one answered before outcomes were kept or whose card was not found.
+				status: !resolved ? "waiting" : (outcome?.read ? "read" : "resolved"),
 			})),
 		}));
 		return {
@@ -208,18 +213,74 @@ export class LoveLetterDialog extends StonetopDialog {
 		root.querySelector(".stonetop-love-letter-save")?.addEventListener("click", () => this._save(root));
 		root.querySelector(".stonetop-love-letter-draft")?.addEventListener("click", () => this._save(root, { draft: true }));
 		root.querySelector(".stonetop-love-letter-cancel")?.addEventListener("click", () => this.close());
+		this._wireLists(root);
+		this._watchLetters();
+	}
+
+	// The drafts and All letters lists' own wiring, run again on each in-place redraw.
+	_wireLists(root) {
 		// The All letters fold stays as the GM left it across this window's re-renders.
 		const allFold = root.querySelector(".stonetop-love-letter-all");
 		allFold?.addEventListener("toggle", () => { this._allLettersOpen = allFold.open; });
 		root.querySelectorAll(".stonetop-love-letter-all-open").forEach(btn => btn.addEventListener("click", () => {
 			const actor = game.actors.get(btn.dataset.actorId);
 			const item = actor?.items.get(btn.dataset.itemId);
-			if (item) this._openOnSheet(actor, item, { resolved: "resolved" in btn.dataset });
+			// Where the letter stands NOW, not when its row was drawn.
+			if (item) this._openOnSheet(actor, item, { resolved: isResolvedLoveLetter(item) });
 		}));
 		root.querySelectorAll(".stonetop-love-letter-draft-open").forEach(btn => btn.addEventListener("click", () => {
 			const item = game.actors.get(btn.dataset.actorId)?.items.get(btn.dataset.itemId);
 			if (item) this._showLetter(item);
 		}));
+	}
+
+	// Follow the letters while the window is open, so its lists never show a letter as it was.
+	// Registered once, dropped on close.
+	_watchLetters() {
+		if (this._letterHooks) return;
+		const onItem = item => { if (isLoveLetter(item)) this._listsChanged(); };
+		this._letterHooks = ["createItem", "updateItem", "deleteItem"].map(hook => [hook, Hooks.on(hook, onItem)]);
+	}
+
+	_dropLetterWatch() {
+		for (const [hook, id] of this._letterHooks ?? []) Hooks.off(hook, id);
+		this._letterHooks = null;
+		clearTimeout(this._listsTimer);
+		this._listsTimer = null;
+	}
+
+	async close(options = {}) {
+		this._dropLetterWatch();
+		return super.close(options);
+	}
+
+	_listsChanged() {
+		clearTimeout(this._listsTimer);
+		this._listsTimer = setTimeout(() => {
+			this._listsTimer = null;
+			this._refreshLists().catch(err => console.error("Stonetop | Love letter: could not refresh the letter lists", err));
+		}, LISTS_REFRESH_MS);
+	}
+
+	/**
+	 * Redraw the blank window's lists in place, from the same template, so they read as a fresh
+	 * window's would. NOT `this.render(false)`: the form below them holds what the GM is typing,
+	 * which only a reload's restore puts back.
+	 */
+	async _refreshLists() {
+		if (!this.rendered || this._item) return;
+		const html = await renderTemplate(this.options.template, this.getData());
+		const root = this.element?.[0];
+		const now = root?.querySelector(".stonetop-love-letter-lists");
+		if (!now || this._item) return;
+		const holder = document.createElement("div");
+		holder.innerHTML = html;
+		const next = holder.querySelector(".stonetop-love-letter-lists");
+		if (!next) return;
+		now.replaceWith(next);
+		this._wireLists(root);
+		// A list that grew or shrank refits the window, unless it is minimized to its title bar.
+		if (!this._minimized) this.setPosition?.({ height: "auto" });
 	}
 
 	// Open a letter's character sheet on its Moves tab, at the letter: a resolved one with the Past

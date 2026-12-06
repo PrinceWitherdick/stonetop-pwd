@@ -81,14 +81,14 @@
 								<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
 								<strong class="stonetop-item-name">{{this.name}}</strong>
 								{{#if outcome.rolled}}<span class="stonetop-love-letter-outcome-chip stonetop-love-letter-outcome-chip--{{outcome.tier}}">{{outcome.tierLabel}}</span>
-								{{else if outcome}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.readBadge"}}</span>
+								{{else if outcome.read}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.readBadge"}}</span>
 								{{else}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.resolvedBadge"}}</span>{{/if}}
 								{{#if dateLabel}}<span class="stonetop-love-letter-past-date">{{this.dateLabel}}</span>{{/if}}
 							</summary>
 							{{#if description}}<div class="stonetop-item-description">{{{moveBody description moveResults}}}</div>{{/if}}
 							{{#if outcome.rolled}}
 							<div class="stonetop-love-letter-outcome">
-								<p class="stonetop-love-letter-outcome-head">{{localize "stonetop.character.moves.loveLetter.outcomeRolled" total=outcome.total stat=rollLabel tier=outcome.tierLabel}}</p>
+								<p class="stonetop-love-letter-outcome-head">{{localize "stonetop.character.moves.loveLetter.outcomeRolled" total=outcome.total stat=outcome.statLabel tier=outcome.tierLabel}}</p>
 								{{#if outcome.text}}<p>{{outcome.text}}</p>{{/if}}
 								{{#if outcome.picks.length}}
 								<p class="stonetop-love-letter-outcome-chosen">{{localize "stonetop.character.moves.loveLetter.outcomeChosen"}}</p>

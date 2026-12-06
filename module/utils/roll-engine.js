@@ -4,7 +4,7 @@ import { WOUND_STATUS_LABEL } from "../actors/character/wound-display.js";
 import { normalizeWoundList } from "../actors/character/wound-record.js";
 import { reminderChips, chipLine } from "../actors/character/gear-reminders.js";
 import { escHtml, formatOutcomeDetail, stripHtmlToText, sign } from "./strings.js";
-import { pickLimitsFrom } from "./move-picks.js";
+import { tierPickCounts } from "./move-picks.js";
 import { pickLeadText, TIER_KEYS, TIER_LABELS } from "./move-results.js";
 import { markRolledTier, moveTiersHtml, rollCardBody } from "./move-tiers.js";
 import { stonetopChatCard, springRollCardBody, rollFormulaChip, rollResultNumber, dieResultsText, multiDieFaces, damageMark, damageBadge, damageKeywordsHtml, pickListItem, descriptionPickTiers, cardNoticeHtml, whisperedAs } from "./chat.js";
@@ -432,34 +432,9 @@ export function normalizePickPools(pickOptions) {
 	};
 }
 
-/**
- * How many each tier lets the player take, from whichever of the two ways a move says so.
- *
- * DECLARED, when the move authored a number: a love letter's builder asks "How many to pick" per
- * tier and stores it (move-results.js#buildMoveTierResults), and the card's outcome line is
- * composed FROM that number ("Pick 2 from the list below").
- *
- * READ FROM THE PROSE otherwise: the homefront moves state their count inside the tier's own
- * result text — "the job gets done, but pick 1", "the GM chooses 2 consequences" — with no
- * separate field, deliberately, so the sentence a player reads and the count are one thing. That
- * sentence is read by the same timid reader a printed move's lead-in goes through
- * (utils/move-picks.js), which returns nothing rather than guess, so a tier whose wording it
- * cannot place stays uncapped and its tally simply shows no denominator.
- *
- * Read PER TIER, against that tier's line alone. `pickLimitsFrom` can answer with an object when
- * the text it was given names tiers of its own; a single tier's line should not, but if it does,
- * only that tier's own answer is taken — never another's.
- */
-export function tierPickCounts(moveResults) {
-	const countFor = (tier) => {
-		const row = moveResults?.[tier];
-		const declared = Math.trunc(Number(row?.pick)) || 0;
-		if (declared > 0) return declared;
-		const read = pickLimitsFrom(stripHtmlToText(String(row?.value ?? "")));
-		return (typeof read === "number" ? read : Math.trunc(Number(read?.[tier])) || 0) || 0;
-	};
-	return Object.fromEntries(TIER_KEYS.map(tier => [tier, countFor(tier)]));
-}
+// tierPickCounts (how many each tier lets the player take) lives in move-picks.js beside the
+// prose reader it leans on, so a module that only reads a card need not load the engine.
+export { tierPickCounts };
 
 /**
  * The checklist(s) under a roll card's result. Each item is a checkbox wired up on the client
