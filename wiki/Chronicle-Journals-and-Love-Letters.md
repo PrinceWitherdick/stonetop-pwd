@@ -4,7 +4,7 @@ The system keeps the campaign's record in journals (the Chronicle), makes the bu
 
 ## The Chronicle
 
-The **The Chronicle** macro (hotbar slot 7) compiles the campaign's record into a folder of journals named **The Chronicle**:
+The **The Chronicle** macro (hotbar slot 6) compiles the campaign's record into a folder of journals named **The Chronicle**:
 
 - **Player Introductions**: each character's answers from the Introductions walkthrough. Players can read it (the **Chronicle** button on their sheets opens their page).
 - **Expeditions**: a page per expedition, from the Run an Expedition walkthrough. GM only.

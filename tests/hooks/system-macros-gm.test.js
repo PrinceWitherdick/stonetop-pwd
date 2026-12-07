@@ -129,4 +129,28 @@ describe("_ensureSystemMacros", () => {
 		expect(names).toEqual(expect.arrayContaining(["Welcome to Stonetop", "Die of Fate", "The Chronicle", "End of Session"]));
 		expect(Object.values(global.game.user.hotbar)).toHaveLength(names.length);
 	});
+
+	// A new world's GM bar: 1-6 filled with no gap, 7-9 empty, End of Session on the 0 key. Write a
+	// Love Letter is not among them: its door is the GM Toolkit's Prep tab now (New letter).
+	it("fills a new world's bar 1-6 with no Write a Love Letter, and End of Session on 0", async () => {
+		world([]);
+		await _ensureSystemMacros();
+		const { macros, user } = global.game;
+		const at = slot => macros.get(user.hotbar[slot])?.name;
+		expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(at)).toEqual([
+			"Welcome to Stonetop", "Run an Expedition", "Die of Fate", "Browse Stonetop", "Relationship Map", "The Chronicle",
+			undefined, undefined, undefined, "End of Session",
+		]);
+		expect(macros.map(m => m.name)).not.toContain("Write a Love Letter");
+	});
+
+	// A legacy macro is kept up where a world already has one, and left where its GM put it.
+	it("keeps an older world's Write a Love Letter on its bar where it was", async () => {
+		const letter = macroDoc("ll", { name: "Write a Love Letter", command: "game.stonetop?.openLoveLetter?.()", img: "systems/stonetop-pwd/assets/icons/macros/love-letter.svg" });
+		world([letter]);
+		global.game.user.hotbar[5] = "ll";
+		await _ensureSystemMacros();
+		expect(global.game.user.hotbar[5]).toBe("ll");
+		expect(global.game.macros.filter(m => m.name === "Write a Love Letter")).toHaveLength(1);
+	});
 });

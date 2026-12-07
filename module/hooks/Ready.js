@@ -115,18 +115,19 @@ const _EOS_MACRO_IMG    = "systems/stonetop-pwd/assets/icons/macros/truce.svg";
 const _EOS_MACRO_SCRIPT = "game.stonetop?.openEndOfSession?.()";
 const _EOS_HOTBAR_SLOT  = 10;
 
-// The Chronicle hotbar macro (slot 7): compiles the recorded Introductions + Spring
+// The Chronicle hotbar macro (slot 6): compiles the recorded Introductions + Spring
 // Burst answers and expedition log into the shared "The Chronicle" journal and opens it
 // (GM-only; re-running it is safe: a section or Q&A pair edited in the journal is left as the
 // GM wrote it, and only what still matches what the compiler last wrote follows the source). Sits
 // straight after the _SYSTEM_MACROS a new world gets and, like End of Session, is handled
 // separately from that set (placed, never re-snapped). Like every system macro it is found by
-// its command as well as its name, so it won't collide with a user macro of the same name. It was slot 9 until the two legacy macros left new worlds' bars; a
-// world that already has it placed keeps it where it is.
+// its command as well as its name, so it won't collide with a user macro of the same name. It was
+// slot 9 until Seasons Change and Weather left new worlds' bars, and 7 until Write a Love Letter
+// did; a world that already has it placed keeps it where it is.
 const _CHRONICLE_MACRO_NAME   = "The Chronicle";
 const _CHRONICLE_MACRO_IMG    = "systems/stonetop-pwd/assets/icons/macros/bookmarklet.svg";
 const _CHRONICLE_MACRO_SCRIPT = "game.stonetop?.saveChronicle?.()";
-const _CHRONICLE_HOTBAR_SLOT  = 7;
+const _CHRONICLE_HOTBAR_SLOT  = 6;
 
 // The "(TEST ONLY) Populate World" dev macro, added to the Macro Directory but never
 // the hotbar. Its body is the create-test-characters dev script — that file is the single
@@ -168,30 +169,31 @@ const _RETIRED_BROWSER_MACROS = [
 // on each player's own hotbar at `playerSlot` (see _ensurePlayerHotbarMacros). A player's
 // bar is otherwise empty of system macros, so it starts at slot 1 rather than the GM's 4.
 //
-// `legacy` marks the two a new world no longer gets: Seasons Change and Weather, which the
-// time banner across the top of the screen opens (seasons/time-banner.js). A legacy
-// macro is never CREATED, only kept up where a world already has one, so an older world's bar
-// is left exactly as it was. Their slots sit after the Chronicle, so a GM's bar in an older
-// world still fills 1-10 with no gap when it is placed or re-snapped; in a new world 8-9 are
-// simply empty. The rest moved left into the slots they vacated (2 and 4); that is NOT a
+// `legacy` marks the ones a new world no longer gets: Seasons Change and Weather, which the
+// time banner across the top of the screen opens (seasons/time-banner.js), and Write a Love
+// Letter, whose door is now the GM Toolkit's Prep tab (its Love letters view lists every letter
+// and carries New letter, gmtoolkit/gm-letters-tab.js). A legacy macro is never CREATED, only
+// kept up where a world already has one, so an older world's bar is left exactly as it was.
+// Their slots sit after the Chronicle, so a GM's bar in an older world still fills with no gap
+// when it is placed or re-snapped; in a new world 7-9 are simply empty. The rest moved left into
+// the slots they vacated (2 and 4 for the first two, 3 for the letter); that is NOT a
 // layout-version bump, because an older world's arrangement is not wrong and re-snapping it
 // would undo any arrangement its GM had made.
 const _SYSTEM_MACROS = [
 	{ name: "Welcome to Stonetop", img: "systems/stonetop-pwd/assets/icons/macros/direction-signs.svg", command: "game.stonetop?.openWelcome?.()",        slot: 1 },
 	{ name: "Run an Expedition",   img: "systems/stonetop-pwd/assets/icons/macros/treasure-map.svg",     command: "game.stonetop?.openExpedition?.()",     slot: 2 },
-	// GM prep (Book I p.568), and its only door: the character sheet reads, edits and deletes a
-	// letter but never writes a new one.
-	{ name: "Write a Love Letter", img: "systems/stonetop-pwd/assets/icons/macros/love-letter.svg",      command: "game.stonetop?.openLoveLetter?.()",     slot: 3 },
-	{ name: "Die of Fate",         img: "systems/stonetop-pwd/assets/icons/macros/die-of-fate.svg",      command: "game.stonetop?.rollDieOfFate?.()",      slot: 4, shared: true, playerSlot: 1 },
+	{ name: "Die of Fate",         img: "systems/stonetop-pwd/assets/icons/macros/die-of-fate.svg",      command: "game.stonetop?.rollDieOfFate?.()",      slot: 3, shared: true, playerSlot: 1 },
 	// One window over the arcana, the bestiary and the world's people (see
 	// dialogs/StonetopBrowserDialog.js), so a magnifying glass rather than any one list's
 	// symbol — it is the LOOKING that all three tabs have in common.
-	{ name: "Browse Stonetop",     img: "systems/stonetop-pwd/assets/icons/macros/magnifying-glass.svg", command: "game.stonetop?.openBrowser?.()",        slot: 5 },
+	{ name: "Browse Stonetop",     img: "systems/stonetop-pwd/assets/icons/macros/magnifying-glass.svg", command: "game.stonetop?.openBrowser?.()",        slot: 4 },
 	// Shared, unlike its neighbours: everyone at the table owns the relationship maps and edits
 	// them, so a macro only the GM could reach would be a window most of its users could not open.
 	// The picture is the board itself: boxed people joined by lines. Not the truce handshake End
 	// of Session already wears, because two macros on one picture are indistinguishable on the bar.
-	{ name: "Relationship Map",    img: "systems/stonetop-pwd/assets/icons/macros/relationship-map.svg", command: "game.stonetop?.openRelationshipMap?.()", slot: 6, shared: true, playerSlot: 2 },
+	{ name: "Relationship Map",    img: "systems/stonetop-pwd/assets/icons/macros/relationship-map.svg", command: "game.stonetop?.openRelationshipMap?.()", slot: 5, shared: true, playerSlot: 2 },
+	// Love letters are GM prep (Book I p.568), written from the GM Toolkit's Prep tab now.
+	{ name: "Write a Love Letter", img: "systems/stonetop-pwd/assets/icons/macros/love-letter.svg",      command: "game.stonetop?.openLoveLetter?.()",     slot: 7, legacy: true },
 	// Seasons Change took the spring icon that Welcome used to carry; Welcome now uses the
 	// direction-signs.
 	{ name: "Seasons Change",      img: "systems/stonetop-pwd/assets/icons/macros/spring.svg",           command: "game.stonetop?.openSeasonsChange?.()", slot: 8, legacy: true },
@@ -201,15 +203,16 @@ const _SYSTEM_MACROS = [
 // Bump to re-snap the system macros into their canonical slots once, on every client
 // (the per-client `systemHotbarLayoutVersion` setting trails this until then). Bumped
 // to 2 when Seasons Change was inserted at slot 2 and the rest shifted right; to 3 when
-// Write a Love Letter took slot 5 and Die of Fate moved to slot 6.
+// Write a Love Letter took slot 5 and Die of Fate moved to slot 6 (both since moved again
+// without a bump, see below).
 //
-// Deliberately NOT bumped for the browsers, in either direction: they were APPENDED at slots
-// 7-8 rather than inserted, and merging them back into one at slot 7 leaves slots 1-6 exactly
+// Deliberately NOT bumped for the browsers, in either direction: they were APPENDED after the
+// rest rather than inserted, and merging them back into one leaves the slots before them exactly
 // where they were. _ensureHotbarMacro places a missing macro whatever the layout version, and
-// _retireMergedBrowserMacros frees slot 7 for it. Re-snapping would lift every system macro
+// _retireMergedBrowserMacros frees the merged one's slot for it. Re-snapping would lift every system macro
 // off the hotbar and put it back — undoing any arrangement a GM had made — to fix an order
-// that isn't wrong. Not bumped either when the two legacy macros left new worlds and the
-// rest moved left (see _SYSTEM_MACROS), for the same reason.
+// that isn't wrong. Not bumped either when the legacy macros left new worlds and the rest
+// moved left (see _SYSTEM_MACROS), for the same reason.
 const _HOTBAR_LAYOUT_VERSION = 3;
 
 /**
@@ -1427,9 +1430,9 @@ export async function _ensureSystemMacros() {
 	await bestEffort("dangling hotbar slot sweep", _clearDanglingHotbarSlots);
 	// Place any missing system macros at their default slots (existing placements
 	// are left alone, so a manual rearrangement sticks). Their fixed starting order
-	// — 1 Welcome · 2 Run an Expedition · 3 Write a Love Letter · 4 Die of Fate ·
-	// 5 Browse Stonetop · 6 Relationship Map · 7 The Chronicle · 10 End of Session, plus
-	// 8 Seasons Change · 9 Weather in an older world that already has them — is
+	// — 1 Welcome · 2 Run an Expedition · 3 Die of Fate · 4 Browse Stonetop ·
+	// 5 Relationship Map · 6 The Chronicle · 10 End of Session, plus the legacy
+	// 7 Write a Love Letter · 8 Seasons Change · 9 Weather in an older world that already has them — is
 	// applied for the _SYSTEM_MACROS set per layout version by _reorderSystemMacros, below;
 	// Chronicle and End of Session are placed (but not reordered) after them.
 	const placed = [
