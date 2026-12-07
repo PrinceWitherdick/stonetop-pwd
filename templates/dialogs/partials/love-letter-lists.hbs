@@ -1,0 +1,44 @@
+{{! The blank Write a Love Letter window's two lists (templates/dialogs/love-letter.hbs), in one holder
+    the window redraws in place, from this partial alone, when a letter changes anywhere
+    (LoveLetterDialog#_refreshLists): a whole render would take what is typed in the form. }}
+<div class="stonetop-love-letter-lists">
+	{{#if drafts.length}}
+	{{! Letters saved as drafts and not sent yet: open one to carry on writing it. }}
+	<div class="stonetop-custom-move-field stonetop-love-letter-drafts">
+		<label>{{localize "stonetop.character.moves.loveLetter.draftsLabel"}}</label>
+		<ul class="stonetop-love-letter-drafts-list">
+			{{#each drafts}}
+			<li><button type="button" class="stonetop-custom-move-cancel stonetop-love-letter-draft-open" data-actor-id="{{this.actorId}}" data-item-id="{{this.itemId}}">
+				<i class="fas fa-envelope" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.draftRow" name=name recipient=recipient}}
+			</button></li>
+			{{/each}}
+		</ul>
+	</div>
+	{{/if}}
+
+	{{#if allLettersCount}}
+	{{! Every letter already sent, on every character, with where it stands. Read off the sheets
+	    each time the window draws; a row opens that character's sheet at the letter. }}
+	<details class="stonetop-love-letter-fold stonetop-love-letter-all"{{#if allLettersOpen}} open{{/if}}>
+		<summary class="stonetop-love-letter-fold-summary stonetop-love-letter-archive-summary">
+			<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+			{{localize "stonetop.character.moves.loveLetter.allTitle"}}
+			<span class="stonetop-love-letter-archive-count">{{this.allLettersCount}}</span>
+		</summary>
+		{{#each allLetters}}
+		<h4 class="stonetop-love-letter-all-recipient">{{this.recipient}}</h4>
+		<ul class="stonetop-love-letter-drafts-list">
+			{{#each letters}}
+			<li><button type="button" class="stonetop-custom-move-cancel stonetop-love-letter-all-open" data-actor-id="{{this.actorId}}" data-item-id="{{this.itemId}}"
+			        data-tooltip="{{localize 'stonetop.character.moves.loveLetter.allOpenHint'}}">
+				<i class="fas {{#if resolved}}fa-envelope-open{{else}}fa-envelope{{/if}}" aria-hidden="true"></i>
+				<span class="stonetop-love-letter-all-name">{{this.name}}</span>
+				{{#if tier}}<span class="stonetop-love-letter-outcome-chip stonetop-love-letter-outcome-chip--{{this.tier}}">{{this.tierLabel}}</span>
+				{{else}}<span class="stonetop-love-letter-resolved-badge">{{localize (concat "stonetop.character.moves.loveLetter." this.status)}}</span>{{/if}}
+			</button></li>
+			{{/each}}
+		</ul>
+		{{/each}}
+	</details>
+	{{/if}}
+</div>

@@ -2546,13 +2546,9 @@
           "resolveButton": "Read & Resolve",
           "resolvedBadge": "Resolved",
           "readBadge": "Read",
+          "waitingBadge": "Waiting",
           "allTitle": "All letters",
           "allOpenHint": "Open this character's sheet at the letter.",
-          "allStatus": {
-            "waiting": "Waiting",
-            "read": "Read",
-            "resolved": "Resolved"
-          },
           "pastTitle": "Past letters",
           "outcomeRolled": "Rolled {total} on +{stat}: a {tier}",
           "outcomeChosen": "Chosen:",

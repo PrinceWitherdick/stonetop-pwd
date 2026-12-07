@@ -14,7 +14,9 @@ const RENDER_DEBOUNCE_MS = 80;
  *
  * It owns the plumbing both repeated: the hooks watched while the window is open (_watchedHooks),
  * the root click/change delegation to _onClick/_onChange, the serial write queue, and the debounced
- * redraw, whose post-debounce step is the subclass's _redrawOrClose.
+ * redraw, whose post-debounce step is the subclass's _redrawOrClose. A window that does hold state,
+ * such as a form being typed in, can take the watch and debounce alone and redraw only the part
+ * the documents drive (LoveLetterDialog's letter lists).
  */
 export class LiveDocumentWindow extends StonetopDialog {
 	constructor(options = {}) {

@@ -15,15 +15,18 @@ import { LoveLetterDialog } from "../../module/dialogs/LoveLetterDialog.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = fs.readFileSync(path.join(HERE, "../../templates/dialogs/love-letter.hbs"), "utf8");
+const LISTS = fs.readFileSync(path.join(HERE, "../../templates/dialogs/partials/love-letter-lists.hbs"), "utf8");
 
 const hb = Handlebars.create();
 hb.registerHelper("localize", key => key);
 hb.registerHelper("concat", (...args) => args.slice(0, -1).join(""));
 hb.registerHelper("eq", (a, b) => a === b);
+hb.registerPartial("stonetop.love-letter-lists", LISTS);
 const draw = hb.compile(TEMPLATE);
+const drawLists = hb.compile(LISTS);
 
-const WAITING = "stonetop.character.moves.loveLetter.allStatus.waiting";
-const RESOLVED = "stonetop.character.moves.loveLetter.allStatus.resolved";
+const WAITING = "stonetop.character.moves.loveLetter.waitingBadge";
+const RESOLVED = "stonetop.character.moves.loveLetter.resolvedBadge";
 
 function sentLetter(id) {
 	return {
@@ -53,7 +56,8 @@ beforeEach(() => {
 		on: vi.fn((name, fn) => { const id = ++next; hooks.set(id, { name, fn }); return id; }),
 		off: vi.fn((_name, id) => hooks.delete(id)),
 	};
-	globalThis.renderTemplate = async (_path, data) => draw(data);
+	// The lists redraw from their own partial, with only their own data.
+	globalThis.renderTemplate = async (file, data) => (file.endsWith("partials/love-letter-lists.hbs") ? drawLists(data) : draw(data));
 	globalThis.game = {
 		user: { id: "gm", isGM: true },
 		users: [],
@@ -79,7 +83,7 @@ function openWindow() {
 	dlg.element = [root];
 	dlg.setPosition = vi.fn();
 	dlg._wireLists(root);
-	dlg._watchLetters();
+	dlg._watch();
 	return { dlg, root };
 }
 
@@ -100,7 +104,7 @@ describe("the blank window's lists", () => {
 
 	it("are refreshed for a love letter's change, and left alone for any other item's", () => {
 		const { dlg } = openWindow();
-		const changed = vi.spyOn(dlg, "_listsChanged").mockImplementation(() => {});
+		const changed = vi.spyOn(dlg, "_scheduleRender").mockImplementation(() => {});
 		fire("updateItem", { type: "move", flags: {} });
 		expect(changed).not.toHaveBeenCalled();
 		fire("updateItem", letter);
