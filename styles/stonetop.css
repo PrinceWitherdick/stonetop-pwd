@@ -47049,7 +47049,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	   Stated HERE rather than on a form, because this frame carries no `pbta` class and so
 	   never got `.pbta.sheet.actor .window-content { padding: 0 }` — the 8px it is losing is
 	   core's own `body.game .app.window-app .window-content` padding, still supplying the
-	   other three sides. */
+	   other three sides.
+
+	   The TOP is zeroed for the same reason and handed to the container below: core's 8px there
+	   is outside the scrollport, so once the banner scrolls away the text is cut off a strip of
+	   bare parchment short of the title bar. Inside the scroll it still sits above the banner at
+	   rest and goes up with it. Guarded by tests/utils/tab-scrollports.test.js. */
+	padding-top: 0;
 	padding-bottom: 0;
 }
 
@@ -47094,6 +47100,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 1 1 auto;
 	min-height: 0;
 	display: block;
+	/* Core's window-content top padding, moved inside the scroll (see the window-content rule
+	   above) so it leaves with the banner instead of clipping the text below the title bar. */
+	padding-top: 8px;
 	overflow-x: hidden;
 	overflow-y: auto;
 	scrollbar-width: thin;
