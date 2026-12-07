@@ -1328,8 +1328,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		// by both the sidebar move groups and the Arcana sections — both use a custom
 		// toggle (not <details>) so the content keeps contributing layout, and both
 		// track COLLAPSED ids (default expanded). `getSet` returns the live Set to
-		// mutate; `persist` writes it back. (Crew sections use <details>.open instead,
-		// so they keep their own handler.)
+		// mutate; `persist` writes it back. (Native <details> folds use _wireDetailsFolds.)
 		//
 		// `tracksExpanded` flips which half of the state the Set holds, for a fold that defaults
 		// SHUT rather than open (the gear rows' write-ups): the id goes in when the fold is
@@ -1349,6 +1348,28 @@ export function createStonetopCharacterSheetClass(Base) {
 				onToggle?.(wrap, collapsed);
 			};
 			html.find(summarySel).on("click", ev => toggle(ev.currentTarget));
+		}
+
+		// Remember which native <details> folds (`selector`, each named by `data-<key>`) are open
+		// across re-renders: <details> already updates the DOM, so only the state is recorded (no
+		// re-render), for the next render to honour. `getSet` returns the live Set of OPEN ids;
+		// `persist`, if given, writes it back. Guarded by tests/styles/follower-card-folds.test.js.
+		_wireDetailsFolds(html, selector, { key, getSet, persist = null }) {
+			html.find(selector).on("toggle", ev => {
+				const fold = ev.currentTarget;
+				const id   = fold.dataset[key];
+				if (!id) return;
+				const open = getSet();
+				// A fold only the pencil holds open (withFolds) fires that same parse-time toggle, but
+				// the player did not open it: recorded, it would outlive the pencil.
+				if (fold.open && "forcedOpen" in fold.dataset) return;
+				// Nothing to record when the set already agrees: a fold rendered open fires a toggle
+				// as it is parsed.
+				if (fold.open === open.has(id)) return;
+				if (fold.open) open.add(id);
+				else           open.delete(id);
+				persist?.();
+			});
 		}
 
 		static get defaultOptions() {
@@ -1477,11 +1498,12 @@ export function createStonetopCharacterSheetClass(Base) {
 				this._activateTabOnRender = null;
 				this._tabs?.[0]?.activate?.(tab);
 			}
-			// The other one-shot the love-letter notice arms (love-letter-notice.js): unfold the
-			// Love Letters section if the reader had folded it, and bring it into view.
+			// The other one-shot love-letters.js#openLoveLetterOnSheet arms: unfold the Love Letters
+			// section if the reader had folded it, and bring it (or the letter it names) into view.
 			if (this._revealLoveLettersOnRender) {
+				const target = this._revealLoveLettersOnRender;
 				this._revealLoveLettersOnRender = false;
-				this._revealLoveLetters();
+				this._revealLoveLetters(typeof target === "string" ? target : null);
 			}
 			// Offer to put right a follower summoned before its card's picks were asked for (the
 			// beautiful scroll's tulpa; summon-repair.js). Fire-and-forget: it asks through its own
@@ -2358,21 +2380,20 @@ export function createStonetopCharacterSheetClass(Base) {
 			// player it was written to: the rest of the table may read this sheet (see
 			// shared-sheets.js) but never sees its letters, past ones included.
 			// A draft is the GM's until it's sent (the model already leaves it out for a player).
-			const letters = context.stonetop.movelist?.loveLetters ?? [];
-			context.stonetop.loveLetters = letters
-				.filter(letter => (game.user.isGM && (letter.draft || !letter.resolved)) || (this.actor.isOwner && !letter.resolved && !letter.draft));
+			// The cards and Past letters split one list: a sent, resolved letter is past.
+			const letters = (game.user.isGM || this.actor.isOwner) ? (context.stonetop.movelist?.loveLetters ?? []) : [];
+			const isPast = letter => letter.resolved && !letter.draft;
+			context.stonetop.loveLetters = letters.filter(letter => !isPast(letter) && (game.user.isGM || !letter.draft));
 			// Newest first. Which rows the reader has unfolded is the sheet's to remember: a
 			// <details> forgets it on every re-render (see the toggle handler).
 			const openFolds = this._openLoveLetterFolds ??= new Set();
-			context.stonetop.pastLoveLetters = (game.user.isGM || this.actor.isOwner)
-				? letters.filter(letter => letter.resolved && !letter.draft)
-					.map(letter => ({
-						...letter,
-						open: openFolds.has(letter.ownedId),
-						dateLabel: letter.outcome?.at ? new Date(letter.outcome.at).toLocaleDateString() : "",
-					}))
-					.sort((a, b) => (b.outcome?.at ?? 0) - (a.outcome?.at ?? 0))
-				: [];
+			context.stonetop.pastLoveLetters = letters.filter(isPast)
+				.map(letter => ({
+					...letter,
+					open: openFolds.has(letter.ownedId),
+					dateLabel: letter.outcome?.at ? new Date(letter.outcome.at).toLocaleDateString() : "",
+				}))
+				.sort((a, b) => (b.outcome?.at ?? 0) - (a.outcome?.at ?? 0));
 			context.stonetop.pastLoveLettersOpen = openFolds.has("archive");
 			// Creating homebrew arcana can be restricted to the GM independently of
 			// custom moves (arcanaCreationGmOnly). When restricted, players don't see
@@ -6057,20 +6078,10 @@ export function createStonetopCharacterSheetClass(Base) {
 			//
 			// Each fold opens and shuts on its own: opening one never closes its neighbours
 			// (the user's call; an accordion that did was taken out).
-			html.find(".stonetop-crew-collapsible").on("toggle", ev => {
-				const fold = ev.currentTarget;
-				const id   = fold.dataset.section;
-				if (!id) return;
-				this._openCrewSections ??= new Set();
-				// A Details fold only the pencil holds open (withFolds) fires that same parse-time
-				// toggle, but the player did not open it: recorded, it would outlive the pencil.
-				if (fold.open && "forcedOpen" in fold.dataset) return;
-				// Nothing to record when the set already agrees: a fold rendered open fires a
-				// toggle as it is parsed.
-				if (fold.open === this._openCrewSections.has(id)) return;
-				if (fold.open) this._openCrewSections.add(id);
-				else           this._openCrewSections.delete(id);
-				this._persistCrewSections();
+			this._wireDetailsFolds(html, ".stonetop-crew-collapsible", {
+				key:     "section",
+				getSet:  () => (this._openCrewSections ??= new Set()),
+				persist: () => this._persistCrewSections(),
 			});
 
 			// And the caret that folds a whole follower card down to its header strip —
@@ -6578,20 +6589,15 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (item) openCustomMove(item);
 			});
 
+			// The Past letters fold and each letter in it, remembered for this sheet's life.
+			this._wireDetailsFolds(html, ".stonetop-love-letter-fold", {
+				key:    "fold",
+				getSet: () => (this._openLoveLetterFolds ??= new Set()),
+			});
 			// Love letters (Book I p.568). "Read letter" opens the letter in a reader modal;
-			// resolving from there rolls/posts it like any move, then hides it from the player
+			// resolving from there rolls/posts it like any move, then moves it to Past letters
 			// (single-use, but never deleted: the GM can Resend it). Edit, delete and resend are
 			// GM-only affordances (canAuthorLoveLetters gates the markup too).
-			// The Past letters fold and each letter in it: native <details>, so only the state
-			// is recorded, for the next render to honour (as the crew sections do).
-			html.find(".stonetop-love-letter-fold").on("toggle", ev => {
-				const fold = ev.currentTarget;
-				const id = fold.dataset.fold;
-				if (!id) return;
-				this._openLoveLetterFolds ??= new Set();
-				if (fold.open) this._openLoveLetterFolds.add(id);
-				else this._openLoveLetterFolds.delete(id);
-			});
 			html.find(".stonetop-love-letter-read").on("click", ev => {
 				const itemId = ev.currentTarget.dataset.itemId;
 				const item = this.actor.items.get(itemId);
@@ -10124,16 +10130,18 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
-		 * Unfold the Moves tab's Love Letters section if the reader folded it, and scroll it into
-		 * view: where the love-letter notice's tap lands. The fold is unfolded by clicking its own
-		 * caret, so the stored preference changes the way a reader's click would change it.
+		 * Unfold the Moves tab's Love Letters section if the reader folded it, and scroll it (or
+		 * the letter `itemId` in it) into view: where the love-letter notice's tap and the GM's All
+		 * letters rows land. The fold is unfolded by clicking its own caret, so the stored
+		 * preference changes the way a reader's click would change it.
 		 */
-		_revealLoveLetters() {
+		_revealLoveLetters(itemId = null) {
 			const section = this.element?.[0]?.querySelector(".tab.moves .stonetop-love-letters-section");
 			if (!section) return;
 			const caret = section.querySelector(".stonetop-section-collapse");
 			if (caret && this._isSectionCollapsed?.(caret)) caret.click();
-			section.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+			const letter = itemId ? section.querySelector(`.stonetop-love-letter[data-item-id="${CSS.escape(itemId)}"]`) : null;
+			(letter ?? section).scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
 		}
 
 		/**

@@ -106,7 +106,7 @@ describe("the player never sees a draft", () => {
 
 	it("is filtered on the sheet too, and gets Send rather than Read on the GM's card", () => {
 		const sheet = readRepo("module/actors/character/StonetopCharacterSheet.js");
-		expect(sheet).toMatch(/!letter\.resolved && !letter\.draft/);
+		expect(sheet).toMatch(/!isPast\(letter\) && \(game\.user\.isGM \|\| !letter\.draft\)/);
 		const hbs = readRepo("templates/actor/partials/tab-moves.hbs");
 		expect(hbs.indexOf("stonetop-love-letter-send")).toBeGreaterThan(-1);
 		expect(hbs.indexOf("{{#if draft}}")).toBeLessThan(hbs.indexOf("stonetop-love-letter-read\""));
