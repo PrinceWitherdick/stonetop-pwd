@@ -138,6 +138,7 @@ import {getDragEventData, deletionEntry, enrichHTML, imagePopout, renderTemplate
 import {STEADING_DEFAULTS, StonetopSteading} from "../steading/StonetopSteading.js";
 import {settleSteadingRoll} from "../steading/steading-roll.js";
 import {readCurrentSeason, readCurrentYear} from "../../seasons/current-season.js";
+import {loveLetterDater} from "./love-letter-date.js";
 import {laboratoryNewlySelected, rollNaphthaYield} from "../../seasons/seasons-change-reminders.js";
 import {markWildWaysXp, wildWaysState} from "./wild-ways.js";
 import {openRitesOfTheLand} from "./rites-of-the-land.js";
@@ -2387,11 +2388,15 @@ export function createStonetopCharacterSheetClass(Base) {
 			// Newest first. Which rows the reader has unfolded is the sheet's to remember: a
 			// <details> forgets it on every re-render (see the toggle handler).
 			const openFolds = this._openLoveLetterFolds ??= new Set();
-			context.stonetop.pastLoveLetters = letters.filter(isPast)
+			// Dated in the campaign's calendar ("Autumn, Year 1249"), never the real-world day it was
+			// answered: love-letter-date.js reads the season off the steading's season log.
+			const past = letters.filter(isPast);
+			const dateOf = past.length ? loveLetterDater() : () => "";
+			context.stonetop.pastLoveLetters = past
 				.map(letter => ({
 					...letter,
 					open: openFolds.has(letter.ownedId),
-					dateLabel: letter.outcome?.at ? new Date(letter.outcome.at).toLocaleDateString() : "",
+					dateLabel: dateOf(letter.outcome?.at),
 				}))
 				.sort((a, b) => (b.outcome?.at ?? 0) - (a.outcome?.at ?? 0));
 			context.stonetop.pastLoveLettersOpen = openFolds.has("archive");
