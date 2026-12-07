@@ -12822,7 +12822,7 @@ export function createStonetopCharacterSheetClass(Base) {
 
 		// Next creation-order stamp for a custom follower: one past the largest existing
 		// `order`, so two followers added in the same millisecond still sort by insertion
-		// (Date.now() alone can tie). Date.now() is the floor for the first follower.
+		// (the clock alone can tie). serverNow() is the floor for the first follower.
 		_nextFollowerOrder() {
 			return nextFollowerOrder(this.actor.getFlag(STONETOP_SCOPE, "customFollowers") ?? {});
 		}

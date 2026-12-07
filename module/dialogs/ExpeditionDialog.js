@@ -61,7 +61,7 @@ import { tripCredits } from "../timeline/timeline-expedition.js";
 import { actorPastDeathKind } from "../actors/character/deaths-door-actor.js";
 import { deriveLoadLevel, LOAD_LEVEL_LIMITS } from "../utils/load.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { renderTemplate } from "../utils/foundry-compat.js";
+import { renderTemplate, serverNow } from "../utils/foundry-compat.js";
 import { EXPLORATION_GM_MOVES } from "../gm-toolkit/gm-moves.js";
 import { GmMoveDrawer } from "../gm-toolkit/gm-move-drawer.js";
 import { wireSidebarToggle } from "../utils/sidebar-toggle.js";
@@ -778,7 +778,7 @@ export class ExpeditionDialog extends StepperDialog {
 	 * @returns {Promise<string>} the id of the trip now being walked.
 	 */
 	static async openOnTrip({ tripId = "", title = "" } = {}) {
-		const mint = () => ({ id: foundry.utils.randomID(), title: String(title ?? "").trim(), createdAt: Date.now() });
+		const mint = () => ({ id: foundry.utils.randomID(), title: String(title ?? "").trim(), createdAt: serverNow() });
 		const open = findOpenApp(w => w.id === "stonetop-expedition");
 		if (open?.rendered) {
 			const known = !!tripId && open._log().list.some(e => e.id === tripId);
@@ -1319,7 +1319,7 @@ export class ExpeditionDialog extends StepperDialog {
 	}
 
 	_newExpedition() {
-		return { id: foundry.utils.randomID(), title: "", createdAt: Date.now() };
+		return { id: foundry.utils.randomID(), title: "", createdAt: serverNow() };
 	}
 
 	// Rename the current trip (refreshes the switcher label, and the label on anything it

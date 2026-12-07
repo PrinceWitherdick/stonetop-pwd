@@ -21,7 +21,7 @@ import { escHtml } from "../utils/strings.js";
 import { actorLinkHtml } from "../utils/actor-link.js";
 import { stonetopChatCard } from "../utils/chat.js";
 import { plainTextToHtml } from "../journal/card-vm.js";
-import { deletionEntry } from "../utils/foundry-compat.js";
+import { deletionEntry, serverNow } from "../utils/foundry-compat.js";
 import { LEFT_PLAY_FLAG, LEFT_PLAY_HOW, leftPlayRecord } from "./left-play.js";
 
 /** The NPC a retiring PC becomes: a new one on either roster, one already on the sheet, or none. */
@@ -119,7 +119,7 @@ export async function retireCharacter(actor, { how, epilogue = "", npc = RETIRE_
 		actors = globalThis.game?.actors,
 		addPerson = addPersonToSteading,
 		post = data => globalThis.ChatMessage?.create?.(data),
-		now = () => Date.now(),
+		now = serverNow,
 	} = deps;
 	if (!canRetire(actor) || ![LEFT_PLAY_HOW.RETIRED, LEFT_PLAY_HOW.LEFT].includes(how)) return null;
 	const staying = how === LEFT_PLAY_HOW.RETIRED;

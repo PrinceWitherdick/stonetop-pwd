@@ -15,7 +15,7 @@ import { formatCustomMoveDescription } from "../../utils/custom-move-text.js";
 import { buildMoveTierResults, parseTierInput } from "../../utils/move-results.js";
 import { clampInt } from "../../utils/clamp-int.js";
 import { personOptionLabel } from "../../utils/people-groups.js";
-import { deletionUpdate } from "../../utils/foundry-compat.js";
+import { deletionUpdate, serverNow } from "../../utils/foundry-compat.js";
 
 export const LOVE_LETTER_FLAG = "loveLetter";
 export const LOVE_LETTER_RESOLVED_FLAG = "loveLetterResolved";
@@ -64,7 +64,8 @@ export function isDraftLoveLetter(item) {
 }
 
 // What tells one arrival of a letter from the next: its sent stamp, or for a letter written
-// before the stamp existed, when it was created. Null for no letter.
+// before the stamp existed, when it was created. Null for no letter. The sent stamp is on the server's
+// clock: the chat cards answering a letter, which the server stamps, are matched against it (tests/utils/server-clock-stamps.test.js).
 export function loveLetterArrivalKey(item) {
 	const sent = item?.flags?.[STONETOP_SCOPE]?.[LOVE_LETTER_SENT_FLAG];
 	return sent ?? item?._stats?.createdTime ?? null;
@@ -79,7 +80,7 @@ export async function setLoveLetterResolved(item, resolved, outcome = null) {
 	if (!item) return;
 	const update = { [`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: !!resolved };
 	if (!resolved) {
-		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`] = Date.now();
+		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`] = serverNow();
 		Object.assign(update, loveLetterOutcomeUpdate(null));
 	} else if (outcome) {
 		Object.assign(update, loveLetterOutcomeUpdate(outcome));
@@ -158,7 +159,7 @@ export async function createLoveLetter(actor, input, { draft = false } = {}) {
 	const data = buildLoveLetterData(input);
 	// Stamped here, not in buildLoveLetterData, which edits reuse: an edit is not an arrival.
 	if (draft) data.flags[STONETOP_SCOPE][LOVE_LETTER_DRAFT_FLAG] = true;
-	else data.flags[STONETOP_SCOPE][LOVE_LETTER_SENT_FLAG] = Date.now();
+	else data.flags[STONETOP_SCOPE][LOVE_LETTER_SENT_FLAG] = serverNow();
 	const created = await actor.createEmbeddedDocuments("Item", [data]);
 	return created?.[0] ?? null;
 }
@@ -177,7 +178,7 @@ export async function sendLoveLetter(item) {
 	await item.update({
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_DRAFT_FLAG}`]: false,
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: false,
-		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: Date.now(),
+		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: serverNow(),
 		...loveLetterOutcomeUpdate(null),
 	});
 }

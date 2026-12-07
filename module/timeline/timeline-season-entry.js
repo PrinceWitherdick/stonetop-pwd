@@ -27,6 +27,7 @@ import { hashString } from "../hooks/journal-sync-core.js";
 import { TIER_LABELS } from "../utils/move-results.js";
 import { seasonStamp } from "../seasons/campaign-year.js";
 import { plural } from "../utils/plural.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /**
  * The line a season prints on the timeline.
@@ -114,7 +115,7 @@ export async function recordSeasonOnTimeline({ seasonId, year, gainNames = [], s
 				title,
 				body,
 				source: "season",
-				createdAt: Date.now(),
+				createdAt: serverNow(),
 				authorId: game.user?.id ?? "",
 			}, foundry.utils.randomID);
 	}, { create: true });
@@ -175,7 +176,7 @@ export async function noteSeasonShortfall({ seasonId, year, title = "", line = "
 				body:   para,
 				source: "season",
 				key,
-				createdAt: Date.now(),
+				createdAt: serverNow(),
 				authorId: game.user?.id ?? "",
 			}, foundry.utils.randomID);
 	}, { create: true });

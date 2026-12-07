@@ -12,6 +12,7 @@ import { documentPortraitFrame } from "../utils/portrait-frame.js";
 import { followerArmorGate } from "../actors/character/move-armor.js";
 import { monsterArmorGate } from "./monster-armor.js";
 import { countOf } from "../utils/plural.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 // ── Step 3: hit points (p.476–477) ───────────────────────────────────────────
 // "How resilient are they? (pick 1)" then "What else applies? (pick all)".
@@ -664,12 +665,12 @@ export function groupFightCardSummaries({
 }
 
 // Next creation-order stamp for a custom follower: one past the largest existing
-// `order` in the map, floored at Date.now() so two followers added the same
+// `order` in the map, floored at serverNow() so two followers added the same
 // millisecond still sort by insertion. Shared by the sheet and the dialogs that
 // materialize followers (Requisition / arcana / possession summons).
 export function nextFollowerOrder(existing = {}) {
 	const max = Object.values(existing).reduce((m, f) => Math.max(m, Number(f?.order) || 0), 0);
-	return Math.max(max + 1, Date.now());
+	return Math.max(max + 1, serverNow());
 }
 
 // A monster's flavor tags are its tag string minus the organization and size,

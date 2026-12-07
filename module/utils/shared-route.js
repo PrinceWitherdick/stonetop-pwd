@@ -31,6 +31,7 @@ import { chartedLines } from "./chronicle-core.js";
 import { format, localize } from "./i18n.js";
 import { journeyMapLayer } from "../dialogs/journey-map-layer.js";
 import { roadWhere } from "./trip-progress.js";
+import { serverNow } from "./foundry-compat.js";
 
 /** The world setting the shared route lives in. */
 export const SHARED_ROUTE_SETTING = "sharedRoute";
@@ -81,7 +82,7 @@ export function readSharedRoute() {
  *
  * Null when the trip describes no route.
  */
-export function sharedRoutePayload({ trip, tier, art = null, requirements = null, progress = null, now = Date.now(), id = null } = {}) {
+export function sharedRoutePayload({ trip, tier, art = null, requirements = null, progress = null, now = serverNow(), id = null } = {}) {
 	const journey = storedJourney(trip?.journey);
 	if (!journey) return null;
 	const travelled = sharedProgress(progress);
