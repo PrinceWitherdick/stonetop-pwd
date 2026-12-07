@@ -6,6 +6,21 @@ export const STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
 // stat each time). "" / absent means a no-roll narrative move.
 export const CUSTOM_MOVE_ROLL_TYPES = [...STAT_KEYS, "ask"];
 
+// How a move's roll chip on the Moves tab spells what it rolls (StonetopCharacter.js#_rollLabelForMove),
+// and a love letter's recorded outcome with it (love-letter-outcome.js).
+export const ROLL_LABELS_BY_TYPE = {
+	str: "STR",
+	dex: "DEX",
+	int: "INT",
+	wis: "WIS",
+	con: "CON",
+	cha: "CHA",
+	// The Destined's Omens of Fate rolls the Omens held, not a stat (destined.js).
+	omens: "Omens",
+	// A love letter can roll the steading's Fortunes (love-letters.js).
+	fortunes: "Fortunes",
+};
+
 export function normalizeRollType(rollType) {
 	if (rollType == null || rollType === "") return null;
 	if (typeof rollType === "string") return rollType;

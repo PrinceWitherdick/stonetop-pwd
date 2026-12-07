@@ -54,7 +54,7 @@ describe("the outcome a letter's card shows", () => {
 	});
 
 	// The card caps and auto-ticks its list from the declared count OR one its words state
-	// (roll-engine.js#tierPickCounts); the record has to read the same count, or ticks go missing.
+	// (move-picks.js#tierPickCounts); the record has to read the same count, or ticks go missing.
 	it("reads a count the tier states only in its words, as the card does", () => {
 		const prose = letter({ results: { success: "Pick 3 of them.", partial: "", failure: "" }, picks: { success: 0, partial: 0, failure: 0 } });
 		expect(loveLetterOutcomeFromCard(prose, card({ total: 10 })).picks).toEqual(["Owain", "Wini", "Crinwin"]);
@@ -102,17 +102,22 @@ describe("finding a past letter's card at ready", () => {
 		const older = sentLetter("older", 100);
 		const newer = sentLetter("newer", 300);
 		const messages = [card({ id: "before", timestamp: 50, total: 11 }), card({ id: "first", timestamp: 200, total: 4 }), card({ id: "second", timestamp: 400, total: 8 })];
-		globalThis.game = { users: { activeGM: { isSelf: true } }, messages: { contents: messages } };
-		await backfillLoveLetterOutcomes([{ id: "a1", type: "character", items: [older, newer] }]);
-		expect(newer.update.mock.calls[0][0][OUTCOME_PATH]).toMatchObject({ messageId: "second", tier: "partial" });
-		expect(older.update.mock.calls[0][0][OUTCOME_PATH]).toMatchObject({ messageId: "first", tier: "failure" });
+		globalThis.game = { user: { id: "g", isGM: true }, users: { activeGM: { id: "g" } }, messages: { contents: messages } };
+		const actor = { id: "a1", type: "character", items: [older, newer], updateEmbeddedDocuments: vi.fn(async () => []) };
+		await backfillLoveLetterOutcomes([actor]);
+		expect(actor.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
+		const [type, updates] = actor.updateEmbeddedDocuments.mock.calls[0];
+		expect(type).toBe("Item");
+		expect(updates.find(u => u._id === "newer")[OUTCOME_PATH]).toMatchObject({ messageId: "second", tier: "partial" });
+		expect(updates.find(u => u._id === "older")[OUTCOME_PATH]).toMatchObject({ messageId: "first", tier: "failure" });
 	});
 
 	it("leaves a letter whose only same-named card predates it", async () => {
 		const item = sentLetter("late", 500);
-		globalThis.game = { users: { activeGM: { isSelf: true } }, messages: { contents: [card({ id: "old", timestamp: 100 })] } };
-		await backfillLoveLetterOutcomes([{ id: "a1", type: "character", items: [item] }]);
-		expect(item.update).not.toHaveBeenCalled();
+		globalThis.game = { user: { id: "g", isGM: true }, users: { activeGM: { id: "g" } }, messages: { contents: [card({ id: "old", timestamp: 100 })] } };
+		const actor = { id: "a1", type: "character", items: [item], updateEmbeddedDocuments: vi.fn(async () => []) };
+		await backfillLoveLetterOutcomes([actor]);
+		expect(actor.updateEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });
 

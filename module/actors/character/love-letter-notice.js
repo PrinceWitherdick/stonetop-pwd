@@ -1,5 +1,5 @@
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
-import { isLoveLetter, isResolvedLoveLetter, isDraftLoveLetter, loveLetterArrivalKey } from "./love-letters.js";
+import { isLoveLetter, isResolvedLoveLetter, isDraftLoveLetter, loveLetterArrivalKey, openLoveLetterOnSheet } from "./love-letters.js";
 import { TIME_BANNER_ID } from "../../seasons/time-banner.js";
 import { SYSTEM_ID } from "../../system-id.js";
 
@@ -299,12 +299,7 @@ async function onTap() {
 	} catch (err) {
 		console.warn("Stonetop | couldn't remember the love-letter notice was read", err);
 	}
-	const sheet = letter?.actor?.sheet;
-	if (!sheet) return;
-	// Both one-shots are consumed by the sheet's next render (StonetopCharacterSheet#_render).
-	sheet._activateTabOnRender = "moves";
-	sheet._revealLoveLettersOnRender = true;
-	sheet.render(true);
+	openLoveLetterOnSheet(letter?.actor);
 }
 
 /** Does this item change touch a love letter's being in front of its reader? */

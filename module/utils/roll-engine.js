@@ -4,7 +4,7 @@ import { WOUND_STATUS_LABEL } from "../actors/character/wound-display.js";
 import { normalizeWoundList } from "../actors/character/wound-record.js";
 import { reminderChips, chipLine } from "../actors/character/gear-reminders.js";
 import { escHtml, formatOutcomeDetail, stripHtmlToText, sign } from "./strings.js";
-import { tierPickCounts } from "./move-picks.js";
+import { normalizePickPools, tierPickCounts } from "./move-picks.js";
 import { pickLeadText, TIER_KEYS, TIER_LABELS } from "./move-results.js";
 import { markRolledTier, moveTiersHtml, rollCardBody } from "./move-tiers.js";
 import { stonetopChatCard, springRollCardBody, rollFormulaChip, rollResultNumber, dieResultsText, multiDieFaces, damageMark, damageBadge, damageKeywordsHtml, pickListItem, descriptionPickTiers, cardNoticeHtml, whisperedAs } from "./chat.js";
@@ -411,30 +411,6 @@ export function postSeasonsRollPrompt({
 		content: stonetopChatCard(alias, body, "stonetop-seasons-prompt-card"),
 	});
 }
-
-/**
- * A card's "choose from this list" options, in ONE shape however they were declared.
- *
- * An ARRAY is a single pool every tier draws from (a love letter: one list, the tier only says
- * how many to take). An OBJECT names a pool per tier, for a move whose lists genuinely differ —
- * Deploy picks its 10+/7-9 outcome from one list and its 6- consequences from another.
- *
- * Returns `{ shared, byTier }`. `shared` is the array form's one list (null for the per-tier
- * form), and `byTier` always names all three tiers either way, so callers can ask "does this
- * tier have a pool" without a null check.
- */
-export function normalizePickPools(pickOptions) {
-	const clean = list => (Array.isArray(list) ? list.filter(Boolean) : []);
-	const shared = Array.isArray(pickOptions) ? clean(pickOptions) : null;
-	return {
-		shared,
-		byTier: Object.fromEntries(TIER_KEYS.map(tier => [tier, shared ?? clean(pickOptions?.[tier])])),
-	};
-}
-
-// tierPickCounts (how many each tier lets the player take) lives in move-picks.js beside the
-// prose reader it leans on, so a module that only reads a card need not load the engine.
-export { tierPickCounts };
 
 /**
  * The checklist(s) under a roll card's result. Each item is a checkbox wired up on the client

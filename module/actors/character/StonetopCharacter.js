@@ -125,7 +125,7 @@ import {getStonetopSteadingActor, effectiveProsperity, FALLBACK_FOUR_PLUS_PROSPE
 import {readCurrentSeason} from "../../seasons/current-season.js";
 import {seasonLabel} from "../../seasons/seasons-change-reminders.js";
 import {moveChatCard, postMoveNote} from "../../utils/chat.js";
-import {isFixedRollValue, normalizeRollType} from "../../utils/roll-types.js";
+import {isFixedRollValue, normalizeRollType, ROLL_LABELS_BY_TYPE} from "../../utils/roll-types.js";
 import {buildCustomMoveData} from "../../utils/custom-move-data.js";
 import { clampInt } from "../../utils/clamp-int.js";
 import {buildInventoryItemData, readInventoryItemData, WRITEUP_EDITED_FLAG} from "../../utils/inventory-item-data.js";
@@ -576,18 +576,6 @@ const OTHER_MOVE_TYPES = ["background", "special", "follower", "homefront"];
 // keeps listing them under Expedition Moves — this filter only governs the character
 // sheet (both the sidebar catalog and the auto-embed of universal moves).
 const NON_PLAYER_EXPEDITION_MOVES = new Set(["Requisition", "Return Triumphant"]);
-const ROLL_LABELS_BY_TYPE = {
-	str: "STR",
-	dex: "DEX",
-	int: "INT",
-	wis: "WIS",
-	con: "CON",
-	cha: "CHA",
-	// The Destined's Omens of Fate rolls the Omens held, not a stat (destined.js).
-	omens: "Omens",
-	// A love letter can roll the steading's Fortunes (love-letters.js).
-	fortunes: "Fortunes",
-};
 const HOMEFRONT_ROLL_LABELS_BY_NAME = {
 	"Deploy": "Defenses",
 	"Muster": "Population",
@@ -2105,8 +2093,8 @@ export class StonetopCharacter {
 			.filter(i => i.type === "move" && i.system?.moveType === "other");
 
 		// Love letters are single-use, GM-authored moves (Book I p.568). They share the
-		// "other" moveType but render in their own top-of-Moves section and hide once
-		// resolved — so split them off here in one pass and keep them off the "Other Moves" list.
+		// "other" moveType but render in their own top-of-Moves section (folding into
+		// its Past letters once resolved) — so split them off here in one pass and keep them off the "Other Moves" list.
 		const loveLetterItems = [];
 		const otherMoveItems = [];
 		for (const i of otherItems) (isLoveLetter(i) ? loveLetterItems : otherMoveItems).push(i);

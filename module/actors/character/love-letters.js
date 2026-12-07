@@ -15,6 +15,7 @@ import { formatCustomMoveDescription } from "../../utils/custom-move-text.js";
 import { buildMoveTierResults, parseTierInput } from "../../utils/move-results.js";
 import { clampInt } from "../../utils/clamp-int.js";
 import { personOptionLabel } from "../../utils/people-groups.js";
+import { deletionUpdate } from "../../utils/foundry-compat.js";
 
 export const LOVE_LETTER_FLAG = "loveLetter";
 export const LOVE_LETTER_RESOLVED_FLAG = "loveLetterResolved";
@@ -27,6 +28,13 @@ export const LOVE_LETTER_SENT_FLAG = "loveLetterSentAt";
 export const LOVE_LETTER_DRAFT_FLAG = "loveLetterDraft";
 // What came of a resolved letter: its roll, tier and picks (love-letter-outcome.js reads and writes it).
 export const LOVE_LETTER_OUTCOME_FLAG = "loveLetterOutcome";
+
+/** The update that records `outcome` on a letter, or with null clears it. */
+export function loveLetterOutcomeUpdate(outcome) {
+	const path = `flags.${STONETOP_SCOPE}.${LOVE_LETTER_OUTCOME_FLAG}`;
+	// Cleared by key removal: a merged-in null would leave the old picks behind it.
+	return outcome ? { [path]: outcome } : deletionUpdate(path);
+}
 
 // What a letter can roll: the six stats, or +Fortunes (the steading's, rolled by the PC the
 // way Requisition rolls it), for a letter about the steading rather than the hero.
@@ -72,11 +80,23 @@ export async function setLoveLetterResolved(item, resolved, outcome = null) {
 	const update = { [`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: !!resolved };
 	if (!resolved) {
 		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`] = Date.now();
-		update[`flags.${STONETOP_SCOPE}.-=${LOVE_LETTER_OUTCOME_FLAG}`] = null;
+		Object.assign(update, loveLetterOutcomeUpdate(null));
 	} else if (outcome) {
-		update[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_OUTCOME_FLAG}`] = outcome;
+		Object.assign(update, loveLetterOutcomeUpdate(outcome));
 	}
 	await item.update(update);
+}
+
+// Open a character's sheet on its Moves tab at the Love Letters section, or at `item` there; for a
+// resolved `item`, with the Past letters fold and the letter's own line unfolded. The one-shots are consumed by the
+// sheet's next render (StonetopCharacterSheet#_render), and the folds are its toggle handler's set.
+export function openLoveLetterOnSheet(actor, item = null) {
+	const sheet = actor?.sheet;
+	if (!sheet) return;
+	sheet._activateTabOnRender = "moves";
+	sheet._revealLoveLettersOnRender = item?.id ?? true;
+	if (item && isResolvedLoveLetter(item)) (sheet._openLoveLetterFolds ??= new Set()).add("archive").add(item.id);
+	sheet.render(true);
 }
 
 // The roll's label for the reader and the GM's chip: "Fortunes" for a steading roll, else
@@ -158,7 +178,7 @@ export async function sendLoveLetter(item) {
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_DRAFT_FLAG}`]: false,
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: false,
 		[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: Date.now(),
-		[`flags.${STONETOP_SCOPE}.-=${LOVE_LETTER_OUTCOME_FLAG}`]: null,
+		...loveLetterOutcomeUpdate(null),
 	});
 }
 

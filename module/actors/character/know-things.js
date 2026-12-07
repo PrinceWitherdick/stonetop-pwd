@@ -87,7 +87,9 @@ export function knowThingsRollOptions(actor) {
 /**
  * The newest card spoken by `actorId` whose `move` stamp (StonetopItem#roll) is `matchName`, or
  * passes it when it is a function, or null. `rolled` passes over a card with no roll on it; a
- * message in `seen` (a Set of ids) ends the search, so nothing at or before it is answered.
+ * message in `seen` (a Set of ids) ends the search, so nothing at or before it is answered. A
+ * message in `skip` (a Set of ids) or older than `after` (a timestamp) is only passed over: the
+ * search goes on above it (love-letter-outcome.js gives each old card to one letter that way).
  *
  * An array is scanned from the END and stopped at the first match, since the card asked about is
  * nearly always at the bottom. Any other iterable (game.messages itself) is walked forward in place
@@ -98,13 +100,14 @@ export function knowThingsRollOptions(actor) {
  * @param {Iterable<ChatMessage>|ChatMessage[]} messages  the log, oldest first
  * @param {string} actorId
  * @param {string|((moveName: string|undefined) => boolean)} matchName
- * @param {{seen?: Set<string>|null, rolled?: boolean}} [options]
+ * @param {{seen?: Set<string>|null, skip?: Set<string>|null, after?: number, rolled?: boolean}} [options]
  * @returns {ChatMessage|null}
  */
-export function latestMoveCard(messages, actorId, matchName, { seen = null, rolled = false } = {}) {
+export function latestMoveCard(messages, actorId, matchName, { seen = null, skip = null, after = 0, rolled = false } = {}) {
 	if (!actorId) return null;
 	const named = typeof matchName === "function" ? matchName : name => name === matchName;
-	const matches = m => m?.speaker?.actor === actorId && named(m.getFlag?.(SYSTEM_ID, "move")) && (!rolled || !!m.rolls?.length);
+	const matches = m => m?.speaker?.actor === actorId && !skip?.has(m.id) && !(after && Number(m.timestamp) < after)
+		&& named(m.getFlag?.(SYSTEM_ID, "move")) && (!rolled || !!m.rolls?.length);
 	// A stand-in for the log that is not iterable is read through its `contents`, as findPcAnswer reads it.
 	const log = messages?.[Symbol.iterator] ? messages : messages?.contents ?? [];
 	if (Array.isArray(log)) {

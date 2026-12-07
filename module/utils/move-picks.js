@@ -472,3 +472,23 @@ export function tierPickCounts(moveResults) {
 	};
 	return Object.fromEntries(TIER_ORDER.map(tier => [tier, countFor(tier)]));
 }
+
+/**
+ * A card's "choose from this list" options, in ONE shape however they were declared.
+ *
+ * An ARRAY is a single pool every tier draws from (a love letter: one list, the tier only says
+ * how many to take). An OBJECT names a pool per tier, for a move whose lists genuinely differ —
+ * Deploy picks its 10+/7-9 outcome from one list and its 6- consequences from another.
+ *
+ * Returns `{ shared, byTier }`. `shared` is the array form's one list (null for the per-tier
+ * form), and `byTier` always names all three tiers either way, so callers can ask "does this
+ * tier have a pool" without a null check.
+ */
+export function normalizePickPools(pickOptions) {
+	const clean = list => (Array.isArray(list) ? list.filter(Boolean) : []);
+	const shared = Array.isArray(pickOptions) ? clean(pickOptions) : null;
+	return {
+		shared,
+		byTier: Object.fromEntries(TIER_ORDER.map(tier => [tier, shared ?? clean(pickOptions?.[tier])])),
+	};
+}
