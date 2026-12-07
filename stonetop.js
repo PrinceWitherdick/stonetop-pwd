@@ -784,6 +784,7 @@ Hooks.once("init", () => {
 		// (actors/gmtoolkit/gm-prep-views.js). The three after it are its panes, not rail tabs.
 		"stonetop.gm-toolkit-tab-prep":       "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-prep.hbs",
 		"stonetop.gm-toolkit-tab-sites":      "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-sites.hbs",
+		"stonetop.gm-toolkit-tab-letters":    "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-letters.hbs",
 		"stonetop.gm-toolkit-tab-homefront":  "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-homefront.hbs",
 		"stonetop.gm-toolkit-tab-wonder":     "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-wonder.hbs",
 		"stonetop.gm-toolkit-tab-encounters": "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-encounters.hbs",

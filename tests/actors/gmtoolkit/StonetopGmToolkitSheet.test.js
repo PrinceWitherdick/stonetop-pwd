@@ -8,6 +8,7 @@ import { FLASH_CLASS, FLASH_MS, SPIN_CLASS } from "../../../module/utils/flash-h
 import { postGmMove } from "../../../module/gm-toolkit/random-gm-move.js";
 import { moveBlurb } from "../../../module/gm-toolkit/gm-move-blurb.js";
 import { escHtml } from "../../../module/utils/strings.js";
+import { STONETOP_SCOPE } from "../../../module/actors/character/StonetopFlags.js";
 
 // The GM Toolkit: the GM's own actor sheet, the screen-side companion to the GM playbook.
 //
@@ -292,8 +293,48 @@ describe("StonetopGmToolkitSheet", () => {
 			},
 		});
 		const { views } = (await sheet.getData()).stonetop.prep;
-		expect(views.map(v => [v.key, v.count])).toEqual([["encounters", 2], ["expeditions", 0], ["sites", 0]]);
+		expect(views.map(v => [v.key, v.count])).toEqual([["encounters", 2], ["expeditions", 0], ["sites", 0], ["letters", 0]]);
 		expect(views[0].countTip).toBe("2 to run");
+	});
+
+	// A love letter is an item on its RECIPIENT's sheet, so the toolkit is never told it changed: the
+	// Love letters view would go on showing a letter as Waiting after its player had answered it.
+	it("repaints for a love letter changed on any character, once per burst, and lets go on close", async () => {
+		vi.useFakeTimers();
+		const hooks = new Map();
+		let next = 0;
+		const prior = globalThis.Hooks;
+		globalThis.Hooks = {
+			on: vi.fn((name, fn) => { const id = ++next; hooks.set(id, { name, fn }); return id; }),
+			off: vi.fn((_name, id) => hooks.delete(id)),
+		};
+		try {
+			const sheet = makeSheet();
+			let rendered = true;
+			Object.defineProperty(sheet, "rendered", { get: () => rendered });
+			sheet.render = vi.fn();
+			sheet._wireLoveLetterSync();
+			sheet._wireLoveLetterSync();
+			expect(hooks.size).toBe(6);   // 3 item hooks, createActor, deleteActor, updateActor
+			const fire = (name, doc) => { for (const h of [...hooks.values()]) if (h.name === name) h.fn(doc); };
+			const letter = { flags: { [STONETOP_SCOPE]: { loveLetter: true } } };
+			fire("updateItem", { flags: {} });
+			fire("updateItem", letter);
+			fire("updateItem", letter);
+			vi.advanceTimersByTime(150);
+			expect(sheet.render).toHaveBeenCalledTimes(1);
+			expect(sheet.render).toHaveBeenCalledWith(false);
+			// Closed between the write and the repaint: nothing redraws a dead sheet.
+			fire("deleteItem", letter);
+			rendered = false;
+			vi.advanceTimersByTime(150);
+			expect(sheet.render).toHaveBeenCalledTimes(1);
+			sheet._unwireLoveLetterSync();
+			expect(hooks.size).toBe(0);
+		} finally {
+			globalThis.Hooks = prior;
+			vi.useRealTimers();
+		}
 	});
 
 	// Core flips the classes on a view change and never touches ARIA. Matched by the CONTROLLER,

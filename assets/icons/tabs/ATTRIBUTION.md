@@ -1,7 +1,7 @@
 # Tab Rail Icon Attribution
 
 The glyphs worn by the vertical tab rail on the character, steading, NPC and GM Toolkit sheets,
-and by the view switcher inside the GM Toolkit's Prep tab, which wears three of the same files.
+and by the view switcher inside the GM Toolkit's Prep tab, which wears four of the same files.
 
 Icons sourced from [game-icons.net](https://github.com/game-icons/icons),
 licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
@@ -25,6 +25,7 @@ Where our filename differs from the original, the game-icons.net source name is 
 | hourglass.svg | Timeline | hourglass | Lorc | https://lorcblog.blogspot.com |
 | crossed-swords.svg | Stats (NPC), Overview (character) | crossed-swords | Lorc | https://lorcblog.blogspot.com |
 | direction-signs.svg | Expeditions (a view of the GM Toolkit's Prep tab) | direction-signs | Delapouite | https://delapouite.com |
+| love-letter.svg | Love letters (a view of the GM Toolkit's Prep tab) | love-letter | Delapouite | https://delapouite.com |
 | settings-knobs.svg | Preferences | settings-knobs | Delapouite | https://delapouite.com |
 
 No artwork above is altered. Every rail icon is worn as a CSS *mask* (`-webkit-mask` /
@@ -35,9 +36,9 @@ icons exported from game-icons.net already ship that way — a 512x512 backgroun
 of `assets/icons/hearts.svg`, already in the tree for the relationship hearts.
 
 `village.svg`, `hammer-nails.svg`, `hazard-sign.svg`, `crossed-swords.svg`, `round-star.svg`,
-`school-bag.svg`, `direction-signs.svg`, `relationship-map.svg` and `settings-knobs.svg` were taken
-from the game-icons.net repository instead
-(`direction-signs.svg` and `relationship-map.svg` by way of `assets/icons/macros/`, where both were
+`school-bag.svg`, `direction-signs.svg`, `relationship-map.svg`, `settings-knobs.svg` and `love-letter.svg`
+were taken from the game-icons.net repository instead
+(`direction-signs.svg`, `relationship-map.svg` and `love-letter.svg` by way of `assets/icons/macros/`, where all three were
 already in the tree as hotbar macro icons), where the same
 drawings are stored INVERTED — an opaque black background square under a white glyph, which
 as a mask would resolve to a solid slab. Their background square (and only that square) was

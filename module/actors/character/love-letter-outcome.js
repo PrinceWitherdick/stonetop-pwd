@@ -178,10 +178,10 @@ export async function backfillLoveLetterOutcomes(actors = globalThis.game?.actor
 }
 
 /**
- * Every sent letter in the world, for the GM's "All letters" list in the writing window: one
+ * Every sent letter in the world, for the GM Toolkit's Love letters view (loveLetterLists): one
  * group per character that has any, in `actors` order, each with its letters newest first as
  * { item, resolved, outcome } (`outcome` is loveLetterOutcomeView's, null while it waits or when
- * none was recorded). Drafts are left out: the window lists those on their own.
+ * none was recorded). Drafts are left out: the view lists those on their own.
  *
  * Read off the sheets each time, never copied, so the list cannot fall out of step with them.
  */

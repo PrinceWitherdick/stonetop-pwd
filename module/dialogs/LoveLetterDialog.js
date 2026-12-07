@@ -1,20 +1,13 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
-import { LiveDocumentWindow } from "../utils/live-document-window.js";
 import { normalizeRollType } from "../utils/roll-types.js";
 import { customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
 import {
-	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter, loveLetterDrafts,
-	loveLetterRecipientOptions, loveLetterRollOptions, isLoveLetter, openLoveLetterOnSheet,
+	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter,
+	loveLetterRecipientOptions, loveLetterRollOptions,
 } from "../actors/character/love-letters.js";
-import { renderTemplate } from "../utils/foundry-compat.js";
-import { dropTooltipWithin } from "../utils/tooltip-handoff.js";
 import { docOrNewKey } from "../utils/window-restore.js";
 import { readFormFields, trackFormFields } from "./authoring-restore.js";
 import { LOVE_LETTER_RESTORE_KIND } from "./love-letter-restore.js";
-import { allLoveLetters } from "../actors/character/love-letter-outcome.js";
-
-/** The blank window's lists, drawn inside the window's template and redrawn alone (_refreshLists). */
-const LISTS_TEMPLATE = "systems/stonetop-pwd/templates/dialogs/partials/love-letter-lists.hbs";
 
 /** The form fields a reload carries back, by `name`. */
 const FORM_FIELDS = [
@@ -30,17 +23,15 @@ const FORM_FIELDS = [
  * save it writes an embedded `move` item onto the recipient character; the shaping of that
  * document lives in love-letters.js so this dialog only gathers raw input.
  *
- * A letter can also be saved as a draft: it goes onto the recipient's sheet unsent, where only
- * the GM sees it, and the window stays open on it. A blank window lists the saved drafts to pick
- * one back up; a draft's window offers Send beside Save as draft. A blank window also carries the
- * GM's "All letters" fold: every sent letter on every character with where it stands, each a
- * button that opens its character's sheet at that letter. Both lists follow the letters while the
- * window is open: a letter sent, resolved, resent or deleted anywhere redraws them in place.
+ * The window is the letter and nothing else. A letter can be saved as a draft: it goes onto the
+ * recipient's sheet unsent, where only the GM sees it, and the window stays open on it, offering
+ * Send beside Save as draft. The letters already written, drafts and sent, are listed on the GM
+ * Toolkit's Prep tab (its Love letters view, gm-letters-tab.js), where a draft opens back in here.
  *
  * A reload brings the window back with the letter as typed, sent or not (love-letter-restore.js):
  * what is typed lives only in the form until a save, so the form is copied as it changes.
  */
-export class LoveLetterDialog extends LiveDocumentWindow {
+export class LoveLetterDialog extends StonetopDialog {
 	/**
 	 * @param {object}   [opts]
 	 * @param {Item}     [opts.item]    - existing love letter to edit; null = create
@@ -93,6 +84,20 @@ export class LoveLetterDialog extends LiveDocumentWindow {
 		return Object.fromEntries(FORM_FIELDS.filter(key => Object.hasOwn(all, key)).map(key => [key, all[key]]));
 	}
 
+	/**
+	 * Open the writing window on an existing letter, or bring the one already open on it to the
+	 * front. Two windows on one draft would each Save over the other's work, and the letter has two
+	 * doors (the sheet's pencil and the GM Toolkit's Love letters view).
+	 */
+	static edit({ item, actor = null, onSaved = null } = {}) {
+		const open = Object.values(ui.windows ?? {}).find(w => w instanceof LoveLetterDialog && w.rendered && w._item && w._item === item);
+		if (open) {
+			if (onSaved) open._onSaved = onSaved;
+			return open.render(true);
+		}
+		return new LoveLetterDialog({ item, actor, onSaved }).render(true);
+	}
+
 	// Convenience entry point for the hotbar macro / console: game.stonetop.openLoveLetter().
 	static open() {
 		if (!game.user?.isGM) {
@@ -108,9 +113,13 @@ export class LoveLetterDialog extends LiveDocumentWindow {
 		return foundry.utils.mergeObject(super.defaultOptions, {
 			template: "systems/stonetop-pwd/templates/dialogs/love-letter.hbs",
 			width: 520,
-			height: "auto",
+			// A fixed height, as the Custom Move window has, so the Send / Save as draft / Cancel
+			// footer stays pinned in view; the letter's column scrolls when it runs long.
+			height: 640,
 			resizable: true,
 			classes: ["stonetop", "stonetop-love-letter-dialog"],
+			// Keep the reader's place in the letter across a re-render (a draft just saved).
+			scrollY: [".stonetop-love-letter-main"],
 		});
 	}
 
@@ -141,7 +150,6 @@ export class LoveLetterDialog extends LiveDocumentWindow {
 		const resultStyle = options.length > 0 ? "list" : (hasProse ? "prose" : (hasPicks ? "list" : "prose"));
 		const isDraft = this._isDraft();
 		return {
-			...this._listsData(),
 			isEdit: !!this._item,
 			isDraft,
 			// Save as draft is offered until the letter is sent; after that an edit just saves.
@@ -167,39 +175,6 @@ export class LoveLetterDialog extends LiveDocumentWindow {
 			// whatever the GM last saved.
 			markXp: this._item ? !sys.noXpOnMiss : true,
 			signed: sys.signed ?? "",
-		};
-	}
-
-	/**
-	 * What the blank window's lists draw (templates/dialogs/partials/love-letter-lists.hbs), apart
-	 * from the rest of the form so _refreshLists can redraw them alone. Empty for a letter's window.
-	 */
-	_listsData() {
-		if (this._item) return { drafts: [], allLetters: [], allLettersCount: 0, allLettersOpen: false };
-		// The drafts to pick back up, newest first.
-		const drafts = loveLetterDrafts().map(({ actor, item }) => ({
-			actorId: actor.id, itemId: item.id, name: item.name, recipient: actor.name,
-		}));
-		// And every sent letter in the world, by character, with where each stands.
-		const allLetters = allLoveLetters().map(({ actor, letters }) => ({
-			recipient: actor.name,
-			letters: letters.map(({ item, resolved, outcome }) => {
-				const rolled = outcome?.rolled ? outcome : null;
-				return {
-					actorId: actor.id, itemId: item.id, name: item.name, resolved,
-					tier: rolled?.tier ?? "",
-					tierLabel: rolled?.tierLabel ?? "",
-					// The badge's key: Waiting until it is resolved; then Read for a no-roll letter, and
-					// plain Resolved for one answered before outcomes were kept or whose card was not found.
-					status: !resolved ? "waitingBadge" : (outcome?.read ? "readBadge" : "resolvedBadge"),
-				};
-			}),
-		}));
-		return {
-			drafts,
-			allLetters,
-			allLettersCount: allLetters.reduce((n, group) => n + group.letters.length, 0),
-			allLettersOpen: !!this._allLettersOpen,
 		};
 	}
 
@@ -229,62 +204,9 @@ export class LoveLetterDialog extends LiveDocumentWindow {
 		root.querySelector(".stonetop-love-letter-save")?.addEventListener("click", () => this._save(root));
 		root.querySelector(".stonetop-love-letter-draft")?.addEventListener("click", () => this._save(root, { draft: true }));
 		root.querySelector(".stonetop-love-letter-cancel")?.addEventListener("click", () => this.close());
-		this._wireLists(root);
 	}
 
-	// The drafts and All letters lists' own wiring, run again on each in-place redraw.
-	_wireLists(root) {
-		// The All letters fold stays as the GM left it across this window's re-renders.
-		const allFold = root.querySelector(".stonetop-love-letter-all");
-		allFold?.addEventListener("toggle", () => { this._allLettersOpen = allFold.open; });
-		root.querySelectorAll(".stonetop-love-letter-all-open").forEach(btn => btn.addEventListener("click", () => {
-			const actor = game.actors.get(btn.dataset.actorId);
-			const item = actor?.items.get(btn.dataset.itemId);
-			// Where the letter stands NOW, not when its row was drawn.
-			if (item) openLoveLetterOnSheet(actor, item);
-		}));
-		root.querySelectorAll(".stonetop-love-letter-draft-open").forEach(btn => btn.addEventListener("click", () => {
-			const item = game.actors.get(btn.dataset.actorId)?.items.get(btn.dataset.itemId);
-			if (item) this._showLetter(item);
-		}));
-	}
-
-	// Follow the letters while the window is open (LiveDocumentWindow watches, debounces, and lets
-	// go on close), so its lists never show a letter as it was. A resolve writes twice; one redraw.
-	_watchedHooks() {
-		const onItem = item => { if (isLoveLetter(item)) this._scheduleRender(); };
-		return ["createItem", "updateItem", "deleteItem"].map(hook => [hook, onItem]);
-	}
-
-	// Only the lists: a whole render would take what is typed (see _refreshLists).
-	_redrawOrClose() {
-		this._refreshLists().catch(err => console.error("Stonetop | Love letter: could not refresh the letter lists", err));
-	}
-
-	/**
-	 * Redraw the blank window's lists in place, from their own partial, so they read as a fresh
-	 * window's would. NOT `this.render(false)`: the form below them holds what the GM is typing,
-	 * which only a reload's restore puts back.
-	 */
-	async _refreshLists() {
-		if (!this.rendered || this._item) return;
-		const html = await renderTemplate(LISTS_TEMPLATE, this._listsData());
-		const root = this.element?.[0];
-		const now = root?.querySelector(".stonetop-love-letter-lists");
-		if (!now || this._item) return;
-		const holder = document.createElement("div");
-		holder.innerHTML = html;
-		const next = holder.querySelector(".stonetop-love-letter-lists");
-		if (!next) return;
-		// Every row has a tooltip, and one the pointer is on would hang where its row was.
-		dropTooltipWithin(now);
-		now.replaceWith(next);
-		this._wireLists(root);
-		// A list that grew or shrank refits the window, unless it is minimized to its title bar.
-		if (!this._minimized) this.setPosition?.({ height: "auto" });
-	}
-
-	// Turn this window onto a saved letter (a draft just saved, or one picked from the list).
+	// Turn this window onto a saved letter: the draft just saved.
 	_showLetter(item) {
 		this._item = item;
 		this._actor = item.parent ?? this._actor;

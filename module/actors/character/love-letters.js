@@ -182,7 +182,7 @@ export async function sendLoveLetter(item) {
 	});
 }
 
-// Every unsent draft in the world, for the writing window's "pick up a draft" list:
+// Every unsent draft in the world, for the GM Toolkit's Love letters view (loveLetterLists):
 // { actor, item } rows, newest first.
 export function loveLetterDrafts(actors = game.actors) {
 	const rows = [];

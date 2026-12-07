@@ -6616,7 +6616,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			html.find(".stonetop-love-letter-edit").on("click", ev => {
 				if (!game.user.isGM) return;
 				const item = this.actor.items.get(ev.currentTarget.dataset.itemId);
-				if (item) new LoveLetterDialog({ item, actor: this.actor, onSaved: () => this.render(false) }).render(true);
+				if (item) LoveLetterDialog.edit({ item, actor: this.actor, onSaved: () => this.render(false) });
 			});
 			html.find(".stonetop-love-letter-delete").on("click", async ev => {
 				if (!game.user.isGM) return;

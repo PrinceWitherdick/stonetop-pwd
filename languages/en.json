@@ -321,6 +321,7 @@
         "encounters": "Encounters",
         "expeditions": "Expeditions",
         "sites": "Sites",
+          "letters": "Love letters",
         "wonder": "I Wonder..."
       },
       "prep": {
@@ -328,6 +329,7 @@
         "countEncounters": "{count} to run",
         "countExpeditions": "{count} to run",
         "countSites": "{count} written up",
+          "countLetters": "{count} to send or waiting on a player",
         "aboutView": "About this view"
       },
       "moves": {
@@ -566,6 +568,13 @@
         "add": "New site",
         "emptyTitle": "No sites yet",
         "empty": "Write up a place the party might find: a ruin in the wood, a barrow by the lake, the mill nobody uses. Once it is written up you can drag its card onto a scene to pin it to the map."
+      },
+      "letters": {
+        "lead": "Letters to the characters about what happened between sessions.",
+        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to open that character's sheet at it.",
+        "add": "New letter",
+        "emptyTitle": "No love letters yet",
+        "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
       },
       "threats": {
         "intro": "Ongoing problems that will trouble Stonetop if left unchecked (Book I, Threats). Written up here for your eyes only. Drag a card onto a scene to pin it to the map.",
@@ -2546,9 +2555,11 @@
           "resolveButton": "Read & Resolve",
           "resolvedBadge": "Resolved",
           "readBadge": "Read",
+          "rolledChip": "Rolled {tier}",
           "waitingBadge": "Waiting",
-          "allTitle": "All letters",
-          "allOpenHint": "Open this character's sheet at the letter.",
+          "waitingTitle": "Waiting for an answer",
+          "answeredTitle": "Answered",
+          "openSheet": "Open {name}'s sheet",
           "pastTitle": "Past letters",
           "outcomeRolled": "Rolled {total} on +{stat}: a {tier}",
           "outcomeChosen": "Chosen:",

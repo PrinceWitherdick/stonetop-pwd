@@ -17,7 +17,7 @@ A cheat sheet of the things you'd never find by looking: modifier keys, things y
 | `Ctrl` + `Left`/`Right` | A relationship map's board tabs | Reorders the boards. |
 | `Shift`-click the map | Run an Expedition, route step | Lays a route by hand, a leg at a time; right-click takes a leg back. [More](Expeditions-and-Sites#the-route) |
 | `Alt` + `Up`/`Down` | The name of a GM Toolkit encounter or expedition | Reorders it. [More](The-GM-Toolkit#encounters) |
-| `Left`/`Right`, `Home`/`End` | The switcher on the GM Toolkit's Prep tab | Moves between Encounters, Expeditions and Sites. [More](The-GM-Toolkit#prep) |
+| `Left`/`Right`, `Home`/`End` | The switcher on the GM Toolkit's Prep tab | Moves between Encounters, Expeditions, Sites and Love letters. [More](The-GM-Toolkit#prep) |
 | `0` | The hotbar (GM) | End of Session. [More](Chronicle-Journals-and-Love-Letters#end-of-session) |
 
 ## Clicks you might not try

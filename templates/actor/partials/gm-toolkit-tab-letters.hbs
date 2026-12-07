@@ -1,0 +1,32 @@
+{{!-- LOVE LETTERS — the fourth of the Prep tab's views (gm-toolkit-tab-prep.hbs): every letter in the
+      world, drafts first, then the sent ones by character with where each stands. The one place the
+      letters already written are listed: the Write a Love Letter window is the letter alone.
+      module/actors/gmtoolkit/gm-letters-tab.js wires its rows and says what keeps it current.
+
+      A PANE OF THE PREP TAB'S OWN GROUP, `data-group="prep"`, like the other three, and its
+      listeners are scoped to `.tab.letters`, which is why the class matters.
+
+      NO PENCIL: nothing in the pane is typed into. A letter is written in its window and answered
+      on its sheet. --}}
+<div class="tab letters{{#if stonetop.prep.panes.letters.active}} active{{/if}}" data-group="prep" data-tab="letters"
+     id="{{stonetop.prep.panes.letters.id}}" role="tabpanel" aria-labelledby="{{stonetop.prep.panes.letters.tabId}}">
+	<section class="sheet-tab stonetop-gm-letters">
+
+		{{> "stonetop.gm-prep-pane-bar" kind="stonetop-gm-letter"
+		    lead=(localize "stonetop.gmToolkit.letters.lead")
+		    intro=(localize "stonetop.gmToolkit.letters.intro")
+		    pane=stonetop.prep.panes.letters
+		    label=(localize "stonetop.gmToolkit.letters.add")
+		    bare=(not stonetop.loveLetters.total)}}
+
+		{{#if stonetop.loveLetters.total}}
+		{{> "stonetop.love-letter-lists" stonetop.loveLetters}}
+		{{else}}
+		{{> "stonetop.gm-prep-empty" view="letters" kind="stonetop-gm-letter"
+		    title=(localize "stonetop.gmToolkit.letters.emptyTitle")
+		    text=(localize "stonetop.gmToolkit.letters.empty")
+		    label=(localize "stonetop.gmToolkit.letters.add")}}
+		{{/if}}
+
+	</section>
+</div>

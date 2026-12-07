@@ -43,6 +43,7 @@ import {
 	PREP_TAB_GROUP, PREP_INITIAL_VIEW, PREP_SWITCHER_SELECTOR, PREP_PANES_SELECTOR, PREP_RAIL_TAB, PREP_VIEWS,
 	prepViewsContext, syncPrepSwitcher, wirePrepSwitcherKeys, wirePrepIntros,
 } from "./gm-prep-views.js";
+import { gmLoveLettersContext, wireGmLoveLetters, watchLoveLetters, wireLetterFolds } from "./gm-letters-tab.js";
 import { localizedHomefrontSections } from "../../gm-toolkit/homefront-view.js";
 import { localizedRunningReference } from "../../gm-toolkit/gm-agenda-view.js";
 import { readCurrentSeason, currentSeasonView, isCurrentSeasonChange } from "../../seasons/current-season.js";
@@ -258,6 +259,8 @@ export function createStonetopGmToolkitSheetClass(Base) {
 				this._wirePrepPageSync();
 				// The Homefront tab's "now" mark, kept in step with the steading's clock.
 				this._wireSeasonSync();
+				// The Prep tab's Love letters view, kept in step with letters on every character.
+				this._wireLoveLetterSync();
 			}
 			// Anything half-typed in the "I wonder..." tab, saved before the repaint takes the box
 			// away. Those two fields save on blur, and the sync above redraws this sheet on every
@@ -282,6 +285,7 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			await this._flushGmExpeditionEdits();
 			this._unwirePrepPageSync();
 			this._unwireSeasonSync();
+			this._unwireLoveLetterSync();
 			this._unwireGmPrepMasonry();
 			return super.close(options);
 		}
@@ -330,6 +334,27 @@ export function createStonetopGmToolkitSheetClass(Base) {
 		_unwireSeasonSync() {
 			if (this._seasonSyncHook != null) Hooks.off("updateActor", this._seasonSyncHook);
 			this._seasonSyncHook = null;
+		}
+
+		/**
+		 * Re-render when a love letter is written, sent, answered or deleted on any character, so the
+		 * Prep tab's Love letters view and its pill follow it. A letter is an item on its RECIPIENT's
+		 * sheet, and a sheet is only told about its own document, so without this a letter the player
+		 * has just answered would sit marked Waiting here until something else repainted the sheet.
+		 *
+		 * Registered on first render and dropped on close, as the season sync is, and debounced like
+		 * it: a resolve writes the letter twice, and a burst costs one repaint.
+		 */
+		_wireLoveLetterSync() {
+			if (this._unwatchLoveLetters) return;
+			const rerender = foundry.utils.debounce(() => { if (this.rendered) this.render(false); }, 100);
+			this._unwatchLoveLetters = watchLoveLetters(() => { if (this.rendered) rerender(); });
+		}
+
+		/** Drop the love-letter hooks. */
+		_unwireLoveLetterSync() {
+			this._unwatchLoveLetters?.();
+			this._unwatchLoveLetters = null;
 		}
 
 		// The gear goes, a "Stonetop" shortcut takes its place. Sheet configuration picks an
@@ -462,10 +487,16 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			// out of the gather above.
 			this._addGmWonderContext(context);
 
+			// The Prep tab's Love letters view: every letter in the world, read off the characters
+			// that hold them (gm-letters-tab.js). SYNC, and before the switcher, whose pill counts it.
+			// The letters the GM has unfolded stay open through the repaints (wireLetterFolds).
+			context.stonetop.loveLetters = gmLoveLettersContext(undefined, { open: this._openLoveLetters ??= new Set() });
+
 			// The Prep tab's view switcher, AFTER the gather because its counts are read off what
-			// the three builders just put on the context — live encounters, live expeditions,
-			// sites — so a pill can never disagree with the pane under it. Every structural write
-			// on those panes re-renders, which is what keeps the numbers current.
+			// the builders just put on the context — live encounters, live expeditions, sites,
+			// letters still waiting — so a pill can never disagree with the pane under it. Every
+			// structural write on those panes re-renders (letters through _wireLoveLetterSync), which
+			// is what keeps the numbers current.
 			//
 			// The view comes from core's controller for the switcher's group, which outlives every
 			// render; this only stamps the markup to match it, so the first paint already shows
@@ -522,6 +553,9 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			// Each view's pane-bar "?", which shows its full intro in place (no render).
 			this._prepIntroOpen ??= new Set();
 			wirePrepIntros(html[0], this._prepIntroOpen);
+			// The Love letters view: New letter, and its rows (gm-letters-tab.js).
+			wireGmLoveLetters(html[0]);
+			wireLetterFolds(html[0], this._openLoveLetters ??= new Set());
 			// This sheet's own two buttons. Both are delegated rather than bound per element,
 			// because both are re-emitted whenever their tab re-renders and either may be absent
 			// (the import button depends on which diagrams this world already has).
