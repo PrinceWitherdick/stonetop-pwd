@@ -7557,6 +7557,8 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 .stonetop-fight-group-size-other .stonetop-cf-input {
 	width: 4em;
 	height: var(--group-size-control);
+	/* The shared field's floor would outgrow the strip at a small text size (cf-field-height.test.js). */
+	min-height: 0;
 	text-align: center;
 }
 /* The two scales (separate tokens, or one group token), one per line. Each is the shared first-line
@@ -38478,6 +38480,19 @@ th:has(> .stonetop-roll-table-btn) {
 	box-shadow: 0 0 4px var(--color-shadow-highlight);
 }
 .stonetop-cf-textarea { resize: vertical; line-height: 1.45; }
+/* Core pins a select and a text field at one fixed height, which cuts their words off at the larger
+   Sheet Text Sizes. Each grows with its text instead; the floors are core's own heights, so a short
+   font never leaves one smaller than core drew it. `:where` keeps this at one class and an element,
+   so a window that sizes its own field to match a neighbour (the fight's group size box) still
+   wins. Guarded by cf-field-height.test.js. */
+select.stonetop-cf-input {
+	height: auto;
+	min-height: calc(var(--form-field-height) + 1px);
+}
+input.stonetop-cf-input:where([type="text"], [type="number"]) {
+	height: auto;
+	min-height: var(--form-field-height);
+}
 
 /* Compact box for the number inputs (group size, HP, armor) that sit inline in a
    sentence — "[ 6 ] members". MUST stay after .stonetop-cf-input above: same
