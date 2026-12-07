@@ -1,10 +1,10 @@
 {{!-- PREP — everything a GM gathers ahead of the night, behind one rail button: the Encounters
-      for a session, the Expeditions for a trip, and the Sites a trip is for. A switcher at the
-      top of the tab chooses between them; module/actors/gmtoolkit/gm-prep-views.js says why it is
-      one button and not three.
+      for a session, the Expeditions for a trip, the Sites a trip is for, and the Love letters
+      written between sessions. A switcher at the top of the tab chooses between them;
+      module/actors/gmtoolkit/gm-prep-views.js says why it is one button and not four.
 
       A TAB GROUP INSIDE A TAB. This panel is the rail's (`data-group="primary"`); the switcher
-      and the three panes under it are a second group of their own (`data-group="prep"`), bound by
+      and the panes under it are a second group of their own (`data-group="prep"`), bound by
       the second entry of the sheet's `tabs` option. Core's controller skips any panel whose group
       is not its own, so the rail never shows or hides a pane and the switcher never touches a rail
       tab. That is also what makes the view survive a repaint: the controller outlives every
@@ -24,8 +24,8 @@
       `aria-selected` and a roving `tabindex` stamped from the render context, and kept right
       between renders by the sheet's `_onChangeTab`; the arrow keys from gm-prep-views.js. Each
       segment's pill counts what is LIVE in its view — the encounters and expeditions still to run,
-      and every site — so the number says how much prep is waiting, not how much has ever been
-      made.
+      every site, and the love letters not yet sent or answered — so the number says how much prep
+      is waiting, not how much has ever been made.
 
       NOT `sheet-tabs` on the nav. The rail's own controller finds its nav by that class, and a
       second match is a thing only source order would be saving us from.
@@ -52,5 +52,6 @@
 		{{> "stonetop.gm-toolkit-tab-encounters"}}
 		{{> "stonetop.gm-toolkit-tab-expeditions"}}
 		{{> "stonetop.gm-toolkit-tab-sites"}}
+		{{> "stonetop.gm-toolkit-tab-letters"}}
 	</div>
 </div>

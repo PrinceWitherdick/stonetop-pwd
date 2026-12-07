@@ -437,7 +437,10 @@ padding: 4px 8px;
 
 Use `.stonetop-cf-input` / `.stonetop-cf-textarea` with a `.stonetop-cf-label` (column, 4px gap,
 `--st-fs-sm`, weight 600, `--st-text-secondary`). Placeholders are `--st-text-muted`, italic, and
-vanish on focus. Read-only state is `.stonetop-readonly` on an ancestor.
+vanish on focus. Read-only state is `.stonetop-readonly` on an ancestor. A select or a text or
+number field wearing `.stonetop-cf-input` grows with its text (core pins both at one fixed height,
+which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
+to match a neighbour is sized in `em` and listed in `cf-field-height`.
 
 ### Checks, radios, marks
 
@@ -720,6 +723,7 @@ What that means for a new component:
 | `chip-centring`, `status-pills` | Chips trim to caps; no hand nudges; pills share one height |
 | `checkbox-skin-coverage`, `radio-reset` | Every checkbox class is in the skin; radios lose core's 2px drop |
 | `field-btns` | Buttons beside a field sit in a `.stonetop-field-btns` row |
+| `cf-field-height` | A wizard's select and one-line fields grow with their text; no rule pins one at a fixed height |
 | `dialog-button-specificity`, `dialog-danger-button` | Footer overrides carry the shared scope; the red confirm reads `--st-red-*` |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
@@ -768,9 +772,6 @@ delete an entry when it is done.
    shared classes undo it. Its dashed `--add` form comes out about 36px tall in the wizards. The
    Introduction Questions editor sets `line-height: normal` on its own Add; folding that into the
    shared rule re-heights every wizard's add and mini button, so it wants each looked at.
-8b. **A `select.stonetop-cf-input` keeps core's fixed height**, so its words are cut off at the
-   larger Sheet Text Sizes. The wizards' selects need `height: auto` with the field height as their
-   `min-height`.
 9. **Focus-ring offsets vary** (2px, 1px, -2px). The colour is one token now; the offsets depend
    on each control's surroundings.
 

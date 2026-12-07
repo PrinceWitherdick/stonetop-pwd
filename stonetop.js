@@ -73,6 +73,7 @@ import { installMapPinNameToggle } from "./module/hooks/MapPinNameToggle.js";
 import { registerMapBrightness } from "./module/hooks/map-brightness.js";
 import { installTimeBanner } from "./module/seasons/time-banner.js";
 import { installLoveLetterNotice } from "./module/actors/character/love-letter-notice.js";
+import { syncLoveLetterOutcome, backfillLoveLetterOutcomes } from "./module/actors/character/love-letter-outcome.js";
 import { primeArcanaRules } from "./module/actors/character/repositories/FoundryArcanaRepository.js";
 import { registerExpeditionRouteHooks } from "./module/hooks/ExpeditionRouteOverlay.js";
 import { bumpEncounterNotesGeneration } from "./module/actors/gmtoolkit/gm-encounters-tab.js";
@@ -783,6 +784,7 @@ Hooks.once("init", () => {
 		// (actors/gmtoolkit/gm-prep-views.js). The three after it are its panes, not rail tabs.
 		"stonetop.gm-toolkit-tab-prep":       "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-prep.hbs",
 		"stonetop.gm-toolkit-tab-sites":      "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-sites.hbs",
+		"stonetop.gm-toolkit-tab-letters":    "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-letters.hbs",
 		"stonetop.gm-toolkit-tab-homefront":  "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-homefront.hbs",
 		"stonetop.gm-toolkit-tab-wonder":     "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-wonder.hbs",
 		"stonetop.gm-toolkit-tab-encounters": "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-encounters.hbs",
@@ -847,6 +849,7 @@ Hooks.once("init", () => {
 		"stonetop.timeline-lane-head":        "systems/stonetop-pwd/templates/dialogs/partials/timeline-lane-head.hbs",
 		"stonetop.timeline-add-slot":         "systems/stonetop-pwd/templates/dialogs/partials/timeline-add-slot.hbs",
 		"stonetop.timeline-entry-tag":        "systems/stonetop-pwd/templates/dialogs/partials/timeline-entry-tag.hbs",
+		"stonetop.love-letter-lists":         "systems/stonetop-pwd/templates/dialogs/partials/love-letter-lists.hbs",
 		"stonetop.deaths-door-outcomes":      "systems/stonetop-pwd/templates/dialogs/partials/deaths-door-outcomes.hbs",
 		"stonetop.deaths-door-dictates":      "systems/stonetop-pwd/templates/dialogs/partials/deaths-door-dictates.hbs",
 		"stonetop.artifact-gm":              "systems/stonetop-pwd/templates/dialogs/artifact-gm.hbs",
@@ -1129,6 +1132,9 @@ Hooks.once("ready", installTimeBanner);
 // A player's red "a love letter has arrived" notice, hung under that bar; after it, so it finds
 // the bar to hang from. See actors/character/love-letter-notice.js.
 Hooks.once("ready", installLoveLetterNotice);
+// What came of a resolved letter follows its chat card: a Shift, or an option ticked on its list.
+Hooks.on("updateChatMessage", message => { void syncLoveLetterOutcome(message); });
+Hooks.once("ready", () => { void backfillLoveLetterOutcomes(); });
 
 // The arcana cards whose boxes the fight reads by their printed labels (data/arcana-rules.js), read for the
 // characters that hold them so a blow struck before any sheet has opened still finds them; a card gained later

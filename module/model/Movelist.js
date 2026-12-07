@@ -42,6 +42,8 @@ export class OtherItemSnapshot {
 		this.resolved    = b._resolved ?? false;
 		// A love letter the GM saved without sending: only the GM's snapshot carries it.
 		this.draft       = b._draft ?? false;
+		// What came of a resolved love letter (love-letter-outcome.js#loveLetterOutcomeView), or null.
+		this.outcome     = b._outcome ?? null;
 	}
 }
 
@@ -62,6 +64,7 @@ export class OtherItemSnapshotBuilder {
 	withResource(v)    { this._resource    = v; return this; }
 	withResolved(v)    { this._resolved    = !!v; return this; }
 	withDraft(v)       { this._draft       = !!v; return this; }
+	withOutcome(v)     { this._outcome     = v ?? null; return this; }
 	build()            { return new OtherItemSnapshot(this); }
 }
 

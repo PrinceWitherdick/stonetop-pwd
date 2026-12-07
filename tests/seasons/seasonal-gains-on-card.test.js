@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeActorBuilder } from "../fakes/FakeActorBuilder.js";
 import { readRepo as read } from "../fakes/css.js";
 import {
-	pickListsHtml, pickReferenceHtml, normalizePickPools, rollSeasonsCard, rollStat, seasonsRollPicks,
+	pickListsHtml, pickReferenceHtml, rollSeasonsCard, rollStat, seasonsRollPicks,
 	seasonsRollTable, SEASONAL_GAIN_LIST,
 } from "../../module/utils/roll-engine.js";
+import { normalizePickPools } from "../../module/utils/move-picks.js";
 import { SEASONAL_GAINS } from "../../module/dialogs/spring-burst-data.js";
 import { escHtml } from "../../module/utils/strings.js";
 import { moveTiersHtml } from "../../module/utils/move-tiers.js";

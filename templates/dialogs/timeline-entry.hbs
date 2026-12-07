@@ -76,7 +76,7 @@
 		<datalist id="stonetop-timeline-places">
 			{{#each places}}<option value="{{this}}"></option>{{/each}}
 		</datalist>
-		<p class="stonetop-timeline-entry-hint">{{localize "stonetop.timeline.dialog.placeDropHint"}}</p>
+		<p class="stonetop-timeline-entry-hint">{{localize "stonetop.timeline.dialog.placeDropHint"}}{{#if this.quickInsertKey}} {{localize "stonetop.timeline.dialog.quickInsertHint" key=this.quickInsertKey}}{{/if}}</p>
 
 		{{!-- A KILLS row's foes, one per line, and the only way to correct a kill credited in error
 		      (or add one the table settled by hand). "Crinwin ×3" stands for three. --}}
@@ -93,7 +93,7 @@
 		</label>
 		<textarea id="stonetop-timeline-body" class="stonetop-timeline-entry-body" rows="6"
 		          placeholder="{{localize "stonetop.timeline.dialog.bodyPlaceholder"}}">{{this.body}}</textarea>
-		<p class="stonetop-timeline-entry-hint">{{localize "stonetop.timeline.dialog.bodyDropHint"}}</p>
+		<p class="stonetop-timeline-entry-hint">{{localize "stonetop.timeline.dialog.bodyDropHint"}}{{#if this.quickInsertKey}} {{localize "stonetop.timeline.dialog.quickInsertHint" key=this.quickInsertKey}}{{/if}}</p>
 	</section>
 
 	{{!-- Affirmative on the LEFT, which is this system's own button order. --}}

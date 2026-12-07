@@ -2,7 +2,7 @@ import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { normalizeRollType } from "../utils/roll-types.js";
 import { customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
 import {
-	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter, loveLetterDrafts,
+	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter,
 	loveLetterRecipientOptions, loveLetterRollOptions,
 } from "../actors/character/love-letters.js";
 import { docOrNewKey } from "../utils/window-restore.js";
@@ -23,9 +23,10 @@ const FORM_FIELDS = [
  * save it writes an embedded `move` item onto the recipient character; the shaping of that
  * document lives in love-letters.js so this dialog only gathers raw input.
  *
- * A letter can also be saved as a draft: it goes onto the recipient's sheet unsent, where only
- * the GM sees it, and the window stays open on it. A blank window lists the saved drafts to pick
- * one back up; a draft's window offers Send beside Save as draft.
+ * The window is the letter and nothing else. A letter can be saved as a draft: it goes onto the
+ * recipient's sheet unsent, where only the GM sees it, and the window stays open on it, offering
+ * Send beside Save as draft. The letters already written, drafts and sent, are listed on the GM
+ * Toolkit's Prep tab (its Love letters view, gm-letters-tab.js), where a draft opens back in here.
  *
  * A reload brings the window back with the letter as typed, sent or not (love-letter-restore.js):
  * what is typed lives only in the form until a save, so the form is copied as it changes.
@@ -83,6 +84,20 @@ export class LoveLetterDialog extends StonetopDialog {
 		return Object.fromEntries(FORM_FIELDS.filter(key => Object.hasOwn(all, key)).map(key => [key, all[key]]));
 	}
 
+	/**
+	 * Open the writing window on an existing letter, or bring the one already open on it to the
+	 * front. Two windows on one draft would each Save over the other's work, and the letter has two
+	 * doors (the sheet's pencil and the GM Toolkit's Love letters view).
+	 */
+	static edit({ item, actor = null, onSaved = null } = {}) {
+		const open = Object.values(ui.windows ?? {}).find(w => w instanceof LoveLetterDialog && w.rendered && w._item && w._item === item);
+		if (open) {
+			if (onSaved) open._onSaved = onSaved;
+			return open.render(true);
+		}
+		return new LoveLetterDialog({ item, actor, onSaved }).render(true);
+	}
+
 	// Convenience entry point for the hotbar macro / console: game.stonetop.openLoveLetter().
 	static open() {
 		if (!game.user?.isGM) {
@@ -98,9 +113,13 @@ export class LoveLetterDialog extends StonetopDialog {
 		return foundry.utils.mergeObject(super.defaultOptions, {
 			template: "systems/stonetop-pwd/templates/dialogs/love-letter.hbs",
 			width: 520,
-			height: "auto",
+			// A fixed height, as the Custom Move window has, so the Send / Save as draft / Cancel
+			// footer stays pinned in view; the letter's column scrolls when it runs long.
+			height: 640,
 			resizable: true,
 			classes: ["stonetop", "stonetop-love-letter-dialog"],
+			// Keep the reader's place in the letter across a re-render (a draft just saved).
+			scrollY: [".stonetop-love-letter-main"],
 		});
 	}
 
@@ -130,16 +149,11 @@ export class LoveLetterDialog extends StonetopDialog {
 		const hasPicks = !!(mr.success?.pick || mr.partial?.pick || mr.failure?.pick);
 		const resultStyle = options.length > 0 ? "list" : (hasProse ? "prose" : (hasPicks ? "list" : "prose"));
 		const isDraft = this._isDraft();
-		// A blank window lists the drafts to pick back up, newest first.
-		const drafts = this._item ? [] : loveLetterDrafts().map(({ actor, item }) => ({
-			actorId: actor.id, itemId: item.id, name: item.name, recipient: actor.name,
-		}));
 		return {
 			isEdit: !!this._item,
 			isDraft,
 			// Save as draft is offered until the letter is sent; after that an edit just saves.
 			canDraft: !this._item || isDraft,
-			drafts,
 			recipients: this._item ? [] : loveLetterRecipientOptions(),
 			recipientName: this._actor?.name ?? "",
 			name: this._item?.name ?? "",
@@ -190,13 +204,9 @@ export class LoveLetterDialog extends StonetopDialog {
 		root.querySelector(".stonetop-love-letter-save")?.addEventListener("click", () => this._save(root));
 		root.querySelector(".stonetop-love-letter-draft")?.addEventListener("click", () => this._save(root, { draft: true }));
 		root.querySelector(".stonetop-love-letter-cancel")?.addEventListener("click", () => this.close());
-		root.querySelectorAll(".stonetop-love-letter-draft-open").forEach(btn => btn.addEventListener("click", () => {
-			const item = game.actors.get(btn.dataset.actorId)?.items.get(btn.dataset.itemId);
-			if (item) this._showLetter(item);
-		}));
 	}
 
-	// Turn this window onto a saved letter (a draft just saved, or one picked from the list).
+	// Turn this window onto a saved letter: the draft just saved.
 	_showLetter(item) {
 		this._item = item;
 		this._actor = item.parent ?? this._actor;

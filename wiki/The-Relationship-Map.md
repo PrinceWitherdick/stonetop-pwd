@@ -8,7 +8,7 @@ The relationship map is a shared board of who knows whom: portraits of the party
 
 - The **Relationship Map** tab on the Stonetop steading sheet.
 - The **Relationship Map** button at the top of the Journal sidebar.
-- The **Relationship Map** macro on the hotbar (the GM's slot 6, the players' slot 2).
+- The **Relationship Map** macro on the hotbar (the GM's slot 5, the players' slot 2).
 
 Each named board is a page in a collection; tabs along the top switch between them. The journals that hold the maps are hidden from the Journal sidebar so they don't clutter it.
 

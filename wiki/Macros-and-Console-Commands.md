@@ -8,7 +8,7 @@ The hotbar is the row of numbered squares along the bottom of the screen. Click 
 
 The system fills in its macros the first time each person loads the world. It never pushes out a macro you put there yourself: if its usual slot is taken, it uses the first free one instead. Once a macro is on your bar, you can drag it anywhere you like and it stays there.
 
-![The GM's hotbar with the Stonetop macros in slots 1 to 7 and End of Session in slot 0](images/macros-and-console-commands-gm-hotbar.webp)
+![The GM's hotbar with the Stonetop macros in slots 1 to 6 and End of Session in slot 0](images/macros-and-console-commands-gm-hotbar.webp)
 
 ### What the GM gets
 
@@ -16,14 +16,18 @@ The system fills in its macros the first time each person loads the world. It ne
 |---|---|---|
 | 1 | **Welcome to Stonetop** | Opens the GM's first-session guide: the setting premise, a button to make a character for each player (which opens character creation on that player's screen), and the guided Character Introductions. Its **New to Foundry?** link opens a plain-language primer on how Foundry works. |
 | 2 | **Run an Expedition** | Opens the expedition walkthrough. See [Expeditions and Sites](Expeditions-and-Sites). |
-| 3 | **Write a Love Letter** | Opens the love letter writer. GM only. See [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters-the-gm-side). |
-| 4 | **Die of Fate** | Rolls Stonetop's d6 oracle and posts a card to chat: 1-2 is **Bad**, 3-4 **Neutral / mixed**, 5-6 **Good**, with the rolled band highlighted. |
-| 5 | **Browse Stonetop** | Opens one window with a tab each for the arcana, the monsters and the world's people. GM only. See [Bestiary, NPCs and Monsters](Bestiary-NPCs-and-Monsters). |
-| 6 | **Relationship Map** | Opens the table's relationship map. See [The Relationship Map](The-Relationship-Map). |
-| 7 | **The Chronicle** | Compiles the recorded Introductions answers and expedition log into the Chronicle journals and opens them. GM only. |
+| 3 | **Die of Fate** | Rolls Stonetop's d6 oracle and posts a card to chat: 1-2 is **Bad**, 3-4 **Neutral / mixed**, 5-6 **Good**, with the rolled band highlighted. |
+| 4 | **Browse Stonetop** | Opens one window with a tab each for the arcana, the monsters and the world's people. GM only. See [Bestiary, NPCs and Monsters](Bestiary-NPCs-and-Monsters). |
+| 5 | **Relationship Map** | Opens the table's relationship map. See [The Relationship Map](The-Relationship-Map). |
+| 6 | **The Chronicle** | Compiles the recorded Introductions answers and expedition log into the Chronicle journals and opens them. GM only. |
 | 10 | **End of Session** | Opens the End of Session window. Press `0` to open it. GM only. |
 
-Slots 8 and 9 stay empty in a new world. In a world that started before the time bar existed, they hold two older macros, **Seasons Change** (runs the steading's Seasons Change move without opening the steading sheet) and **Weather** (opens the Weather window, GM only). New worlds don't get them, because the time bar across the top of the screen opens both. An older world keeps them where they are.
+Slots 7 to 9 stay empty in a new world. An older world may have up to three more macros that new worlds no longer get, and keeps them where they are:
+
+- **Seasons Change** (runs the steading's Seasons Change move without opening the steading sheet) and **Weather** (opens the Weather window, GM only). The time bar across the top of the screen opens both.
+- **Write a Love Letter** (opens the love letter writer, GM only). **New letter** on the GM Toolkit's **Prep** tab, under **Love letters**, opens it now, beside every letter you've written. See [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters).
+
+In an older world the other macros may sit a slot or two further right than the table above says.
 
 ### What players get
 
@@ -45,7 +49,7 @@ Two macros sit in the Macros sidebar (the folder icon in the right-hand sidebar)
 - **Import Book Art** builds the Book II illustrations from your own copy of the book. See [Import Book Art](Import-Book-Art). It is also in the **Stonetop Macros** compendium.
 - **(TEST ONLY) Populate World**, in a folder called **For Testing Purposes**, makes a set of test characters. It is for trying the system out, not for a real campaign. Only the GM can see it. Delete it if you don't want it; it doesn't come back.
 
-The **Stonetop Macros** compendium holds a copy of most of the shipped macros (all but Relationship Map and the test macro), including the older Seasons Change and Weather, so you can drag one out onto your hotbar if you want it.
+The **Stonetop Macros** compendium holds a copy of most of the shipped macros (all but Relationship Map and the test macro), including the older Seasons Change, Weather and Write a Love Letter, so you can drag one out onto your hotbar if you want it.
 
 > **Did you know?**
 > - If you delete **Import Book Art** or the test macro from the Macro Directory, the system leaves them deleted. The hotbar macros, though, are put back on your next load if they are missing.

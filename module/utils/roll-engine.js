@@ -4,7 +4,7 @@ import { WOUND_STATUS_LABEL } from "../actors/character/wound-display.js";
 import { normalizeWoundList } from "../actors/character/wound-record.js";
 import { reminderChips, chipLine } from "../actors/character/gear-reminders.js";
 import { escHtml, formatOutcomeDetail, stripHtmlToText, sign } from "./strings.js";
-import { pickLimitsFrom } from "./move-picks.js";
+import { normalizePickPools, tierPickCounts } from "./move-picks.js";
 import { pickLeadText, TIER_KEYS, TIER_LABELS } from "./move-results.js";
 import { markRolledTier, moveTiersHtml, rollCardBody } from "./move-tiers.js";
 import { stonetopChatCard, springRollCardBody, rollFormulaChip, rollResultNumber, dieResultsText, multiDieFaces, damageMark, damageBadge, damageKeywordsHtml, pickListItem, descriptionPickTiers, cardNoticeHtml, whisperedAs } from "./chat.js";
@@ -410,55 +410,6 @@ export function postSeasonsRollPrompt({
 		speaker: { alias },
 		content: stonetopChatCard(alias, body, "stonetop-seasons-prompt-card"),
 	});
-}
-
-/**
- * A card's "choose from this list" options, in ONE shape however they were declared.
- *
- * An ARRAY is a single pool every tier draws from (a love letter: one list, the tier only says
- * how many to take). An OBJECT names a pool per tier, for a move whose lists genuinely differ —
- * Deploy picks its 10+/7-9 outcome from one list and its 6- consequences from another.
- *
- * Returns `{ shared, byTier }`. `shared` is the array form's one list (null for the per-tier
- * form), and `byTier` always names all three tiers either way, so callers can ask "does this
- * tier have a pool" without a null check.
- */
-export function normalizePickPools(pickOptions) {
-	const clean = list => (Array.isArray(list) ? list.filter(Boolean) : []);
-	const shared = Array.isArray(pickOptions) ? clean(pickOptions) : null;
-	return {
-		shared,
-		byTier: Object.fromEntries(TIER_KEYS.map(tier => [tier, shared ?? clean(pickOptions?.[tier])])),
-	};
-}
-
-/**
- * How many each tier lets the player take, from whichever of the two ways a move says so.
- *
- * DECLARED, when the move authored a number: a love letter's builder asks "How many to pick" per
- * tier and stores it (move-results.js#buildMoveTierResults), and the card's outcome line is
- * composed FROM that number ("Pick 2 from the list below").
- *
- * READ FROM THE PROSE otherwise: the homefront moves state their count inside the tier's own
- * result text — "the job gets done, but pick 1", "the GM chooses 2 consequences" — with no
- * separate field, deliberately, so the sentence a player reads and the count are one thing. That
- * sentence is read by the same timid reader a printed move's lead-in goes through
- * (utils/move-picks.js), which returns nothing rather than guess, so a tier whose wording it
- * cannot place stays uncapped and its tally simply shows no denominator.
- *
- * Read PER TIER, against that tier's line alone. `pickLimitsFrom` can answer with an object when
- * the text it was given names tiers of its own; a single tier's line should not, but if it does,
- * only that tier's own answer is taken — never another's.
- */
-export function tierPickCounts(moveResults) {
-	const countFor = (tier) => {
-		const row = moveResults?.[tier];
-		const declared = Math.trunc(Number(row?.pick)) || 0;
-		if (declared > 0) return declared;
-		const read = pickLimitsFrom(stripHtmlToText(String(row?.value ?? "")));
-		return (typeof read === "number" ? read : Math.trunc(Number(read?.[tier])) || 0) || 0;
-	};
-	return Object.fromEntries(TIER_KEYS.map(tier => [tier, countFor(tier)]));
 }
 
 /**

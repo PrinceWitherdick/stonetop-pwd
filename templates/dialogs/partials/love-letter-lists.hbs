@@ -1,0 +1,68 @@
+{{! The GM Toolkit's Love letters view (gm-toolkit-tab-letters.hbs), built by loveLetterLists: the
+    drafts, then the sent letters. }}
+<div class="stonetop-love-letter-lists">
+	{{#if drafts.length}}
+	{{! Letters saved as drafts and not sent yet: open one to carry on writing it. }}
+	<div class="stonetop-custom-move-field stonetop-love-letter-drafts">
+		<label>{{localize "stonetop.character.moves.loveLetter.draftsLabel"}}</label>
+		<ul class="stonetop-love-letter-drafts-list">
+			{{#each drafts}}
+			<li><button type="button" class="stonetop-custom-move-cancel stonetop-love-letter-draft-open" data-actor-id="{{this.actorId}}" data-item-id="{{this.itemId}}">
+				<i class="fas fa-envelope" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.draftRow" name=name recipient=recipient}}
+			</button></li>
+			{{/each}}
+		</ul>
+	</div>
+	{{/if}}
+
+	{{! The sent letters, in two sections (loveLetterLists#sections): those still WAITING on their
+	    player, at full strength, then those ANSWERED, quieter, each with a check and what came of it.
+	    Each by character, read off the sheets every time the list draws.
+
+	    A letter is a fold: open it to read it here, with its sign-off and its outcome, and from inside
+	    it go to the character's sheet. Which are open is the toolkit's to remember (wireLetterFolds), as
+	    it redraws this list whenever a letter changes. }}
+	{{#each sections}}
+	<div class="stonetop-custom-move-field stonetop-love-letter-all stonetop-love-letter-{{this.key}}">
+		<label>{{localize this.titleKey}} <span class="stonetop-love-letter-archive-count">{{this.count}}</span></label>
+		{{#each this.groups}}
+		<h4 class="stonetop-love-letter-all-recipient">{{this.recipient}}</h4>
+		<ul class="stonetop-love-letter-drafts-list">
+			{{#each this.letters}}
+			<li><details class="stonetop-love-letter-fold stonetop-love-letter-entry{{#if this.resolved}} is-answered{{/if}}" data-letter="{{this.itemId}}"{{#if this.open}} open{{/if}}>
+				<summary class="stonetop-love-letter-fold-summary stonetop-love-letter-entry-summary">
+					<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+					<i class="fas {{#if this.resolved}}fa-circle-check stonetop-love-letter-answered-mark{{else}}fa-envelope{{/if}}" aria-hidden="true"></i>
+					<span class="stonetop-love-letter-all-name">{{this.name}}</span>
+					{{#if this.tier}}<span class="stonetop-love-letter-outcome-chip stonetop-love-letter-outcome-chip--{{this.tier}}">{{localize "stonetop.character.moves.loveLetter.rolledChip" tier=this.tierLabel}}</span>
+					{{else}}<span class="stonetop-love-letter-resolved-badge">{{localize (concat "stonetop.character.moves.loveLetter." this.status)}}</span>{{/if}}
+				</summary>
+				<div class="stonetop-love-letter-entry-body">
+					{{#if this.description}}<div class="stonetop-item-description">{{{moveBody this.description this.moveResults}}}</div>{{/if}}
+					{{#if this.signed}}<p class="stonetop-move-signoff">{{this.signed}}</p>{{/if}}
+					{{#if this.outcome.rolled}}
+					<div class="stonetop-love-letter-outcome">
+						<p class="stonetop-love-letter-outcome-head">{{localize "stonetop.character.moves.loveLetter.outcomeRolled" total=this.outcome.total stat=this.outcome.statLabel tier=this.outcome.tierLabel}}</p>
+						{{#if this.outcome.text}}<p>{{this.outcome.text}}</p>{{/if}}
+						{{#if this.outcome.picks.length}}
+						<p class="stonetop-love-letter-outcome-chosen">{{localize "stonetop.character.moves.loveLetter.outcomeChosen"}}</p>
+						<ul class="stonetop-love-letter-outcome-picks">
+							{{#each this.outcome.picks}}<li>{{this}}</li>{{/each}}
+						</ul>
+						{{/if}}
+					</div>
+					{{/if}}
+					<div class="stonetop-love-letter-entry-actions">
+						<button type="button" class="stonetop-inline-btn stonetop-love-letter-all-open" data-actor-id="{{this.actorId}}" data-item-id="{{this.itemId}}">
+							<i class="fas fa-user" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.openSheet" name=../recipient}}
+						</button>
+					</div>
+				</div>
+			</details></li>
+			{{/each}}
+		</ul>
+		{{/each}}
+	</div>
+	{{/each}}
+
+</div>

@@ -148,6 +148,14 @@ describe("GM Toolkit whole-sheet scroll", () => {
 		expect(container).toContain("scrollbar-gutter: stable");
 	});
 
+	it("scrolls up flush to the title bar", () => {
+		// Core pads .window-content 8px on top, OUTSIDE the scrollport, so scrolled text was cut
+		// off a strip of bare parchment short of the title bar. The frame zeroes it and the
+		// container carries it instead, where it scrolls away with the banner.
+		expect(block(".stonetop.sheet.actor.gm-toolkit .window-content")).toContain("padding-top: 0");
+		expect(block(".stonetop-gm-toolkit-container")).toContain("padding-top: 8px");
+	});
+
 	it("leaves nothing below the container clipping or scrolling", () => {
 		// A second scrollport nested in the first gives the tab its own bar and its own clipped
 		// bottom edge inside a sheet that is already scrolling past it. Both rules exist only to

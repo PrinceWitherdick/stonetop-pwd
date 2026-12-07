@@ -7557,6 +7557,8 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 .stonetop-fight-group-size-other .stonetop-cf-input {
 	width: 4em;
 	height: var(--group-size-control);
+	/* The shared field's floor would outgrow the strip at a small text size (cf-field-height.test.js). */
+	min-height: 0;
 	text-align: center;
 }
 /* The two scales (separate tokens, or one group token), one per line. Each is the shared first-line
@@ -9867,13 +9869,15 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    and Make a Monster: the rail switches which group of fields is shown above a pinned
    Save/Back/Next footer. Full-bleed flex column, so the rail + panel split fills the
    space above that footer and only the panel column scrolls. */
-/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog), and so does
-   the Introduction Questions editor. */
+/* The Add Item / Create Treasure dialog wears the same frame (AddInventoryItemDialog), and so do
+   the Introduction Questions editor and Write a Love Letter. */
 .stonetop-custom-move-dialog.window-app,
 .stonetop-add-item-dialog.window-app,
+.stonetop-love-letter-dialog.window-app,
 .stonetop-intro-questions-app.window-app { max-height: 92vh; }
 .stonetop-custom-move-dialog .window-content,
 .stonetop-add-item-dialog .window-content,
+.stonetop-love-letter-dialog .window-content,
 .stonetop-intro-questions-app .window-content {
 	padding: 0;
 	display: flex;
@@ -9886,7 +9890,8 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    into this dialog's flex frame here rather than changing the shared rule: the split
    and the footer are its only children, and each panel owns its own gap below. */
 .stonetop-custom-move-dialog .stonetop-custom-move-form,
-.stonetop-add-item-dialog .stonetop-custom-move-form {
+.stonetop-add-item-dialog .stonetop-custom-move-form,
+.stonetop-love-letter-dialog .stonetop-custom-move-form {
 	flex: 1 1 auto;
 	min-width: 0;
 	min-height: 0;
@@ -9901,8 +9906,10 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    as a JS handle only — scrollY and applyGuideRail's mainSelector. */
 .stonetop-custom-move-nav { flex: 0 0 auto; }
 
-/* One group of fields per panel; only the active one shows (JS toggles `hidden`). */
-.stonetop-custom-move-section { display: flex; flex-direction: column; gap: 10px; }
+/* One group of fields per panel; only the active one shows (JS toggles `hidden`). Write a Love
+   Letter's one column of fields is laid out the same. */
+.stonetop-custom-move-section,
+.stonetop-love-letter-section { display: flex; flex-direction: column; gap: 10px; }
 
 /* Save/Cancel at one end of the shared footer row, Back/Next at the other (the buttons
    themselves use the shared .stonetop-guide-nav button style). */
@@ -9962,10 +9969,120 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	color: var(--color-text-dark-primary);
 }
 .stonetop-custom-move-cancel:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
-/* The Love Letter window's saved drafts, one outline button each, stacked. */
-.stonetop-love-letter-drafts-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+/* The GM Toolkit's Love letters view (gm-toolkit-tab-letters.hbs, love-letter-lists.hbs): its lists
+   under the pane bar, as one column. */
+.stonetop-love-letter-lists { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+/* The drafts, one outline button each, stacked. */
+/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down). */
+.stonetop-love-letter-drafts-list,
+.stonetop-love-letter-archive-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-drafts-list > li { margin: 0; }
-.stonetop-love-letter-drafts-list .stonetop-love-letter-draft-open { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
+.stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
+/* The same window's All letters fold (GM): every sent letter by character, each a row like a
+   draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
+   (.stonetop-love-letter-fold-*) and its tier chip, whose inks here are the window's own. */
+.stonetop-love-letter-all-recipient { margin: 8px 0 4px; font-size: var(--st-fs-sm); }
+.stonetop-love-letter-all-name { flex: 1 1 auto; min-width: 0; }
+/* A sent letter in those lists (love-letter-lists.hbs): a native <details>. SHUT, it is a row,
+   drawn as the draft rows' outline button is so the list reads as one stack; the caret says it opens.
+   OPEN, it is the letter as a character's Moves tab draws it (.tab.moves .stonetop-item
+   .stonetop-love-letter): a card of the warm letter paper, capped at the sheet's 400px card width
+   rather than stretched across the pane, with its rule, its drop shadow, the maroon edge down its
+   left, and its row become the card's header over a rule. The paper's tokens are declared with the
+   sheet card's and the reader window's, in every palette. Which letters are open is the host's to
+   keep (love-letter-lists.js#wireLetterFolds). */
+.stonetop-love-letter-entry {
+	border: 1px solid rgb(var(--st-ink-rgb) / 0.25);
+	border-radius: var(--st-radius-sm);
+}
+.stonetop-love-letter-entry-summary {
+	padding: 6px 14px 6px 10px;
+	border-radius: var(--st-radius-sm);
+	line-height: 1.4;
+	transition: background-color var(--st-duration);
+}
+.stonetop-love-letter-entry:not([open]) > .stonetop-love-letter-entry-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
+.stonetop-love-letter-entry-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+
+/* The card. Its numbers are the sheet card's, so the two read as the same sheet of paper; the 400px
+   cap is .stonetop-move-group .stonetop-item's. No top margin, so it lines up with a shut tile beside
+   it; the bottom one gives its shadow room off the line below. */
+.stonetop-love-letter-entry[open] {
+	position: relative;
+	max-width: 400px;
+	margin: 0 0 12px;
+	/* The sheet card's padding, but for the top: 6px, the shut tile's, so a card's title lines up
+	   with the title of a tile beside it (the text-centring audit's "line" check). */
+	padding: 6px 1rem 0.85rem 1.15rem;
+	color: var(--tc-ink);
+	background: linear-gradient(180deg, var(--tc-paper-hi), var(--tc-paper) 22%, var(--tc-paper) 78%, var(--tc-paper-lo));
+	border-color: var(--tc-rule-hard);
+	box-shadow: 0 6px 16px rgba(20, 14, 6, 0.18), 0 1px 3px rgba(20, 14, 6, 0.14);
+	font-family: var(--font-stonetop);
+}
+.stonetop-love-letter-entry[open]::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0.7rem;
+	bottom: 0.7rem;
+	width: 4px;
+	border-radius: 2px;
+	background: var(--ll-accent);
+	opacity: 0.72;
+}
+/* The row as the card's header: the letter's name in its ink over the paper's rule, as the sheet
+   card's header sits. */
+.stonetop-love-letter-entry[open] > .stonetop-love-letter-entry-summary {
+	padding: 0 0 5px;
+	margin-bottom: 6px;
+	border-bottom: 1px solid var(--tc-rule);
+	border-radius: 0;
+	color: var(--tc-ink);
+	font-weight: bold;
+}
+/* The shared description's 20px indent lines it up under a move card's name; on the letter card it
+   sits flush, as the sheet's letter does. */
+.stonetop-love-letter-entry-body .stonetop-item-description {
+	padding-left: 0;
+	margin-top: 0;
+	color: var(--tc-ink-soft);
+	font-size: calc(0.85rem * var(--stonetop-font-scale, 1));
+	line-height: 1.4;
+}
+.stonetop-love-letter-entry-body .stonetop-item-description > :first-child { margin-top: 0; }
+.stonetop-love-letter-entry-body .stonetop-move-signoff { color: var(--tc-ink-soft); }
+/* The way onto the character's sheet, at the foot of the letter. */
+.stonetop-love-letter-entry-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* Sent letters sit side by side where there is room, as letter cards do across the Moves tab's
+   columns, shut or open: each character's list is a wrapping row of card-width items, so a shut
+   letter is a short tile and an open one the whole card, and a narrow window or a large text size
+   wraps them back to one a line. Each character's name still starts a line of its own. Only the
+   sent letters' lists: the drafts above keep their stack.
+
+   Wrapping is decided on the BASIS, before anything shrinks, so the basis sits well under the
+   sheet's 400px card cap: a 400px basis put two cards (816px with the gap) on separate lines in the
+   toolkit's 770px pane. 18rem fits two from about 600px, grows to the cap, and grows with the
+   reader's font size, so large text wraps sooner. Tops aligned, so a shut tile beside an open card
+   stays a tile. */
+.stonetop-love-letter-all .stonetop-love-letter-drafts-list {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	column-gap: 16px;
+}
+.stonetop-love-letter-all .stonetop-love-letter-drafts-list > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
+
+/* WAITING and ANSWERED, told apart at a glance (loveLetterLists#sections). A letter still open keeps
+   full ink and its envelope, and its badge is read in the body ink rather than the muted one; an
+   answered letter takes a green check in place of the envelope, a lighter edge, and quieter words,
+   with its result beside it in the result's own ink. */
+.stonetop-love-letter-waiting .stonetop-love-letter-resolved-badge { color: var(--st-text-body); font-weight: bold; }
+.stonetop-love-letter-entry.is-answered:not([open]) { border-color: rgb(var(--st-ink-rgb) / 0.14); }
+.stonetop-love-letter-entry.is-answered:not([open]) .stonetop-love-letter-all-name { color: var(--st-text-muted); }
+.stonetop-love-letter-answered-mark { color: var(--st-tier-success-text); }
+
 
 /* Moves-tab affordances for player-authored moves: the edit pencil mirrors the
    hover-revealed delete link, and owns the right-push so the two sit together. */
@@ -10745,7 +10862,8 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    specificity, so the .stonetop-item.stonetop-love-letter chain still outranks the generic
    `.tab.moves .stonetop-item` card rule. */
 .tab.moves .stonetop-item.stonetop-love-letter,
-.stonetop-love-letter-read-dialog {
+.stonetop-love-letter-read-dialog,
+.stonetop-love-letter-entry {
 	--tc-paper: #f6f1e6;
 	--tc-paper-hi: #fbf7ee;
 	--tc-paper-lo: #ece3d0;
@@ -10765,7 +10883,8 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    well, and there it keeps whatever inks the window around it has. High contrast's darker gold is
    re-declared with its own block further down. */
 :root:not(.stonetop-dark) .tab.moves .stonetop-item.stonetop-love-letter,
-:root:not(.stonetop-dark) .stonetop-love-letter-read-dialog {
+:root:not(.stonetop-dark) .stonetop-love-letter-read-dialog,
+:root:not(.stonetop-dark) .stonetop-love-letter-entry {
 	--st-tier-failure-text: #6e0000;
 	--st-tier-partial-text: #6b4400;
 	--st-tier-success-text: #1a4a1a;
@@ -10834,21 +10953,109 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .stonetop-love-letter-read:hover,
 .stonetop-love-letter-resend:hover,
 .stonetop-love-letter-send:hover { background: #8f4a50; }
-/* A resolved letter or a draft is only on the GM's sheet: the paper fades, the actions stay crisp. */
-.tab.moves .stonetop-item.stonetop-love-letter.is-resolved .stonetop-item-name,
-.tab.moves .stonetop-item.stonetop-love-letter.is-resolved .stonetop-item-description,
+/* A draft is only on the GM's sheet: the paper fades, the actions stay crisp. */
 .tab.moves .stonetop-item.stonetop-love-letter.is-draft .stonetop-item-name,
 .tab.moves .stonetop-item.stonetop-love-letter.is-draft .stonetop-item-description { opacity: 0.6; }
-.stonetop-love-letter-resolved-badge {
-	margin-left: 8px;
-	padding: 0 6px;
+/* A letter's badge (Draft, Read, Resolved, Waiting) and the tier a past letter rolled (below) are
+   one chip box: the roll chip's (.stonetop-move-roll-chip), trimmed to its capitals so the words
+   centre on them, at a pinned height so a flex row can't stretch it. No margin of its own: every
+   row it sits in spaces its entries with gap. */
+.stonetop-love-letter-resolved-badge,
+.stonetop-love-letter-outcome-chip {
+	display: inline-block;
+	flex: none;
+	text-box: trim-both cap alphabetic;
+	box-sizing: border-box;
+	padding: calc(1px + var(--st-trim-top)) 6px calc(1px + var(--st-trim-bottom));
 	border: 1px solid currentColor;
 	border-radius: var(--st-radius-sm);
 	font-size: var(--st-fs-xs);
+	line-height: 1.2;
+	line-height: round(calc(var(--st-fs-xs) * 1.2), 1px);
+	height: calc(1lh + 4px);
+	white-space: nowrap;
+}
+.stonetop-love-letter-resolved-badge {
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--tc-ink-soft);
+	/* The letter paper's ink; off the paper (the writing window) the page's muted text. */
+	color: var(--tc-ink-soft, var(--st-text-muted));
 }
+
+/* Past letters: the resolved ones, folded away under the cards. Two native <details>: the
+   archive itself (one quiet line on the sheet's own ground, so its ink is the sheet's muted
+   text, not the letter's) and, inside it, each letter as a one-line strip of the same paper
+   that opens onto the letter and its outcome. Both start shut; the sheet reopens the ones the
+   reader left open (StonetopCharacterSheet: .stonetop-love-letter-fold's toggle handler). */
+.stonetop-love-letter-fold-summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	list-style: none;
+}
+.stonetop-love-letter-fold-summary::-webkit-details-marker { display: none; }
+.stonetop-love-letter-fold-caret {
+	flex: none;
+	width: 0.8em;
+	font-size: var(--st-fs-xs);
+	opacity: 0.6;
+	transition: transform var(--st-duration);
+}
+.stonetop-love-letter-fold-summary:hover .stonetop-love-letter-fold-caret { opacity: 1; }
+.stonetop-love-letter-fold:not([open]) > .stonetop-love-letter-fold-summary > .stonetop-love-letter-fold-caret {
+	transform: rotate(-90deg);
+}
+.stonetop-love-letter-archive-summary {
+	padding: 2px 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-muted);
+}
+.stonetop-love-letters-section .items-list + .stonetop-love-letter-archive { margin-top: 8px; }
+/* Stacked as the toolkit's draft list is (.stonetop-love-letter-drafts-list). */
+.stonetop-love-letter-archive-list { margin-top: 4px; }
+.stonetop-love-letter-archive-count::before { content: "("; }
+.stonetop-love-letter-archive-count::after { content: ")"; }
+/* The strip: the card's paper at a line's height, without the lift a waiting letter has. */
+.tab.moves .stonetop-item.stonetop-love-letter.is-past {
+	padding: 0.3rem 0.8rem 0.3rem 1rem;
+	/* Not the cards' centring auto margin: in this stack it would shrink each strip to its text. */
+	margin: 0;
+	box-shadow: none;
+}
+.tab.moves .stonetop-item.stonetop-love-letter.is-past::before { top: 0.3rem; bottom: 0.3rem; }
+.stonetop-love-letter-past .stonetop-item-name { font-weight: normal; }
+.stonetop-love-letter-past[open] .stonetop-item-name { font-weight: bold; }
+.stonetop-love-letter-past[open] > .stonetop-love-letter-fold-summary {
+	margin-bottom: 6px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--tc-rule);
+}
+.stonetop-love-letter-past-date {
+	margin-left: auto;
+	font-size: var(--st-fs-xs);
+	color: var(--tc-ink-soft);
+	white-space: nowrap;
+}
+/* The tier the roll landed on, in that tier's ink (declared for this paper, above). */
+.stonetop-love-letter-outcome-chip { font-weight: bold; }
+.stonetop-love-letter-outcome-chip--success { color: var(--st-tier-success-text); }
+.stonetop-love-letter-outcome-chip--partial { color: var(--st-tier-partial-text); }
+.stonetop-love-letter-outcome-chip--failure { color: var(--st-tier-failure-text); }
+/* What came of it, under the letter: ruled off as the reader's ladder is. */
+.stonetop-love-letter-outcome {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px solid var(--tc-rule);
+	color: var(--tc-ink);
+	/* The letter's own text size (.stonetop-item-description), so the two read as one page. */
+	font-size: calc(0.85rem * var(--stonetop-font-scale, 1));
+	line-height: 1.4;
+}
+.stonetop-love-letter-outcome p { margin: 0 0 4px; }
+.stonetop-love-letter-outcome-picks { margin: 0; padding: 0; list-style: none; }
+.stonetop-love-letter-outcome-head { font-weight: bold; }
+.stonetop-love-letter-outcome-chosen { color: var(--tc-ink-soft); }
 
 /* Reader modal (LoveLetterReadDialog): the letter's full contents, then a lone Resolve
    action. Given the same "handed-over paper letter" treatment as the Moves-tab card and the
@@ -10944,13 +11151,16 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	border-top: 1px solid var(--tc-rule);
 	color: var(--tc-ink-soft);
 }
-.stonetop-love-letter-read-options li {
+/* The same options as a Past letter's outcome lists the ones picked (.stonetop-love-letter-outcome-picks). */
+.stonetop-love-letter-read-options li,
+.stonetop-love-letter-outcome-picks li {
 	position: relative;
 	margin: 3px 0;
 	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
 	line-height: 1.4;
 }
-.stonetop-love-letter-read-options li::before {
+.stonetop-love-letter-read-options li::before,
+.stonetop-love-letter-outcome-picks li::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -37168,6 +37378,7 @@ th:has(> .stonetop-roll-table-btn) {
 .stonetop-wound-edit-dialog .stonetop-guide-main,
 .stonetop-custom-move-dialog .stonetop-guide-main,
 .stonetop-add-item-dialog .stonetop-guide-main,
+.stonetop-love-letter-dialog .stonetop-guide-main,
 .stonetop-improvement-builder .stonetop-guide-main,
 .stonetop-intro-questions-app .stonetop-guide-main,
 .deaths-door-choices-main {
@@ -38375,6 +38586,19 @@ th:has(> .stonetop-roll-table-btn) {
 	box-shadow: 0 0 4px var(--color-shadow-highlight);
 }
 .stonetop-cf-textarea { resize: vertical; line-height: 1.45; }
+/* Core pins a select and a text field at one fixed height, which cuts their words off at the larger
+   Sheet Text Sizes. Each grows with its text instead; the floors are core's own heights, so a short
+   font never leaves one smaller than core drew it. `:where` keeps this at one class and an element,
+   so a window that sizes its own field to match a neighbour (the fight's group size box) still
+   wins. Guarded by cf-field-height.test.js. */
+select.stonetop-cf-input {
+	height: auto;
+	min-height: calc(var(--form-field-height) + 1px);
+}
+input.stonetop-cf-input:where([type="text"], [type="number"]) {
+	height: auto;
+	min-height: var(--form-field-height);
+}
 
 /* Compact box for the number inputs (group size, HP, armor) that sit inline in a
    sentence — "[ 6 ] members". MUST stay after .stonetop-cf-input above: same
@@ -46931,7 +47155,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	   Stated HERE rather than on a form, because this frame carries no `pbta` class and so
 	   never got `.pbta.sheet.actor .window-content { padding: 0 }` — the 8px it is losing is
 	   core's own `body.game .app.window-app .window-content` padding, still supplying the
-	   other three sides. */
+	   other three sides.
+
+	   The TOP is zeroed for the same reason and handed to the container below: core's 8px there
+	   is outside the scrollport, so once the banner scrolls away the text is cut off a strip of
+	   bare parchment short of the title bar. Inside the scroll it still sits above the banner at
+	   rest and goes up with it. Guarded by tests/utils/tab-scrollports.test.js. */
+	padding-top: 0;
 	padding-bottom: 0;
 }
 
@@ -46976,6 +47206,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 1 1 auto;
 	min-height: 0;
 	display: block;
+	/* Core's window-content top padding, moved inside the scroll (see the window-content rule
+	   above) so it leaves with the banner instead of clipping the text below the title bar. */
+	padding-top: 8px;
 	overflow-x: hidden;
 	overflow-y: auto;
 	scrollbar-width: thin;
@@ -47358,6 +47591,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-view[data-tab="encounters"]  { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/prep-stack.svg'); }
 .stonetop-gm-prep-view[data-tab="expeditions"] { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/direction-signs.svg'); }
 .stonetop-gm-prep-view[data-tab="sites"]       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
+/* Love letters wear the envelope their hotbar macro does, its backing square punched transparent. */
+.stonetop-gm-prep-view[data-tab="letters"]     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
 
 :root.stonetop-less-motion .stonetop-gm-prep-switcher .stonetop-gm-prep-view { transition: none; }
 
@@ -50047,6 +50282,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-empty--encounters  { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/prep-stack.svg'); }
 .stonetop-gm-prep-empty--expeditions { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/direction-signs.svg'); }
 .stonetop-gm-prep-empty--sites       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
+.stonetop-gm-prep-empty--letters     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
 
 /* An <h3>, stated in full: core and the sheet both give headings a rule and margins of their own. */
 .stonetop-gm-prep-empty-title {
@@ -58326,6 +58562,7 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
    because the paper's highlight it used to borrow is now dark. (0,4,0)+ against their (0,2,0)+. */
 :root.stonetop-dark .tab.moves .stonetop-item.stonetop-love-letter,
 :root.stonetop-dark .stonetop-love-letter-read-dialog,
+:root.stonetop-dark .stonetop-love-letter-entry,
 :root.stonetop-dark .stonetop .threat-card {
 	--tc-paper:     #3a3024;
 	--tc-paper-hi:  #43382a;
@@ -58466,6 +58703,7 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
 }
 :root.stonetop-dark.stonetop-high-contrast .tab.moves .stonetop-item.stonetop-love-letter,
 :root.stonetop-dark.stonetop-high-contrast .stonetop-love-letter-read-dialog,
+:root.stonetop-dark.stonetop-high-contrast .stonetop-love-letter-entry,
 :root.stonetop-dark.stonetop-high-contrast .stonetop .threat-card {
 	--tc-rule:      #8f7c5f;
 	--tc-rule-hard: #b3a07f;
@@ -59074,6 +59312,7 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
    the card survives, and only the lines that draw it are taken far enough to be seen. */
 :root.stonetop-high-contrast .tab.moves .stonetop-item.stonetop-love-letter,
 :root.stonetop-high-contrast .stonetop-love-letter-read-dialog,
+:root.stonetop-high-contrast .stonetop-love-letter-entry,
 :root.stonetop-high-contrast .stonetop .threat-card {
 	--tc-rule:      #6b5c45;   /* 5.75:1 on their paper, from 1.77:1 */
 	--tc-rule-hard: #4a3d2a;   /* 9.36:1, from 3.46:1 */
@@ -59082,7 +59321,8 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
 /* The letter declares its paper gold on itself in light mode, which puts the root block's darker
    gold out of its reach, so it is given back here. */
 :root.stonetop-high-contrast:not(.stonetop-dark) .tab.moves .stonetop-item.stonetop-love-letter,
-:root.stonetop-high-contrast:not(.stonetop-dark) .stonetop-love-letter-read-dialog {
+:root.stonetop-high-contrast:not(.stonetop-dark) .stonetop-love-letter-read-dialog,
+:root.stonetop-high-contrast:not(.stonetop-dark) .stonetop-love-letter-entry {
 	--st-gold-text: #5c470b;
 }
 

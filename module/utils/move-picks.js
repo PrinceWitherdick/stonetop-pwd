@@ -31,7 +31,7 @@ const toCount = word => WORD_NUMBERS[String(word).toLowerCase()] ?? (Number(word
  * otherwise seize on ("spend Readiness 1-for-1", "hold 1 Rapport"), which is exactly why the
  * veto is checked first.
  */
-import { decodeEntities } from "./strings.js";
+import { decodeEntities, stripHtmlToText } from "./strings.js";
 import { TIER_KEYS as TIER_ORDER } from "./move-results.js";
 
 // The two phrasings that appear in BOTH questions below — the veto on a count, and the narrower
@@ -442,4 +442,53 @@ export function pickCountLabel(picked, limit) {
 	const n = Math.max(0, Math.trunc(Number(picked)) || 0);
 	const max = Math.trunc(Number(limit)) || 0;
 	return `${max > 0 ? `${n}/${max}` : n} options selected`;
+}
+
+/**
+ * How many each tier lets the player take, from whichever of the two ways a move says so.
+ *
+ * DECLARED, when the move authored a number: a love letter's builder asks "How many to pick" per
+ * tier and stores it (move-results.js#buildMoveTierResults), and the card's outcome line is
+ * composed FROM that number ("Pick 2 from the list below").
+ *
+ * READ FROM THE PROSE otherwise: the homefront moves state their count inside the tier's own
+ * result text — "the job gets done, but pick 1", "the GM chooses 2 consequences" — with no
+ * separate field, deliberately, so the sentence a player reads and the count are one thing. That
+ * sentence is read by the same timid reader a printed move's lead-in goes through
+ * (pickLimitsFrom, above), which returns nothing rather than guess, so a tier whose wording it
+ * cannot place stays uncapped and its tally simply shows no denominator.
+ *
+ * Read PER TIER, against that tier's line alone. `pickLimitsFrom` can answer with an object when
+ * the text it was given names tiers of its own; a single tier's line should not, but if it does,
+ * only that tier's own answer is taken — never another's.
+ */
+export function tierPickCounts(moveResults) {
+	const countFor = (tier) => {
+		const row = moveResults?.[tier];
+		const declared = Math.trunc(Number(row?.pick)) || 0;
+		if (declared > 0) return declared;
+		const read = pickLimitsFrom(stripHtmlToText(String(row?.value ?? "")));
+		return (typeof read === "number" ? read : Math.trunc(Number(read?.[tier])) || 0) || 0;
+	};
+	return Object.fromEntries(TIER_ORDER.map(tier => [tier, countFor(tier)]));
+}
+
+/**
+ * A card's "choose from this list" options, in ONE shape however they were declared.
+ *
+ * An ARRAY is a single pool every tier draws from (a love letter: one list, the tier only says
+ * how many to take). An OBJECT names a pool per tier, for a move whose lists genuinely differ —
+ * Deploy picks its 10+/7-9 outcome from one list and its 6- consequences from another.
+ *
+ * Returns `{ shared, byTier }`. `shared` is the array form's one list (null for the per-tier
+ * form), and `byTier` always names all three tiers either way, so callers can ask "does this
+ * tier have a pool" without a null check.
+ */
+export function normalizePickPools(pickOptions) {
+	const clean = list => (Array.isArray(list) ? list.filter(Boolean) : []);
+	const shared = Array.isArray(pickOptions) ? clean(pickOptions) : null;
+	return {
+		shared,
+		byTier: Object.fromEntries(TIER_ORDER.map(tier => [tier, shared ?? clean(pickOptions?.[tier])])),
+	};
 }

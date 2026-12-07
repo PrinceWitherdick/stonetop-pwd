@@ -95,7 +95,7 @@ describe("the Expeditions tab: wiring", () => {
 		expect([...SHEET_HBS.matchAll(/tab-rail-item"\s+tab="(\w+)"/g)].map(m => m[1])).toEqual([...order, "preferences"]);
 		expect([...SHEET_HBS.matchAll(/\{\{>\s*"stonetop\.gm-toolkit-tab-(\w+)"\}\}/g)].map(m => m[1])).toEqual(order);
 		expect([...strip(PREP_HBS).matchAll(/\{\{>\s*"stonetop\.gm-toolkit-tab-(\w+)"\}\}/g)].map(m => m[1]))
-			.toEqual(["encounters", "expeditions", "sites"]);
+			.toEqual(["encounters", "expeditions", "sites", "letters"]);
 	});
 
 	// A data-tab with no row in the icon table gets a mask with no image, which resolves to FULL

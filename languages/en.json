@@ -321,6 +321,7 @@
         "encounters": "Encounters",
         "expeditions": "Expeditions",
         "sites": "Sites",
+          "letters": "Love letters",
         "wonder": "I Wonder..."
       },
       "prep": {
@@ -328,6 +329,7 @@
         "countEncounters": "{count} to run",
         "countExpeditions": "{count} to run",
         "countSites": "{count} written up",
+          "countLetters": "{count} to send or waiting on a player",
         "aboutView": "About this view"
       },
       "moves": {
@@ -566,6 +568,13 @@
         "add": "New site",
         "emptyTitle": "No sites yet",
         "empty": "Write up a place the party might find: a ruin in the wood, a barrow by the lake, the mill nobody uses. Once it is written up you can drag its card onto a scene to pin it to the map."
+      },
+      "letters": {
+        "lead": "Letters to the characters about what happened between sessions.",
+        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to open that character's sheet at it.",
+        "add": "New letter",
+        "emptyTitle": "No love letters yet",
+        "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
       },
       "threats": {
         "intro": "Ongoing problems that will trouble Stonetop if left unchecked (Book I, Threats). Written up here for your eyes only. Drag a card onto a scene to pin it to the map.",
@@ -2545,8 +2554,17 @@
           "rollButton": "Roll",
           "resolveButton": "Read & Resolve",
           "resolvedBadge": "Resolved",
+          "readBadge": "Read",
+          "rolledChip": "Rolled {tier}",
+          "waitingBadge": "Waiting",
+          "waitingTitle": "Waiting for an answer",
+          "answeredTitle": "Answered",
+          "openSheet": "Open {name}'s sheet",
+          "pastTitle": "Past letters",
+          "outcomeRolled": "Rolled {total} on +{stat}: a {tier}",
+          "outcomeChosen": "Chosen:",
           "resendButton": "Resend",
-          "resendHint": "The player has resolved this letter, so they no longer see it. Resend puts it back on their Moves tab.",
+          "resendHint": "This letter has been resolved. Resend puts it back on the player's Moves tab to answer again, and clears its recorded outcome.",
           "resent": "Love letter sent back to {name}'s Moves tab.",
           "sendFailed": "Couldn't send the love letter to {name}'s Moves tab. Try again.",
           "noticeOne": "A love letter has arrived",
@@ -4229,6 +4247,7 @@
         "placeLinked": "Linked",
         "placeLinkedTooltip": "This place links to a document. Editing the name breaks the link; drop again to remake it.",
         "bodyDropHint": "Drop a person, place or creature into the text to link it.",
+        "quickInsertHint": "{key} searches for one with Quick Insert.",
         "foes": "Slain",
         "foesHint": "One foe per line. \"Crinwin ×3\" counts three.",
         "tag": "Tag",

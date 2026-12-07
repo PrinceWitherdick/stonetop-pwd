@@ -13,7 +13,7 @@ The tabs are an icon strip hanging off the right edge of the window (it moves to
 | **Homefront** | The GM playbook's Homefront page, for when the party gets home. |
 | **GM Moves** | Your move lists, to read, post or draw at random. The sheet opens here. |
 | **Threats & Dangers** | Your threats, hazards and the book's guidance on writing them. |
-| **Prep** | Your encounters, expeditions and sites, each one click apart. |
+| **Prep** | Your encounters, expeditions, sites and love letters, each one click apart. |
 | **I Wonder...** | Your list of open questions, and the players' wishes. |
 | **Core Loop** | The GM playbook's two flowcharts, plus agenda and principles. |
 | **Preferences** | Your own text size and other personal settings, at the foot of the rail. See [Preferences and Accessibility](Preferences-and-Accessibility). |
@@ -71,9 +71,9 @@ Everything about this tab, from writing a threat to rolling a hazard's damage, i
 
 ## Prep
 
-Everything you prepare ahead of the night lives on one tab, **Prep**. A switcher across its top picks what you are looking at: **Encounters**, **Expeditions** or **Sites**, each with a count of what is waiting in it (encounters and expeditions still to run, sites written up). Use the arrow keys to move along the switcher. The toolkit remembers which one you were on for as long as the window is open, and opens on **Encounters**.
+Everything you prepare ahead of the night lives on one tab, **Prep**. A switcher across its top picks what you are looking at: **Encounters**, **Expeditions**, **Sites** or **Love letters**, each with a count of what is waiting in it (encounters and expeditions still to run, sites written up, letters still to send or waiting on a player). Use the arrow keys to move along the switcher. The toolkit remembers which one you were on for as long as the window is open, and opens on **Encounters**.
 
-Each view starts with a one-line description and its button: **New encounter**, **New expedition** or **New site**. The **?** beside the description opens the longer explanation of what the view is for. A view with nothing in it yet shows what it takes and a larger button to start the first one.
+Each view starts with a one-line description and its button: **New encounter**, **New expedition**, **New site** or **New letter**. The **?** beside the description opens the longer explanation of what the view is for. A view with nothing in it yet shows what it takes and a larger button to start the first one.
 
 ### Encounters
 
@@ -116,6 +116,10 @@ A bar at the top offers **Call for Struggle as One**. While one is under way the
 **Sites** holds your site write-ups: where a trip is going, and what is on the way. **New site** starts the write-up wizard.
 
 For the walkthrough, journey tools and sites, see [Expeditions and Sites](Expeditions-and-Sites).
+
+### Love letters
+
+**Love letters** lists every love letter in the world: your drafts first, then the letters you've sent, in **Waiting for an answer** and, below it, **Answered** (each with a green check and its result), grouped by character. Click a draft to carry on writing it. Click a sent letter to open it in place and read it, with its sign-off and what came of it; the button inside it opens that character's sheet at the letter. Letters you open stay open while the toolkit is. **New letter** opens the **Write a Love Letter** window. The list updates as letters are sent and answered. See [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters).
 
 ## Followers
 

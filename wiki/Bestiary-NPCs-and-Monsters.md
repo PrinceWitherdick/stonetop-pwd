@@ -14,7 +14,7 @@ Once you've run [Import Book Art](Import-Book-Art), every creature has its portr
 
 ## Browse Stonetop
 
-The **Browse Stonetop** macro (GM hotbar slot 5) opens one window for finding things across the bundled content:
+The **Browse Stonetop** macro (GM hotbar slot 4) opens one window for finding things across the bundled content:
 
 - **Arcana**, filtered by tier, by what they grant and by curse;
 - **Monsters**, filtered by section, type and how many they come in;

@@ -1,12 +1,13 @@
-// THE PREP TAB'S VIEW SWITCHER — Encounters, Expeditions and Sites, three panes behind one rail
-// button on the GM Toolkit.
+// THE PREP TAB'S VIEW SWITCHER — Encounters, Expeditions, Sites and Love letters, four panes behind
+// one rail button on the GM Toolkit.
 //
 // WHY ONE BUTTON AND NOT THREE. Encounters and Expeditions are the same card over the same engine
 // (gm-bundle-tab.js), and Sites had been folded in at the foot of Expeditions under a full card list,
 // where a world with a season's worth of trips put it a long scroll from anywhere. Three rail buttons
 // for what a GM thinks of as one job — getting tonight ready — spent the rail on a distinction the
 // cards already draw, and the fold under Expeditions hid the one pane a trip is FOR. So the rail
-// says "Prep" and the tab itself says which kind of prep.
+// says "Prep" and the tab itself says which kind of prep. Love letters joined them as the fourth: a
+// letter is written between sessions, for the next one (Book I p.568), which is prep by any measure.
 //
 // A SECOND CORE TAB GROUP, NOT A HANDLER OF OUR OWN. The sheet declares it as the second entry of
 // its `tabs` option (StonetopGmToolkitSheet.js#defaultOptions), so AppV1 builds the controller once
@@ -37,20 +38,20 @@ import { localize, format } from "../../utils/i18n.js";
 /** Where the switcher's group sits in the sheet's `_tabs`. See the note above on why it is fixed. */
 export const PREP_TAB_GROUP = 1;
 
-/** The rail tab the three views sit under (gm-toolkit.hbs). */
+/** The rail tab the views sit under (gm-toolkit.hbs). */
 export const PREP_RAIL_TAB = "prep";
 
-/** The `data-group` the switcher and its three panes share. */
+/** The `data-group` the switcher and its panes share. */
 export const PREP_GROUP = "prep";
 
 /** The switcher's nav, as the sheet's `tabs` option and the key handler both find it. */
 export const PREP_SWITCHER_SELECTOR = ".stonetop-gm-prep-switcher";
 
-/** The box the three panes sit in: the second group's `contentSelector`. */
+/** The box the panes sit in: the second group's `contentSelector`. */
 export const PREP_PANES_SELECTOR = ".stonetop-gm-prep-panes";
 
 /**
- * The three views, in switcher order. Encounters first because it is the one the tab opens on
+ * The four views, in switcher order. Encounters first because it is the one the tab opens on
  * (`initial` in the sheet's `tabs` option reads this list's head): it was the rail button the Prep
  * button replaced, and an encounter is the prep a GM makes every session rather than every trip.
  *
@@ -61,18 +62,20 @@ export const PREP_VIEWS = Object.freeze([
 	Object.freeze({ key: "encounters",  labelKey: "stonetop.gmToolkit.tabs.encounters",  countKey: "stonetop.gmToolkit.prep.countEncounters" }),
 	Object.freeze({ key: "expeditions", labelKey: "stonetop.gmToolkit.tabs.expeditions", countKey: "stonetop.gmToolkit.prep.countExpeditions" }),
 	Object.freeze({ key: "sites",       labelKey: "stonetop.gmToolkit.tabs.sites",       countKey: "stonetop.gmToolkit.prep.countSites" }),
+	Object.freeze({ key: "letters",     labelKey: "stonetop.gmToolkit.tabs.letters",     countKey: "stonetop.gmToolkit.prep.countLetters" }),
 ]);
 
 /** The view the Prep tab opens on. */
 export const PREP_INITIAL_VIEW = PREP_VIEWS[0].key;
 
 /**
- * How many things each view holds right now, off a context the three builders have already filled.
+ * How many things each view holds right now, off a context the builders have already filled.
  *
  * LIVE ones only for the two bundle tabs: a completed encounter is history, filed into the fold at
  * the foot of its pane, and a pill that counted it would tell a GM there was more still to run than
  * there is. Every site counts, because a site has no "done" — it is a place, and it is still there
- * after the party has been.
+ * after the party has been. Love letters count the drafts not sent yet and the sent letters still
+ * waiting on their player (loveLetterLists' `live`): an answered letter is history too.
  *
  * Read off the context rather than off the actor, so the number is the one the pane under it was
  * drawn from. A structural write re-renders the sheet, which re-runs this.
@@ -82,6 +85,7 @@ export function prepViewCounts(stonetop = {}) {
 		encounters:  stonetop.encounters?.active?.length ?? 0,
 		expeditions: stonetop.expeditions?.active?.length ?? 0,
 		sites:       stonetop.sites?.length ?? 0,
+		letters:     stonetop.loveLetters?.live ?? 0,
 	};
 }
 
@@ -89,7 +93,7 @@ export function prepViewCounts(stonetop = {}) {
  * Everything the switcher and its panes print, for the view `active` on a sheet with DOM id
  * `idBase`.
  *
- * `views` is the nav, in order. `panes` is the same three keyed by view, so each pane's partial can
+ * `views` is the nav, in order. `panes` is the same views keyed by view, so each pane's partial can
  * name its own entry without walking a list for it.
  *
  * The ids are prefixed with the APPLICATION'S id, not the actor's, because they have to be unique in
@@ -144,7 +148,7 @@ export function syncPrepSwitcher(nav, active) {
  * The arrow keys a tablist owes a keyboard user: Left/Right step (and wrap), Home/End jump.
  *
  * SELECTION FOLLOWS FOCUS, the automatic pattern, because a view switch here costs nothing — it is a
- * class flip on three panes already in the DOM, not a render — so there is no reason to make a GM
+ * class flip on panes already in the DOM, not a render — so there is no reason to make a GM
  * press Enter on a view they have already arrived at. Enter and Space still work: the segments are
  * real buttons, and core's own click handler takes them from there.
  *

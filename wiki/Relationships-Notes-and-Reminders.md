@@ -43,7 +43,7 @@ Between sessions, the GM may write your character a love letter: a short message
 
 - When it arrives, a red envelope drops in at the top of your screen with a short jingle (turn the sound off with **Love Letter Jingle** on your Preferences tab; the envelope still appears). Click it to open the letter.
 - The letter also appears in a **Love Letters** section on your **Moves** tab, with **Read letter**, **Read aloud** and, if it asks for a roll, a roll button with its results.
-- Once you've dealt with it, the letter is resolved. The GM keeps a dimmed copy and can send it again.
+- Once you've dealt with it, the letter is resolved and moves into **Past letters**, a folded line at the foot of the section. Open it to see each letter you've answered with its result; click one to read it again along with what you rolled and what you picked. The GM can send a letter again from there.
 
 The GM's side is on [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters).
 

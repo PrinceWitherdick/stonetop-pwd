@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // Love letter drafts: the GM saves a letter without sending it. A draft sits on the recipient's
 // sheet where only the GM sees it, never rings the player's arrival notice, and goes out (stamped
-// as a new arrival) when the GM sends it. The writing window keeps open on a saved draft and
-// lists the drafts to pick back up.
+// as a new arrival) when the GM sends it. The writing window keeps open on a saved draft, and the
+// GM Toolkit's Love letters view lists the drafts to pick back up.
 
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { STONETOP_SCOPE } from "../../module/actors/character/StonetopFlags.js";
@@ -12,6 +12,7 @@ import {
 } from "../../module/actors/character/love-letters.js";
 import { ownedLoveLetters } from "../../module/actors/character/love-letter-notice.js";
 import { LoveLetterDialog } from "../../module/dialogs/LoveLetterDialog.js";
+import { loveLetterLists } from "../../module/actors/character/love-letter-lists.js";
 import { TestCharacterBuilder } from "../fakes/TestCharacterBuilder.js";
 import { FakeActorBuilder } from "../fakes/FakeActorBuilder.js";
 import { readRepo } from "../fakes/css.js";
@@ -68,6 +69,8 @@ describe("a draft's data", () => {
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_DRAFT_FLAG}`]: false,
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_RESOLVED_FLAG}`]: false,
 			[`flags.${STONETOP_SCOPE}.${LOVE_LETTER_SENT_FLAG}`]: 555,
+			// A letter sent again is to be answered again: what came of it last time is cleared.
+			[`flags.${STONETOP_SCOPE}.-=loveLetterOutcome`]: null,
 		});
 	});
 
@@ -104,7 +107,7 @@ describe("the player never sees a draft", () => {
 
 	it("is filtered on the sheet too, and gets Send rather than Read on the GM's card", () => {
 		const sheet = readRepo("module/actors/character/StonetopCharacterSheet.js");
-		expect(sheet).toMatch(/!letter\.resolved && !letter\.draft/);
+		expect(sheet).toMatch(/!isPast\(letter\) && \(game\.user\.isGM \|\| !letter\.draft\)/);
 		const hbs = readRepo("templates/actor/partials/tab-moves.hbs");
 		expect(hbs.indexOf("stonetop-love-letter-send")).toBeGreaterThan(-1);
 		expect(hbs.indexOf("{{#if draft}}")).toBeLessThan(hbs.indexOf("stonetop-love-letter-read\""));
@@ -189,11 +192,14 @@ describe("the writing window", () => {
 		expect(item.update).toHaveBeenCalledTimes(1);
 	});
 
-	it("offers drafts to pick up in a blank window, and Save as draft until sent", () => {
+	// Drafts are picked back up from the GM Toolkit's Love letters view, which lists them; the window
+	// itself is the letter alone, and offers Save as draft until the letter is sent.
+	it("offers Save as draft in a blank window, and lists drafts to pick up on the toolkit", () => {
 		recipient.items.push(letterItem("d", { draft: true }));
 		recipient.items[0].parent = recipient;
 		const data = dialogFor().getData();
 		expect(data.canDraft).toBe(true);
-		expect(data.drafts).toEqual([{ actorId: "hero", itemId: "d", name: "Letter d", recipient: "Hero hero" }]);
+		expect(data.drafts).toBeUndefined();
+		expect(loveLetterLists().drafts).toEqual([{ actorId: "hero", itemId: "d", name: "Letter d", recipient: "Hero hero" }]);
 	});
 });

@@ -303,8 +303,9 @@ describe("every fold on the card opens from the same edge", () => {
 describe("each fold opens on its own", () => {
 	it("never shuts a card's other folds when one opens (the user's call: no accordion)", () => {
 		const code = stripComments(SHEET);
-		const handler = code.slice(code.indexOf('.stonetop-crew-collapsible").on("toggle"'));
-		const body = handler.slice(0, handler.indexOf("_persistCrewSections()"));
+		expect(code).toMatch(/this\._wireDetailsFolds\(html, "\.stonetop-crew-collapsible"/);
+		const handler = code.slice(code.indexOf("_wireDetailsFolds(html, selector"));
+		const body = handler.slice(0, handler.indexOf("persist?.()"));
 		expect(body).not.toMatch(/\.open = false/);
 		expect(code).not.toMatch(/pinFold/);
 	});
@@ -332,11 +333,11 @@ describe("editing overrides the folds without overwriting them", () => {
 		const fold = TPL.match(/<details class="[^"]*stonetop-follower-details-fold[^"]*"[^>]*>/)?.[0];
 		expect(fold).toContain("{{#if detailsForced}} data-forced-open{{/if}}");
 		const code = stripComments(SHEET);
-		const handler = code.slice(code.indexOf('.stonetop-crew-collapsible").on("toggle"'));
+		const handler = code.slice(code.indexOf("_wireDetailsFolds(html, selector"));
 		const guard = handler.indexOf('if (fold.open && "forcedOpen" in fold.dataset) return;');
 		expect(guard).toBeGreaterThan(-1);
 		// Before anything is recorded or shut.
-		expect(guard).toBeLessThan(handler.indexOf("this._openCrewSections.add(id)"));
+		expect(guard).toBeLessThan(handler.indexOf("open.add(id)"));
 	});
 
 	it("marks the card so the band can fall back to a column", () => {

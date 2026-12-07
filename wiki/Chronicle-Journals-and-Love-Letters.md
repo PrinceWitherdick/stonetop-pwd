@@ -4,7 +4,7 @@ The system keeps the campaign's record in journals (the Chronicle), makes the bu
 
 ## The Chronicle
 
-The **The Chronicle** macro (hotbar slot 7) compiles the campaign's record into a folder of journals named **The Chronicle**:
+The **The Chronicle** macro (hotbar slot 6) compiles the campaign's record into a folder of journals named **The Chronicle**:
 
 - **Player Introductions**: each character's answers from the Introductions walkthrough. Players can read it (the **Chronicle** button on their sheets opens their page).
 - **Expeditions**: a page per expedition, from the Run an Expedition walkthrough. GM only.
@@ -33,7 +33,7 @@ The system's map pins (places of interest, threats, hazards and sites) print the
 
 ## Love letters
 
-A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.569). The **Write a Love Letter** macro (GM slot 3) opens the editor:
+A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.569). **New letter** on the GM Toolkit's **Prep** tab, under **Love letters**, opens the **Write a Love Letter** editor (in a world that has it, the older **Write a Love Letter** hotbar macro opens it too):
 
 - **For which character?**, a **Title**, and **The letter** (start with "Dear …");
 - **Dice roll**: a stat, the steading's Fortunes, or **No roll: read aloud only**;
@@ -41,9 +41,11 @@ A love letter is a short message to one character about what happened between se
 - **Mark XP on a miss**, and a **Signed** line;
 - **Send the Letter**, or **Save as draft**.
 
-**Save as draft** keeps the letter without sending it, and the window stays open so you can carry on writing. The draft sits on that character's Moves tab marked **Draft**, where only you can see it: the player gets no envelope and no letter. To pick a draft back up, open **Write a Love Letter** and choose it under **Your drafts**, or click the pencil on its card. Send it with **Send the Letter** in its window, or **Send** on its card.
+**Save as draft** keeps the letter without sending it, and the window stays open so you can carry on writing. The draft sits on that character's Moves tab marked **Draft**, where only you can see it: the player gets no envelope and no letter. To pick a draft back up, choose it under **Your drafts** in the GM Toolkit (**Prep** tab, **Love letters**), or click the pencil on its card. Send it with **Send the Letter** in its window, or **Send** on its card.
 
-The player gets a red envelope that drops in at the top of their screen, with a jingle, and the letter appears in a **Love Letters** section on their Moves tab. Once they've resolved it, the GM keeps a dimmed copy on that tab with **Edit this love letter**, **Delete this love letter** and a resend button. The player's side is on [Relationships, Notes and Reminders](Relationships-Notes-and-Reminders#love-letters).
+The letters you've already written are listed in the GM Toolkit, on the **Prep** tab under **Love letters**: your drafts, then every letter you've sent, in two parts: **Waiting for an answer**, the letters your players haven't answered yet, and under it **Answered**, each with a green check and its result (**Rolled 10+**, **Rolled 7-9**, **Rolled 6-**, or **Read**). Both are grouped by character. Click a letter to open it right there and read it, with its sign-off and, once answered, the roll and anything picked from its list; the **Open …'s sheet** button inside it (Open Wren's sheet, say) takes you to the character's sheet at the letter. The list is read from the sheets each time, so deleting a letter or a character removes it here too.
+
+The player gets a red envelope that drops in at the top of their screen, with a jingle, and the letter appears in a **Love Letters** section on their Moves tab. Once they've resolved it, the letter moves into **Past letters**, a folded line at the foot of that section which you and the player both see. Each letter there is one line with its result (**10+**, **7-9**, **6-**, or **Read**); click it to open the letter with the roll, the outcome and anything picked from its list. The outcome follows the chat card, so a Shift Up/Down or an option ticked later is picked up. Opened, a letter gives you **Resend** (which puts it back in front of the player and clears the recorded outcome), **Edit this love letter** and **Delete this love letter**. The player's side is on [Relationships, Notes and Reminders](Relationships-Notes-and-Reminders#love-letters).
 
 ![The Write a Love Letter window: For which character?, Title, The letter, Dice roll and Signed, with the Send the Letter button](images/chronicle-journals-and-love-letters-love-letter.webp)
 

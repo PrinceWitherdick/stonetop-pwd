@@ -77,7 +77,7 @@ describe("resolving a stat love letter", () => {
 		expect(await sheet._onResolveLoveLetter("ll1")).toBe(true);
 		expect(promptRoll).toHaveBeenCalledTimes(1);
 		expect(sheet._stonetopCharacter.onRoll.mock.calls[0][1]).toMatchObject({ situational: 1, rollMode: "dis" });
-		expect(item.update).toHaveBeenCalledWith({ [RESOLVED_PATH]: true });
+		expect(item.update).toHaveBeenCalledWith(expect.objectContaining({ [RESOLVED_PATH]: true }));
 		expect(item.delete).not.toHaveBeenCalled();
 	});
 
@@ -112,7 +112,7 @@ describe("resolving a no-roll love letter", () => {
 		expect(await sheet._onResolveLoveLetter("ll1")).toBe(true);
 		expect(promptRoll).not.toHaveBeenCalled();
 		expect(item.roll).toHaveBeenCalledWith({ descriptionOnly: true });
-		expect(item.update).toHaveBeenCalledWith({ [RESOLVED_PATH]: true });
+		expect(item.update).toHaveBeenCalledWith(expect.objectContaining({ [RESOLVED_PATH]: true }));
 	});
 });
 
@@ -129,7 +129,7 @@ describe("resolving a +Fortunes love letter", () => {
 			statOverride: "fortunes", statValue: 2, rollMode: "adv", modifier: -1, conditionNotes: ["Held advantage"],
 		});
 		expect(sheet._stonetopCharacter.onRoll).not.toHaveBeenCalled();
-		expect(item.update).toHaveBeenCalledWith({ [RESOLVED_PATH]: true });
+		expect(item.update).toHaveBeenCalledWith(expect.objectContaining({ [RESOLVED_PATH]: true }));
 	});
 
 	it("keeps the letter when the character has no steading", async () => {
