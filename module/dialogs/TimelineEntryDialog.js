@@ -28,6 +28,7 @@ import { SEASON_IDS } from "../seasons/seasons-change-reminders.js";
 import { placeSuggestions } from "../timeline/timeline-places.js";
 import { wireDocumentDropZone } from "../utils/card-drop-zone.js";
 import { actorLinkHtml } from "../utils/actor-link.js";
+import { quickInsertKeyLabel, wireQuickInsert } from "../utils/quick-insert.js";
 import { StonetopAutocomplete } from "../utils/autocomplete.js";
 import { localize } from "../utils/i18n.js";
 import { TIMELINE_KILLS_SOURCE, foesToLines, linesToFoes } from "../timeline/timeline-core.js";
@@ -43,6 +44,9 @@ import { TIMELINE_ENTRY_RESTORE_KIND } from "./timeline-entry-restore.js";
 
 /** One chip in the Tag row: the template's own partial, so a tag made after render matches the rest. */
 const TAG_CHIP_TEMPLATE = "systems/stonetop-pwd/templates/dialogs/partials/timeline-entry-tag.hbs";
+
+/** What Quick Insert searches from the Where field: what the drop hint says a place can be. */
+const QUICK_INSERT_PLACE_TYPES = ["Actor", "Scene", "JournalEntry", "JournalEntryPage"];
 
 export class TimelineEntryDialog extends StonetopDialog {
 	/**
@@ -251,6 +255,8 @@ export class TimelineEntryDialog extends StonetopDialog {
 			tagOptions: this._showTags ? this._tagOptions() : [],
 			tagNameMax: TAG_NAME_MAX,
 			tagColour:  DEFAULT_TAG_COLOUR,
+			// "" unless Quick Insert is on and bound, which is when the hints offer its key.
+			quickInsertKey: quickInsertKeyLabel(),
 		};
 	}
 
@@ -435,17 +441,26 @@ export class TimelineEntryDialog extends StonetopDialog {
 		if (!field || !zone) return;
 
 		const paint = () => zone.classList.toggle("is-linked", !!this._placeUuid);
-
-		// Through the shared zone rather than three hand-written listeners: it already answers the
-		// `dragover` the browser needs before it will fire a drop at all, negotiates `dropEffect`
-		// against what the source allows (a source declaring "move" met by a hard-coded "copy" kills
-		// the gesture silently), and clears the highlight on the `dragleave` containment test.
-		wireDocumentDropZone(zone, async (data) => {
+		const link = async (data) => {
 			const dropped = await this._resolveDropped(data);
 			if (!dropped) return;
 			field.value = dropped.name;
 			this._placeUuid = dropped.uuid;
 			paint();
+			field.focus();
+		};
+
+		// Through the shared zone rather than three hand-written listeners: it already answers the
+		// `dragover` the browser needs before it will fire a drop at all, negotiates `dropEffect`
+		// against what the source allows (a source declaring "move" met by a hard-coded "copy" kills
+		// the gesture silently), and clears the highlight on the `dragleave` containment test.
+		wireDocumentDropZone(zone, link);
+		// Quick Insert's key searches for one instead, opening on the name already typed. One pick
+		// only, since the field holds one place, and only the kinds of document a place can be.
+		wireQuickInsert(field, link, {
+			allowMultiple: false,
+			restrictTypes: QUICK_INSERT_PLACE_TYPES,
+			startText: f => f.value.slice(f.selectionStart ?? 0, f.selectionEnd ?? 0) || f.value.trim(),
 		});
 
 		field.addEventListener("input", () => {
@@ -475,7 +490,7 @@ export class TimelineEntryDialog extends StonetopDialog {
 		// Same shared zone as the Where field. Its `dragleave` containment test is the part that
 		// matters here: `dragleave` fires when the pointer crosses onto a child too, so the
 		// hand-rolled handler this replaces flickered its highlight off mid-drag.
-		wireDocumentDropZone(field, async (data) => {
+		const insert = async (data) => {
 			const dropped = await this._resolveDropped(data);
 			if (!dropped) return;
 			// The body is HTML, and a label ends at its first `}`: actorLinkHtml escapes the name, and
@@ -487,7 +502,11 @@ export class TimelineEntryDialog extends StonetopDialog {
 			const after = at + link.length;
 			field.setSelectionRange?.(after, after);
 			field.focus();
-		});
+		};
+		wireDocumentDropZone(field, insert);
+		// Quick Insert's key does the same by search, at the same cursor. Its own link text is not
+		// used: it does not escape the name, and a `}` in one ends the label early.
+		wireQuickInsert(field, insert);
 	}
 
 	/**

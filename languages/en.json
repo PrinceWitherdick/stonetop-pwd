@@ -4236,6 +4236,7 @@
         "placeLinked": "Linked",
         "placeLinkedTooltip": "This place links to a document. Editing the name breaks the link; drop again to remake it.",
         "bodyDropHint": "Drop a person, place or creature into the text to link it.",
+        "quickInsertHint": "{key} searches for one with Quick Insert.",
         "foes": "Slain",
         "foesHint": "One foe per line. \"Crinwin ×3\" counts three.",
         "tag": "Tag",
