@@ -92,7 +92,7 @@
 								{{#if outcome.text}}<p>{{outcome.text}}</p>{{/if}}
 								{{#if outcome.picks.length}}
 								<p class="stonetop-love-letter-outcome-chosen">{{localize "stonetop.character.moves.loveLetter.outcomeChosen"}}</p>
-								<ul>
+								<ul class="stonetop-love-letter-outcome-picks">
 									{{#each outcome.picks}}<li>{{this}}</li>{{/each}}
 								</ul>
 								{{/if}}

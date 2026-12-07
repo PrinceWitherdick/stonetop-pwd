@@ -9962,21 +9962,22 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	color: var(--color-text-dark-primary);
 }
 .stonetop-custom-move-cancel:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
-/* The Love Letter window's saved drafts, one outline button each, stacked. */
 /* The blank window's lists sit in a holder only so they can be redrawn in place
    (LoveLetterDialog#_refreshLists). It is no box: its lists stay items of the form's column and
    take its gap, and an empty holder adds none. */
 .stonetop-love-letter-lists { display: contents; }
-.stonetop-love-letter-drafts-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+/* The Love Letter window's saved drafts, one outline button each, stacked. */
+/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down). */
+.stonetop-love-letter-drafts-list,
+.stonetop-love-letter-archive-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-drafts-list > li { margin: 0; }
-.stonetop-love-letter-drafts-list :is(.stonetop-love-letter-draft-open, .stonetop-love-letter-all-open) { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
+.stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
 /* The same window's All letters fold (GM): every sent letter by character, each a row like a
    draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
    (.stonetop-love-letter-fold-*) and its tier chip, whose inks here are the window's own. */
 .stonetop-love-letter-all-recipient { margin: 8px 0 4px; font-size: var(--st-fs-sm); }
-.stonetop-love-letter-all-open { display: flex; align-items: center; gap: 8px; }
+.stonetop-love-letter-all-open { gap: 8px; }
 .stonetop-love-letter-all-name { flex: 1 1 auto; min-width: 0; }
-.stonetop-love-letter-all-open .stonetop-love-letter-resolved-badge { margin-left: 0; color: var(--st-text-muted); }
 
 /* Moves-tab affordances for player-authored moves: the edit pencil mirrors the
    hover-revealed delete link, and owns the right-push so the two sit together. */
@@ -10848,15 +10849,30 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 /* A draft is only on the GM's sheet: the paper fades, the actions stay crisp. */
 .tab.moves .stonetop-item.stonetop-love-letter.is-draft .stonetop-item-name,
 .tab.moves .stonetop-item.stonetop-love-letter.is-draft .stonetop-item-description { opacity: 0.6; }
-.stonetop-love-letter-resolved-badge {
-	margin-left: 8px;
-	padding: 0 6px;
+/* A letter's badge (Draft, Read, Resolved, Waiting) and the tier a past letter rolled (below) are
+   one chip box: the roll chip's (.stonetop-move-roll-chip), trimmed to its capitals so the words
+   centre on them, at a pinned height so a flex row can't stretch it. No margin of its own: every
+   row it sits in spaces its entries with gap. */
+.stonetop-love-letter-resolved-badge,
+.stonetop-love-letter-outcome-chip {
+	display: inline-block;
+	flex: none;
+	text-box: trim-both cap alphabetic;
+	box-sizing: border-box;
+	padding: calc(1px + var(--st-trim-top)) 6px calc(1px + var(--st-trim-bottom));
 	border: 1px solid currentColor;
 	border-radius: var(--st-radius-sm);
 	font-size: var(--st-fs-xs);
+	line-height: 1.2;
+	line-height: round(calc(var(--st-fs-xs) * 1.2), 1px);
+	height: calc(1lh + 4px);
+	white-space: nowrap;
+}
+.stonetop-love-letter-resolved-badge {
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--tc-ink-soft);
+	/* The letter paper's ink; off the paper (the writing window) the page's muted text. */
+	color: var(--tc-ink-soft, var(--st-text-muted));
 }
 
 /* Past letters: the resolved ones, folded away under the cards. Two native <details>: the
@@ -10889,14 +10905,8 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	color: var(--st-text-muted);
 }
 .stonetop-love-letters-section .items-list + .stonetop-love-letter-archive { margin-top: 8px; }
-.stonetop-love-letter-archive-list {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	margin: 4px 0 0;
-	padding: 0;
-	list-style: none;
-}
+/* Stacked as the writing window's lists are (.stonetop-love-letter-drafts-list). */
+.stonetop-love-letter-archive-list { margin-top: 4px; }
 .stonetop-love-letter-archive-count::before { content: "("; }
 .stonetop-love-letter-archive-count::after { content: ")"; }
 /* The strip: the card's paper at a line's height, without the lift a waiting letter has. */
@@ -10914,7 +10924,6 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	padding-bottom: 4px;
 	border-bottom: 1px solid var(--tc-rule);
 }
-.stonetop-love-letter-past .stonetop-love-letter-resolved-badge { margin-left: 0; }
 .stonetop-love-letter-past-date {
 	margin-left: auto;
 	font-size: var(--st-fs-xs);
@@ -10922,14 +10931,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	white-space: nowrap;
 }
 /* The tier the roll landed on, in that tier's ink (declared for this paper, above). */
-.stonetop-love-letter-outcome-chip {
-	padding: 0 6px;
-	border: 1px solid currentColor;
-	border-radius: var(--st-radius-sm);
-	font-size: var(--st-fs-xs);
-	font-weight: bold;
-	white-space: nowrap;
-}
+.stonetop-love-letter-outcome-chip { font-weight: bold; }
 .stonetop-love-letter-outcome-chip--success { color: var(--st-tier-success-text); }
 .stonetop-love-letter-outcome-chip--partial { color: var(--st-tier-partial-text); }
 .stonetop-love-letter-outcome-chip--failure { color: var(--st-tier-failure-text); }
@@ -10944,7 +10946,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	line-height: 1.4;
 }
 .stonetop-love-letter-outcome p { margin: 0 0 4px; }
-.stonetop-love-letter-outcome ul { margin: 0; padding-left: 1.3em; }
+.stonetop-love-letter-outcome-picks { margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-outcome-head { font-weight: bold; }
 .stonetop-love-letter-outcome-chosen { color: var(--tc-ink-soft); }
 
@@ -11042,13 +11044,16 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	border-top: 1px solid var(--tc-rule);
 	color: var(--tc-ink-soft);
 }
-.stonetop-love-letter-read-options li {
+/* The same options as a Past letter's outcome lists the ones picked (.stonetop-love-letter-outcome-picks). */
+.stonetop-love-letter-read-options li,
+.stonetop-love-letter-outcome-picks li {
 	position: relative;
 	margin: 3px 0;
 	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
 	line-height: 1.4;
 }
-.stonetop-love-letter-read-options li::before {
+.stonetop-love-letter-read-options li::before,
+.stonetop-love-letter-outcome-picks li::before {
 	content: "";
 	position: absolute;
 	left: 0;
