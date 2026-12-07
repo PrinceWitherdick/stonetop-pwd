@@ -55,3 +55,24 @@ describe("the ledger dialog's selection (#10, #21c)", () => {
 		expect(list.querySelector("b")).toBeNull();
 	});
 });
+
+// 2 October to 7 December 2026, rows were stamped with the world's uptime (ledger-core.js#isLedgerDate), which
+// read as a time early on 1 January 1970.
+describe("the ledger dialog's dates", () => {
+	it("files a row stamped with an uptime under Unknown date, with no time on it", () => {
+		const dated = Date.UTC(2026, 11, 8, 15, 30);
+		const list = document.createElement("ol");
+		list.innerHTML = ledgerRowsHtml([
+			{ id: "new", action: "Name set to Pim", timestamp: dated },
+			{ id: "old", action: "Home set to Stonetop", timestamp: 8_890_000 },
+		]);
+		const headers = [...list.querySelectorAll(".stonetop-ledger-date-header")].map(h => h.textContent);
+		expect(headers).toEqual([new Date(dated).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }), "Unknown date"]);
+		const time = id => list.querySelector(`[data-id="${id}"] .stonetop-ledger-entry-meta`).textContent.trim();
+		expect(time("new")).toBe(new Date(dated).toLocaleString());
+		expect(time("old")).toBe("");
+		expect(list.innerHTML).not.toContain("1970");
+		// The sort control flips the ledger's own order, which an undated row's timestamp cannot give.
+		expect([...list.querySelectorAll(".stonetop-ledger-entry")].map(r => r.dataset.order)).toEqual(["0", "1"]);
+	});
+});

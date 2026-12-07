@@ -15,7 +15,7 @@
 // first. The once-only marker is a flag on the Timeline journal itself, so a world whose journal is
 // rebuilt simply backfills again into the fresh one.
 
-import { getLedgerEntries } from "../utils/ledger-core.js";
+import { getLedgerEntries, isLedgerDate } from "../utils/ledger-core.js";
 import { getStonetopSteadingActor } from "../utils/world.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { format } from "../utils/i18n.js";
@@ -51,6 +51,10 @@ function levelChange(entry) {
  * correcting a mis-click has not given the character a second fourth level. A decrease records
  * nothing.
  *
+ * A row with no real date (ledger-core.js#isLedgerDate: none at all, or a world's uptime from the
+ * builds that stamped one) answers 0, which files before the season log begins rather than in 1970
+ * or under whichever season an uptime happens to fall after (tests/timeline/timeline-record.test.js).
+ *
  * @param {Array} entries  The ledger, newest first, as the actor stores it.
  * @returns {Array<{level: number, timestamp: number}>}
  */
@@ -61,7 +65,7 @@ export function levelUpsFromLedger(entries) {
 		const change = levelChange(entry);
 		if (!change || !Number.isFinite(change.from) || !Number.isFinite(change.to) || change.to <= change.from) continue;
 		for (let level = change.from + 1; level <= change.to; level++) {
-			if (!reached.has(level)) reached.set(level, Number(entry.timestamp) || 0);
+			if (!reached.has(level)) reached.set(level, isLedgerDate(entry.timestamp) ? Number(entry.timestamp) : 0);
 		}
 	}
 	return [...reached].map(([level, timestamp]) => ({ level, timestamp })).sort((a, b) => a.level - b.level);

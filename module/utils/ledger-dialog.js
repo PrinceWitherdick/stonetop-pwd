@@ -8,12 +8,15 @@ import { escHtml } from "./strings.js";
 import { confirmOutcome } from "./ask-with-buttons.js";
 import { ledgerNounOptionsHtml, wireLedgerFilters } from "./ledger-filter.js";
 import { categoryForEntry } from "./ledger-categories.js";
-import { ledgerSubject, canDeleteLedgerEntry } from "./ledger-core.js";
+import { ledgerSubject, canDeleteLedgerEntry, isLedgerDate } from "./ledger-core.js";
 import { attachFrontOnOpen } from "./front-on-open.js";
 
+// A row from the builds that stamped uptimes (ledger-core.js#isLedgerDate) has no date to show: read as one,
+// it was a time early on 1 January 1970. `time` is the row's own date and time, blank without a date
+// (tests/utils/ledger-dialog.test.js, "the ledger dialog's dates").
 function ledgerDate(timestamp) {
-	const date = timestamp ? new Date(timestamp) : null;
-	if (!date || Number.isNaN(date.getTime())) return { key: "unknown", label: "Unknown date" };
+	if (!isLedgerDate(timestamp)) return { key: "unknown", label: "Unknown date", time: "" };
+	const date = new Date(Number(timestamp));
 	const key = [
 		date.getFullYear(),
 		String(date.getMonth() + 1).padStart(2, "0"),
@@ -27,6 +30,7 @@ function ledgerDate(timestamp) {
 			month:   "long",
 			day:     "numeric",
 		}),
+		time: date.toLocaleString(),
 	};
 }
 
@@ -36,12 +40,13 @@ function ledgerDate(timestamp) {
  */
 export function ledgerRowsHtml(items, canDelete = () => true) {
 	if (!items.length) return `<li class="stonetop-ledger-empty">No ledger entries yet.</li>`;
-	return items.map((entry, index, list) => {
+	let previous = null;
+	return items.map((entry, index) => {
 		const date = ledgerDate(entry.timestamp);
-		const previous = index > 0 ? ledgerDate(list[index - 1].timestamp).key : null;
 		const header = date.key !== previous
 			? `<li class="stonetop-ledger-date-header" data-date-key="${escHtml(date.key)}">${escHtml(date.label)}</li>`
 			: "";
+		previous = date.key;
 		const locked = !canDelete(entry);
 		// The box has no words of its own, so it is named for the entry it selects; a locked one
 		// says why it is locked too, since its tooltip only shows to someone hovering it.
@@ -50,13 +55,13 @@ export function ledgerRowsHtml(items, canDelete = () => true) {
 		// Subject and category are stamped here, from the entry itself, so the filter can read
 		// them back off the row instead of re-deriving them from the rendered text — and so the
 		// noun it matches on is character-for-character the one the dropdown offers.
-		return `${header}<li class="stonetop-ledger-entry" data-id="${escHtml(entry.id)}" data-timestamp="${entry.timestamp ?? 0}" data-noun="${escHtml(ledgerSubject(entry))}" data-category="${escHtml(categoryForEntry(entry))}" data-date-key="${escHtml(date.key)}" data-date-label="${escHtml(date.label)}">
+		return `${header}<li class="stonetop-ledger-entry" data-id="${escHtml(entry.id)}" data-order="${index}" data-noun="${escHtml(ledgerSubject(entry))}" data-category="${escHtml(categoryForEntry(entry))}" data-date-key="${escHtml(date.key)}" data-date-label="${escHtml(date.label)}">
 			<input type="checkbox" class="stonetop-ledger-row-check" aria-label="${escHtml(boxName)}"${locked ? ` disabled data-tooltip="${LOCKED}"` : ""}>
 			<div class="stonetop-ledger-entry-content">
 				<div class="stonetop-ledger-entry-main">${escHtml(entry.action)}${entry.move ? ` <span class="stonetop-ledger-entry-move">via ${escHtml(entry.move)}</span>` : ""}</div>
 				<div class="stonetop-ledger-entry-user">Changed by ${escHtml(entry.userName)}</div>
 				<div class="stonetop-ledger-entry-meta">
-					<span>${escHtml(entry.timestamp ? new Date(entry.timestamp).toLocaleString() : "")}</span>
+					<span>${escHtml(date.time)}</span>
 				</div>
 			</div>
 		</li>`;
@@ -195,10 +200,13 @@ export function openLedgerDialog(actor, ledger) {
 
 			html.find(".stonetop-ledger-sort").on("change", ev => {
 				const asc  = ev.currentTarget.value === "asc";
-				const tagged = [...list.querySelectorAll(".stonetop-ledger-entry")]
-					.map(el => [el, Number(el.dataset.timestamp)]);
-				tagged.sort(([, ta], [, tb]) => asc ? ta - tb : tb - ta);
-				tagged.forEach(([el]) => list.appendChild(el));
+				// By each row's place in the ledger's own order (ledger-core.js#sortLedgerEntries), not by its
+				// timestamp: an undated row's timestamp says nothing about when it was written
+				// (tests/utils/ledger-dialog.test.js, "the ledger dialog's dates").
+				const dir = asc ? -1 : 1;
+				[...list.querySelectorAll(".stonetop-ledger-entry")]
+					.sort((a, b) => dir * (a.dataset.order - b.dataset.order))
+					.forEach(el => list.appendChild(el));
 				refreshDateHeaders();
 				syncDateHeaders();
 			});

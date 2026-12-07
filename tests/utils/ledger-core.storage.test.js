@@ -5,7 +5,7 @@ import {
 	LEDGER_MAX_ENTRIES, LEDGER_FLAG_PATH,
 	appendLedgerEntries, deleteLedgerEntries, getLedgerEntries, canDeleteLedgerEntry, pendingLedgerWrites,
 	numericMerge, deltaEntry, editMerge, editAction, mergeRuns,
-	getActorProperty, isBlank, formatValue, ledgerNoun,
+	getActorProperty, isBlank, formatValue, ledgerNoun, isLedgerDate, sortLedgerEntries,
 } from "../../module/utils/ledger-core.js";
 import { SYSTEM_ID, CUTOVER_KEY } from "../../module/system-id.js";
 import { makeLedgerActor } from "../fakes/ledger-actor.js";
@@ -51,10 +51,12 @@ describe("the keyed ledger (#5)", () => {
 	});
 
 	it("reads a legacy ARRAY ledger, and converts it on the next write without losing or doubling an entry", async () => {
+		// Real dates: an array ledger is from before the builds that stamped uptimes (isLedgerDate).
+		const at = Date.UTC(2026, 8, 1);
 		const legacy = [
-			{ id: "bbb", action: "XP changed from 1 to 2", timestamp: 2000, userId: "u" },
-			{ id: "aaa", action: "Level changed from 1 to 2", timestamp: 2000, userId: "u" },
-			{ id: "zzz", action: "Name set to Pim", timestamp: 1000, userId: "u" },
+			{ id: "bbb", action: "XP changed from 1 to 2", timestamp: at + 2000, userId: "u" },
+			{ id: "aaa", action: "Level changed from 1 to 2", timestamp: at + 2000, userId: "u" },
+			{ id: "zzz", action: "Name set to Pim", timestamp: at + 1000, userId: "u" },
 		];
 		const actor = makeLedgerActor({ id: freshId("legacy"), raw: legacy });
 		// Read as-is: same timestamps keep their stored order.
@@ -149,6 +151,78 @@ describe("timestamps come from the server clock (#16)", () => {
 		const actor = makeLedgerActor({ id: freshId("server-time") });
 		await appendLedgerEntries(actor, [{ action: "Name set to Pim" }]);
 		expect(actor.entries[0].timestamp).toBe(clock.server);
+		expect(actor.entries[0].serverClock).toBe(true);
+	});
+});
+
+// From 2 October to 7 December 2026 rows were stamped with the world's uptime. They cannot be dated, and
+// their uptimes start again at every relaunch, so they sort as one block, among themselves by the write
+// they came in (storage order) and then by seq.
+describe("rows stamped with an uptime", () => {
+	const before = Date.UTC(2026, 8, 30);
+	const after = Date.UTC(2026, 11, 8);
+	const stampedAt = (id, timestamp, extra = {}) => ({ id, action: id, timestamp, serverClock: true, ...extra });
+
+	it("are not dates", () => {
+		expect(isLedgerDate(9_000_000)).toBe(false);
+		expect(isLedgerDate(0)).toBe(false);
+		expect(isLedgerDate(undefined)).toBe(false);
+		expect(isLedgerDate(before)).toBe(true);
+	});
+
+	it("sort between the dated rows from before them and after them, newest stored first", () => {
+		// Storage order: the keyed ledger keeps each new id after the ones written before it.
+		const stored = [
+			{ id: "old", action: "a", timestamp: before },
+			{ id: "u1", action: "b", timestamp: 20_000_000 },
+			{ id: "u2", action: "c", timestamp: 3_000 },
+			{ id: "u3a", action: "d", timestamp: 9_000_000, seq: 8 },
+			{ id: "u3b", action: "e", timestamp: 9_000_000, seq: 7 },
+			stampedAt("new", after),
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["new", "u3a", "u3b", "u2", "u1", "old"]);
+	});
+
+	// A cut-off date would put these below the undated block: a row stamped east of UTC early on the
+	// day the fix shipped, or by a client whose clock is behind and could not sync.
+	it("sort below every row stamped on the server's clock, whatever its date", () => {
+		const stored = [
+			{ id: "u", action: "a", timestamp: 9_000_000 },
+			stampedAt("early", Date.UTC(2026, 11, 6, 22)),
+			stampedAt("behind", Date.UTC(2026, 10, 1)),
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["early", "behind", "u"]);
+	});
+
+	// One write is stored newest first (highest seq first); later writes are stored after it.
+	it("keep one write's rows in seq order, and two launches' writes sharing an uptime apart", () => {
+		const stored = [
+			{ id: "w1b", action: "a", timestamp: 5_000, seq: 2 },
+			{ id: "w1a", action: "b", timestamp: 5_000, seq: 1 },
+			{ id: "w2", action: "c", timestamp: 7_000, seq: 3 },
+			{ id: "w3", action: "d", timestamp: 5_000, seq: 4 },
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["w3", "w2", "w1b", "w1a"]);
+		expect(sortLedgerEntries([...stored].reverse()).map(e => e.id)).toEqual(["w1b", "w1a", "w2", "w3"]);
+	});
+
+	it("leave a row with no stamp at all where it always sorted: last, in the order stored", () => {
+		const stored = [
+			{ id: "u", action: "a", timestamp: 5_000 },
+			{ id: "none1", action: "b" },
+			{ id: "none2", action: "c" },
+			{ id: "dated", action: "d", timestamp: before },
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["u", "dated", "none1", "none2"]);
+	});
+
+	it("are read back that way from a stored ledger", () => {
+		const actor = makeLedgerActor({ id: freshId("uptime"), raw: {
+			old: { id: "old", action: "a", timestamp: before },
+			u1: { id: "u1", action: "b", timestamp: 20_000_000 },
+			u2: { id: "u2", action: "c", timestamp: 3_000 },
+		} });
+		expect(getLedgerEntries(actor).map(e => e.id)).toEqual(["u2", "u1", "old"]);
 	});
 });
 
