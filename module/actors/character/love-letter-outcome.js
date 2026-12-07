@@ -25,6 +25,7 @@ import { normalizeRollType, ROLL_LABELS_BY_TYPE } from "../../utils/roll-types.j
 import { speakerActor } from "../../utils/speaker-actor.js";
 import { isActingPrimaryGM, primaryGM } from "../../utils/primary-gm.js";
 import { latestMoveCard } from "./know-things.js";
+import { cardTime } from "../../utils/foundry-compat.js";
 
 // The flag holds { messageId, at, total?, tier?, picks?, unrecorded?, asRolled? }: `at` is the card's
 // timestamp. A letter with a roll has `asRolled`, and either the card's total, tier and picks or, when
@@ -84,7 +85,7 @@ function pickedOptions(letter, message, tier) {
  * `asRolled` is the snapshot already kept, which a later change to the card goes on reading.
  */
 export function loveLetterOutcomeFromCard(item, message, { asRolled = null } = {}) {
-	const outcome = { messageId: message?.id ?? null, at: Number(message?.timestamp) || Date.now() };
+	const outcome = { messageId: message?.id ?? null, at: cardTime(message) };
 	const letter = asRolled ?? loveLetterAsRolled(item);
 	if (!letter) return outcome;
 	const total = cardTotal(message);

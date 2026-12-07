@@ -244,14 +244,140 @@ export function isForcedDeletion(value) {
 	return !!ForcedDeletion && value instanceof ForcedDeletion;
 }
 
+/** Milliseconds to add to this machine's clock to read the server's. Set by syncServerClock. */
+let serverClockOffset = 0;
+/** How many syncs have started, and which of them last set the offset: an older one never overwrites a newer. */
+let syncsStarted = 0;
+let syncApplied = 0;
+/** This machine's clock less its monotonic one, when the last sync started: it moves when the clock is stepped. */
+let clockAnchor = null;
+
 /**
- * When something happened, on the server's clock. Every client stamps its own times, and two
- * machines' clocks can sit minutes apart. `serverTime` is absent outside a running game (tests),
- * hence the fallback.
+ * When something happened, as a real date on the server's clock: two machines' own clocks can sit
+ * minutes apart, which ordered a GM's rows and a player's wrongly. This machine's clock until
+ * syncServerClock has heard from the server, and outside a running game (tests).
+ *
+ * ⚠ NEVER core's `game.time.serverTime`. Core's server answers that with the milliseconds since the
+ * WORLD LAUNCHED (`Date.now() - launchTime`), not the time of day: stored as a date it read as a
+ * moment on 1 January 1970, and a relaunch set it back to zero. Guarded by foundry-compat.test.js.
  */
 export function serverNow() {
-	const server = Number(globalThis.game?.time?.serverTime);
-	return Number.isFinite(server) && server > 0 ? server : Date.now();
+	return Date.now() + serverClockOffset;
+}
+
+/**
+ * When a chat card was posted: its own `timestamp`, which the server stamps to the millisecond, so a
+ * stamp compared with other cards reads as exactly the card's time. serverNow without a card.
+ * Guarded by tests/utils/foundry-compat.test.js, "cardTime".
+ */
+export function cardTime(message) {
+	return Number(message?.timestamp) || serverNow();
+}
+
+/** How far apart the clock samples are taken: different points within the header's whole second. */
+const CLOCK_SAMPLE_GAP_MS = 350;
+/** Bounds this close need no more samples: a stamp is not read finer than this. */
+const CLOCK_SETTLED_MS = 50;
+
+/**
+ * Learn how far this machine's clock is from the server's, from the `Date` header of a few
+ * requests to it. Never throws: with no answer, serverNow stays on this machine's clock.
+ *
+ * The header is to the whole second, so each answer only BOUNDS the offset: the server read its
+ * clock somewhere within that second, and somewhere between this machine sending and hearing back.
+ * Samples taken at different points within the second narrow the bounds between them. The offset
+ * is the one inside the bounds nearest zero, so a machine whose clock already agrees with the
+ * server's, as far as the header can tell, is left alone rather than moved by rounding.
+ *
+ * A response a cache answered (an `Age` above 0) holds the cache's old `Date`, and is not used. `Age: 0`
+ * is a fresh answer: Varnish and some proxies add it to every response, and skipping those would never
+ * learn the offset at all.
+ *
+ * Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on the server's clock".
+ *
+ * @param {object}   [options]
+ * @param {Function} [options.fetch]    the fetch to use
+ * @param {string}   [options.url]      where to ask; any answer, even an error page, carries a Date
+ * @param {number}   [options.samples]  how many answers to take
+ * @param {Function} [options.wait]     how to pause between samples
+ * @returns {Promise<number>} the offset now in use
+ */
+export async function syncServerClock({
+	fetch = globalThis.fetch,
+	url = globalThis.foundry?.utils?.getRoute?.("api/status") ?? "/api/status",
+	samples = 3,
+	wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
+} = {}) {
+	const generation = ++syncsStarted;
+	clockAnchor = localClockDrift();
+	let low = -Infinity;
+	let high = Infinity;
+	for (let i = 0; i < samples; i++) {
+		if (i) await wait(CLOCK_SAMPLE_GAP_MS);
+		let sent, heard, response;
+		try {
+			sent = Date.now();
+			response = await fetch(url, { method: "HEAD", cache: "no-store" });
+			heard = Date.now();
+		} catch {
+			continue;
+		}
+		if (Number(response?.headers?.get?.("age")) > 0) continue;
+		const stamped = Date.parse(response?.headers?.get?.("date") ?? "");
+		if (!Number.isFinite(stamped)) continue;
+		const sampleLow = stamped - heard;
+		const sampleHigh = stamped + 1000 - sent;
+		// Bounds that no longer meet mean a clock moved between samples: the latest answer is the truth.
+		if (sampleLow > high || sampleHigh < low) [low, high] = [sampleLow, sampleHigh];
+		else [low, high] = [Math.max(low, sampleLow), Math.min(high, sampleHigh)];
+		if (high - low <= CLOCK_SETTLED_MS) break;
+	}
+	if (Number.isFinite(low) && Number.isFinite(high) && generation > syncApplied) {
+		serverClockOffset = Math.min(Math.max(0, low), high);
+		syncApplied = generation;
+	}
+	return serverClockOffset;
+}
+
+/** A clock step this large since the last sync is worth asking the server again. */
+const CLOCK_STEP_MS = 1000;
+
+function localClockDrift() {
+	const monotonic = globalThis.performance?.now?.();
+	return Number.isFinite(monotonic) ? Date.now() - monotonic : null;
+}
+
+/**
+ * Whether this machine's clock has been stepped since the last sync (waking from sleep, an NTP correction,
+ * someone setting it by hand), so the offset learned then no longer holds. Read against the monotonic clock,
+ * which no step moves; true too when no sync has run.
+ */
+export function serverClockMoved() {
+	const drift = localClockDrift();
+	if (clockAnchor == null || drift == null) return clockAnchor == null;
+	return Math.abs(drift - clockAnchor) > CLOCK_STEP_MS;
+}
+
+/**
+ * Keep serverNow right for the rest of the session: ask the server again whenever this machine's clock has
+ * been stepped, looked for every `every` ms and whenever the page is shown again. A check that finds
+ * nothing moved sends nothing. Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on
+ * the server's clock".
+ *
+ * @param {object}   [options]
+ * @param {number}   [options.every]  how often to look, in ms
+ * @param {Function} [options.sync]   what to run when the clock has moved
+ * @returns {Function} the check, run once now
+ */
+export function watchServerClock({ every = 60_000, sync = syncServerClock } = {}) {
+	const check = () => {
+		if (serverClockMoved()) void sync();
+	};
+	setInterval(check, every);
+	globalThis.document?.addEventListener?.("visibilitychange", () => {
+		if (globalThis.document.visibilityState === "visible") check();
+	});
+	return check;
 }
 
 /**

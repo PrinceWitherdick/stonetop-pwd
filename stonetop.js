@@ -36,7 +36,7 @@ import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
 import { registerPrecompiledTemplates } from "./module/utils/templates.js";
-import { loadTemplates } from "./module/utils/foundry-compat.js";
+import { loadTemplates, syncServerClock, watchServerClock } from "./module/utils/foundry-compat.js";
 import { handleImportedJournalArt, ART_INDEX_SETTINGS } from "./module/book2-art/reapply.js";
 import { clearArtBrowseCache, ART_BROWSE_INPUTS } from "./module/book2-art/browse.js";
 import { onRenderActorSheet } from "./module/hooks/RenderActorSheet.js";
@@ -226,6 +226,10 @@ import {
 // -- INIT ------------------------------------------------------
 Hooks.once("init", () => {
 	info("Initializing");
+
+	// Every stamp a client writes (ledger rows, roll markers, camps) is on the server's clock, learned
+	// here, before the first of them; not awaited, since until it answers that is this machine's own.
+	void syncServerClock();
 
 	// Before ANY setting is read: adopt this browser's client-scope preferences from an
 	// older system id. localStorage is per-browser, so the GM's migration only ever fixed
@@ -992,6 +996,13 @@ Hooks.once("ready", registerEndOfSessionBroadcast);
 // Table moments: every user listens, since the players are who the band is for. See
 // module/moments/moment-broadcast.js.
 Hooks.once("ready", registerMomentBroadcast);
+// The server's clock again, once loading is over: the init sync's requests are slow while the page loads,
+// and a slow answer only bounds the offset loosely (foundry-compat.js#syncServerClock). Then kept right
+// whenever this machine's clock is stepped, by sleep or NTP (watchServerClock).
+Hooks.once("ready", () => {
+	void syncServerClock();
+	watchServerClock();
+});
 Hooks.once("ready", () => applyMoveDescriptionBodyClass(getSetting("showMoveDescriptionsInChat")));
 
 // -- THREAT BOARD (opt-in on-canvas threat cards) --------------

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { changedKeys, chatModeIsPublic, currentChatMode, deletionEntry, getDragEventData, hasVideoExtension, imagePopout, imagePopoutTitle, setAppOption } from "../../module/utils/foundry-compat.js";
+import { cardTime, changedKeys, chatModeIsPublic, currentChatMode, deletionEntry, getDragEventData, hasVideoExtension, imagePopout, imagePopoutTitle, serverClockMoved, serverNow, setAppOption, syncServerClock, watchServerClock } from "../../module/utils/foundry-compat.js";
+import { fakeServerClock, serverAnswering as server } from "../fakes/server-clock.js";
 
 describe("deletionEntry", () => {
 	afterEach(() => {
@@ -220,5 +221,106 @@ describe("changedKeys", () => {
 		expect(changedKeys({ "flags.x.==crew": { a: 1 } })).toEqual(["flags.x.crew.a"]);
 		// A board key that merely starts with `-=` is an ordinary write.
 		expect(changedKeys({ flags: { x: { "-=stamp": 3 } } })).toEqual(["flags.x.-=stamp"]);
+	});
+});
+
+// serverNow used to read core's `game.time.serverTime`, which core's server answers with the milliseconds since
+// the world launched. Stored as a date, every ledger row read as a moment on 1 January 1970.
+describe("serverNow: a real date, on the server's clock", () => {
+	const LOCAL = Date.UTC(2026, 11, 7, 12, 0, 0);
+	let clock;
+	afterEach(async () => {
+		await clock?.restore();
+		clock = null;
+		delete globalThis.game;
+	});
+
+	it("never reads core's serverTime, which is the world's uptime", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		globalThis.game = { time: { serverTime: 9_000_000 } };
+		expect(serverNow()).toBe(LOCAL);
+	});
+
+	it("is this machine's clock moved by what the server's Date header says", async () => {
+		clock = await fakeServerClock({ local: LOCAL, ahead: 90_000 });
+		expect(serverNow()).toBe(LOCAL + 90_000);
+		clock.advance(5_000);
+		expect(serverNow()).toBe(LOCAL + 95_000);
+	});
+
+	// The header is to the whole second: a machine it cannot tell from the server is not moved by rounding.
+	it("leaves a clock alone that agrees with the server to within the header's second", async () => {
+		clock = await fakeServerClock({ local: LOCAL + 400 });
+		expect(await syncServerClock({ fetch: server(0), samples: 1 })).toBe(0);
+		expect(serverNow()).toBe(LOCAL + 400);
+	});
+
+	it("narrows the offset from samples taken at different points within the second", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		// The server is 30.6 s ahead. One answer only says between 30 and 31 s; the next, 600 ms on in this
+		// machine's second, ticks over in the server's and settles it.
+		const fetch = server(30_600);
+		const offset = await syncServerClock({ fetch, samples: 2, wait: async () => clock.advance(400) });
+		expect(fetch).toHaveBeenCalledTimes(2);
+		expect(offset).toBe(30_600);
+	});
+
+	it("passes over an answer a cache gave, and keeps the offset it had when nothing answers", async () => {
+		clock = await fakeServerClock({ local: LOCAL, ahead: 60_000 });
+		expect(await syncServerClock({ fetch: server(-3_600_000, { age: "12" }), samples: 1 })).toBe(60_000);
+		const down = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+		expect(await syncServerClock({ fetch: down, samples: 2, wait: async () => {} })).toBe(60_000);
+		expect(serverNow()).toBe(LOCAL + 60_000);
+	});
+
+	// Varnish and some proxies put `Age: 0` on every fresh answer: skipping it would never learn the offset.
+	it("uses an answer whose Age is 0", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		expect(await syncServerClock({ fetch: server(45_000, { age: "0" }), samples: 1 })).toBe(45_000);
+	});
+
+	// The ready sync starts after the init one; the init one's slow answer must not land on top of it.
+	it("never lets an older sync overwrite a newer one", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		let answerOld;
+		const slow = vi.fn(() => new Promise(resolve => { answerOld = resolve; }));
+		const older = syncServerClock({ fetch: slow, samples: 1 });
+		await syncServerClock({ fetch: server(20_000), samples: 1 });
+		answerOld(await server(-50_000)());
+		expect(await older).toBe(20_000);
+		expect(serverNow()).toBe(LOCAL + 20_000);
+	});
+
+	// Sleep, NTP or a hand-set clock moves Date.now and not the monotonic clock: the offset learned before is stale.
+	it("asks again only once this machine's clock has been stepped", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		vi.useFakeTimers({ toFake: ["setInterval"] });
+		try {
+			const sync = vi.fn(async () => 0);
+			const check = watchServerClock({ every: 60_000, sync });
+			check();
+			expect(serverClockMoved()).toBe(false);
+			expect(sync).not.toHaveBeenCalled();
+			clock.advance(40_000);
+			expect(serverClockMoved()).toBe(true);
+			vi.advanceTimersByTime(60_000);
+			expect(sync).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.clearAllTimers();
+			vi.useRealTimers();
+		}
+	});
+});
+
+// A record dated by its own card must read as no older than that card, to the millisecond.
+describe("cardTime", () => {
+	let clock;
+	afterEach(async () => { await clock?.restore(); clock = null; });
+
+	it("is the card's own timestamp, and serverNow without a card", async () => {
+		clock = await fakeServerClock({ ahead: 30_000 });
+		expect(cardTime({ timestamp: 1_765_000_000_123 })).toBe(1_765_000_000_123);
+		expect(cardTime(null)).toBe(clock.server);
+		expect(cardTime({})).toBe(clock.server);
 	});
 });

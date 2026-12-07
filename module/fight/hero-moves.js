@@ -496,9 +496,10 @@ const ownedLearned = (actor, name) => (actor?.type === "character" ? ownedLearne
  *
  * An entry already there is left alone, so `since` stays the moment this foe first survived.
  *
- * ON THE SERVER'S CLOCK (foundry-compat.js#serverNow), because what it is compared with is a chat card's
- * `timestamp`, which the server stamps. The roller's own clock running a second or two behind the server
- * read as a record OLDER than the Clash card that wrote it, and Nemesis rode that Clash's own damage.
+ * ON THE SERVER'S CLOCK, because what it is compared with is a chat card's `timestamp`, which the server
+ * stamps. The roller's own clock running a second or two behind the server read as a record OLDER than the
+ * Clash card that wrote it, and Nemesis rode that Clash's own damage. So `now` is that card's own timestamp
+ * (attack-flow.js#recordClashedFoes); serverNow, good only to about a second, is for a Clash with no card.
  */
 export async function recordClash(actor, targets = [], { now = serverNow() } = {}) {
 	if (!has(actor, HERO_MOVES.NEMESIS) && !has(actor, HERO_MOVES.RELENTLESS)) return false;

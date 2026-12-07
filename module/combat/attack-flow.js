@@ -69,7 +69,7 @@ import {format, localize} from "../utils/i18n.js";
 import {foldModes} from "../utils/roll-mode.js";
 import {bringDialogToFront} from "../utils/front-on-open.js";
 import {isPrimaryGM, isActingPrimaryGM, anyActiveGM} from "../utils/primary-gm.js";
-import {resolveSync, queryAsker, chatModeIsPublic, currentChatMode, serverNow, askGMClient} from "../utils/foundry-compat.js";
+import {resolveSync, queryAsker, chatModeIsPublic, currentChatMode, serverNow, cardTime, askGMClient} from "../utils/foundry-compat.js";
 import {inCardTurn} from "../utils/card-queue.js";
 import {belongsToMessage, wirePickedOptionButton} from "../utils/picked-option-button.js";
 import {settleReadinessOnAttack, settleFollowerReadinessOnAttack} from "./readiness-loss.js";
@@ -1277,11 +1277,13 @@ export function attackFoeAdvantage(actor, attackExtra) {
 /**
  * Write down the foes a Clash left standing, once the dice have landed (fight/hero-moves.js#recordClash).
  * Nemesis and Relentless both read it; a character with neither writes nothing.
+ *
+ * `options.now` is the Clash card's own time (foundry-compat.js#cardTime); hero-moves.js#recordClash says why.
  */
-export async function recordClashedFoes(actor, attackExtra) {
+export async function recordClashedFoes(actor, attackExtra, options = {}) {
 	const attack = attackFlagsOf(attackExtra);
 	if (attack?.moveKey !== "clash" || !attack.targets?.length) return false;
-	return recordClash(actor, attack.targets);
+	return recordClash(actor, attack.targets, options);
 }
 
 // -- Damage rolling + the results card ----------------------------------------
@@ -3179,7 +3181,7 @@ async function enactAttackTier(message, actor, btn, root, shiftKey) {
 		// already paid for in ammo before the roll (Blot Out the Sun).
 		// `commit` reads the card again before any ticked line is paid for: a press elsewhere may have resolved it
 		// while the window was open, and then nothing here spends a Resolve or a Rapier Wit for a blow never struck.
-		{ moveKey: attack.moveKey, weapon: attack.weapon, extraDice, shiftKey, seed: seedForTargets(actor, targets), targets, attackAt: Number(message?.timestamp) || Date.now(), rollMode: attack.damageMode ?? "",
+		{ moveKey: attack.moveKey, weapon: attack.weapon, extraDice, shiftKey, seed: seedForTargets(actor, targets), targets, attackAt: cardTime(message), rollMode: attack.damageMode ?? "",
 			commit: async () => !message.getFlag(SCOPE, "attack")?.resolved });
 	if (!damage) { if (!message.getFlag(SCOPE, "attack")?.resolved) btn.disabled = false; return; }
 

@@ -7,9 +7,9 @@ import {
 	numericMerge, deltaEntry, editMerge, editAction, mergeRuns,
 	getActorProperty, isBlank, formatValue, ledgerNoun,
 } from "../../module/utils/ledger-core.js";
-import { serverNow } from "../../module/utils/foundry-compat.js";
 import { SYSTEM_ID, CUTOVER_KEY } from "../../module/system-id.js";
 import { makeLedgerActor } from "../fakes/ledger-actor.js";
+import { fakeServerClock } from "../fakes/server-clock.js";
 
 const actions = actor => actor.entries.map(e => e.action);
 const FD = () => new foundry.data.operators.ForcedDeletion();
@@ -141,18 +141,14 @@ describe("the keyed ledger (#5)", () => {
 });
 
 describe("timestamps come from the server clock (#16)", () => {
-	it("stamps game.time.serverTime when there is one", async () => {
-		global.game.time = { serverTime: 4242 };
-		expect(serverNow()).toBe(4242);
+	let clock;
+	afterEach(async () => { await clock?.restore(); clock = null; });
+
+	it("stamps a real date on the server's clock", async () => {
+		clock = await fakeServerClock({ ahead: 120_000 });
 		const actor = makeLedgerActor({ id: freshId("server-time") });
 		await appendLedgerEntries(actor, [{ action: "Name set to Pim" }]);
-		expect(actor.entries[0].timestamp).toBe(4242);
-	});
-
-	it("falls back to the local clock without one", () => {
-		delete global.game.time;
-		const before = Date.now();
-		expect(serverNow()).toBeGreaterThanOrEqual(before);
+		expect(actor.entries[0].timestamp).toBe(clock.server);
 	});
 });
 

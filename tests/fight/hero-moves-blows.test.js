@@ -10,6 +10,8 @@ import {
 	terrorOnTheFieldWords,
 } from "../../module/fight/hero-moves.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { STONETOP_SCOPE } from "../../module/actors/character/StonetopFlags.js";
+import { recordClashedFoes } from "../../module/combat/attack-flow.js";
 import { fakeActor, fakeToken, fakeScene, fakeCombatant, fakeCombat, collection } from "../fakes/fight.js";
 
 // The playbook moves that change a blow's number: what they add, what they remember, and what they
@@ -121,17 +123,19 @@ describe("what a blow adds", () => {
 	});
 
 	// Combat audit MOV-3 (2026-10-23): the Clash card's `timestamp` is the server's, so the record is too. A
-	// roller whose clock ran behind the server read as a record older than its own Clash card.
-	it("dates the Clash record on the server's clock, so Nemesis never rides that Clash's own damage", async () => {
+	// roller whose clock ran behind the server read as a record older than its own Clash card. The record is
+	// dated by that card itself: core's `game.time.serverTime`, read for it until 12-07, is the world's uptime.
+	it("dates the Clash record by the Clash card, so Nemesis never rides that Clash's own damage", async () => {
 		const { rows } = crinRows();
 		const bram = hero("Bram", [HERO_MOVES.NEMESIS]);
-		globalThis.game = { ...saved.game, time: { serverTime: 5_000_000 } };
-		await recordClash(bram, rows);
-		expect(bram.getFlag(SYSTEM_ID, CLASHED_FLAG)[0].since).toBe(5_000_000);
-		// The Clash card was stamped by the server a moment before the record.
+		const clashCard = Date.UTC(2026, 11, 7, 20, 0, 0, 123);
+		const clash = { messageFlags: { [STONETOP_SCOPE]: { attack: { moveKey: "clash", targets: rows } } } };
+		await recordClashedFoes(bram, clash, { now: clashCard });
+		expect(bram.getFlag(SYSTEM_ID, CLASHED_FLAG)[0].since).toBe(clashCard);
 		const keys = at => blowOffers(bram, { targets: rows, attackAt: at }).map(o => o.key);
-		expect(keys(4_999_000)).not.toContain("nemesis");
-		expect(keys(5_060_000)).toContain("nemesis");
+		// The Clash's own damage answers the Clash card; the next attack's card is the server's next stamp.
+		expect(keys(clashCard)).not.toContain("nemesis");
+		expect(keys(clashCard + 1)).toContain("nemesis");
 	});
 
 	// Combat audit MOV-6: Resolve gone by the time the window is answered pays nothing, so nothing rides.
