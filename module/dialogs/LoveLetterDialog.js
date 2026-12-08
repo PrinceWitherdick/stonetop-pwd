@@ -97,7 +97,7 @@ export class LoveLetterDialog extends StonetopDialog {
 		const open = Object.values(ui.windows ?? {}).find(w => w instanceof LoveLetterDialog && w.rendered && w._item && w._item === item);
 		if (open) {
 			if (onSaved) open._onSaved = onSaved;
-			// bringToTop only restacks a minimized window.
+			// bringToTop restacks but leaves a minimized window minimized, so restore it first.
 			if (open._minimized) open.maximize?.();
 			open.bringToTop?.();
 			return open;
