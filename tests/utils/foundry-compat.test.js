@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cardTime, changedKeys, chatModeIsPublic, currentChatMode, deletionEntry, getDragEventData, hasVideoExtension, imagePopout, imagePopoutTitle, serverClockMoved, serverNow, setAppOption, syncServerClock, watchServerClock } from "../../module/utils/foundry-compat.js";
+import { cardTime, changedKeys, chatModeIsPublic, currentChatMode, deletionEntry, getDragEventData, hasVideoExtension, imagePopout, imagePopoutTitle, serverClockMoved, serverNow, setAppOption, stampCardTime, syncServerClock, watchServerClock } from "../../module/utils/foundry-compat.js";
 import { fakeServerClock, serverAnswering as server } from "../fakes/server-clock.js";
 
 describe("deletionEntry", () => {
@@ -369,5 +369,25 @@ describe("cardTime", () => {
 		expect(cardTime({ timestamp: 1_765_000_000_123 })).toBe(1_765_000_000_123);
 		expect(cardTime(null)).toBe(clock.server);
 		expect(cardTime({})).toBe(clock.server);
+	});
+});
+
+// Core dates a card by the posting machine's own clock, and the server keeps it: a slow clock filed a
+// love letter's answer as older than the letter. Every new card is dated by serverNow() instead.
+describe("stampCardTime", () => {
+	let clock;
+	afterEach(async () => { await clock?.restore(); clock = null; });
+
+	it("dates a new card on the server's clock", async () => {
+		clock = await fakeServerClock({ ahead: 30_000 });
+		const message = { updateSource: vi.fn() };
+		stampCardTime(message, {});
+		expect(message.updateSource).toHaveBeenCalledWith({ timestamp: clock.server });
+	});
+
+	it("leaves a timestamp the caller set", () => {
+		const message = { updateSource: vi.fn() };
+		stampCardTime(message, { timestamp: 1_765_000_000_123 });
+		expect(message.updateSource).not.toHaveBeenCalled();
 	});
 });

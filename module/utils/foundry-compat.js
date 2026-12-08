@@ -269,12 +269,24 @@ export function serverNow() {
 }
 
 /**
- * When a chat card was posted: its own `timestamp`, which the server stamps to the millisecond, so a
- * stamp compared with other cards reads as exactly the card's time. serverNow without a card.
+ * When a chat card was posted: its own `timestamp`, which stampCardTime puts on the server's clock, so
+ * it compares straight with a serverNow() stamp. serverNow without a card.
  * Guarded by tests/utils/foundry-compat.test.js, "cardTime".
  */
 export function cardTime(message) {
 	return Number(message?.timestamp) || serverNow();
+}
+
+/**
+ * A `preCreateChatMessage` handler: date a new card by serverNow(). Core's `timestamp` defaults to
+ * `Date.now` on the posting client and the server keeps it, so a player whose clock ran slow posted
+ * cards older than a serverNow() stamp taken before them (a love letter's answer read as sent before
+ * the letter). A timestamp the caller set is left alone.
+ * Guarded by tests/utils/foundry-compat.test.js, "stampCardTime".
+ */
+export function stampCardTime(message, data) {
+	if (data?.timestamp != null) return;
+	message?.updateSource?.({ timestamp: serverNow() });
 }
 
 /** How long one clock request may take: a request left hanging would hold its sync, and the watcher's, open for good. */

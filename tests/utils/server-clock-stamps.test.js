@@ -11,7 +11,7 @@ import { readRepo, repoPath, stripComments } from "../fakes/css.js";
 
 // STAMPS ONE MACHINE WRITES AND ANOTHER COMPARES go on the server's clock (foundry-compat.js#serverNow), never
 // the writer's own `Date.now()`: two machines' clocks can sit minutes apart. Each case below is a stamp read
-// against another machine's, or against a chat card's `timestamp`, which the server stamps:
+// against another machine's, or against a chat card's `timestamp`, which foundry-compat.js#stampCardTime dates on the server's clock:
 //   - a season's start, against ledger rows and love-letter answers (which season they fall in);
 //   - a love letter's sending, against the chat cards answering it (love-letter-outcome.js#backfill);
 //   - a follower's cost paid, against the last End of Session, which a GM's machine stamps;

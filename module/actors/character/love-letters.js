@@ -65,7 +65,7 @@ export function isDraftLoveLetter(item) {
 
 // What tells one arrival of a letter from the next: its sent stamp, or for a letter written
 // before the stamp existed, when it was created. Null for no letter. The sent stamp is on the server's
-// clock: the chat cards answering a letter, which the server stamps, are matched against it (tests/utils/server-clock-stamps.test.js).
+// clock: the chat cards answering a letter, dated on it too (foundry-compat.js#stampCardTime), are matched against it (tests/utils/server-clock-stamps.test.js).
 export function loveLetterArrivalKey(item) {
 	const sent = item?.flags?.[STONETOP_SCOPE]?.[LOVE_LETTER_SENT_FLAG];
 	return sent ?? item?._stats?.createdTime ?? null;

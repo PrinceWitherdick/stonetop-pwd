@@ -36,7 +36,7 @@ import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
 import { registerPrecompiledTemplates } from "./module/utils/templates.js";
-import { loadTemplates, syncServerClock, watchServerClock } from "./module/utils/foundry-compat.js";
+import { loadTemplates, stampCardTime, syncServerClock, watchServerClock } from "./module/utils/foundry-compat.js";
 import { handleImportedJournalArt, ART_INDEX_SETTINGS } from "./module/book2-art/reapply.js";
 import { clearArtBrowseCache, ART_BROWSE_INPUTS } from "./module/book2-art/browse.js";
 import { onRenderActorSheet } from "./module/hooks/RenderActorSheet.js";
@@ -1325,6 +1325,9 @@ installSituationalAwareness();
 // here rather than inside registerFightTab because the mark is core's and reads the same with the
 // Fight tab off. See module/fight/out-of-the-fight.js.
 installOutOfTheFight();
+
+// Every card, ours or core's, is dated on the server's clock, so cardTime compares with serverNow().
+Hooks.on("preCreateChatMessage", stampCardTime);
 
 // -- CHAT SPEAKER: ALIAS AND DEATH -----------------------------
 // Two stamps a character's message carries from the moment it is created: the playbook in the

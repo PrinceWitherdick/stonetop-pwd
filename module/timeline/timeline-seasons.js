@@ -109,8 +109,8 @@ export function seasonForTimestamp(log, timestamp) {
  * still skip the document write entirely when nothing has moved, which is what keeps a re-recorded
  * season from re-rendering every open sheet to no effect.
  *
- * `at` is on the server's clock: ledger rows and love-letter answers, stamped by other machines and by the
- * server, are filed by it (tests/utils/server-clock-stamps.test.js).
+ * `at` is on the server's clock: ledger rows and love-letter answers, stamped by other machines on the
+ * server's clock, are filed by it (tests/utils/server-clock-stamps.test.js).
  *
  * ⚠ THE WHOLE ARRAY, ALWAYS. Foundry's update merge treats an array as one atomic value, so there
  * is no such thing as appending to one through a dotted path.

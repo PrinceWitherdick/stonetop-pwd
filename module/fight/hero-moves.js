@@ -496,8 +496,8 @@ const ownedLearned = (actor, name) => (actor?.type === "character" ? ownedLearne
  *
  * An entry already there is left alone, so `since` stays the moment this foe first survived.
  *
- * ON THE CLASH CARD'S CLOCK, because what it is compared with is a chat card's `timestamp`, which the server
- * stamps. The roller's own clock running a second or two behind the server read as a record OLDER than the
+ * ON THE CLASH CARD'S CLOCK, because what it is compared with is a chat card's `timestamp`, which stampCardTime
+ * dates on the server's clock. The roller's own clock running a second or two behind the server read as a record OLDER than the
  * Clash card that wrote it, and Nemesis rode that Clash's own damage. So `now` is that card's own timestamp
  * (attack-flow.js#recordClashedFoes), or 0 for a Clash that posted no card and so has no damage button of its own.
  */
