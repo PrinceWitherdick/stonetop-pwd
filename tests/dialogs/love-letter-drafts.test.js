@@ -192,6 +192,40 @@ describe("the writing window", () => {
 		expect(item.update).toHaveBeenCalledTimes(1);
 	});
 
+	// A render refills the form from the saved letter: the GM clicking the draft's row to find its
+	// window again lost everything typed since the last save.
+	describe("opening a letter whose window is already open", () => {
+		function openWindowOn(item, { minimized = false } = {}) {
+			const dlg = dialogFor({ item, actor: recipient });
+			Object.defineProperty(dlg, "rendered", { value: true, configurable: true });
+			dlg._minimized = minimized;
+			dlg.maximize = vi.fn();
+			dlg.bringToTop = vi.fn();
+			globalThis.ui.windows = { 7: dlg };
+			return dlg;
+		}
+
+		it("brings that window forward without redrawing it", () => {
+			const item = letterItem("d", { draft: true });
+			const dlg = openWindowOn(item);
+			const onSaved = vi.fn();
+			expect(LoveLetterDialog.edit({ item, actor: recipient, onSaved })).toBe(dlg);
+			expect(dlg.render).not.toHaveBeenCalled();
+			expect(dlg.bringToTop).toHaveBeenCalledTimes(1);
+			expect(dlg.maximize).not.toHaveBeenCalled();
+			expect(dlg._onSaved).toBe(onSaved);
+		});
+
+		it("restores it first when it is minimized", () => {
+			const item = letterItem("d", { draft: true });
+			const dlg = openWindowOn(item, { minimized: true });
+			LoveLetterDialog.edit({ item, actor: recipient });
+			expect(dlg.maximize).toHaveBeenCalledTimes(1);
+			expect(dlg.bringToTop).toHaveBeenCalledTimes(1);
+			expect(dlg.render).not.toHaveBeenCalled();
+		});
+	});
+
 	// Drafts are picked back up from the GM Toolkit's Love letters view, which lists them; the window
 	// itself is the letter alone, and offers Save as draft until the letter is sent.
 	it("offers Save as draft in a blank window, and lists drafts to pick up on the toolkit", () => {

@@ -88,12 +88,19 @@ export class LoveLetterDialog extends StonetopDialog {
 	 * Open the writing window on an existing letter, or bring the one already open on it to the
 	 * front. Two windows on one draft would each Save over the other's work, and the letter has two
 	 * doors (the sheet's pencil and the GM Toolkit's Love letters view).
+	 *
+	 * The open window is brought forward as it stands, never redrawn: a render refills the form from
+	 * the saved letter, over whatever was typed and not yet saved. Guarded by
+	 * tests/dialogs/love-letter-drafts.test.js, "opening a letter whose window is already open".
 	 */
 	static edit({ item, actor = null, onSaved = null } = {}) {
 		const open = Object.values(ui.windows ?? {}).find(w => w instanceof LoveLetterDialog && w.rendered && w._item && w._item === item);
 		if (open) {
 			if (onSaved) open._onSaved = onSaved;
-			return open.render(true);
+			// bringToTop only restacks a minimized window.
+			if (open._minimized) open.maximize?.();
+			open.bringToTop?.();
+			return open;
 		}
 		return new LoveLetterDialog({ item, actor, onSaved }).render(true);
 	}
