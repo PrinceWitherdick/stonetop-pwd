@@ -40,7 +40,7 @@ import { insertOpening } from "./homebrew-inserts.js";
 import { findOtherPlaybookMoves } from "./repositories/FoundryMoveRepository.js";
 import {PlaybookMoveEntry} from "./PlaybookMoveEntry.js";
 import {normalizeRollMode, tookOffer} from "../../dialogs/RollDialog.js";
-import {cardTime, deletionEntry, deletionUpdate} from "../../utils/foundry-compat.js";
+import {deletionEntry, deletionUpdate} from "../../utils/foundry-compat.js";
 import {appendLedgerEntries} from "../../utils/ledger-core.js";
 import {statRequirementsUnmet} from "./stat-requirement.js";
 import {effectiveRequiredMoves, requiredMovesUnmet, requirementLabel} from "./move-requirement.js";
@@ -6037,10 +6037,9 @@ export class StonetopCharacter {
 
 		// Nemesis and Relentless both turn on "when you Clash and your foe survives": the foes this Clash
 		// was aimed at are written down now, AFTER the dice, so the +1d6 rides the attacks that come after
-		// this one rather than this one's own damage (combat/attack-flow.js#recordClashedFoes), dated by the
-		// Clash card itself so its own damage button reads the record as no older than the card. No dice, no
-		// Clash: a roll window closed unrolled was refunded above and must not arm the +1d6 either.
-		if (!descriptionOnly && attackExtra && roll) await recordClashedFoes(this._actor, attackExtra, { now: cardTime(messageOfRoll(roll)) });
+		// this one rather than this one's own damage, dated by the Clash card itself; a roll window closed
+		// unrolled records nothing (combat/attack-flow.js#recordClashedFoes, hero-moves-blows.test.js).
+		if (!descriptionOnly && attackExtra) await recordClashedFoes(this._actor, attackExtra, roll);
 
 		return true;
 	}

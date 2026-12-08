@@ -130,12 +130,35 @@ describe("what a blow adds", () => {
 		const bram = hero("Bram", [HERO_MOVES.NEMESIS]);
 		const clashCard = Date.UTC(2026, 11, 7, 20, 0, 0, 123);
 		const clash = { messageFlags: { [STONETOP_SCOPE]: { attack: { moveKey: "clash", targets: rows } } } };
-		await recordClashedFoes(bram, clash, { now: clashCard });
+		await recordClashedFoes(bram, clash, {}, { message: { timestamp: clashCard } });
 		expect(bram.getFlag(SYSTEM_ID, CLASHED_FLAG)[0].since).toBe(clashCard);
 		const keys = at => blowOffers(bram, { targets: rows, attackAt: at }).map(o => o.key);
 		// The Clash's own damage answers the Clash card; the next attack's card is the server's next stamp.
 		expect(keys(clashCard)).not.toContain("nemesis");
 		expect(keys(clashCard + 1)).toContain("nemesis");
+	});
+
+	// A Clash whose card a hook stopped has no damage button of its own, and this machine's clock may run
+	// ahead of the next attack's card: dated from it, the record kept Nemesis off that attack.
+	it("dates the Clash record 0 when the roll posted no card, and records nothing when no dice were rolled", async () => {
+		const { rows } = crinRows();
+		const clash = { messageFlags: { [STONETOP_SCOPE]: { attack: { moveKey: "clash", targets: rows } } } };
+		const unrolled = hero("Bram", [HERO_MOVES.NEMESIS]);
+		expect(await recordClashedFoes(unrolled, clash, null)).toBe(false);
+		expect(unrolled.getFlag(SYSTEM_ID, CLASHED_FLAG) ?? []).toEqual([]);
+		const cardless = hero("Bram", [HERO_MOVES.NEMESIS]);
+		await recordClashedFoes(cardless, clash, {}, { message: null });
+		expect(cardless.getFlag(SYSTEM_ID, CLASHED_FLAG)[0].since).toBe(0);
+		expect(blowOffers(cardless, { targets: rows, attackAt: Date.UTC(2026, 11, 7) }).map(o => o.key)).toContain("nemesis");
+	});
+
+	// A strike back, a parry or an easy shot answers no Clash card. Read against this machine's clock, an
+	// unsynced player three minutes behind the server saw no Nemesis for three minutes after the Clash.
+	it("rides Nemesis on a blow with no card of its own, whatever this machine's clock says", async () => {
+		const { rows } = crinRows();
+		const bram = hero("Bram", [HERO_MOVES.NEMESIS]);
+		await recordClash(bram, rows, { now: Date.now() + 3 * 60_000 });
+		expect(blowOffers(bram, { targets: rows }).map(o => o.key)).toContain("nemesis");
 	});
 
 	// Combat audit MOV-6: Resolve gone by the time the window is answered pays nothing, so nothing rides.

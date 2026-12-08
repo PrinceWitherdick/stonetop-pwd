@@ -79,7 +79,7 @@ import { HEROES, touching } from "./engagements.js";
 import { combatantSide, fightersOf, fightOnScene, gridOf } from "./fight-state.js";
 import { rollerEngagement } from "./damage-seed.js";
 import { struckFoe } from "./struck-foe.js";
-import { resolveSync, askGMClient, queryAsker, serverNow } from "../utils/foundry-compat.js";
+import { resolveSync, askGMClient, queryAsker } from "../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { escHtml } from "../utils/strings.js";
 import { damageRowActor } from "../utils/damage.js";
@@ -496,12 +496,12 @@ const ownedLearned = (actor, name) => (actor?.type === "character" ? ownedLearne
  *
  * An entry already there is left alone, so `since` stays the moment this foe first survived.
  *
- * ON THE SERVER'S CLOCK, because what it is compared with is a chat card's `timestamp`, which the server
+ * ON THE CLASH CARD'S CLOCK, because what it is compared with is a chat card's `timestamp`, which the server
  * stamps. The roller's own clock running a second or two behind the server read as a record OLDER than the
  * Clash card that wrote it, and Nemesis rode that Clash's own damage. So `now` is that card's own timestamp
- * (attack-flow.js#recordClashedFoes); serverNow, good only to about a second, is for a Clash with no card.
+ * (attack-flow.js#recordClashedFoes), or 0 for a Clash that posted no card and so has no damage button of its own.
  */
-export async function recordClash(actor, targets = [], { now = serverNow() } = {}) {
+export async function recordClash(actor, targets = [], { now = 0 } = {}) {
 	if (!has(actor, HERO_MOVES.NEMESIS) && !has(actor, HERO_MOVES.RELENTLESS)) return false;
 	const held = listFlag(actor, CLASHED_FLAG);
 	const known = new Set(held.map(entry => entry?.key));
@@ -1382,11 +1382,13 @@ export function holyLightOffers(actor) {
  * @param {boolean} [options.strikeBack] a Defend strike back (p.216)
  * @param {boolean} [options.parry]      that strike back is the one a Parry & Riposte bought, rather than
  *   the plain Defend option the fight ring's Strike back spends on (Second Intent rides only this one)
- * @param {number} [options.attackAt]    when the card this answers was written, on the server's clock (see recordClash)
+ * @param {number} [options.attackAt]    when the card this answers was written (see recordClash). A blow with no card
+ *   of its own answers no Clash card, so it comes after every record: Infinity, never this machine's clock, which an
+ *   unsynced player's can run minutes behind the card that dated the record (hero-moves-blows.test.js "no card").
  * @param {string} [options.moveKey]     the attack move's key ("clash": Set-Up Strike rides its damage)
  * @returns {Array<{key: string, dice: string, label: string, pill: string, applied?: boolean, tags?: string[], spend?: Function}>}
  */
-export function blowOffers(actor, { targets = [], weapon = null, strikeBack = false, parry = false, attackAt = serverNow(), moveKey = "" } = {}) {
+export function blowOffers(actor, { targets = [], weapon = null, strikeBack = false, parry = false, attackAt = Infinity, moveKey = "" } = {}) {
 	if (actor?.type !== "character") return [];
 	const offers = [];
 	const undaunted = undauntedOffer(actor);
