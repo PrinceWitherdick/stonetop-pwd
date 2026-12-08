@@ -90,6 +90,11 @@ describe("text-only chips trim themselves", () => {
 		// The GM Toolkit's Prep tab: the switcher's count pills and the Completed fold's count.
 		".stonetop-gm-prep-view-count",
 		".stonetop-gm-fold-eyebrow > .stonetop-section-note",
+		// A love letter's badge (Draft, Read, Resolved, Waiting) and the tier a past letter rolled, one rule
+		// (measured 12-07 with the text-centring audit on the toolkit's list and the sheet's cards: within
+		// 0.7px in all three faces at UI roots 16 and 20, 1x/1.25x/1.5x; as flex boxes they read +2.1px).
+		".stonetop-love-letter-resolved-badge",
+		".stonetop-love-letter-outcome-chip",
 	];
 
 	it.each(SELF)("%s trims and pads with both tokens", sel => {
@@ -106,9 +111,19 @@ describe("text-only chips trim themselves", () => {
 		expect(CSS).not.toContain("--stonetop-roll-chip-caps-nudge");
 	});
 
-	it("keeps the move roll chip on a whole-pixel height", () => {
-		// The trimmed cap band is fractional; the pinned height stops it making the chip fractional.
-		expect(declared(declarations(MAIN, ".stonetop-move-roll-chip"), "height")).toBe("calc(1lh + 4px)");
+	// The love letter's two chips are the roll chip's box, and sit in flex rows that would stretch one.
+	it.each([".stonetop-move-roll-chip", ".stonetop-love-letter-resolved-badge", ".stonetop-love-letter-outcome-chip"])(
+		"keeps %s on a whole-pixel height", sel => {
+			// The trimmed cap band is fractional; the pinned height stops it making the chip fractional.
+			const body = declarations(MAIN, sel);
+			expect(declared(body, "height")).toBe("calc(1lh + 4px)");
+			expect(declared(body, "line-height")).toMatch(/^round\(.+, 1px\)$/);
+		});
+
+	it("keeps a flex row from stretching the love letter's chips", () => {
+		for (const sel of [".stonetop-love-letter-resolved-badge", ".stonetop-love-letter-outcome-chip"]) {
+			expect(declared(declarations(MAIN, sel), "flex"), sel).toBe("none");
+		}
 	});
 
 	it("keeps the fight tab's count badge on a whole-pixel height", () => {
