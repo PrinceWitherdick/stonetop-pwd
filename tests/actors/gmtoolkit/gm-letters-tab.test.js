@@ -164,7 +164,7 @@ describe("watching the letters", () => {
 		const changed = vi.fn();
 		watchLoveLetters(changed);
 		fire("updateItem", bram.items[1]);
-		fire("updateActor", wren, { name: "Wren" });
+		fire("updateActor", wren, { system: { attributes: { hp: { value: 3 } } } });
 		expect(changed).not.toHaveBeenCalled();
 		fire("createItem", wren.items[0]);
 		fire("updateItem", wren.items[1]);
@@ -192,6 +192,16 @@ describe("watching the letters", () => {
 		fire("createActor", wren);
 		fire("updateActor", wren, { items: [{ name: "x" }] });
 		expect(changed).toHaveBeenCalledTimes(2);
+	});
+
+	// The list prints the recipient's name over each group and on "Open …'s sheet".
+	it("hears a character holding letters renamed, and not one without", () => {
+		const changed = vi.fn();
+		watchLoveLetters(changed);
+		fire("updateActor", character("empty", []), { name: "Nobody" });
+		expect(changed).not.toHaveBeenCalled();
+		fire("updateActor", wren, { name: "Wren the Younger" });
+		expect(changed).toHaveBeenCalledTimes(1);
 	});
 
 	it("lets go of every hook when told to stop", () => {

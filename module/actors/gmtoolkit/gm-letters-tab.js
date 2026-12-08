@@ -61,9 +61,9 @@ export function wireGmLoveLetters(root) {
 
 /**
  * Call `onChange` whenever a love letter is written, changed or deleted anywhere in the world, or a
- * character holding one is created, deleted, or has its items replaced wholesale (a sidebar
- * Duplicate, an import, an `items` update): those arrive with their letters and fire no item hook.
- * Returns the function that stops watching.
+ * character holding one is created, deleted, renamed (the list prints each recipient's name), or
+ * has its items replaced wholesale (a sidebar Duplicate, an import, an `items` update): those arrive
+ * with their letters and fire no item hook. Returns the function that stops watching.
  *
  * The item test goes first: every item write in the world arrives here, and a flag read is the
  * cheap question. A resolve writes twice; the caller debounces.
@@ -72,7 +72,9 @@ export function watchLoveLetters(onChange) {
 	const onItem = (item) => { if (isLoveLetter(item)) onChange(); };
 	const holdsLetters = (actor) => actor?.type === "character" && [...(actor.items ?? [])].some(isLoveLetter);
 	const onActor = (actor) => { if (holdsLetters(actor)) onChange(); };
-	const onActorUpdate = (actor, changed) => { if (changed?.items !== undefined && holdsLetters(actor)) onChange(); };
+	const onActorUpdate = (actor, changed) => {
+		if ((changed?.items !== undefined || changed?.name !== undefined) && holdsLetters(actor)) onChange();
+	};
 	const hooks = [
 		...["createItem", "updateItem", "deleteItem"].map(event => [event, Hooks.on(event, onItem)]),
 		...["createActor", "deleteActor"].map(event => [event, Hooks.on(event, onActor)]),

@@ -571,7 +571,7 @@
       },
       "letters": {
         "lead": "Letters to the characters about what happened between sessions.",
-        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to open that character's sheet at it.",
+        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to read it here; the button inside it opens that character's sheet at the letter.",
         "add": "New letter",
         "emptyTitle": "No love letters yet",
         "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
