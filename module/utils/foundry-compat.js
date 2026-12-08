@@ -277,6 +277,8 @@ export function cardTime(message) {
 	return Number(message?.timestamp) || serverNow();
 }
 
+/** How long one clock request may take: a request left hanging would hold its sync, and the watcher's, open for good. */
+const CLOCK_REQUEST_TIMEOUT_MS = 5000;
 /** How far apart the clock samples are taken: different points within the header's whole second. */
 const CLOCK_SAMPLE_GAP_MS = 350;
 /** Bounds this close need no more samples: a stamp is not read finer than this. */
@@ -320,7 +322,8 @@ export async function syncServerClock({
 		let sent, heard, response;
 		try {
 			sent = Date.now();
-			response = await fetch(url, { method: "HEAD", cache: "no-store" });
+			const signal = globalThis.AbortSignal?.timeout?.(CLOCK_REQUEST_TIMEOUT_MS);
+			response = await fetch(url, { method: "HEAD", cache: "no-store", ...(signal ? { signal } : {}) });
 			heard = Date.now();
 		} catch {
 			continue;
@@ -343,6 +346,8 @@ export async function syncServerClock({
 	return serverClockOffset;
 }
 
+/** The most checks between two asks while the server's answers go unused: half an hour at a minute a check. */
+const CLOCK_BACKOFF_MAX = 32;
 /** A clock step this large since the last sync is worth asking the server again. */
 const CLOCK_STEP_MS = 1000;
 
@@ -365,18 +370,38 @@ export function serverClockMoved() {
 /**
  * Keep serverNow right for the rest of the session: ask the server again whenever this machine's clock has
  * been stepped, looked for every `every` ms and whenever the page is shown again. A check that finds
- * nothing moved sends nothing; a sync the server did not answer is asked again at the next check, or a
- * stale offset would stand until the next step. Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on
- * the server's clock".
+ * nothing moved sends nothing; a sync the server did not answer is asked again at a later check, or a
+ * stale offset would stand until the next step. One sync at a time, and each one that still left the clock
+ * unlearned doubles the checks skipped before the next (up to CLOCK_BACKOFF_MAX), so a host whose answers
+ * are never usable (a cache stamping `Age` on all of them) is not asked three times a minute all session.
+ * Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on the server's clock".
+ *
+ * Starts no sync itself: the caller runs the first (stonetop.js's ready hook).
  *
  * @param {object}   [options]
  * @param {number}   [options.every]  how often to look, in ms
  * @param {Function} [options.sync]   what to run when the clock has moved
- * @returns {Function} the check, run once now
+ * @returns {Function} the check, for a caller that wants to run one now
  */
 export function watchServerClock({ every = 60_000, sync = syncServerClock } = {}) {
+	let running = false;
+	let failures = 0;
+	let skip = 0;
 	const check = () => {
-		if (serverClockMoved()) void sync();
+		if (running || !serverClockMoved()) return;
+		if (skip > 0) { skip--; return; }
+		running = true;
+		let asked;
+		try { asked = sync(); } catch { /* counted as unanswered below */ }
+		Promise.resolve(asked)
+			.catch(() => {})
+			.finally(() => {
+				running = false;
+				if (serverClockMoved()) {
+					failures++;
+					skip = Math.min(2 ** failures, CLOCK_BACKOFF_MAX) - 1;
+				} else failures = skip = 0;
+			});
 	};
 	setInterval(check, every);
 	globalThis.document?.addEventListener?.("visibilitychange", () => {

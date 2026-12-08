@@ -311,6 +311,40 @@ describe("serverNow: a real date, on the server's clock", () => {
 		}
 	});
 
+	// A host whose answers are never usable (a cache stamping `Age` on all of them) was asked three times a
+	// minute all session, and a request that hung stacked one more sync on it every minute.
+	it("asks one sync at a time, and backs off while the server's answers go unused", async () => {
+		clock = await fakeServerClock({ local: LOCAL });
+		clock.advance(40_000);
+		vi.useFakeTimers({ toFake: ["setInterval"] });
+		try {
+			let finish;
+			const hung = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+			watchServerClock({ every: 60_000, sync: hung });
+			await vi.advanceTimersByTimeAsync(3 * 60_000);
+			expect(hung).toHaveBeenCalledTimes(1);
+			finish(0);
+			vi.clearAllTimers();
+
+			const unused = vi.fn(async () => 0);
+			watchServerClock({ every: 60_000, sync: unused });
+			const asksBy = async minutes => {
+				for (let i = 0; i < minutes; i++) await vi.advanceTimersByTimeAsync(60_000);
+				return unused.mock.calls.length;
+			};
+			// Asked at 1, then 2, 4 and 8 checks apart.
+			expect(await asksBy(1)).toBe(1);
+			expect(await asksBy(1)).toBe(1);
+			expect(await asksBy(1)).toBe(2);
+			expect(await asksBy(4)).toBe(3);
+			expect(await asksBy(7)).toBe(3);
+			expect(await asksBy(1)).toBe(4);
+		} finally {
+			vi.clearAllTimers();
+			vi.useRealTimers();
+		}
+	});
+
 	// The step is seen once: had the unanswered sync moved the anchor, the old offset stood for the session.
 	it("asks again at the next check when the sync after a step got no answer", async () => {
 		clock = await fakeServerClock({ local: LOCAL, ahead: 180_000 });

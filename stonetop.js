@@ -229,6 +229,7 @@ Hooks.once("init", () => {
 
 	// Every stamp a client writes (ledger rows, roll markers, camps) is on the server's clock, learned
 	// here, before the first of them; not awaited, since until it answers that is this machine's own.
+	// Guarded by tests/utils/server-clock-stamps.test.js and foundry-compat.test.js "serverNow".
 	void syncServerClock();
 
 	// Before ANY setting is read: adopt this browser's client-scope preferences from an
@@ -998,7 +999,8 @@ Hooks.once("ready", registerEndOfSessionBroadcast);
 Hooks.once("ready", registerMomentBroadcast);
 // The server's clock again, once loading is over: the init sync's requests are slow while the page loads,
 // and a slow answer only bounds the offset loosely (foundry-compat.js#syncServerClock). Then kept right
-// whenever this machine's clock is stepped, by sleep or NTP (watchServerClock).
+// whenever this machine's clock is stepped, by sleep or NTP (watchServerClock). Guarded by
+// tests/utils/foundry-compat.test.js, "serverNow: a real date, on the server's clock".
 Hooks.once("ready", () => {
 	void syncServerClock();
 	watchServerClock();
