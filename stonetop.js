@@ -147,6 +147,7 @@ import { onSteadingPeopleUpdate, repaintOpenSteadingRosters } from "./module/act
 import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/utils/resizable-dialogs.js";
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
+import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
 import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
@@ -355,6 +356,9 @@ Hooks.once("init", () => {
 	// A window that re-renders under a still pointer takes the tooltipped element out of the page,
 	// and Foundry's tooltip, which goes by the pointer, would hang over where it was.
 	registerOrphanedTooltipCleanup();
+
+	// "Book I, p.240" in any window or chat card opens that book there, when this reader has the PDF; text otherwise.
+	registerBookCiteLinks();
 
 	// A button holding only an icon is marked `data-icon-only`, and stonetop.css takes off the
 	// margin core puts after every button icon for a label that isn't there.

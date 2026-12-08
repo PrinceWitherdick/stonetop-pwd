@@ -152,7 +152,6 @@ describe("the character's Notes tab", () => {
 		expect(SHEET).toContain("toSteadingPlans.disabled = false;");
 		expect(SHEET).toContain('toSteadingPlans.addEventListener("click", () => openSteadingPlans());');
 		expect(SHEET).toContain("context.stonetop.planCites = planBookCites();");
-		expect(SHEET).toContain('wireBookCites(html[0].querySelector(".character-notes"));');
 	});
 
 	// Using the move IS making the plan: the GM's requirements need writing down with tick boxes (p.530).

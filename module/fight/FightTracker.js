@@ -45,7 +45,6 @@ import { SYSTEM_ID } from "../system-id.js";
 import { followerCardMemo } from "../actors/character/follower-masters.js";
 import { contextMenuEntry } from "../utils/foundry-compat.js";
 import { bookPageCites } from "../gm-toolkit/book-ref.js";
-import { followBookCite } from "../books/rulebook-icons.js";
 import { format, localize } from "../utils/i18n.js";
 import { escHtml } from "../utils/strings.js";
 import { themedDialogClasses } from "../utils/window-theme.js";
@@ -245,10 +244,6 @@ export function createFightTrackerClass(Base) {
 		/** @inheritDoc */
 		_attachFrameListeners() {
 			super._attachFrameListeners();
-			// Book citations open the GM's copy of the book at that page.
-			this.element.addEventListener("click", event => {
-				if (followBookCite(event.target)) event.preventDefault();
-			});
 			// A fold's open state, remembered so a token moving does not snap it shut. `toggle` does not
 			// bubble, hence the capture.
 			this.element.addEventListener("toggle", event => {

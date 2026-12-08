@@ -41,9 +41,10 @@ function textNodesInBoxes(textNodes) {
 //   • skip   — a CSS selector; a text node whose parent `.closest(skip)` is left untouched
 //              (covers editable controls, content links, and already-wrapped terms for idempotency).
 //   • regex  — a GLOBAL RegExp; `matchAll` walks each node's text with it.
-//   • render — (match, nodeText) => Node | Node[] | string | null. Return null/undefined to keep
-//              the raw matched text; a string becomes a text node; an array appends each in order.
-//              A text node with no match replaced is left as it was.
+//   • render — (match, nodeText, textNode) => Node | Node[] | string | null. Return null/undefined to
+//              keep the raw matched text; a string becomes a text node; an array appends each in order.
+//              A text node with no match replaced is left as it was. Called in document order, so a
+//              caller can carry what one match said on to the next (books/book-cite-links.js does).
 //
 // Callers keep their own cheap `container.textContent` pre-check + setting gate before calling.
 export function replaceTextMatches(container, { skip, regex, render }) {
@@ -79,7 +80,7 @@ export function replaceTextMatches(container, { skip, regex, render }) {
 		regex.lastIndex = 0;
 		for (const match of text.matchAll(regex)) {
 			if (match.index > lastIdx) frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
-			if (append(frag, render(match, text))) replaced = true;
+			if (append(frag, render(match, text, textNode))) replaced = true;
 			else frag.appendChild(document.createTextNode(match[0]));
 			lastIdx = match.index + match[0].length;
 		}

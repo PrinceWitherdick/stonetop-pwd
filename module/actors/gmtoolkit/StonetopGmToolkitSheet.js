@@ -50,7 +50,7 @@ import { readCurrentSeason, currentSeasonView, isCurrentSeasonChange } from "../
 import { localize } from "../../utils/i18n.js";
 import { localizedOnce } from "../../utils/localized-once.js";
 import { getStonetopSteadingActor, stonetopSteadingHeaderButton } from "../../utils/world.js";
-import { rulebookIconRows, openRulebook, followBookCite } from "../../books/rulebook-icons.js";
+import { rulebookIconRows, openRulebook } from "../../books/rulebook-icons.js";
 import { callStruggleAsOne, gmStruggleCall } from "../../struggle/struggle-flow.js";
 
 /**
@@ -618,19 +618,8 @@ export function createStonetopGmToolkitSheetClass(Base) {
 					return;
 				}
 
-				// A page citation, followed: the same book the banner icon opens, at the page
-				// the line was pointing at. Checked next because it is the smallest control on
-				// the sheet and the only one that appears on four different tabs -- Moves,
-				// Homefront, the Core Loop charts -- so its own class is the only thing that can
-				// identify it, and asking the bigger checks below about it first buys nothing.
-				//
-				// The selector and the printed-page rule live with the partial's opener rather
-				// than here: the chip is a shared partial any surface may print, and a branch in
-				// this sheet is not something the next one can reach.
-				if (followBookCite(ev.target)) {
-					ev.preventDefault();
-					return;
-				}
+				// A page citation never reaches this handler: books/book-cite-links.js takes the press
+				// in the capture phase, for every window at once.
 
 				// A diagram, opened big. In OUR zoom window rather than a browser tab: the picture
 				// is a page of the GM's own rulebook, and reading it should not mean leaving the

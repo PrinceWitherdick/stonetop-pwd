@@ -423,12 +423,18 @@ Four skins. Pick one; do not restate its colours in a new rule.
   (to another tab or sheet) stays live there with `pointer-events: auto` on its own class, as the Plans
   pointer does (`.stonetop-plans-pointer-btn`, an Inline button in a gap-spaced `.stonetop-plans-pointer` row).
 - **Words inside a sentence** that take the reader somewhere are a `<button>` wearing `.stonetop-book-cite`
-  (a printed page: `stonetop.book-page-cite` partial, wired by `wireBookCites`) or `.stonetop-text-link`
-  (anywhere else, e.g. the character Notes tab's "Steading's Notes tab"). Same look: inline, bold, the
-  sentence's own font and ink, no underline, and NO tooltip: the words say where it goes. A citation darkens
-  on hover unless the partial is passed `quiet=true` (`.stonetop-book-cite--quiet`, the Plans hint's);
-  `.stonetop-text-link` does not. Never put one in a flex row: the row's
-  gap would split the sentence around it.
+  (a printed page) or `.stonetop-text-link` (anywhere else, e.g. the character Notes tab's "Steading's
+  Notes tab"). Same look: inline, bold, the sentence's own font and ink, no underline, and NO tooltip: the
+  words say where it goes. A citation darkens on hover unless the partial is passed `quiet=true`
+  (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put one in a flex
+  row: the row's gap would split the sentence around it.
+- **A book citation needs no markup of its own.** Write "Book I, p.240" (or "Book II p.370", "Book I,
+  pp.75, 581") in plain text and `module/books/book-cite-links.js` makes it a `.stonetop-book-cite` as any
+  window or chat card renders. A GM always gets the link (with no PDF set it opens the rulebook setup); a
+  player gets it only into Book I and only once its PDF is set, otherwise it stays text, the chip
+  partial's included. Name the book: a bare "(p.216)" is linked only
+  when its own paragraph named a book before it. Nothing wires a click: one capture-phase listener serves
+  the whole client.
 
 ### Buttons beside a field
 

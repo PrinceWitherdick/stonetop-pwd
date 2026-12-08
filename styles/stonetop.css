@@ -47887,12 +47887,22 @@ a.stonetop-share-journal > i { margin-right: 3px; }
    citation out of the line it belongs to.
 
    `.stonetop-text-link` is the same run of pressable words for a link that is not a
-   page: the character's Notes tab sends its reader to the Steading's Notes tab with it. */
+   page: the character's Notes tab sends its reader to the Steading's Notes tab with it.
+
+   ANY WINDOW OR CHAT CARD can hold one: module/books/book-cite-links.js links every
+   "Book I, p.240" as it renders, settings hints and core journals included, hence the
+   `:is(.application, .window-app, .chat-message)` branch. The hover ink stays with our own
+   windows: on core's dark chrome `--st-text` would be dark on dark. */
 .stonetop .stonetop-book-cite,
 .stonetop .stonetop-text-link,
-.stonetop-fight-tracker .stonetop-book-cite {
+.stonetop-fight-tracker .stonetop-book-cite,
+:is(.application, .window-app, .chat-message) .stonetop-book-cite {
 	display: inline;
 	width: auto;
+	/* Core sizes every button to `--button-size` (32px, `height` and `min-height`), which made a
+	   line holding a citation taller than its paragraph's other lines. */
+	height: auto;
+	min-height: 0;
 	margin: 0;
 	padding: 0;
 	border: none;
@@ -47916,7 +47926,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop .stonetop-text-link:hover,
 .stonetop .stonetop-text-link:focus,
 .stonetop-fight-tracker .stonetop-book-cite:hover,
-.stonetop-fight-tracker .stonetop-book-cite:focus {
+.stonetop-fight-tracker .stonetop-book-cite:focus,
+:is(.application, .window-app, .chat-message) .stonetop-book-cite:hover,
+:is(.application, .window-app, .chat-message) .stonetop-book-cite:focus {
 	background: none;
 	box-shadow: none;
 }
@@ -47931,9 +47943,28 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 .stonetop .stonetop-book-cite:focus-visible,
 .stonetop .stonetop-text-link:focus-visible,
-.stonetop-fight-tracker .stonetop-book-cite:focus-visible {
+.stonetop-fight-tracker .stonetop-book-cite:focus-visible,
+:is(.application, .window-app, .chat-message) .stonetop-book-cite:focus-visible {
 	outline: 2px solid var(--st-btn-primary-border);
 	outline-offset: 2px;
+}
+/* A linked citation and the bracket before it (book-cite-links.js#citeNode): the button is a box
+   the line may break before, which left "(" alone at the end of a line. */
+:is(.application, .window-app, .chat-message) .stonetop-book-cite-run {
+	white-space: nowrap;
+}
+/* A themed window paints EVERY body button slate, at (0,4,1) and (0,5,1) on hover (the
+   `.stonetop-themed .window-content button` rules near the top of this file). A citation
+   there is words in a sentence, so it takes the sentence back at a weight above both. */
+:is(.application, .window-app).stonetop-themed .window-content button.stonetop-book-cite:not([type=checkbox]) {
+	background: none;
+	border: none;
+	color: inherit;
+	font-family: inherit;
+}
+:is(.application, .window-app).stonetop-themed .window-content button.stonetop-book-cite:not([type=checkbox]):is(:hover, :focus) {
+	background: none;
+	color: var(--st-text);
 }
 
 .stonetop-gm-toolkit-moves .stonetop-gm-move-page {

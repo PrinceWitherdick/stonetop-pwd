@@ -69,7 +69,6 @@ import { makeColumnsSortable } from "../../utils/sortable-columns.js";
 import { wireAvatarPreview, removeAvatarPreview } from "../../utils/avatar-preview.js";
 import { displayPortraitSrc } from "../../book2-art/people-portraits.js";
 import { planBookCites, plansView, wireSteadingNotesTab } from "../steading/steading-plans.js";
-import { wireBookCites } from "../../books/rulebook-icons.js";
 import { editSteadingPlan } from "../steading/SteadingPlanDialog.js";
 import { settlementPlanStore } from "./settlement-plans.js";
 import { wireKeyboardButtons } from "../../utils/keyboard-buttons.js";
@@ -314,9 +313,6 @@ export function createStonetopSettlementSheetClass(Base) {
 				if (!this.isEditable) return;
 				this.actor.update({ "system.notes": event.currentTarget.value ?? "" });
 			});
-
-			// The Plans hint's page opens the book, for a reader too.
-			wireBookCites(root.querySelector(".stonetop-settlement-notes"));
 
 			// The Notes tab's Plans, wired as Stonetop's are (steading-plans.js), for anyone who may write.
 			if (this.isEditable) {

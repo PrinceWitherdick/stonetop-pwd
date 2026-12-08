@@ -74,6 +74,31 @@ export const RULEBOOKS = Object.freeze([
 	}),
 ]);
 
+/**
+ * The one book a PLAYER is offered: the character sheet's book icon, and the only book a player's citations link
+ * into (books/book-cite-links.js). Book II is the gazetteer and stays with the GM.
+ */
+export const PLAYER_RULEBOOK = 1;
+
+/**
+ * Is a citation into this book a link for this reader?
+ *
+ * For a GM, always (a book the reader knows): with no PDF set, pressing it opens the setup that sets
+ * one (rulebook-icons.js#openBookPage). For a player, only Book I and
+ * only once the GM has set its PDF: a player cannot add the file, and the setup would show them
+ * controls their account refuses.
+ *
+ * Asked at render time, for every citation, because whether a book is set changes during a session.
+ *
+ * @param {number} book
+ */
+export function citeIsFollowable(book) {
+	const n = Number(book);
+	if (!rulebook(n)) return false;
+	if (globalThis.game?.user?.isGM === true) return true;
+	return n === PLAYER_RULEBOOK && hasRulebook(n);
+}
+
 /** One book's descriptor by its number, or null. */
 export function rulebook(book) {
 	return RULEBOOKS.find(b => b.book === Number(book)) ?? null;
@@ -210,6 +235,15 @@ function routed(path) {
 }
 
 /**
+ * A book's file as a URL to fetch: an absolute URL (a book served from somewhere else) as it is,
+ * a data path resolved against the route prefix, exactly as core's own PDF page does it.
+ */
+export function rulebookFileUrl(path) {
+	const src = String(path ?? "").trim();
+	return /^[a-z]+:\/\//i.test(src) ? src : routed(src);
+}
+
+/**
  * The URL that opens one PDF in Foundry's viewer.
  *
  * @param {string} path              a data-relative path, or an absolute URL
@@ -228,9 +262,7 @@ export function rulebookViewerUrl(path, { page, search } = {}) {
 	const src = String(path ?? "").trim();
 	if (!src) return "";
 	const params = new URLSearchParams();
-	// Already a URL (a book served from somewhere else) goes through untouched; a data path is
-	// resolved against the route prefix first, exactly as core's own PDF page does it.
-	params.append("file", /^[a-z]+:\/\//i.test(src) ? src : routed(src));
+	params.append("file", rulebookFileUrl(src));
 
 	const hash = [];
 	if (Number.isFinite(Number(page)) && Number(page) > 0) hash.push(`page=${Math.trunc(page)}`);

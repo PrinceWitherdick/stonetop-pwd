@@ -58,7 +58,8 @@ describe("Book I on a player's own sheet", () => {
 		const row = drawPlaybookRow(readyRulebookIcon(1));
 		expect(row).toContain("fas fa-book");
 		expect(row).not.toContain("fa-book-atlas");
-		expect(SHEET_JS).toMatch(/const PLAYER_BOOK = 1;/);
+		expect(read("module/books/rulebooks.js")).toMatch(/export const PLAYER_RULEBOOK = 1;/);
+		expect(SHEET_JS).toContain("readyRulebookIcon(PLAYER_RULEBOOK)");
 	});
 
 	it("opens the reader", () => {
@@ -128,7 +129,7 @@ describe("where it sits on the sheet", () => {
 	// opening the rules is looking, not writing, so it is not behind an editable guard.
 	it("is wired without an editable guard", () => {
 		expect(SHEET_JS).toContain('html.find(".stonetop-open-book").on("click"');
-		expect(SHEET_JS).toContain("openSharedRulebook(PLAYER_BOOK)");
+		expect(SHEET_JS).toContain("openSharedRulebook(PLAYER_RULEBOOK)");
 		expect(read(HEADER_HBS)).not.toMatch(/\{\{#if editable\}\}[\s\S]{0,200}stonetop-open-book/);
 	});
 });

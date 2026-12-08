@@ -180,14 +180,10 @@ import {editSteadingPlan} from "../steading/SteadingPlanDialog.js";
 import {characterPlanStore} from "./character-plans.js";
 import {inOverYourHeadCardHtml} from "./would-be-hero-cards.js";
 import {pickPersonOnMap} from "../../dialogs/RelationshipLinkDialog.js";
-import {readyRulebookIcon, openSharedRulebook, wireBookCites} from "../../books/rulebook-icons.js";
+import {readyRulebookIcon, openSharedRulebook} from "../../books/rulebook-icons.js";
+import {PLAYER_RULEBOOK} from "../../books/rulebooks.js";
 import { countOf, plural } from "../../utils/plural.js";
 
-/**
- * The one book a PLAYER's sheet offers. Book I is the rules they play by; Book II is the
- * gazetteer, which is the GM's side of the screen and stays on the GM Toolkit.
- */
-const PLAYER_BOOK = 1;
 import {BINDING_ARBITRATION} from "./oaths.js";
 import {CondemnedDialog} from "./dialogs/CondemnedDialog.js";
 import {showBattleJoy, BATTLE_JOY, battleJoyEndsUnrolled} from "./battle-joy.js";
@@ -2561,7 +2557,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// appears for the whole table the moment the GM sets one.
 			//
 			// Book I only. Book II is the gazetteer, which is the GM's side of the screen.
-			context.stonetop.book = readyRulebookIcon(PLAYER_BOOK);
+			context.stonetop.book = readyRulebookIcon(PLAYER_RULEBOOK);
 			return context;
 		}
 
@@ -4135,13 +4131,13 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			// The pointer to the village's plans and the Plans hint's page, for readers too: opening the steading or the book is not a write.
 			// Core has already disabled every button on a sheet the reader cannot write (FormApplication#_disableFields),
-			// so the pointer is enabled again, as wireBookCites does for the cites. Guarded by character-plans.test.js.
+			// so the pointer is enabled again, as the citation pass does for the cites (books/book-cite-links.js). Guarded by
+			// character-plans.test.js.
 			const toSteadingPlans = html[0].querySelector("[data-open-steading-plans]");
 			if (toSteadingPlans) {
 				toSteadingPlans.disabled = false;
 				toSteadingPlans.addEventListener("click", () => openSteadingPlans());
 			}
-			wireBookCites(html[0].querySelector(".character-notes"));
 
 			html.find(".stonetop-create-character-btn").on("click", () => this._onNewCharacter());
 			html.find("[data-onboarding-start]").on("click", ev => {
@@ -5500,7 +5496,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// Book I at the end of the playbook row. Wired for READERS as well as owners, like
 			// the scales below and unlike the candle: opening the rules is looking, not writing.
 			// Only ever drawn once the GM has pointed the world at a copy (see getData).
-			html.find(".stonetop-open-book").on("click", () => openSharedRulebook(PLAYER_BOOK));
+			html.find(".stonetop-open-book").on("click", () => openSharedRulebook(PLAYER_RULEBOOK));
 			// The header candle. `button.` on purpose: the read-only copy is a <span> and must
 			// not be wired, so nothing offers a click that would do nothing.
 			html.find("button.stonetop-holy-light").on("click", this._onHolyLightToggle.bind(this));
