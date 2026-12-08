@@ -27,8 +27,11 @@ const PADS = /var\(--st-trim-top\)[\s\S]*var\(--st-trim-bottom\)/;
 /** The body of the one @supports fallback block, or undefined. */
 const FALLBACK = CSS.match(/@supports not \(text-box: trim-both cap alphabetic\)\s*\{([\s\S]*?\})\s*\}/)?.[1];
 
-/** The stylesheet with that fallback block taken out, so a value it zeroes cannot answer for the real rule. */
-const MAIN = FALLBACK ? CSS.replace(FALLBACK, "") : CSS;
+/** The whole `round()` fallback block, which hands the snapped tokens the unsnapped values. */
+const ROUND_FALLBACK = CSS.match(/@supports not \(width: round\(1\.5px, 1px\)\)\s*\{[\s\S]*?\}\s*\}/)?.[0];
+
+/** The stylesheet with both fallback blocks taken out, so a value they set cannot answer for the real rule. */
+const MAIN = [FALLBACK, ROUND_FALLBACK].reduce((css, block) => (block ? css.replace(block, "") : css), CSS);
 
 describe("the chip-centring tokens", () => {
 	const root = declarations(MAIN, ":root");
@@ -54,6 +57,57 @@ describe("the chip-centring tokens", () => {
 		expect(FALLBACK, "the @supports fallback is gone").toBeTruthy();
 		expect(FALLBACK).toMatch(/--st-trim-top:\s*0px/);
 		expect(FALLBACK).toMatch(/--st-trim-bottom:\s*0px/);
+		expect(FALLBACK).toMatch(/--st-trim-snap-top:\s*0px/);
+		expect(FALLBACK).toMatch(/--st-trim-snap-bottom:\s*0px/);
+	});
+
+	// Blink rounds a box's edges and its words' baseline to the pixel grid separately, so a baseline a
+	// fraction of a pixel into a whole-pixel box rounds the other way from the box's edge whenever the
+	// box lands between pixels. The person picker's chips read 1px high and the rail's selected entry
+	// 1.5px high in the reader's Print Sheets window, centred in a test page that laid them on whole
+	// pixels. Rounding the baseline (the trimmed top plus 1cap) to a whole pixel keeps it with the box.
+	// Measured with person-picker-centre.mjs (RASTER=1) at four sub-pixel positions, roots 12-22.
+	// Without the 0.02em lift: spent before the rounding, it read 0.3px high in every face.
+	it("snap the baseline to a whole pixel below the label's top, keeping the same height", () => {
+		expect(declared(root, "--st-trim-snap-top")).toBe("calc(round((1lh + 1cap) / 2, 1px) - 1cap)");
+		expect(declared(root, "--st-trim-snap-bottom")).toBe("calc(1lh - round((1lh + 1cap) / 2, 1px))");
+	});
+
+	it("fall back to the unsnapped pair where round() is unsupported, ahead of the text-box fallback", () => {
+		const at = CSS.indexOf("@supports not (width: round(1.5px, 1px))");
+		expect(at, "the round() fallback is gone").toBeGreaterThan(-1);
+		expect(at).toBeLessThan(CSS.indexOf("@supports not (text-box: trim-both cap alphabetic)"));
+		const body = CSS.slice(at, CSS.indexOf("}", CSS.indexOf("{", CSS.indexOf("{", at) + 1)));
+		expect(body).toMatch(/--st-trim-snap-top:\s*var\(--st-trim-top\)/);
+		expect(body).toMatch(/--st-trim-snap-bottom:\s*var\(--st-trim-bottom\)/);
+	});
+});
+
+/**
+ * Labels whose box is whole pixels from its edge to its words pad with the SNAPPED pair. The box's
+ * own line has to be whole pixels too, or its bottom edge drifts against the words instead.
+ */
+describe("labels in whole-pixel boxes snap their baseline", () => {
+	it.each([
+		".stonetop-person-picker-chip-name",
+		".stonetop-person-picker-foot button > span",
+	])("%s trims and pads with the snapped pair", sel => {
+		const body = ownRule(MAIN, sel);
+		expect(body, `${sel} has no rule`).toBeTruthy();
+		expect(body).toMatch(TRIM);
+		expect(declared(body, "padding-top")).toBe("var(--st-trim-snap-top)");
+		expect(declared(body, "padding-bottom")).toBe("var(--st-trim-snap-bottom)");
+	});
+
+	it("the person picker's chip sits on a whole-pixel line", () => {
+		expect(ownRule(MAIN, ".stonetop-person-picker-chip")).toMatch(/line-height:\s*1\.5em;\s*line-height:\s*round\(1\.5em, 1px\)/);
+	});
+
+	it("both footer buttons' words are a <span>, which is what takes the trim", () => {
+		const foot = readRepo("templates/dialogs/person-picker.hbs").match(/<footer[\s\S]*?<\/footer>/)[0];
+		const buttons = [...foot.matchAll(/<button\b[\s\S]*?<\/button>/g)].map(m => m[0]);
+		expect(buttons).toHaveLength(2);
+		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.\w+\}\}<\/span>/);
 	});
 });
 
@@ -188,7 +242,6 @@ describe("chips with an icon or a count trim their label element", () => {
 		".stonetop-rapport-chip-name",
 		".stonetop-preparation-chip-name",
 		".stonetop-reminder-chip-text",
-		".stonetop-person-picker-chip-name",
 		".stonetop-timeline-entry-linked-text",
 		".stonetop-expedition-dialog .stonetop-exp-load-move > span",
 		".stonetop-expedition-dialog .stonetop-exp-load-chip .tick",
@@ -638,13 +691,19 @@ describe("the shared left rail centres its words by trimming them", () => {
 	});
 
 	it.each([".stonetop-guide-toc-text", ".stonetop-guide-toc-count", ".stonetop-guide-toc-btn > .stonetop-person-picker-count"])(
-		"%s trims and pads with both tokens", sel => {
+		"%s trims and pads with the snapped pair (the entry is whole pixels to its words)", sel => {
 			const body = declarations(MAIN, sel);
 			expect(body, `${sel} has no rule`).toBeTruthy();
 			expect(body).toMatch(TRIM);
-			expect(declared(body, "padding-top")).toBe("var(--st-trim-top)");
-			expect(declared(body, "padding-bottom")).toBe("var(--st-trim-bottom)");
+			expect(declared(body, "padding-top")).toBe("var(--st-trim-snap-top)");
+			expect(declared(body, "padding-bottom")).toBe("var(--st-trim-snap-bottom)");
 		});
+
+	it("keeps the entry's border and padding whole pixels, which the snapped words rely on", () => {
+		const body = ownRule(MAIN, ".stonetop-guide-toc-btn");
+		expect(declared(body, "padding")).toMatch(/^\d+px \d+px$/);
+		expect(declared(body, "border")).toMatch(/^\d+px solid/);
+	});
 
 	it("draws the icon on the words' line at a whole-pixel size, unnudged", () => {
 		const body = ownRule(MAIN, ".stonetop-guide-toc-icon");

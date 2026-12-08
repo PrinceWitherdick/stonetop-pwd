@@ -1,0 +1,30 @@
+{{!-- One move as the paper playbook prints it: a tick box per take, the name in capitals, any
+      hold circles at the end of the name's line, the "(Requires ...)" line, then the words. A move
+      that needs this one sits under it, indented below a dotted rule (the same partial, once
+      more). Built by module/print/character-pages.js#moveEntry. --}}
+<article class="stonetop-print-move{{#if this.isChild}} stonetop-print-move--child{{/if}}">
+	<div class="stonetop-print-move-self">
+		<h3 class="stonetop-print-move-name">
+			<span class="stonetop-print-marks">{{{this.boxes}}}</span>
+			<span class="stonetop-print-move-title">{{this.name}}{{#if this.isStarred}}*{{/if}}</span>
+			{{#if this.track}}
+			<span class="stonetop-print-move-track">{{#if this.track.label}}<span class="stonetop-print-move-track-label">{{this.track.label}}</span>{{/if}}<span class="stonetop-print-marks">{{{this.track.marks}}}</span></span>
+			{{/if}}
+		</h3>
+		{{#if this.requires}}<p class="stonetop-print-move-requires">{{this.requires}}</p>{{/if}}
+		{{#if this.source}}<p class="stonetop-print-move-requires">{{this.source}}</p>{{/if}}
+		{{#if this.subtitle}}<p class="stonetop-print-move-requires stonetop-print-written">{{this.subtitle}}</p>{{/if}}
+		<div class="stonetop-print-prose">{{{this.html}}}</div>
+		{{#if this.trackLabels}}
+		<p class="stonetop-print-tick-line">
+			{{#each this.trackLabels}}<span class="stonetop-print-tick-word">{{{this.mark}}}<span>{{this.label}}</span></span> {{/each}}
+		</p>
+		{{/if}}
+		{{#if this.markOptions.length}}
+		<ul class="stonetop-print-ticks">
+			{{#each this.markOptions}}{{> "stonetop.print-tick" this}}{{/each}}
+		</ul>
+		{{/if}}
+	</div>
+	{{#each this.children}}{{> "stonetop.print-move" this}}{{/each}}
+</article>

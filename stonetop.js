@@ -151,6 +151,7 @@ import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
 import { registerCampaignActorMenu } from "./module/campaign/campaign-actor-menu.js";
+import { registerPrintActorMenu } from "./module/print/print-actor-menu.js";
 import { registerHomebrewPlaybookMenu } from "./module/playbooks/homebrew-item-menu.js";
 import { registerMissingPlaybookNotice } from "./module/playbooks/homebrew-missing.js";
 import { registerMovePossessionGrants } from "./module/actors/character/homebrew-move-possession.js";
@@ -366,6 +367,7 @@ Hooks.once("init", () => {
 	registerAssignToPlayer();
 	// Retire a PC, a PC or follower become a threat, and back into play (Book I p.584; module/campaign/).
 	registerCampaignActorMenu();
+	registerPrintActorMenu();
 	registerHomebrewPlaybookMenu();
 	registerMissingPlaybookNotice();
 	registerMovePossessionGrants();
@@ -865,6 +867,7 @@ Hooks.once("init", () => {
 		"stonetop.card-gm-moves":             "systems/stonetop-pwd/templates/journal/partials/card-gm-moves.hbs",
 		"stonetop.card-player-moves":         "systems/stonetop-pwd/templates/journal/partials/card-player-moves.hbs",
 		"stonetop.site-group":                "systems/stonetop-pwd/templates/journal/partials/site-group.hbs",
+		// The print document's parts load on the first print (print/print-document.js#PRINT_PARTIALS).
 	};
 	// A release carries every template precompiled; registering them first leaves loadTemplates
 	// nothing to fetch or compile. A checkout carries none, and loads as it always has.

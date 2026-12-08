@@ -78,6 +78,11 @@ export function loadPlaybookPackDocs() {
 		.filter(doc => doc?.type === "playbook");
 }
 
+// Every inventory item source doc (the gear catalog) from packs/src.
+export function loadInventoryPackDocs() {
+	return walkJson(path.join(ROOT, "packs", "src", "stonetop-items", "inventory-items"));
+}
+
 // Every arcanum source doc from packs/src/stonetop-arcana (major/ and minor/). Filtered on
 // the moveType discriminator rather than the file name, which also drops the _folders docs
 // that walkJson picks up on its way through.

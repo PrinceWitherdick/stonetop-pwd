@@ -98,6 +98,16 @@ export const PREFERENCE_GROUPS = [
 		menu: "hoverDescriptionSettings",
 	},
 	{
+		id: "printing",
+		titleKey: "stonetop.sheet.preferences.printing",
+		// The reader's paper and written type, a GM's monster pictures, and under them the button
+		// that prints (`action`).
+		// The last of the reader's own groups, ahead of the table-wide ones: it is found by
+		// searching "print" far more often than by scrolling to it.
+		keys: ["printPaper", "printWrittenStyle", "printMonsterArt"],
+		action: "print",
+	},
+	{
 		id: "timeline",
 		titleKey: "stonetop.sheet.preferences.timeline",
 		// The two Timeline switches, and nobody is offered both: a player gets their own (the tab
@@ -168,7 +178,8 @@ export const PREFERENCE_KEYS = new Set(PREFERENCE_GROUPS.flatMap(group => group.
  * change handler takes its key from a `data-pref` attribute, so hiding the control without
  * refusing the key would leave the setting one hand-edited attribute from being written anyway.
  */
-export const GM_ONLY_KEYS = new Set(["openSheetsInEditMode", "fightTab", "showTimeline", "arcanaSeekerDrawsHomebrew", "seekerAnyMajorArcanum", "seekerAnyMajorHomebrew"]);
+// `printMonsterArt`: monsters are the GM's to print; a player who may see one prints it without.
+export const GM_ONLY_KEYS = new Set(["openSheetsInEditMode", "fightTab", "showTimeline", "arcanaSeekerDrawsHomebrew", "seekerAnyMajorArcanum", "seekerAnyMajorHomebrew", "printMonsterArt"]);
 
 /**
  * Keys the tab offers to a player and not to a GM: the other way round from GM_ONLY_KEYS.
@@ -333,11 +344,12 @@ export function formatRange(value, step) {
  * menu, from another sheet's copy of this tab, or from a `game.settings.set` anywhere else, and
  * a cached row would draw the stale one.
  */
-export function buildPreferenceGroups() {
+export function buildPreferenceGroups({ toolkit = false } = {}) {
 	if (!globalThis.game?.settings?.settings) return [];
 	return PREFERENCE_GROUPS
 		.map(group => {
 			const menu = group.menu ? buildMenu(group.menu) : null;
+			const action = group.action ? buildAction(group.action, { toolkit }) : null;
 			return {
 				id:    group.id,
 				title: loc(group.titleKey),
@@ -349,10 +361,30 @@ export function buildPreferenceGroups() {
 				collapse: `preferences-${group.id}`,
 				rows:  group.keys.map(buildRow).filter(Boolean),
 				menu,
+				action,
 			};
 		})
 		// A group whose every key failed to resolve is a heading over nothing.
-		.filter(group => group.rows.length || group.menu);
+		.filter(group => group.rows.length || group.menu || group.action);
+}
+
+/**
+ * A group's ACTION button: something the tab does, where every other control on it is something
+ * the tab remembers. There is one, "print", and what it prints depends on whose tab this is: a
+ * character's own sheet prints that character, and the GM Toolkit (`toolkit`), which is nobody's
+ * character, asks which sheets. `asks` carries that answer to the button, so its label and what
+ * it does are decided here alone (preferences-tab.js reads it).
+ */
+function buildAction(id, { toolkit = false } = {}) {
+	if (id !== "print") return null;
+	const key = toolkit ? "printSheets" : "printThis";
+	return {
+		id,
+		asks: toolkit,
+		icon: "fa-print",
+		label: loc(`stonetop.sheet.preferences.${key}`),
+		hint: loc(`stonetop.sheet.preferences.${key}Hint`),
+	};
 }
 
 /** The "More…" button's view-model, or null if that submenu is not registered here. */

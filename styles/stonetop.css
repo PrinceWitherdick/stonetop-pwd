@@ -85,21 +85,20 @@
  * (U+005C "\" is intentionally skipped). When the browser needs an italic
  * bracket it pulls the upright glyph from here; every other character still uses
  * the real italic face. These must come after the italic @font-face rules above
- * so they win the unicode-range overlap (last matching rule wins per char). */
+ * so they win the unicode-range overlap (last matching rule wins per char).
+ *
+ * ONLY BESIDE A REAL ITALIC OF THE SAME WEIGHT. A bracket-only face that is the
+ * family's sole face at its weight and style IS that weight and style: every
+ * other letter is outside its range and falls through to the next family. So
+ * there is none for bold italic (Libre Caslon ships no bold italic; a trigger's
+ * bold italic is built from the Italic file, and its brackets from the regular
+ * face below, made heavier) and none for Avara (no italic file at all). Measured
+ * in Chromium: a bold-italic Caslon line and an italic Avara line both drew in
+ * the fallback face while they had one. Guarded by tests/styles/caslon-metrics.test.js. */
 @font-face {
 	font-family: "Libre Caslon Text";
 	src: url("../assets/fonts/libre-caslon-text/LibreCaslonText-Regular.ttf") format("truetype");
 	font-weight: normal;
-	font-style: italic;
-	font-display: swap;
-	unicode-range: U+0028-0029, U+005B, U+005D;
-	ascent-override: 100.5625%;
-	descent-override: 22.4375%;
-}
-@font-face {
-	font-family: "Libre Caslon Text";
-	src: url("../assets/fonts/libre-caslon-text/LibreCaslonText-Bold.ttf") format("truetype");
-	font-weight: bold;
 	font-style: italic;
 	font-display: swap;
 	unicode-range: U+0028-0029, U+005B, U+005D;
@@ -114,24 +113,6 @@
 	font-display: swap;
 	ascent-override: 97.802734375%;
 	descent-override: 29.052734375%;
-	unicode-range: U+0028-0029, U+005B, U+005D;
-}
-@font-face {
-	font-family: "Avara";
-	src: url("../assets/fonts/avara/Avara.woff2") format("woff2"),
-	     url("../assets/fonts/avara/Avara.woff") format("woff");
-	font-weight: normal;
-	font-style: italic;
-	font-display: swap;
-	unicode-range: U+0028-0029, U+005B, U+005D;
-}
-@font-face {
-	font-family: "Avara";
-	src: url("../assets/fonts/avara/Avara-Bold.woff2") format("woff2"),
-	     url("../assets/fonts/avara/Avara-Bold.woff") format("woff");
-	font-weight: bold;
-	font-style: italic;
-	font-display: swap;
 	unicode-range: U+0028-0029, U+005B, U+005D;
 }
 
@@ -792,6 +773,22 @@
 	--st-caps-trim-nudge: -0.02em;
 	--st-trim-top: calc((1lh - 1cap) / 2 + var(--st-caps-trim-nudge));
 	--st-trim-bottom: calc((1lh - 1cap) / 2 - var(--st-caps-trim-nudge));
+
+	/* The same two, with the BASELINE rounded to a whole pixel below the label's top. For a label whose
+	   box is whole pixels from edge to words: a whole-pixel line height, and whole-pixel border and
+	   padding above the label. Blink rounds a box's edges to the pixel grid and the words' baseline to
+	   it separately, so a baseline a fraction of a pixel into its box rounds the other way from the
+	   box's edge whenever the box lands between pixels: the person picker's chips and the left rail
+	   read 1px and 1.5px high in the reader's own window, and centred in a test page that happened to
+	   lay them on whole pixels. A whole-pixel baseline moves with its box wherever the box lands.
+	   WITHOUT --st-caps-trim-nudge: that lift corrects where an unsnapped baseline lands on average,
+	   and spent before rounding it reads 0.3px high in every face. At 1x (roots 12-22, four sub-pixel
+	   positions, three faces): Signika and IM Fell sit within 0.6px, apart from a box landing on an
+	   exact half pixel, which Blink rounds one way for the edge and the other for the words. Libre
+	   Caslon still leans 0.4px high. At 1.25x and 1.5x a CSS pixel is not a device pixel, and the
+	   rounding does not help. Zeroed with the other trim tokens without `text-box`. */
+	--st-trim-snap-top: calc(round((1lh + 1cap) / 2, 1px) - 1cap);
+	--st-trim-snap-bottom: calc(1lh - round((1lh + 1cap) / 2, 1px));
 
 	/* The same for a chip whose words are lowercase by convention (a follower's tags and traits:
 	   "old", "scars", "tells tall tales"). Centred on their capitals, their x-height, which is most of
@@ -14713,6 +14710,12 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 	text-box: trim-both cap alphabetic;
 	transform: translateY(var(--st-caps-trim-nudge, 0em));
 }
+/* Without round() the snapped tokens would not compute, and a label padded with them would lose its
+   padding outright; such a browser gets the unsnapped pair. Before the block below, which zeroes both
+   pairs where there is no `text-box` to pad for. */
+@supports not (width: round(1.5px, 1px)) {
+	:root { --st-trim-snap-top: var(--st-trim-top); --st-trim-snap-bottom: var(--st-trim-bottom); }
+}
 @supports not (text-box: trim-both cap alphabetic) {
 	.stonetop-npc-status-badge-text,
 	.stonetop-condemned-tag-text,
@@ -14720,7 +14723,7 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 	.stonetop-relmap-chip-text { transform: translateY(var(--st-caps-nudge, 0.073em)); }
 	/* Every other chip: nothing is trimmed, so there is no height to put back, and each keeps the
 	   padding it had before trimming. The count disc goes back to flex centring its line box. */
-	:root { --st-trim-top: 0px; --st-trim-bottom: 0px; --st-trim-ex-top: 0px; --st-trim-ex-bottom: 0px; }
+	:root { --st-trim-top: 0px; --st-trim-bottom: 0px; --st-trim-ex-top: 0px; --st-trim-ex-bottom: 0px; --st-trim-snap-top: 0px; --st-trim-snap-bottom: 0px; }
 	.stonetop-condemn-count,
 	.stonetop-marks-count { display: inline-flex; align-items: center; justify-content: center; padding-top: 0; }
 	.stonetop-fight-badge { display: inline-flex; align-items: center; justify-content: center; }
@@ -14740,7 +14743,6 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 .stonetop-rapport-chip-name,
 .stonetop-preparation-chip-name,
 .stonetop-reminder-chip-text,
-.stonetop-person-picker-chip-name,
 .stonetop-timeline-entry-linked-text,
 .stonetop-expedition-dialog .stonetop-exp-load-move > span,
 .stonetop-expedition-dialog .stonetop-exp-load-chip .tick,
@@ -37455,13 +37457,16 @@ th:has(> .stonetop-roll-table-btn) {
 }
 
 /* The person picker's count is its own element (it is rewritten as the find box narrows), the
-   same part of the entry as the shared count. */
+   same part of the entry as the shared count. Padded with the SNAPPED pair, because the entry is
+   whole pixels from its edge to its words (1px border, 6px padding, the rounded line above): on
+   the plain pair the selected entry's words read 1.5px high whenever the rail lands between
+   pixels. */
 .stonetop-guide-toc-text,
 .stonetop-guide-toc-count,
 .stonetop-guide-toc-btn > .stonetop-person-picker-count {
 	text-box: trim-both cap alphabetic;
-	padding-top: var(--st-trim-top);
-	padding-bottom: var(--st-trim-bottom);
+	padding-top: var(--st-trim-snap-top);
+	padding-bottom: var(--st-trim-snap-bottom);
 }
 
 .stonetop-guide-toc-text { flex: 1 1 auto; min-width: 0; }
@@ -51028,8 +51033,10 @@ a.stonetop-share-journal > i { margin-right: 3px; }
    order, rather than relying on either alone: core's rule is inside a cascade layer and this
    file is unlayered, so today we win whatever the specificity, but that is a fact about how
    core's stylesheet is built rather than something this rule should depend on. Core's
-   `flex-direction: column` is deliberately left in place; the frame below is its one child. */
-.stonetop.stonetop-book-reader-window .window-content {
+   `flex-direction: column` is deliberately left in place; the frame below is its one child.
+   The print window (module/print/PrintWindow.js) hands its content box over the same way. */
+.stonetop.stonetop-book-reader-window .window-content,
+.stonetop.stonetop-print-dialog .window-content {
 	display: flex;
 	padding: 0;
 	overflow: hidden;
@@ -51038,7 +51045,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	min-height: 0;
 }
 
-.stonetop-book-reader {
+.stonetop-book-reader,
+.stonetop-print-dialog-body,
+.stonetop-print-dialog-preview {
 	display: flex;
 	flex: 1;
 	/* Both floors are load-bearing on a RESIZABLE window: a flex item's default `min-height`
@@ -51048,7 +51057,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	min-height: 0;
 }
 
-.stonetop-book-reader-frame {
+.stonetop-book-reader-frame,
+.stonetop-print-dialog-frame {
 	flex: 1;
 	width: 100%;
 	height: 100%;
@@ -51056,6 +51066,73 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	/* No background declared on purpose: the framed document paints its own, which follows the
 	   reader's light or dark preference. Painting one here would show as a flash of the wrong
 	   colour for as long as a 60 MB book takes to open. */
+}
+
+/* ── THE PRINT WINDOW (module/print/PrintWindow.js) ──────────────────────────────────────────
+   The window's own chrome only: a column of options and, beside it, a frame. The PAGES are a
+   separate document inside that frame with a stylesheet of their own (styles/stonetop-print.css,
+   STYLEGUIDE.md section 15), which nothing here reaches and which reaches nothing here.
+
+   The content box is handed over whole, as the book reader's is above and for its reasons: the
+   frame paints its own desk-grey mat, and the window's usual padding round it would read as a
+   fault: its content box, body, preview and frame share the book reader's rules above. The class
+   names here are stonetop-print-dialog-<part>; stonetop-print-<part> belongs to the pages
+   (tests/styles/print-stylesheet.test.js keeps the two apart). */
+
+.stonetop-print-dialog-options {
+	display: flex;
+	flex: 0 0 16em;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+	overflow-y: auto;
+	border-right: 1px solid rgb(var(--st-ink-rgb) / 0.12);
+}
+
+.stonetop-print-dialog-eyebrow {
+	margin: 0;
+	font-size: var(--st-fs-xs);
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--st-text-secondary);
+}
+
+.stonetop-print-dialog-names {
+	margin: 0;
+	font-weight: 600;
+	color: var(--st-text);
+}
+
+.stonetop-print-dialog-options .notes {
+	margin: 0;
+}
+
+/* A checkbox and its words, as the Preferences tab sets one: the box inside the label, so the
+   whole line ticks it. */
+.stonetop-print-dialog-toggle {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--st-fs-sm);
+	font-weight: 600;
+	color: var(--st-text-secondary);
+}
+
+/* The button and what it will do, at the foot of the column however tall the window is. */
+.stonetop-print-dialog-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: auto;
+}
+
+/* Holds a line whether or not it has words yet, so the button does not jump when they arrive. */
+.stonetop-print-dialog-status {
+	margin: 0;
+	min-height: 1lh;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
 }
 
 /* The setup window, which is ordinary dialog chrome. -------------------------------------- */
@@ -55076,13 +55153,26 @@ button.stonetop-relmap-subtitle:focus-visible {
 	padding: 1px 8px;
 	font-family: var(--font-stonetop);
 	font-size: var(--st-fs-xs);
-	line-height: 1.5;
+	/* A whole-pixel line, so the chip is whole pixels top to bottom and its name's snapped baseline
+	   (below) moves with it. */
+	line-height: 1.5em;
+	line-height: round(1.5em, 1px);
 	cursor: pointer;
 	border: 1px solid var(--st-btn-primary-bg, #3b4252);
 	border-radius: 999px;
 	background: var(--st-btn-primary-bg, #3b4252);
 	color: var(--st-btn-primary-text, #f5f5f5);
 	transition: background var(--st-duration-sm), border-color var(--st-duration-sm);
+}
+
+/* Trimmed like every chip label, but padded with the SNAPPED pair: the chip is whole pixels from its
+   edge to its name, so the baseline can be too. On the plain pair the name read 1px high wherever
+   the strip landed between pixels, which in the Print Sheets window it did. Guarded by
+   tests/styles/chip-centring.test.js. */
+.stonetop-person-picker-chip-name {
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-snap-top);
+	padding-bottom: var(--st-trim-snap-bottom);
 }
 
 .stonetop-person-picker-chip:hover {
@@ -55168,6 +55258,16 @@ button.stonetop-relmap-subtitle:focus-visible {
 }
 
 .stonetop-person-picker-foot { flex: 0 0 auto; }
+
+/* The two buttons' words, trimmed to their capitals like a chip's. Untrimmed, flex centred their
+   line box, and Signika's line box does not centre on its capitals: both read 1px high at every UI
+   size. Snapped, because the button is whole pixels to its words (1px border, 5px padding, core's
+   28px button line). Both templates' words are a <span>; the dialog relabels the Add button's. */
+.stonetop-person-picker-foot button > span {
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-snap-top);
+	padding-bottom: var(--st-trim-snap-bottom);
+}
 
 /* Options about the whole answer ("Line everyone up"), a quiet row above the buttons. Drawn only by
    a window that asks for them (fight/StartFightDialog.js). */

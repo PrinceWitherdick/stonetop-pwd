@@ -14,7 +14,8 @@ above it.
 [Surfaces](#6-surfaces) · [Controls](#7-controls) · [Dialogs](#8-dialogs-and-guided-windows) ·
 [Chat, journal, HUD](#9-chat-cards-journal-pages-hud) · [Palettes](#10-palettes-and-accessibility) ·
 [Icons](#11-icons-and-glyphs) · [Naming and CSS](#12-naming-and-css-authoring) ·
-[Tests](#13-the-tests-that-hold-this) · [Known gaps](#14-known-gaps)
+[Tests](#13-the-tests-that-hold-this) · [Known gaps](#14-known-gaps) ·
+[Printed pages](#15-printed-pages)
 
 ---
 
@@ -202,6 +203,12 @@ Rules:
 - **Italic** is for flavour and hints: the playbook blurb, appearance line, instinct, a step hint.
   Brackets stay upright in italics (the `@font-face` blocks handle it). The "No Italics" setting
   turns all of it off, so italics may not be the only thing distinguishing two pieces of text.
+- **An upright-bracket face sits only beside a whole face of its weight and style.** A face
+  declared for the brackets alone, where the family has no other face at that weight and style,
+  becomes that weight and style, and every other letter falls through to the next family. Libre
+  Caslon has no bold italic (a move's trigger is built from its Italic, made heavier) and Avara no
+  italic at all, so neither gets a bracket face there. Both stylesheets are held to it by
+  `tests/styles/caslon-metrics.test.js`.
 - **Small caps** (`font-variant: small-caps`): stat names (Strength, Dexterity…).
 - **Uppercase with tracking**: eyebrow labels and table headers — vitals titles, "FORTUNES", a
   follower section heading, a residents-table header. Use `letter-spacing: 0.04em` for dense
@@ -483,6 +490,12 @@ Centring is not optional and not done by eye (`tests/styles/chip-centring.test.j
   `round(1em, 1px)`.
 - A chip whose words are **lowercase by convention** (follower tags) trims to `ex` and pads with
   `--st-trim-ex-top` / `-bottom`.
+- A label whose box is **whole pixels from its edge to its words** (px border and padding, and a
+  line height rounded with `round(…, 1px)`) pads with **`--st-trim-snap-top` / `-bottom`** instead.
+  They round the baseline to a whole pixel below the label's top, so the words move with the box
+  wherever the box lands. On the plain pair, a box that lands between pixels rounds its edge one way
+  and its words the other, and the words read up to 1.5px off. In use: the person picker's chips and
+  footer buttons, and the left rail (`.stonetop-guide-toc-text`).
 - No per-chip pixel nudges.
 
 **A sentence in a flex or grid row goes in one element.** Printed bare beside an icon or a checkbox,
@@ -680,7 +693,8 @@ What that means for a new component:
 ### Writing the rule
 
 - **One stylesheet, unlayered.** Core's rules live in `@layer`, so ours win at any specificity.
-  Don't add layers.
+  Don't add layers. The printed pages are the one exception, with a stylesheet and rules of their
+  own (section 15).
 - **Scope to our own roots.** Global selectors (`body`, `.app`, `.dialog`) restyle other modules.
 - **A default that should lose** goes in `:where()` (zero specificity). **A rule that must beat a
   shared one** carries the shared rule's scope; moving it later in the file does not help when the
@@ -736,6 +750,7 @@ What that means for a new component:
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
 | `hidden-hides` | One `[hidden]` rule for our classes; no per-class re-hides creep back; no `[hidden]` rule shows what it hides |
 | `reduced-motion-exits` | Motion rules key on `.stonetop-less-motion`, never the media query; `applyReduceMotion` sets it for the OS and the setting |
+| `print-stylesheet`, `print/print-templates` | The printed pages (section 15): no mark or frame is a background, no game token or scope, physical sizes, `stonetop-print-` names, nothing pressed or scripted |
 
 When you add a guard, follow their pattern: derive the answer from the values in the file rather
 than from a comment, exempt by exact selector, and include a check that the scan found something.
@@ -781,6 +796,12 @@ delete an entry when it is done.
    shared rule re-heights every wizard's add and mini button, so it wants each looked at.
 9. **Focus-ring offsets vary** (2px, 1px, -2px). The colour is one token now; the offsets depend
    on each control's surroundings.
+9a. **Most trimmed chips still pad with the plain trim pair**, so their words can read up to about
+   1px off when the chip lands between pixels. The snapped pair (section 7) only works in a box that
+   is whole pixels to its words, and most chips have an `em` padding or a unitless line height.
+   Moving each one over means checking its box first. Neither pair helps at 1.25x or 1.5x, where a
+   CSS pixel is not a device pixel. On the snapped pair, Libre Caslon still reads about 0.4px high
+   (up to 1px at some UI sizes) where Signika and IM Fell centre.
 
 **Markup**
 
@@ -845,3 +866,144 @@ repository cannot see, so they want checking in a running Foundry before they ch
     literals while those rules were being reworked in parallel. `token-literals.test.js` lists
     them by exact selector as pending; put each on `--st-duration-sm` / `--st-duration` and drop
     it from the list.
+
+**Printed pages**
+
+19. **An insert's number frames stretch the stat frame's art** to whatever width a follower's frame
+    takes, where the book cut each insert's frames to fit. The specks stretch with it; copying the
+    inserts' own frames needs the inserts as vector PDFs, which the user's copy is not.
+20. **On A4 the steading's placed pages are the letter layout scaled by 0.973** and centred, not
+    laid out afresh for the taller, narrower sheet.
+
+---
+
+## 15. Printed pages
+
+A printed sheet (the Print button on the Preferences tab, the Actors sidebar's Print entry) is
+**a document of its own**: `templates/print/document.hbs`, written into a frame inside the print
+window and printed from there. It loads one stylesheet, **`styles/stonetop-print.css`**, which is
+not listed in `system.json` and never reaches the game page. Everything above this section is
+about the game page and does **not** apply to it; these rules do instead.
+
+| On the game page | On a printed page |
+|---|---|
+| Every colour is a palette token | Black on white. Three inks of the print file's own (`--stonetop-print-ink`, `-quiet`, `-line`); no palette reaches paper |
+| `var(--font-stonetop)`, never a named face | The faces are named: Libre Caslon Text for words, Avara Bold for headings. A printout follows the book, not the reader's Sheet Font. The one exception is what the character wrote (below) |
+| `rem × --stonetop-font-scale` | Type in `pt` (one body size, `--stonetop-print-fs`, and one line height, `--stonetop-print-lh`) and `em` of it; the sheet in `in` / `mm`, and the steading's placed panels in `pt` from the sheet's corner. Never `rem` or `px` |
+| Scoped to `.stonetop` | The document wears neither `.stonetop` nor `.vtt`, so nothing of the game's can reach it |
+| Marks and bullets are `background-image`s | **Nothing the page needs is a background.** A browser prints backgrounds only when its reader ticks "Background graphics". A mark is an `<img>` or inline `<svg>` (`markHtml` in `module/print/print-text.js`); the book's worn bars, frames, badges and titles are `<img>`s of the book's own ink (`module/print/print-ornaments.js`); any other frame is a border; and the one thing generated content draws is a hairline (below) |
+| Font Awesome | Not loaded. No icons |
+| Tooltips, links, buttons | None: nothing on paper is pressed. `printHtml()` strips a description down to its words and emphasis |
+
+Rules of its own:
+
+- **The pages follow the paper playbooks**, measured off the playkit's PDFs: US Letter (or A4)
+  on its side, a 27pt margin and twice that at the fold, a character as one sheet of two
+  half-pages outside and one spread inside. A heading is Avara Bold 10pt under a worn 2pt bar;
+  a 0.5pt rule runs under a heading only where entries follow (Background, Instinct, Moves,
+  Special possessions), and between entries; moves and Introductions steps are parted by 0.25pt.
+  The spread's Moves run two columns each side of the fold under one bar across the sheet.
+  Compare against the playkit's PDFs, not against the sheet: render both and measure (the PDFs
+  carry their text and rules as vectors, so a rule's weight and a baseline's place can be read
+  off them exactly).
+- **A rule finer than a pixel is a hairline, never a border.** Blink draws no border under one
+  CSS pixel (0.75pt), so a 0.25pt border printed at 0.75pt. Every thin rule is an empty `::after`
+  with a 1px border, at the length it rules, squeezed in depth by `scaleY()` to
+  `--stonetop-print-rule` (0.5pt) or `--stonetop-print-rule-fine` (0.25pt), which are scales, not
+  lengths. Never drawn longer and scaled both ways: the unscaled length counts as overflow and
+  every flow reads as too full. Only the debility bracket, outside any flow, scales both ways.
+  Add a ruled part to the "Hairlines" selector lists, not a `border`. A move, entry or step that
+  starts a column has no rule over it, as on paper; only the layout knows which do, so the fit
+  pass marks them `is-column-top` (`markColumnTops` in `print-fit-dom.js`).
+- **The playbook's tick rows are not the inserts'.** A box among words on a line is the book's
+  small one (the capitals' height) everywhere. On the playbook's own pages
+  (`stonetop-print-playbook`: the cover, the back page and the spread, and a continuation page
+  carrying their words) a box beside a name or heading a list row is the book's 6.1pt box, on the
+  column's edge, with its words 13.2pt from its left (`--stonetop-print-box-row`, `-row-indent`).
+  The inserts and the steading set a row's box a word-space from its words. A row that is only a
+  line to write on is built with `BLANK_ROW` (`print-blocks.js`) and runs to the column's edge.
+- **The back page's questions are lines of the body.** The sheet heads a playbook's lists in title
+  case ("What Keeps You Up at Night?"); the paper sets its headings in sentence case and each
+  question as body text with its "(pick 1 or 2)" beside it, upright. A title ending in "…" or "?"
+  is a question (`loreBlocks`); the paper's casing of the book playbooks' titles is a table
+  there (`BOOK_CASE`), since no rule can tell "Helior's" from the words around it.
+- **Libre Caslon at 6.75pt is the book's 8pt.** The book sets Adobe Caslon Pro at 8pt on a 9.6pt
+  line; Libre Caslon is wider and taller for its size, and matches it in both line width and cap
+  height at 6.75pt, on a 1.42 line. So the first step is 6.75pt / 1.42, not "8pt".
+- **A page's type is set by the fit pass** (`module/print/print-fit-dom.js`): the roomiest of
+  `FIT_STEPS` (`module/print/print-fit.js`) that holds the page, by writing `--stonetop-print-fs`
+  and `--stonetop-print-lh` on it. It gives up leading first, then size, to a 6.5pt floor (the
+  user's order); past the last step the words run on to a continuation page. So size everything
+  in `em`, and nothing under 0.9 of the body. The two halves of a sheet are fitted apart (a
+  cover is not squeezed for its back page's answers). A step also sets `--stonetop-print-air`,
+  the share it keeps of the paper's extra space under a bar and round the Stats frames: all of
+  it at the book's size, none once the leading is tight, so a long list of moves is not sent to
+  another page for a few points of air. A column the book starts afresh (Small items,
+  Introductions) gives up its fresh start before anything goes to a continuation page, but only
+  if the half then holds everything.
+- **The book's ornaments are the book's.** The bars, the stat and vital frames, the Introductions
+  blot, the "I am called..." frame, the playbook titles and the steading's page frames are copied
+  from the user's PDFs into `assets/print/` by `scripts/extract-print-ornaments.py` (the user's
+  call, 2026-12-07; `assets/print/ATTRIBUTION.md`), black on transparent, and drawn as `<img>`s
+  named in `print-ornaments.js`. A frame's label sits ON its stroke and knocks its own gap out of
+  it with a ring of the paper's white (`text-shadow`, which prints). Illustrations (maps,
+  petroglyphs) are not copied.
+- **A sheet fills what a character chose, never what they spend.** Stats, Damage, Level, max HP,
+  debilities, taken moves and the options marked at a level are filled; current HP, Armor, XP,
+  holds, uses and Stock, every Inventory mark, a follower's HP and Loyalty, and an NPC's HP are
+  printed blank for a pencil (the user's call; `markRow` in `print-text.js`). The steading sheet
+  is not a character's and keeps every number it has, Surplus and the purses included (the
+  user's call, 2026-12-07).
+- **A chain of flows is one list.** Flows sharing a `data-print-chain` (the spread's two halves of
+  Moves, the steading's two pages of improvements) are poured in order before every measurement
+  (`pourChains` in `print-fit-dom.js`); only what the last cannot hold goes to a continuation page.
+- **The steading is placed, not flowed.** Its pages are `placed` pages
+  (`templates/print/partials/placed.hbs`): the book's frame art at the book's place, and named
+  panels at the book's coordinates in the stylesheet's "The steading" section, each panel a flow
+  of blocks the fit pass measures.
+- **An actor's pages are a run, kept to whole sheets** (`data-print-run`, numbered by
+  `printModel`). A continuation page goes at the END of its run, never straight after the page
+  it continues: a cover and its spread are the two sides of one sheet. After the fit pass,
+  `keepRunsApart` puts a blank page after any run but the last that ends on an odd page, so the
+  next one starts a sheet of its own when printed double-sided, as each paper playbook does.
+- **A flow is flat.** `.stonetop-print-flow` is a set of columns that fill one after another at a
+  fixed height; the fit pass moves whole *children* of it to the next page. Put headings and
+  entries directly in it, not inside a wrapping section.
+- **Centring is against the baseline, by construction.** The print file registers the faces with
+  the main stylesheet's metric overrides (and balances Avara, which the main one does not). A
+  mark's size and `vertical-align` are worked out from the art's own padding so the drawn shape
+  sits on the capitals' middle; `--low` drops it to the x-height's middle beside all-lowercase
+  words, and `--mid` sits between the two inside running prose (`seatClass` in
+  `module/print/print-text.js` decides). A row of a mark and words aligns the two on their first
+  **baseline** (`align-items: baseline`), never by centring in `1lh` or in a tight line box:
+  Blink rounds a face's ascent to whole pixels and floors negative leading, which moves a line
+  box's middle up to a pixel off its letters'. A number in a frame sits on `line-height: normal`
+  in the frame's middle; a frame's label is centred on the stroke (2.55% in from the frame's
+  edge). The white numeral on an Introductions blot and the letter on a steading disc are
+  trimmed to their capitals (`text-box`, on an inline-block). No pixel nudges.
+- **How the character's words are set is the reader's choice.** Every rule that sets those words
+  (`.stonetop-print-written`, `.stonetop-print-fill`, a table's `td`) is in the book's Caslon
+  (`--stonetop-print-face`) and reads `--stonetop-print-written-style`, which the body's
+  `stonetop-print-doc--written-<value>` classes set from the print window's setting
+  (`PRINT_WRITTEN_STYLES` in `module/print/print-options.js`). Never write `font-style: italic`
+  on one of them. Numbers in a frame are not written words and keep the book's style.
+- **No bold-italic Caslon face is declared**, as in the main stylesheet (section 4, "Weight, case,
+  style"): Libre Caslon ships none, and a move's trigger is bold italic.
+- **An insert is a list of blocks.** `templates/print/partials/blocks.hbs` draws one small
+  vocabulary (heading, prose, note, ticks, frames, lines, table, box, entry, move), built with
+  the helpers in `module/print/print-blocks.js`. A new insert or page is a builder that returns
+  blocks (`module/print/insert-pages.js`, `steading-pages.js`, `monster-pages.js`), not a new template; a playbook's
+  lore is blocks on the back page too (`loreBlocks`). Every tick row is
+  `templates/print/partials/tick.hbs`, its marks under `marks`.
+- **A new printable actor type is one entry** in `PRINT_KINDS` (`module/print/print-document.js`):
+  its chooser list, how it is gathered, and its pages. Who may print it is `canPrintActor`.
+- **Player-safe by default.** The pages are built from a snapshot made for a player's eyes on
+  every client (`gatherSheet`), because a printout is handed across the table.
+- **Class names**: `stonetop-print-<part>` (plus `--modifier`, `is-state`) in the print file and
+  its templates only. The print *window's* chrome is `stonetop-print-dialog-<part>`, lives in the
+  main stylesheet and follows every rule above this section.
+- **The preview** is the same document under `@media screen`: a grey desk, a shadow and a `zoom`
+  the window sets. That block is the only place a background may appear.
+- **Check a change in a browser**, not by reading: print the frame's document to PDF headless,
+  count the pages, and look at them beside the paper original.
+

@@ -127,7 +127,9 @@ describe("_ensureSystemMacros", () => {
 		const names = global.game.macros.map(m => m.name);
 		expect(names).not.toContain("Run an Expedition");
 		expect(names).toEqual(expect.arrayContaining(["Welcome to Stonetop", "Die of Fate", "The Chronicle", "End of Session"]));
-		expect(Object.values(global.game.user.hotbar)).toHaveLength(names.length);
+		// Print Sheets is seeded into the Macro Directory and takes no slot (_ensurePrintMacro).
+		expect(names).toContain("Print Sheets");
+		expect(Object.values(global.game.user.hotbar)).toHaveLength(names.filter(n => n !== "Print Sheets").length);
 	});
 
 	// A new world's GM bar: 1-6 filled with no gap, 7-9 empty, End of Session on the 0 key. Write a

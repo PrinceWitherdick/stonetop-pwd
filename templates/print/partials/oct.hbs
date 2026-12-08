@@ -1,0 +1,13 @@
+{{!-- A number's frame, as the paper draws one: the book's worn frame (an image of its own ink,
+      print-ornaments.js#frameArt), the number in its middle, and a label centred on its top
+      stroke ("Strength") and one on its bottom ("(STR)"); a vital has only the lower one.
+
+      Each label knocks its gap out of the stroke with a ring of the paper's white, as the book's
+      do (styles/stonetop-print.css, `.stonetop-print-oct-label`). Context: `{ art, top, value,
+      bottom, isWide }`. --}}
+<div class="stonetop-print-oct{{#if this.isWide}} stonetop-print-oct--wide{{/if}}">
+	<img class="stonetop-print-oct-art" src="{{this.art}}" alt="">
+	<span class="stonetop-print-oct-value">{{this.value}}</span>
+	{{#if this.top}}<span class="stonetop-print-oct-label stonetop-print-oct-label--top">{{this.top}}</span>{{/if}}
+	{{#if this.bottom}}<span class="stonetop-print-oct-label stonetop-print-oct-label--bottom">{{this.bottom}}</span>{{/if}}
+</div>

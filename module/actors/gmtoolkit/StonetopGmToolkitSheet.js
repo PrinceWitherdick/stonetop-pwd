@@ -447,7 +447,7 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			// call asks rather than assuming a GM: the answer is the one rule the character sheet
 			// is gated on too, and a sheet that decided for itself is how the two come to disagree.
 			context.stonetop.showPreferences = showsPreferencesTab(this.actor);
-			context.stonetop.preferences = context.stonetop.showPreferences ? buildPreferenceGroups() : [];
+			context.stonetop.preferences = context.stonetop.showPreferences ? buildPreferenceGroups({ toolkit: true }) : [];
 
 			// The two rulebook icons in the banner, beside the title. Reference this sheet OWES:
 			// every move, diagram and homefront heading on it cites the printed page it was

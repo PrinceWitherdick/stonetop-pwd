@@ -191,7 +191,7 @@ export function introQuestionOverrides() {
  * playbook's `step3`.
  */
 export const NARRATION_PROMPTS = Object.freeze({
-	r1: "On your <strong>first turn</strong>, <strong>introduce yourself</strong>: your name, pronouns, background, origin, and appearance.",
+	r1: "On your <strong>first turn</strong>, <strong>introduce yourself</strong> by name, pronouns, background, origin, and appearance.",
 	r2: "On your <strong>second turn</strong>, <strong>describe your special possessions</strong> and how you contribute to the village (beyond working the fields).",
 });
 
@@ -278,4 +278,28 @@ export function step4Questions(slug) {
 /** The round-6/7 "ask your fellow PCs" questions, or null if unknown. */
 export function step6Questions(slug) {
 	return introDataFor(slug)?.step6 ?? null;
+}
+
+/**
+ * Everything a reader outside the dialog needs to set a playbook's Introductions down whole, with
+ * the GM's edits applied as the dialog applies them: the two table-wide prompts in the GM's
+ * wording, the playbook's step 3 and question lists by index (removed questions included, so an
+ * answer to one still resolves), the indexes still offered, and the GM's own live prompts in
+ * order. Null for a playbook with no Introductions. Read by the print pages
+ * (print/character-pages.js#buildIntro).
+ */
+export function resolvedIntroductions(slug) {
+	const data = introDataFor(slug);
+	if (!data) return null;
+	const added = addedPrompts();
+	return {
+		r1: narrationPrompt("r1"),
+		r2: narrationPrompt("r2"),
+		step3: data.step3 ?? null,
+		step4: data.step4 ?? null,
+		step6: data.step6 ?? null,
+		live: { step4: liveQuestionIndexes(slug, "step4"), step6: liveQuestionIndexes(slug, "step6") },
+		// With the key its answers are kept under, so the page can write a character's answer beneath it.
+		added: added.live.filter(index => added.html[index]).map(index => ({ key: addedRoundKey(index), html: added.html[index] })),
+	};
 }

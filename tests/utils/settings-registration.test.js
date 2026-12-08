@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { WEATHER_FX_PARTS } from "../../module/seasons/weather-fx-parts.js";
+import { PRINT_PAPERS, PRINT_WRITTEN_STYLES, printOptionLabel } from "../../module/print/print-options.js";
 
 // Structural guards on module/settings.js. Settings drift quietly: a hint keeps
 // describing behaviour that moved, a key outlives the feature it gated, a new
@@ -175,6 +176,9 @@ describe("settings registration", () => {
 			declared.add(`stonetop.settings.${key}.name`);
 			declared.add(`stonetop.settings.${key}.hint`);
 		}
+		// The print settings' choices, built from print/print-options.js's values.
+		for (const value of PRINT_PAPERS) declared.add(printOptionLabel("printPaper", value));
+		for (const value of PRINT_WRITTEN_STYLES) declared.add(printOptionLabel("printWrittenStyle", value));
 		const orphans = Object.keys(I18N)
 			.filter(k => k.startsWith("stonetop.settings.") && !declared.has(k));
 		expect(orphans, `en.json strings no setting references:\n  ${orphans.join("\n  ")}`).toEqual([]);

@@ -1,0 +1,4 @@
+{{!-- One row of a tick list: its marks, then its words, and the character's own answer after them
+      when it has one. Every list of ticks in the print document draws its rows with this.
+      Context: `{ marks, html, answer?, crossedOff? }`. --}}
+<li class="stonetop-print-tick{{#if this.crossedOff}} is-crossed-off{{/if}}"><span class="stonetop-print-marks">{{{this.marks}}}</span><span>{{{this.html}}}{{#if this.answer}} <span class="stonetop-print-written">{{this.answer}}</span>{{/if}}</span></li>

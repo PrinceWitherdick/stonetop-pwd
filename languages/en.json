@@ -258,6 +258,11 @@
         "timeline": "Timeline",
         "arcana": "Arcana",
         "fights": "Fights",
+        "printing": "Printing",
+        "printThis": "Print This Sheet…",
+        "printThisHint": "Opens this character laid out like the paper playbook, to print or save as a PDF.",
+        "printSheets": "Print Sheets…",
+        "printSheetsHint": "Choose characters, the steading and people to print or save as PDFs, laid out like the paper playbooks.",
         "worldScoped": "This one is the whole table's, not yours. Changing it changes it for everyone.",
         "worldScopedReload": "This one is the whole table's, not yours. Changing it changes it for everyone, then offers to reload the whole table.",
         "searchLabel": "Search settings",
@@ -1576,6 +1581,23 @@
       "threatOnCanvasCards": {
         "name": "Threats: Show Cards on the Map",
         "hint": "When on, a threat pinned to a scene also draws its full card on the map, anchored to the pin and moving with the scene, so you can read it and tick off its doom track right there on the canvas. Off by default: the pin opens the same card in a window instead. Threats are GM-only prep, so these pins and cards are only ever shown to you."
+      },
+      "printPaper": {
+        "name": "Print Paper",
+        "hint": "The paper in your printer. Printed sheets are laid out for it, on its side.",
+        "letter": "US Letter",
+        "a4": "A4"
+      },
+      "printWrittenStyle": {
+        "name": "Print Written Text: Style",
+        "hint": "How what a character wrote is set: their answers, their name, their gear, the words in a blank. Italic, as the book sets them, upright, or bold. The book's own words keep the book's style.",
+        "italic": "Italic",
+        "upright": "Upright",
+        "bold": "Bold"
+      },
+      "printMonsterArt": {
+        "name": "Print Monster Pictures",
+        "hint": "Print a monster's picture under its stat block, when it has one of its own. A monster showing only its creature type's mark has no picture to print."
       },
       "sheetFont": {
         "name": "Sheet Font",

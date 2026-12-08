@@ -1,0 +1,11 @@
+{
+  "name": "Print Sheets",
+  "type": "script",
+  "img": "systems/stonetop-pwd/assets/icons/macros/print-sheets.svg",
+  "scope": "global",
+  "command": "game.stonetop?.openPrint?.()",
+  "folder": null,
+  "sort": 700000,
+  "_id": "stMacroPrintSh01",
+  "_key": "!macros!stMacroPrintSh01"
+}

@@ -145,45 +145,21 @@
 		<div class="steading-debilities-section steading-stat-block{{#unless stonetop.canEdit}} stonetop-readonly{{/unless}}">
 			<span class="steading-section-label" data-steading-stat="debilities">Debilities</span>
 			<div class="steading-debilities">
+				{{#each stonetop.debilityRows}}
 				<div class="steading-debility">
 					<label class="steading-debility-control"
-					       data-tooltip="Disadvantage to Deploy, Muster, or Pull Together"
+					       data-tooltip="{{this.tip}}"
 					       data-tooltip-direction="UP">
 						<input type="checkbox" class="steading-debility-check"
-						       name="system.attributes.debilities.options.diminished.value"
-						       {{#if stonetop.system.attributes.debilities.options.diminished.value}}checked{{/if}}>
+						       name="{{this.path}}"
+						       {{#if this.marked}}checked{{/if}}>
 						<span class="steading-debility-text">
-							<span class="steading-debility-name">DIMINISHED</span>
-							<span class="steading-debility-desc">by injury/sickness/doubt</span>
+							<span class="steading-debility-name">{{this.name}}</span>
+							<span class="steading-debility-desc">{{this.cause}}</span>
 						</span>
 					</label>
 				</div>
-				<div class="steading-debility">
-					<label class="steading-debility-control"
-					       data-tooltip="Treat Prosperity as if it's 1 lower than it is"
-					       data-tooltip-direction="UP">
-						<input type="checkbox" class="steading-debility-check"
-						       name="system.attributes.debilities.options.lacking.value"
-						       {{#if stonetop.system.attributes.debilities.options.lacking.value}}checked{{/if}}>
-						<span class="steading-debility-text">
-							<span class="steading-debility-name">LACKING</span>
-							<span class="steading-debility-desc">due to shortages/hoarding/distrust</span>
-						</span>
-					</label>
-				</div>
-				<div class="steading-debility">
-					<label class="steading-debility-control"
-					       data-tooltip="Fortunes reset to +0 each season, not +1; folks need Persuading more often"
-					       data-tooltip-direction="UP">
-						<input type="checkbox" class="steading-debility-check"
-						       name="system.attributes.debilities.options.malcontent.value"
-						       {{#if stonetop.system.attributes.debilities.options.malcontent.value}}checked{{/if}}>
-						<span class="steading-debility-text">
-							<span class="steading-debility-name">MALCONTENT</span>
-							<span class="steading-debility-desc">from fear/anger/despair</span>
-						</span>
-					</label>
-				</div>
+				{{/each}}
 			</div>
 		</div>
 	</div>

@@ -1,0 +1,20 @@
+{{!-- A PLACED page: the steading playbook's pages as the book lays them out
+      (module/print/steading-pages.js). The book's own frame art at the book's place, then each
+      panel at its own: a flow of blocks the fit pass measures, or (a purse) one number in a frame
+      the art already draws. Where each sits is the stylesheet's, by name ("The steading"), since
+      a print template carries no inline style. Context: the page's `placed`. --}}
+<div class="stonetop-print-placed stonetop-print-placed--{{this.layout}}">
+	{{#each this.art}}<img class="stonetop-print-placed-art stonetop-print-placed-art--{{this.name}}" src="{{this.src}}" alt="">{{/each}}
+	{{#each this.panels}}
+	{{#if this.number}}
+	<div class="stonetop-print-panel stonetop-print-panel--{{this.name}} stonetop-print-number">
+		<span class="stonetop-print-oct-value">{{this.number.value}}</span>
+		<span class="stonetop-print-oct-label stonetop-print-oct-label--top">{{this.number.label}}</span>
+	</div>
+	{{else}}
+	<div class="stonetop-print-panel stonetop-print-panel--{{this.name}} stonetop-print-flow"{{#if this.chain}} data-print-chain="{{this.chain}}"{{/if}}>
+		{{> "stonetop.print-blocks" this}}
+	</div>
+	{{/if}}
+	{{/each}}
+</div>

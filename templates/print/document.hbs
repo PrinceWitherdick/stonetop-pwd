@@ -1,0 +1,46 @@
+{{!-- The PRINT document: a whole page of its own, written into the preview frame's `srcdoc`
+      (module/print/print-document.js) and printed from there.
+
+      It is a separate document on purpose. Foundry's stylesheet, the reader's palette, their
+      Sheet Font and their Sheet Text Size all live on the game page, and none of them belongs on
+      paper: this page loads one stylesheet, styles/stonetop-print.css, and wears neither
+      `.stonetop` nor `.vtt`.
+
+      `<base>` is the system's own folder, so the stylesheet, the fonts it names and every mark
+      (print-text.js) are plain relative paths. Anything from outside the system (a homebrew
+      playbook's emblem, a world's own map) arrives as a full URL.
+
+      NO SCRIPT, NO CONTROLS: nothing here is pressed. Every tick box and circle is a picture
+      (print-text.js#markHtml), because a browser prints no background-image unless its reader
+      asks for "background graphics". Guarded by tests/print/print-templates.test.js.
+
+      A page draws whatever parts its model carries (print/character-pages.js, insert-pages.js):
+      inserts, a back or a cover each take a half (or, alone on a page, the whole of it); a spread
+      takes the sheet; a placed page (steading-pages.js) lays its panels where the book does.
+
+      `data-print-run` numbers one actor's pages (or the People's shared ones) as a run, which
+      the fit pass keeps together: continuation pages go at its end and the next run starts on a
+      fresh sheet (print-fit-dom.js#keepRunsApart).
+
+      `stonetop-print-playbook` marks the playbook's own pages (cover, back, spread), whose tick
+      lists the book sets apart from the inserts' and the steading's (styles/stonetop-print.css). --}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="{{this.base}}">
+<title>{{this.title}}</title>
+<link rel="stylesheet" href="styles/stonetop-print.css">
+</head>
+<body class="stonetop-print-doc stonetop-print-doc--{{this.paper}} stonetop-print-doc--written-{{this.writtenStyle}}">
+{{#each this.pages}}
+<section class="stonetop-print-page stonetop-print-page--{{this.kind}}{{#if this.spread}} stonetop-print-playbook{{/if}}" data-print-owner="{{this.owner}}" data-print-run="{{this.run}}">
+	{{#each this.inserts}}<div class="stonetop-print-half">{{> "stonetop.print-insert" this}}</div>{{/each}}
+	{{#if this.back}}<div class="stonetop-print-half">{{> "stonetop.print-character-back" this.back}}</div>{{/if}}
+	{{#if this.cover}}<div class="stonetop-print-half">{{> "stonetop.print-character-cover" this.cover}}</div>{{/if}}
+	{{#if this.spread}}{{> "stonetop.print-character-spread" this.spread}}{{/if}}
+	{{#if this.placed}}{{> "stonetop.print-placed" this.placed}}{{/if}}
+</section>
+{{/each}}
+</body>
+</html>

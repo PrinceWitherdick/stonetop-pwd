@@ -1,0 +1,55 @@
+{{!-- The print window (module/print/PrintWindow.js): what is being printed and the reader's two
+      print settings on the left, the pages themselves on the right.
+
+      The selects carry no `name`, as the Preferences tab's do not: they are addressed by
+      `data-print-option`, and each writes the client setting of that name, the same one the
+      Preferences tab and Foundry's settings menu show.
+
+      The frame starts empty. PrintWindow writes the print document into its `srcdoc`, and it is
+      that document, not this window, that is printed. --}}
+<div class="stonetop-print-dialog-body">
+	<div class="stonetop-print-dialog-options">
+		<p class="stonetop-print-dialog-eyebrow">Printing</p>
+		<p class="stonetop-print-dialog-names">{{this.names}}</p>
+
+		{{#each this.options}}
+		<label class="stonetop-cf-label">
+			<span>{{this.label}}</span>
+			<select class="stonetop-cf-input" data-print-option="{{this.key}}">
+				{{#each this.choices}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+			</select>
+		</label>
+		{{#if this.hint}}<p class="notes">{{this.hint}}</p>{{/if}}
+		{{/each}}
+
+		{{!-- A GM's setting, offered only when a monster being printed has a picture of its own. --}}
+		{{#if this.monsterArt}}
+		<label class="stonetop-print-dialog-toggle">
+			<input type="checkbox" class="stonetop-check" data-print-monster-art{{#if this.monsterArt.checked}} checked{{/if}}>
+			<span>{{this.monsterArt.label}}</span>
+		</label>
+		<p class="notes">{{this.monsterArt.hint}}</p>
+		{{/if}}
+
+		{{!-- A GM's own switch, and not a setting: it is off every time the window opens. --}}
+		{{#if this.isGM}}
+		<label class="stonetop-print-dialog-toggle">
+			<input type="checkbox" class="stonetop-check" data-print-gm-details>
+			<span>Include GM-only details</span>
+		</label>
+		<p class="notes">A hidden artifact's tags, and what you have written about an NPC. Leave off for a page you will hand to a player.</p>
+		{{/if}}
+
+		<div class="stonetop-print-dialog-actions">
+			<button type="button" class="stonetop-cta stonetop-cta--wide stonetop-print-dialog-go" disabled>
+				<i class="fas fa-print" aria-hidden="true"></i>
+				<span>Print or Save as PDF</span>
+			</button>
+			<p class="stonetop-print-dialog-status" role="status"></p>
+			<p class="notes">Your print window opens next. Choose your printer there, or its way of saving a PDF. To fold a character's sheet like the paper playbook, print on both sides and flip on the short edge.</p>
+		</div>
+	</div>
+	<div class="stonetop-print-dialog-preview">
+		<iframe class="stonetop-print-dialog-frame" title="Print preview"></iframe>
+	</div>
+</div>

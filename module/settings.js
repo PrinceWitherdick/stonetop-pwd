@@ -13,6 +13,7 @@ import { MIN_MAP_BRIGHTNESS } from "./hooks/map-brightness.js";
 import { applyTimelineKindColours, normalizeKindColours } from "./timeline/timeline-colours.js";
 import { AGES_CHANGED_HOOK, agesToStored, normalizeAges } from "./timeline/timeline-ages.js";
 import { STANDARD_XP_RULES, XP_RULE_SETTINGS } from "./utils/xp.js";
+import { PRINT_PAPERS, PRINT_WRITTEN_STYLES, printChoices } from "./print/print-options.js";
 
 /**
  * A weather-effect setting changed, so the canvas has to catch up with it: unticking Fog must
@@ -621,6 +622,17 @@ export function registerSettings() {
 	// keeps it gone rather than having it reappear every reload.
 	game.settings.register(SYSTEM_ID, "testPopulateMacroSeeded", {
 		name: "Test Populate Macro Seeded",
+		scope: "world",
+		config: false,
+		type: Boolean,
+		default: false
+	});
+
+	// Whether the "Print Sheets" macro has been seeded into this world's Macro Directory
+	// (hooks/Ready.js _ensurePrintMacro). Set after the first GM load, so a GM who deletes the
+	// macro keeps it gone.
+	game.settings.register(SYSTEM_ID, "printMacroSeeded", {
+		name: "Print Sheets Macro Seeded",
 		scope: "world",
 		config: false,
 		type: Boolean,
@@ -1993,6 +2005,42 @@ export function registerSettings() {
 		default: true,
 	});
 
+	// PRINTING (module/print/). Each is the reader's own, because the paper in their printer and
+	// the type they can read are theirs: a player on A4 at a table that prints Letter sets it once
+	// and every printout follows. Read by the print window, which offers the same controls beside
+	// its preview; values and labels from print/print-options.js.
+	game.settings.register(SYSTEM_ID, "printPaper", {
+		name: "stonetop.settings.printPaper.name",
+		hint: "stonetop.settings.printPaper.hint",
+		scope: "client",
+		config: true,
+		type: String,
+		choices: printChoices("printPaper", PRINT_PAPERS),
+		default: PRINT_PAPERS[0],
+	});
+	// The style of what a character WROTE (their answers, names, what fills a blank), apart from the
+	// book's own words: the book sets it in italic, which not every reader finds easy.
+	game.settings.register(SYSTEM_ID, "printWrittenStyle", {
+		name: "stonetop.settings.printWrittenStyle.name",
+		hint: "stonetop.settings.printWrittenStyle.hint",
+		scope: "client",
+		config: true,
+		type: String,
+		choices: printChoices("printWrittenStyle", PRINT_WRITTEN_STYLES),
+		default: PRINT_WRITTEN_STYLES[0],
+	});
+	// A monster's own picture under its stat block. On unless a GM turns it off (the user's call);
+	// off, a stat block is the book's words alone, as Book II sets one. The print window offers it
+	// only when a monster it prints has art.
+	game.settings.register(SYSTEM_ID, "printMonsterArt", {
+		name: "stonetop.settings.printMonsterArt.name",
+		hint: "stonetop.settings.printMonsterArt.hint",
+		scope: "client",
+		config: true,
+		type: Boolean,
+		default: true,
+	});
+
 	// Snapshot of the sheets this user had open at last reload, keyed by document
 	// uuid -> { left, top, width, height, minimized, tabs, editMode } (see
 	// utils/window-restore.js).
@@ -3271,6 +3319,12 @@ export function getArraySetting(key) {
 export function getBooleanSetting(key, fallback = false) {
 	const value = _readSetting(key);
 	return typeof value === "boolean" ? value : fallback;
+}
+
+/** A choice setting, read with the same tolerance: its stored value when `values` holds it, else `values[0]`. */
+export function getChoiceSetting(key, values) {
+	const value = _readSetting(key);
+	return values.includes(value) ? value : values[0];
 }
 
 /**

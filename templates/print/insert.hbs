@@ -1,0 +1,7 @@
+{{!-- One INSERT, a half-page: its blocks in a flow of two columns
+      (module/print/insert-pages.js). A page that is not an insert but is built of the same
+      blocks (the steading's, the NPC cards': module/print/steading-pages.js) takes the whole
+      sheet, in four columns (`wide`). --}}
+<div class="stonetop-print-flow stonetop-print-flow--insert{{#if this.wide}} stonetop-print-flow--wide{{/if}}">
+	{{> "stonetop.print-blocks" this}}
+</div>

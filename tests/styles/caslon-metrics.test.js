@@ -41,8 +41,8 @@ function vertical(file) {
 const percent = (body, prop) => parseFloat(declared(body, prop));
 
 describe("the Libre Caslon Text @font-face rules", () => {
-	it("are all found (regular, bold, italic and the two upright-bracket italics)", () => {
-		expect(caslonFaces).toHaveLength(5);
+	it("are all found (regular, bold, italic and the upright-bracket italic)", () => {
+		expect(caslonFaces).toHaveLength(4);
 	});
 
 	it.each(caslonFaces.map((body, i) => [i, body]))("face %i centres its line box on its capitals", (_, body) => {
@@ -83,6 +83,66 @@ describe("the IM Fell English @font-face rules", () => {
 	it("no longer needs the deep caps nudge it carried before (settings.js)", () => {
 		const settings = fs.readFileSync(path.join(ROOT, "module/settings.js"), "utf8");
 		expect(settings).toMatch(/"im-fell-english":\s*"0\.012em"/);
+	});
+});
+
+// The print document (styles/stonetop-print.css) is a page of its own, so it registers the faces
+// again. A second registration with the file's own metrics would put a tick box beside high words
+// on paper, where nobody measures.
+const PRINT_CSS = readCss("styles/stonetop-print.css");
+const printFaces = family => [...PRINT_CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+	.map(m => m[1])
+	.filter(body => new RegExp(String.raw`font-family:\s*"${family}"`).test(body));
+
+describe("the print stylesheet's faces", () => {
+	it("registers Libre Caslon Text as the main stylesheet does, override for override", () => {
+		const pairs = faces => faces.map(body => [
+			body.match(/url\("\.\.\/([^"]+)"\)/)[1], declared(body, "font-weight"), declared(body, "font-style"),
+			declared(body, "unicode-range"), declared(body, "ascent-override"), declared(body, "descent-override"),
+		].join(" | "));
+		expect(pairs(caslonFaces)).toHaveLength(4);
+		expect(pairs(printFaces("Libre Caslon Text"))).toEqual(pairs(caslonFaces));
+	});
+
+	// Avara is balanced HERE and not in the main stylesheet, where its titles carry lifts of their
+	// own. Ascent 840, descent 320 (upm 1000), and Chromium draws the H 812.5 tall.
+	it("centres Avara's line box on its capitals, keeping its height", () => {
+		const faces = printFaces("Avara");
+		expect(faces).toHaveLength(2);
+		for (const body of faces) {
+			const a = percent(body, "ascent-override");
+			const d = percent(body, "descent-override");
+			expect(a + d).toBeCloseTo(116, 6);
+			expect(a - d).toBeCloseTo(81.25, 6);
+		}
+	});
+
+	it("leaves no face to arrive late: a page fitted in a fallback face overflows in the real one", () => {
+		const all = [...PRINT_CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]);
+		expect(all.length).toBeGreaterThan(5);
+		for (const body of all) expect(declared(body, "font-display")).toBe("block");
+	});
+});
+
+// A face that covers only the brackets (the upright-bracket italics) and is the ONLY face its family
+// has at that weight and style IS that weight and style: every other letter is outside its range and
+// falls through to the next family. Libre Caslon has no bold italic, so a bold-italic bracket face
+// sent every move trigger to the fallback (the printed PDF named Georgia-BoldItalic; the game page,
+// measured in Chromium, drew Signika); Avara has no italic, so its bracket faces sent every italic
+// Avara word there too. A bracket face only ever sits beside a real face of its weight and style.
+describe("an upright-bracket face", () => {
+	const faceRules = css => [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]).map(body => ({
+		family: declared(body, "font-family"), weight: declared(body, "font-weight"),
+		style: declared(body, "font-style"), ranged: !!declared(body, "unicode-range"),
+	}));
+	it.each([["styles/stonetop.css", CSS], ["styles/stonetop-print.css", PRINT_CSS]])("in %s has a whole face of its weight and style beside it", (_, css) => {
+		const rules = faceRules(css);
+		const ranged = rules.filter(r => r.ranged);
+		expect(ranged.length).toBeGreaterThan(0);
+		for (const r of ranged) {
+			const whole = rules.some(w => !w.ranged && w.family === r.family && w.weight === r.weight && w.style === r.style);
+			expect(whole, `${r.family} ${r.weight} ${r.style}`).toBe(true);
+		}
 	});
 });
 

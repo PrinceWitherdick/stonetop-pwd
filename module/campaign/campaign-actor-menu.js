@@ -5,13 +5,10 @@
 //    (campaign/become-threat.js).
 //  - "Return to Play" for a PC who retired, left or turned villain: GM only, for a mistake or a return.
 
-import { contextMenuEntry } from "../utils/foundry-compat.js";
+import { actorOfSidebarRow as actorOfRow, contextMenuEntry } from "../utils/foundry-compat.js";
 import { canRetire, openRetireDialog, returnToPlay } from "./retire-pc.js";
 import { canBecomeThreat, openBecomeThreatDialog } from "./become-threat.js";
 import { hasLeftPlay } from "./left-play.js";
-
-/** The world actor a sidebar row stands for. */
-const actorOfRow = target => globalThis.game?.actors?.get?.(target?.dataset?.entryId) ?? null;
 
 /** The three entries, readable by both v13 and v14 cores. */
 export function campaignMenuEntries() {

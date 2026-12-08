@@ -507,6 +507,11 @@ export function contextMenuEntry({ label, icon, visible = () => true, run }) {
 	};
 }
 
+/** The world actor an Actors sidebar row stands for (a context menu entry's `target`), or null. */
+export function actorOfSidebarRow(target) {
+	return globalThis.game?.actors?.get?.(target?.dataset?.entryId) ?? null;
+}
+
 /**
  * Move tokens straight to new places in one write, through walls, with no animation along the way:
  * core's "displace" movement, which is how a GM rearranges a map rather than how a token walks.

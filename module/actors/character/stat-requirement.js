@@ -5,6 +5,13 @@
 // `requirement.note`, which stays display-only because the engine can't verify it
 // (e.g. the Would-Be Hero's "All 6 marks in Potential for Greatness").
 
+// The six stats' names by key, in the sheet's order. The one table: the sheet's stat block, the
+// onboarding dialog, a roll card and a printed requirement all spell a stat from it.
+export const STAT_NAMES = Object.freeze({
+	str: "Strength", dex: "Dexterity", con: "Constitution",
+	int: "Intelligence", wis: "Wisdom", cha: "Charisma",
+});
+
 // Human-readable label for a stat-requirement map: "STR +2" (or "STR +2, DEX +1" when
 // more than one stat is gated). Null when there are no stat requirements to show.
 // The stat abbreviation is just the key upper-cased (str → STR) for all six stats.

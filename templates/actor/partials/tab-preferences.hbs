@@ -132,6 +132,19 @@
 				{{#if menu.hint}}<p class="notes">{{menu.hint}}</p>{{/if}}
 			</div>
 			{{/if}}
+
+			{{!-- A group's action: the one control on this tab that DOES something and stores
+			      nothing (Print). Drawn as the submenu button above is, and for the same reason
+			      carries no `name`. Wired in module/utils/preferences-tab.js. --}}
+			{{#if this.action}}
+			<div class="stonetop-preference-row stonetop-preference-menu-row">
+				<button type="button" class="stonetop-preference-menu" data-preference-action="{{this.action.id}}"{{#if this.action.asks}} data-preference-asks{{/if}}>
+					<i class="fas {{this.action.icon}}" aria-hidden="true"></i>
+					<span>{{this.action.label}}</span>
+				</button>
+				{{#if this.action.hint}}<p class="notes">{{this.action.hint}}</p>{{/if}}
+			</div>
+			{{/if}}
 		</div>
 		{{/each}}
 

@@ -1,0 +1,17 @@
+{{!-- The INSIDE of the folded playbook, one spread across the whole sheet: Stats and vitals beside
+      Special possessions, then the Moves in four columns
+      (module/print/character-pages.js#buildSpread). --}}
+<div class="stonetop-print-band">
+	{{> "stonetop.print-character-stats" this}}
+
+	{{#if this.possessions}}
+	<section class="stonetop-print-possessions">
+		{{> "stonetop.print-possessions-heading" this.possessions}}
+		<div class="stonetop-print-possession-list">
+			{{> "stonetop.print-character-possessions" this.possessions}}
+		</div>
+	</section>
+	{{/if}}
+</div>
+
+{{> "stonetop.print-character-moves" this}}

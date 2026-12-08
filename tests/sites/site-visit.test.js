@@ -96,7 +96,8 @@ describe("the button", () => {
 	it("hands the picker who to tick", () => {
 		const picker = readRepo("module/dialogs/PersonPickerDialog.js");
 		const wrapper = picker.slice(picker.indexOf("export function pickPerson("));
-		expect(wrapper).toMatch(/formatManyLabel, selected,\n\t\}, \{ id:/);
+		// However the list it passes on is wrapped.
+		expect(wrapper).toMatch(/new PersonPickerDialog\(\{[^}]*\bselected\b[^}]*\}, \{ id:/);
 		expect(readRepo("module/sites/site-visit.js")).toContain("selected:    party.map(pc => pc.id)");
 	});
 });

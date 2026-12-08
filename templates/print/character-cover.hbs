@@ -1,0 +1,85 @@
+{{!-- The playbook's COVER, the right-hand half of the outside of the folded sheet: the title (the
+      book's own distressed name, or Avara for a playbook the book does not print), then
+      Background in the first column and Instinct, Appearance, Place of origin and name in the
+      second (module/print/character-pages.js#buildCover).
+
+      The flow is a FLAT run of headings and entries, not sections inside sections: when a page
+      cannot hold everything at the smallest size, the fit pass moves whole children of the flow
+      onto a continuation page (module/print/print-fit-dom.js), and it can only move what sits
+      directly in it. --}}
+<header class="stonetop-print-title">
+	<div class="stonetop-print-title-words">
+		<h1 class="stonetop-print-title-name">{{#if this.titleArt}}<img class="stonetop-print-title-art" src="{{this.titleArt}}" alt="{{this.title}}">{{else}}{{this.title}}{{/if}}</h1>
+		<div class="stonetop-print-tagline">{{{this.tagline}}}</div>
+	</div>
+	{{#if this.emblem}}<img class="stonetop-print-emblem" src="{{this.emblem}}" alt="">{{/if}}
+	{{{this.bars.title}}}
+</header>
+<div class="stonetop-print-flow stonetop-print-flow--cover stonetop-print-playbook">
+	{{#if this.backgrounds.length}}
+	<h2 class="stonetop-print-heading stonetop-print-heading--plain">Background <span class="stonetop-print-heading-note">(Choose 1)</span></h2>
+	{{/if}}
+	{{#each this.backgrounds}}
+	<div class="stonetop-print-entry">
+		<h3 class="stonetop-print-entry-name">{{{this.mark}}}<span>{{{this.label}}}</span></h3>
+		<div class="stonetop-print-prose">{{{this.html}}}</div>
+		{{#if this.choices}}
+		<div class="stonetop-print-prose">{{{this.choices.lead}}}</div>
+		<ul class="stonetop-print-ticks{{#if this.choices.inline}} stonetop-print-ticks--inline{{/if}}">
+			{{#each this.choices.options}}
+			{{> "stonetop.print-tick" this}}
+			{{/each}}
+		</ul>
+		{{/if}}
+		{{#each this.lists}}
+		<ul class="stonetop-print-ticks">
+			{{#each this.options}}
+			{{> "stonetop.print-tick" this}}
+			{{/each}}
+		</ul>
+		{{/each}}
+		{{#each this.tracks}}
+		<p class="stonetop-print-track"><span>{{this.label}}</span> <span class="stonetop-print-marks">{{{this.marks}}}</span></p>
+		{{/each}}
+		{{#each this.texts}}
+		<p class="stonetop-print-answer"><span class="stonetop-print-answer-label">{{this.label}}</span> <span class="stonetop-print-written">{{this.value}}</span></p>
+		{{/each}}
+	</div>
+	{{/each}}
+
+	<h2 class="stonetop-print-heading stonetop-print-heading--plain stonetop-print-break-column">Instinct <span class="stonetop-print-heading-note">(Choose 1)</span></h2>
+	{{#each this.instincts}}
+	<div class="stonetop-print-entry">
+		{{#if this.isBlank}}
+		<h3 class="stonetop-print-entry-name">{{{this.mark}}}<span class="stonetop-print-fill stonetop-print-fill--line"></span></h3>
+		{{else}}
+		<h3 class="stonetop-print-entry-name">{{{this.mark}}}<span>{{this.word}}</span></h3>
+		<p class="stonetop-print-entry-line">{{this.description}}</p>
+		{{/if}}
+	</div>
+	{{/each}}
+
+	<h2 class="stonetop-print-heading">{{{this.bars.appearance}}}Appearance</h2>
+	<p class="stonetop-print-note">Choose 1 on each line, or make something up:</p>
+	{{#each this.appearance}}
+	<p class="stonetop-print-tick-line">
+		{{#each this.options}}<span class="stonetop-print-tick-word">{{{this.mark}}}<span>{{this.text}}</span></span> {{/each}}
+		{{#if this.written}}<span class="stonetop-print-written">{{this.written}}</span>{{/if}}
+	</p>
+	{{/each}}
+
+	<h2 class="stonetop-print-heading">{{{this.bars.origin}}}Place of origin and name</h2>
+	<p class="stonetop-print-note">Stonetop is your home, or close enough, but where are you (or your family) from originally? Pick 1 and a name to match (or make up something similar).</p>
+	{{#each this.origins}}
+	<div class="stonetop-print-tick stonetop-print-origin">
+		<span class="stonetop-print-marks">{{{this.mark}}}</span>
+		<span><strong>{{this.region}}</strong>{{#if this.place}} (<span class="stonetop-print-written">{{this.place}}</span>){{/if}}{{#if this.names}}: {{this.names}}{{/if}}{{#if this.question}} <em>{{this.question}}</em>{{/if}}{{#if this.answer}} <span class="stonetop-print-written">{{this.answer}}</span>{{/if}}</span>
+	</div>
+	{{/each}}
+
+	<div class="stonetop-print-called">
+		<img class="stonetop-print-called-art" src="{{this.calledArt}}" alt="">
+		<span class="stonetop-print-called-label">I am called...</span>
+		<span class="stonetop-print-called-name">{{this.name}}</span>
+	</div>
+</div>

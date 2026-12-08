@@ -20,6 +20,7 @@
 - [Relationships, Notes and Reminders](Relationships-Notes-and-Reminders)
 - [The Rulebook Reader](The-Rulebook-Reader)
 - [Preferences and Accessibility](Preferences-and-Accessibility)
+- [Printing Sheets](Printing-Sheets)
 - [Playbook Notes](Playbook-Notes)
 
 **For GMs**

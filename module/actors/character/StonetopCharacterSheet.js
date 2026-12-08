@@ -14556,7 +14556,22 @@ export function createStonetopCharacterSheetClass(Base) {
 			const crewDef = await this._stonetopCharacter.crewSource(playbookDoc);
 			const companionDef = await this._stonetopCharacter.companionSource(playbookDoc);
 			const { crewStats, companionBonuses } = await this._stonetopCharacter.followerCardBonuses(playbookDoc, crewDef);
-			const groups = this._buildFollowersData(playbookDoc, null, crewStats, companionBonuses, crewDef, companionDef);
+			return this._flatFollowerCards(this._buildFollowersData(playbookDoc, null, crewStats, companionBonuses, crewDef, companionDef));
+		}
+
+		/**
+		 * Every follower card this character has, flat, as the Followers tab draws them, from a snapshot
+		 * and playbook the caller already has (the print pages, print/print-document.js): the snapshot carries the
+		 * crew and companion bonuses and sources the tab's render reads, so they are not worked out twice.
+		 * The cards carry the sheet's own edit and fold state too, which such a reader ignores.
+		 */
+		followerCards(snapshot, playbookDoc) {
+			const groups = this._buildFollowersData(playbookDoc, snapshot.inventory?.outfit?.prosperity ?? null,
+				snapshot.crewBonuses ?? undefined, snapshot.companionBonuses ?? undefined, snapshot.crewDef, snapshot.companionDef);
+			return this._flatFollowerCards(groups).filter(Boolean);
+		}
+
+		_flatFollowerCards(groups) {
 			return [groups.animalCompanion, groups.crew, ...(groups.initiates ?? []), ...groups.beasts, ...groups.custom];
 		}
 

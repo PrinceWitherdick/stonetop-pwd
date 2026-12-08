@@ -1,5 +1,6 @@
 // Descriptions for animal companion trait tags — checked before compendium lookup.
 import { isMajorArcanumItem } from "../../../arcana-icons.js";
+import { STAT_NAMES } from "../stat-requirement.js";
 import { withMarkOptionList } from "../mark-option-list.js";
 import { parseMovePickCount, allowedMarkableActions, backgroundMoveNames, backgroundPossessionSlugs, startingMoveChoiceNames } from "../StonetopCharacter.js";
 import { ARCANA_PACK, STONETOP_SCOPE } from "../StonetopFlags.js";
@@ -2469,14 +2470,7 @@ export class CharacterOnboardingDialog extends StonetopDialog {
 				.map(statScoreLabel);
 			statScoresDisplay = statScores.join(", ");
 
-			const STAT_DEFS = [
-				{ key: "str", abbr: "STR", label: "Strength" },
-				{ key: "dex", abbr: "DEX", label: "Dexterity" },
-				{ key: "con", abbr: "CON", label: "Constitution" },
-				{ key: "int", abbr: "INT", label: "Intelligence" },
-				{ key: "wis", abbr: "WIS", label: "Wisdom" },
-				{ key: "cha", abbr: "CHA", label: "Charisma" },
-			];
+			const STAT_DEFS = Object.entries(STAT_NAMES).map(([key, label]) => ({ key, abbr: key.toUpperCase(), label }));
 			statBoxes = STAT_DEFS.map(s => {
 				const assigned = this._selections.stats[s.key];
 				const otherCount = {};
