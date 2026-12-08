@@ -206,6 +206,29 @@ describe("rows stamped with an uptime", () => {
 		expect(sortLedgerEntries([...stored].reverse()).map(e => e.id)).toEqual(["w1b", "w1a", "w2", "w3"]);
 	});
 
+	// A merge rewrote the write's newest row where it was stored, ahead of its older siblings, with the
+	// later stamp: read as a write of its own, it sorted below them.
+	it("keep a row a later change merged into above the older rows of its own write", () => {
+		const merge = { kind: "numeric", key: "system.xp", from: 3, to: 5 };
+		const stored = [
+			{ id: "first", action: "a", timestamp: 40_000, seq: 1 },
+			{ id: "xp", action: "XP changed from 3 to 5", timestamp: 130_000, seq: 4, merge },
+			{ id: "level", action: "b", timestamp: 100_000, seq: 2 },
+			{ id: "bond", action: "c", timestamp: 130_000, seq: 5 },
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["bond", "xp", "level", "first"]);
+	});
+
+	// A relaunch's first write also follows a later uptime, but its seq counts on from the stored head.
+	it("keep a relaunch's write above a mergeable row stored before it", () => {
+		const merge = { kind: "numeric", key: "system.xp", from: 3, to: 4 };
+		const stored = [
+			{ id: "before", action: "a", timestamp: 18_000_000, seq: 50, merge },
+			{ id: "after", action: "b", timestamp: 60_000, seq: 51 },
+		];
+		expect(sortLedgerEntries(stored).map(e => e.id)).toEqual(["after", "before"]);
+	});
+
 	it("leave a row with no stamp at all where it always sorted: last, in the order stored", () => {
 		const stored = [
 			{ id: "u", action: "a", timestamp: 5_000 },
