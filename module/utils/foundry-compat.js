@@ -249,7 +249,10 @@ let serverClockOffset = 0;
 /** How many syncs have started, and which of them last set the offset: an older one never overwrites a newer. */
 let syncsStarted = 0;
 let syncApplied = 0;
-/** This machine's clock less its monotonic one, when the last sync started: it moves when the clock is stepped. */
+/**
+ * This machine's clock less its monotonic one, when the sync that last set the offset started: it moves
+ * when the clock is stepped. A sync that heard nothing leaves it, so the next check asks again.
+ */
 let clockAnchor = null;
 
 /**
@@ -309,7 +312,7 @@ export async function syncServerClock({
 	wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
 } = {}) {
 	const generation = ++syncsStarted;
-	clockAnchor = localClockDrift();
+	const anchor = localClockDrift();
 	let low = -Infinity;
 	let high = Infinity;
 	for (let i = 0; i < samples; i++) {
@@ -335,6 +338,7 @@ export async function syncServerClock({
 	if (Number.isFinite(low) && Number.isFinite(high) && generation > syncApplied) {
 		serverClockOffset = Math.min(Math.max(0, low), high);
 		syncApplied = generation;
+		clockAnchor = anchor;
 	}
 	return serverClockOffset;
 }
@@ -348,9 +352,9 @@ function localClockDrift() {
 }
 
 /**
- * Whether this machine's clock has been stepped since the last sync (waking from sleep, an NTP correction,
- * someone setting it by hand), so the offset learned then no longer holds. Read against the monotonic clock,
- * which no step moves; true too when no sync has run.
+ * Whether this machine's clock has been stepped since the offset was last learned (waking from sleep, an
+ * NTP correction, someone setting it by hand), so that offset no longer holds. Read against the monotonic
+ * clock, which no step moves; true too until a sync has heard from the server.
  */
 export function serverClockMoved() {
 	const drift = localClockDrift();
@@ -361,7 +365,8 @@ export function serverClockMoved() {
 /**
  * Keep serverNow right for the rest of the session: ask the server again whenever this machine's clock has
  * been stepped, looked for every `every` ms and whenever the page is shown again. A check that finds
- * nothing moved sends nothing. Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on
+ * nothing moved sends nothing; a sync the server did not answer is asked again at the next check, or a
+ * stale offset would stand until the next step. Guarded by tests/utils/foundry-compat.test.js, "serverNow: a real date, on
  * the server's clock".
  *
  * @param {object}   [options]

@@ -310,6 +310,19 @@ describe("serverNow: a real date, on the server's clock", () => {
 			vi.useRealTimers();
 		}
 	});
+
+	// The step is seen once: had the unanswered sync moved the anchor, the old offset stood for the session.
+	it("asks again at the next check when the sync after a step got no answer", async () => {
+		clock = await fakeServerClock({ local: LOCAL, ahead: 180_000 });
+		clock.advance(180_000);
+		expect(serverClockMoved()).toBe(true);
+		const down = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+		await syncServerClock({ fetch: down, samples: 2, wait: async () => {} });
+		expect(serverClockMoved()).toBe(true);
+		// The machine's clock now agrees with the server's.
+		expect(await syncServerClock({ fetch: server(0), samples: 1 })).toBe(0);
+		expect(serverClockMoved()).toBe(false);
+	});
 });
 
 // A record dated by its own card must read as no older than that card, to the millisecond.
