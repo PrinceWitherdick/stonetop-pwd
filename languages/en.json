@@ -346,7 +346,6 @@
         "bookPage": "Book {book}, page {page}",
         "bookPageAlt": "and again on page {alt} for a site",
         "bookPageJoin": ", ",
-        "bookPageOpen": "Open Book {book} at page {page}",
         "expand": "What the book says about this move"
       },
       "homefront": {

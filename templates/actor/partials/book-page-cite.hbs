@@ -5,6 +5,11 @@
       printing reads "Book I, page 180, and again on page 300 for a site", and one control over
       that whole sentence would take a GM who pressed the words "page 300" to page 180.
 
+      No `data-tooltip`: a link inside a sentence carries no hover text.
+
+      `quiet` keeps the chip in its sentence's ink on hover (`stonetop-book-cite--quiet`), for a
+      citation inside a hint that is already set apart.
+
       `sep` is printed BEFORE its chip and is empty on the first, so this loop never has to ask
       which chip it is on.
 
@@ -15,4 +20,4 @@
 
       Emitted on ONE line, because every one of the four places that draws this puts it inside a
       run of prose where a stray newline is a stray space. --}}
-{{#each cites}}{{this.sep}}<button type="button" class="stonetop-book-cite" data-book="{{this.book}}" data-page="{{this.page}}" data-tooltip="{{this.tip}}">{{this.text}}</button>{{/each~}}
+{{#each cites}}{{this.sep}}<button type="button" class="stonetop-book-cite{{#if ../quiet}} stonetop-book-cite--quiet{{/if}}" data-book="{{this.book}}" data-page="{{this.page}}">{{this.text}}</button>{{/each~}}

@@ -117,6 +117,12 @@ export function openSharedRulebook(book) {
 export function openBookPage(book, printed) {
 	if (!rulebook(book)) return null;
 	if (!hasRulebook(book)) {
+		// A player's sheets cite pages too (the Plans hint), and the setup would show them controls their account
+		// refuses: told whose job it is instead, as `openSharedRulebook` does.
+		if (globalThis.game?.user && !game.user.isGM) {
+			ui.notifications?.warn?.(format("stonetop.books.notShared", { title: bookTitle(book) }));
+			return null;
+		}
 		openRulebooksDialog();
 		return null;
 	}
@@ -147,8 +153,15 @@ export function followBookCite(target) {
 	return true;
 }
 
-/** Make every citation chip under `root` work, for a surface that has no click chain of its own. */
+/**
+ * Make every citation chip under `root` work, for a surface that has no click chain of its own.
+ *
+ * Switched back on first: core disables every button on a V1 sheet its reader cannot edit
+ * (FormApplication#_disableFields), and opening a book is reading, not writing. So call it after
+ * `super.activateListeners`.
+ */
 export function wireBookCites(root) {
+	for (const el of root?.querySelectorAll?.(".stonetop-book-cite") ?? []) el.disabled = false;
 	root?.addEventListener?.("click", ev => {
 		if (followBookCite(ev.target)) ev.preventDefault();
 	});

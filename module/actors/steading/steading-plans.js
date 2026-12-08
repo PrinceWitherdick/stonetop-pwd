@@ -25,6 +25,22 @@
 import { escHtml } from "../../utils/strings.js";
 import { confirmOutcome } from "../../utils/ask-with-buttons.js";
 import { getStonetopSteadingActorOrWarn } from "../../utils/world.js";
+import { bookPageCites } from "../../gm-toolkit/book-ref.js";
+import { hasRulebook } from "../../books/rulebooks.js";
+
+/** Where Make a Plan is printed, for the Plans hint's citation. */
+const MAKE_A_PLAN_PAGE = Object.freeze({ book: 1, page: 530 });
+
+/**
+ * The Plans hint's "Book I, page 530" as a chip that opens the book there (templates/actor/partials/book-page-cite.hbs),
+ * once the world has a copy of Book I. Empty otherwise, and the hint prints the page as plain text: a player cannot add
+ * the file, so a chip would only open setup they are refused. A GM gets the chip either way, since pressing it with no
+ * book opens the window that sets one. Per render, because whether the book is set is what changes between renders.
+ */
+export function planBookCites() {
+	const isGM = globalThis.game?.user?.isGM === true;
+	return (isGM || hasRulebook(MAKE_A_PLAN_PAGE.book)) ? bookPageCites(MAKE_A_PLAN_PAGE) : [];
+}
 
 /** The requirement prompts Make a Plan lists (Book I p.530), offered as suggestions when adding one. */
 export const PLAN_REQUIREMENT_PROMPTS = Object.freeze([

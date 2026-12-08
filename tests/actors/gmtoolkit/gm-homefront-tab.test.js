@@ -305,7 +305,7 @@ describe("Homefront tab — the view-model", () => {
 		// The citation the tab draws is a LIST of chips, one per page it names, because each has
 		// to be separately clickable; `bookPageRef` below is the flat sentence the chat card gets.
 		expect(life.body.groups[0].pageCites).toEqual([
-			{ text: "Book II, page 16", book: 2, page: 16, sep: "", tip: "Open Book II at page 16" },
+			{ text: "Book II, page 16", book: 2, page: 16, sep: "" },
 		]);
 		// The whole reason `book` exists on these entries: without it, a Book II page prints as a
 		// Book I one, which is a citation that sends a GM to the wrong book and looks right.

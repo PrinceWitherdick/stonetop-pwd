@@ -725,8 +725,8 @@ describe("the Seeker major-grant buttons centre on the house inline button", () 
 	});
 });
 
-// The pointers to where plans are kept (a character's Notes tab to Stonetop's, the Improvements intro to its Notes
-// tab) stand on the house .stonetop-inline-btn, unnudged, in a gap-spaced row. Measured 11-22 with the text-centring
+// The pointer to where plans are kept (the Improvements intro to its Notes tab; a character's Notes tab now points
+// with in-sentence words, `.stonetop-text-link`) stands on the house .stonetop-inline-btn, unnudged, in a gap-spaced row. Measured 11-22 with the text-centring
 // audit (plans-centre.mjs, its chip height limit raised past core's 28px button line) at UI roots 16 and 20,
 // 1x/1.25x/1.5x, in all three faces: each label within 1px of its button's middle (0.5 but Signika at 20); a 6px
 // padding-top read +1.5.
@@ -744,7 +744,6 @@ describe("the Plans pointers centre on the house inline button", () => {
 	});
 
 	it.each([
-		["templates/actor/partials/tab-notes.hbs", /class="stonetop-inline-btn stonetop-plans-pointer-btn" data-open-steading-plans><i class="fas fa-list-check" aria-hidden="true"><\/i>/],
 		["templates/actor/partials/steading-tab-improvements.hbs", /class="stonetop-inline-btn stonetop-plans-pointer-btn" data-steading-open-plans [^>]*><i class="fas fa-list-check" aria-hidden="true"><\/i>/],
 	])("%s draws the house inline button", (file, pattern) => {
 		expect(readRepo(file)).toMatch(pattern);

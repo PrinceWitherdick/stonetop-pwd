@@ -47,7 +47,7 @@ function bookNumeral(book) {
  * on it.
  *
  * @param   {{page?: number, pageAlt?: number, book?: number}} entry
- * @returns {Array<{text: string, book: number, page: number, sep: string, tip: string}>}
+ * @returns {Array<{text: string, book: number, page: number, sep: string}>}
  *          Empty for an entry with no page, which is falsy to Handlebars' `#if` and so can be
  *          handed straight to a template.
  */
@@ -76,13 +76,12 @@ export function bookPageCites(entry) {
 	return cites;
 }
 
-/** One chip, with the tooltip that says what pressing it does. */
+/**
+ * One chip. No tooltip: a link inside a sentence carries no hover text, and the words already
+ * say where it goes.
+ */
 function cite({ key, data, book, page, sep }) {
-	return {
-		text: format(key, data),
-		book, page, sep,
-		tip: format("stonetop.gmToolkit.moves.bookPageOpen", { book: bookNumeral(book), page }),
-	};
+	return { text: format(key, data), book, page, sep };
 }
 
 /**

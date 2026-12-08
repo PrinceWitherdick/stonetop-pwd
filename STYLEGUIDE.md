@@ -414,7 +414,14 @@ Four skins. Pick one; do not restate its colours in a new rule.
 - Icon first, then the label. Buttons name what they do (section 8).
 - `.stonetop-readonly` turns off every button under it. A button that only takes the reader somewhere
   (to another tab or sheet) stays live there with `pointer-events: auto` on its own class, as the Plans
-  pointers do (`.stonetop-plans-pointer-btn`, an Inline button in a gap-spaced `.stonetop-plans-pointer` row).
+  pointer does (`.stonetop-plans-pointer-btn`, an Inline button in a gap-spaced `.stonetop-plans-pointer` row).
+- **Words inside a sentence** that take the reader somewhere are a `<button>` wearing `.stonetop-book-cite`
+  (a printed page: `stonetop.book-page-cite` partial, wired by `wireBookCites`) or `.stonetop-text-link`
+  (anywhere else, e.g. the character Notes tab's "Steading's Notes tab"). Same look: inline, bold, the
+  sentence's own font and ink, no underline, and NO tooltip: the words say where it goes. A citation darkens
+  on hover unless the partial is passed `quiet=true` (`.stonetop-book-cite--quiet`, the Plans hint's);
+  `.stonetop-text-link` does not. Never put one in a flex row: the row's
+  gap would split the sentence around it.
 
 ### Buttons beside a field
 

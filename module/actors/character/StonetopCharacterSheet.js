@@ -175,12 +175,12 @@ import {PIETY, BOLSTER, PREPARATION_ARCANA, holdBlessing, shareBlessing} from ".
 import {giveAdvantageCardHtml, seekInsightQuestionsFor} from "./give-advantage.js";
 import {IRON_WILL, UNFETTERED, ironWill, unfettered} from "./will-and-restraint.js";
 import {openBolster, bolsterCardData, editPreparationFor, dropPreparation, preparationChip} from "./bolster.js";
-import {openSteadingPlans, plansView, wireSteadingNotesTab} from "../steading/steading-plans.js";
+import {openSteadingPlans, planBookCites, plansView, wireSteadingNotesTab} from "../steading/steading-plans.js";
 import {editSteadingPlan} from "../steading/SteadingPlanDialog.js";
 import {characterPlanStore} from "./character-plans.js";
 import {inOverYourHeadCardHtml} from "./would-be-hero-cards.js";
 import {pickPersonOnMap} from "../../dialogs/RelationshipLinkDialog.js";
-import {readyRulebookIcon, openSharedRulebook} from "../../books/rulebook-icons.js";
+import {readyRulebookIcon, openSharedRulebook, wireBookCites} from "../../books/rulebook-icons.js";
 import { countOf, plural } from "../../utils/plural.js";
 
 /**
@@ -1732,10 +1732,11 @@ export function createStonetopCharacterSheetClass(Base) {
 			context.stonetop.enrichedNotes = context.stonetop.notes
 				? await foundry.applications.ux.TextEditor.enrichHTML(context.stonetop.notes)
 				: "";
-			// Notes tab: this character's own plans (Make a Plan, p.530; character-plans.js), and whose
-			// Notes tab the village's shared plans are on, for the pointer under them.
+			// Notes tab: this character's own plans (Make a Plan, p.530; character-plans.js), and whether
+			// there is a steading whose Notes tab holds the village's shared plans, for the pointer under them.
 			context.stonetop.plans = plansView(characterPlanStore(this.actor)._flags.plans);
-			context.stonetop.steadingName = getStonetopSteadingActor()?.name ?? "";
+			context.stonetop.planCites = planBookCites();
+			context.stonetop.hasSteading = !!getStonetopSteadingActor();
 			context.stonetop.movelist ??= {};
 			// Kept for the name-click, which needs a move's SOURCE text to build its card and
 			// cannot read it off an item: a playbook move you have not taken is rendered from
@@ -4132,8 +4133,15 @@ export function createStonetopCharacterSheetClass(Base) {
 				const store = characterPlanStore(this.actor);
 				wireSteadingNotesTab(html[0], store, { within: ".character-notes", editPlan: planId => editSteadingPlan(store, planId) });
 			}
-			// The pointer to the village's plans, for readers too: opening the steading is not a write.
-			html[0].querySelector("[data-open-steading-plans]")?.addEventListener("click", () => openSteadingPlans());
+			// The pointer to the village's plans and the Plans hint's page, for readers too: opening the steading or the book is not a write.
+			// Core has already disabled every button on a sheet the reader cannot write (FormApplication#_disableFields),
+			// so the pointer is enabled again, as wireBookCites does for the cites. Guarded by character-plans.test.js.
+			const toSteadingPlans = html[0].querySelector("[data-open-steading-plans]");
+			if (toSteadingPlans) {
+				toSteadingPlans.disabled = false;
+				toSteadingPlans.addEventListener("click", () => openSteadingPlans());
+			}
+			wireBookCites(html[0].querySelector(".character-notes"));
 
 			html.find(".stonetop-create-character-btn").on("click", () => this._onNewCharacter());
 			html.find("[data-onboarding-start]").on("click", ev => {

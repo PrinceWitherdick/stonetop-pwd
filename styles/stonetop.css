@@ -22433,8 +22433,8 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	color: var(--st-text-secondary);
 	font-size: var(--st-fs-xs);
 }
-/* A pointer to where plans are kept (Make a Plan, p.530): a character's Notes tab to Stonetop's, and the
-   Improvements tab's intro to its Notes tab. A sentence and the house inline button, spaced by gap and
+/* A pointer to where plans are kept (Make a Plan, p.530): the Improvements tab's intro to its Notes tab. (A
+   character's Notes tab points at Stonetop's with a `.stonetop-text-link` inside its sentence.) A sentence and the house inline button, spaced by gap and
    nudged nowhere (tests/styles/chip-centring.test.js). Upright inside the italic intro, and live on a
    read-only tab, since it only moves the reader. */
 .stonetop-plans-pointer {
@@ -47879,8 +47879,12 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 
    `display: inline` and `width: auto` for the same reason in the other direction:
    core gives buttons a block box and a full-width stretch, and either would break a
-   citation out of the line it belongs to. */
+   citation out of the line it belongs to.
+
+   `.stonetop-text-link` is the same run of pressable words for a link that is not a
+   page: the character's Notes tab sends its reader to the Steading's Notes tab with it. */
 .stonetop .stonetop-book-cite,
+.stonetop .stonetop-text-link,
 .stonetop-fight-tracker .stonetop-book-cite {
 	display: inline;
 	width: auto;
@@ -47904,6 +47908,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
    ink coming up out of muted instead. */
 .stonetop .stonetop-book-cite:hover,
 .stonetop .stonetop-book-cite:focus,
+.stonetop .stonetop-text-link:hover,
+.stonetop .stonetop-text-link:focus,
 .stonetop-fight-tracker .stonetop-book-cite:hover,
 .stonetop-fight-tracker .stonetop-book-cite:focus {
 	background: none;
@@ -47913,7 +47919,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-fight-tracker .stonetop-book-cite:hover {
 	color: var(--st-text);
 }
+/* A quiet citation (the Plans hint's Make a Plan, Book I p.530) keeps its ink on hover, as
+   `.stonetop-text-link` does. */
+.stonetop .stonetop-book-cite--quiet:hover {
+	color: inherit;
+}
 .stonetop .stonetop-book-cite:focus-visible,
+.stonetop .stonetop-text-link:focus-visible,
 .stonetop-fight-tracker .stonetop-book-cite:focus-visible {
 	outline: 2px solid var(--st-btn-primary-border);
 	outline-offset: 2px;

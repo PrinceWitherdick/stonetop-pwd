@@ -57,7 +57,8 @@ import {readCurrentWeather, currentWeatherView} from "../../seasons/current-weat
 import {openSeasonPicker} from "../../seasons/season-picker.js";
 import {SEASONAL_GAINS} from "../../dialogs/spring-burst-data.js";
 import {applySeasonalGains, MECHANICAL_GAIN_KEYS, tradeOpportunityLinksHtml, wireTradeOpportunityLinks} from "./seasonal-gains.js";
-import {contentGuidelinesView, plansView, wireSteadingNotesTab} from "./steading-plans.js";
+import {contentGuidelinesView, planBookCites, plansView, wireSteadingNotesTab} from "./steading-plans.js";
+import {wireBookCites} from "../../books/rulebook-icons.js";
 import {editSteadingPlan} from "./SteadingPlanDialog.js";
 import {addStonetopSteadingButton} from "../../utils/world.js";
 import {createInlineActionsDialog} from "../../utils/inline-actions-dialog.js";
@@ -507,6 +508,7 @@ export function createStonetopSteadingSheetClass(Base) {
 			const notesFlags = this._stonetopSteading._flags;
 			context.stonetop.contentGuidelines = contentGuidelinesView(notesFlags.contentGuidelines);
 			context.stonetop.plans = plansView(notesFlags.plans);
+			context.stonetop.planCites = planBookCites();
 			context.stonetop.editMode = this._editMode;
 			context.stonetop.canEdit = this.isEditable;
 			// Which layout this user reads this sheet in: the pre-rail one (stat band above the
@@ -992,6 +994,9 @@ export function createStonetopSteadingSheetClass(Base) {
 			// rather than the card falling through to core's own drop.
 			wireCardDropZone(html[0].querySelector(".tab.improvements"),
 				STEADING_IMPROVEMENT_DRAG_TYPE, (data) => this._onDropSteadingImprovement(data.improvement));
+
+			// The Plans hint's page opens the book, for a reader too.
+			wireBookCites(html[0].querySelector(".steading-notes"));
 
 			if (!this.isEditable) return;
 
