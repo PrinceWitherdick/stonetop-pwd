@@ -2022,7 +2022,6 @@ export function registerSettings() {
 	// book's own words: the book sets it in italic, which not every reader finds easy.
 	game.settings.register(SYSTEM_ID, "printWrittenStyle", {
 		name: "stonetop.settings.printWrittenStyle.name",
-		hint: "stonetop.settings.printWrittenStyle.hint",
 		scope: "client",
 		config: true,
 		type: String,
@@ -2035,6 +2034,18 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, "printMonsterArt", {
 		name: "stonetop.settings.printMonsterArt.name",
 		hint: "stonetop.settings.printMonsterArt.hint",
+		scope: "client",
+		config: true,
+		type: Boolean,
+		default: true,
+	});
+	// A major arcanum's art heading its card. On unless turned off; off, a card is its words alone.
+	// Anyone's, not a GM's alone as printMonsterArt is: the art is the card's own, and a player
+	// prints the cards their characters hold. The print window offers it only when a card it prints
+	// has art.
+	game.settings.register(SYSTEM_ID, "printArcanaArt", {
+		name: "stonetop.settings.printArcanaArt.name",
+		hint: "stonetop.settings.printArcanaArt.hint",
 		scope: "client",
 		config: true,
 		type: Boolean,

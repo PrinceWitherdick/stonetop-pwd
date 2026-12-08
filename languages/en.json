@@ -1590,7 +1590,6 @@
       },
       "printWrittenStyle": {
         "name": "Print Written Text: Style",
-        "hint": "How what a character wrote is set: their answers, their name, their gear, the words in a blank. Italic, as the book sets them, upright, or bold. The book's own words keep the book's style.",
         "italic": "Italic",
         "upright": "Upright",
         "bold": "Bold"
@@ -1598,6 +1597,10 @@
       "printMonsterArt": {
         "name": "Print Monster Pictures",
         "hint": "Print a monster's picture under its stat block, when it has one of its own. A monster showing only its creature type's mark has no picture to print."
+      },
+      "printArcanaArt": {
+        "name": "Print Arcana Pictures",
+        "hint": "Print a major arcanum's picture at the head of its card. Minor arcana have no picture to print."
       },
       "sheetFont": {
         "name": "Sheet Font",

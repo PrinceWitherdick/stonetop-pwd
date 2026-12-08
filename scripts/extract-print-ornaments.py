@@ -2,7 +2,7 @@
 """
 Copy the paper sheets' ornaments into assets/print/ for the printed pages (module/print/).
 
-    python scripts/extract-print-ornaments.py <Character_playbooks_(all).pdf> <Playbook_-_Steading_(spreads).pdf>
+    python scripts/extract-print-ornaments.py <Character_playbooks_(all).pdf> <Playbook_-_Steading_(spreads).pdf> [<Book_I_-_Stonetop_(single_pages).pdf>]
 
 WHY. The printed pages are matched to the paper playbooks (STYLEGUIDE.md section 15), and what
 makes the paper look like itself is its worn ink: the speckled black bars over each heading, the
@@ -34,9 +34,11 @@ Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "print"
 DPI = 1200
-# The steading's page frames are whole pages of stencil; 600 ppi is past what a printer resolves
-# and a quarter of the file.
-PAGE_FRAME_SCALE = 0.5
+# The steading's page frames are whole pages of stencil, kept at 300 ppi. A printer is handed every
+# pixel: Chrome decodes each frame and compresses it again into the print job, and at 600 ppi the
+# four frames (90 megapixels) hold the game for ~2.7s after the print dialog. At 300 ppi that is a
+# quarter, and the worn edges print the same at reading distance.
+PAGE_FRAME_SCALE = 0.25
 
 # The playbooks, in the PDF's order: each is two pages, the cover side first.
 PLAYBOOKS = ["the-blessed", "the-fox", "the-heavy", "the-judge", "the-lightbearer",
@@ -173,8 +175,37 @@ def steading(path: str) -> None:
                     save(untitled(art, rect), "steading/front-untitled.webp")
 
 
+def bitmap(doc: fitz.Document, xref: int) -> Image.Image:
+    """A 1-bit image (not a stencil) whose samples are its ink: these carry a Decode that inverts
+    them, so the sample IS the coverage (read the other way, the paper round the mark was ink)."""
+    pix = fitz.Pixmap(doc, xref)
+    if pix.n != 1:
+        pix = fitz.Pixmap(fitz.csGRAY, pix)
+    return ink(Image.frombytes("L", (pix.width, pix.height), pix.samples))
+
+
+# Book I's inserts chapter (pp.142-147, 0-based pages 141-146): the head-and-shoulders mark beside
+# each follower on the Initiates, Crew and Followers inserts, and the paw beside the Animal
+# Companion's name. Each is an 18pt square 1-bit image, found by where it is placed.
+INSERT_MARKS = {"portrait": (146, 27.0, 59.0), "paw": (142, 172.5, 60.0)}
+
+
+def inserts(path: str) -> None:
+    doc = fitz.open(path)
+    print("Inserts:", path)
+    for name, (page_no, x0, y0) in INSERT_MARKS.items():
+        for xref, w, h, rect in stencils_on(doc[page_no]):
+            if abs(rect.x0 - x0) < 0.5 and abs(rect.y0 - y0) < 0.5:
+                save(bitmap(doc, xref), f"inserts/{name}.webp")
+                break
+        else:
+            sys.exit(f"No {name} mark on page {page_no + 1}")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     playbooks(sys.argv[1])
     steading(sys.argv[2])
+    if len(sys.argv) == 4:
+        inserts(sys.argv[3])

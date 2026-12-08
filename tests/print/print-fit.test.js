@@ -9,7 +9,7 @@ import { declared, declarations, readCss } from "../fakes/css.js";
 describe("FIT_STEPS", () => {
 	// The paper's own setting first: ACaslon 8pt on 9.6pt is Libre Caslon 6.75pt at 1.42.
 	it("starts at the paper's size and leading", () => {
-		expect(FIT_STEPS[0]).toEqual({ size: 6.75, leading: 1.42, air: 1 });
+		expect(FIT_STEPS[0]).toEqual({ size: 6.75, leading: 1.42, air: 1, gap: 1 });
 	});
 
 	// The user's order: leading goes before size, and each step holds no less than the one before.
@@ -19,6 +19,9 @@ describe("FIT_STEPS", () => {
 			expect(now.size).toBeLessThanOrEqual(was.size);
 			expect(now.leading).toBeLessThanOrEqual(was.leading);
 			expect(now.air).toBeLessThanOrEqual(was.air);
+			expect(now.gap).toBeLessThanOrEqual(was.gap);
+			// The space between moves goes last of all, once the floor is reached.
+			if (now.gap < was.gap) expect(was.size).toBe(FIT_FLOOR);
 			// Size goes only once the leading is as tight as it gets.
 			if (now.size < was.size) expect(was.leading).toBe(Math.min(...FIT_STEPS.map(s => s.leading)));
 		}

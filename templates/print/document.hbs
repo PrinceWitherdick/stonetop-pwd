@@ -16,14 +16,17 @@
 
       A page draws whatever parts its model carries (print/character-pages.js, insert-pages.js):
       inserts, a back or a cover each take a half (or, alone on a page, the whole of it); a spread
-      takes the sheet; a placed page (steading-pages.js) lays its panels where the book does.
+      takes the sheet; a placed page (steading-pages.js) lays its panels where the book does; a page
+      of cards (card-pages.js) is a grid of arcana and treasures to cut out.
 
       `data-print-run` numbers one actor's pages (or the People's shared ones) as a run, which
-      the fit pass keeps together: continuation pages go at its end and the next run starts on a
-      fresh sheet (print-fit-dom.js#keepRunsApart).
+      the fit pass keeps together: what it cannot hold goes in the empty half of a page with one
+      insert, or else on a page at its end, and the next run starts on a fresh sheet
+      (print-fit-dom.js#carryOver, #keepRunsApart).
 
-      `stonetop-print-playbook` marks the playbook's own pages (cover, back, spread), whose tick
-      lists the book sets apart from the inserts' and the steading's (styles/stonetop-print.css). --}}
+      `stonetop-print-book-rows` marks the playbook's own pages (cover, back, spread), whose tick
+      lists the book sets as it does the inserts' and apart from the steading's (insert.hbs wears
+      it too; styles/stonetop-print.css, THE BOOK'S ROWS). --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,12 +37,13 @@
 </head>
 <body class="stonetop-print-doc stonetop-print-doc--{{this.paper}} stonetop-print-doc--written-{{this.writtenStyle}}">
 {{#each this.pages}}
-<section class="stonetop-print-page stonetop-print-page--{{this.kind}}{{#if this.spread}} stonetop-print-playbook{{/if}}" data-print-owner="{{this.owner}}" data-print-run="{{this.run}}">
+<section class="stonetop-print-page stonetop-print-page--{{this.kind}}{{#if this.spread}} stonetop-print-book-rows{{/if}}" data-print-owner="{{this.owner}}" data-print-run="{{this.run}}">
 	{{#each this.inserts}}<div class="stonetop-print-half">{{> "stonetop.print-insert" this}}</div>{{/each}}
 	{{#if this.back}}<div class="stonetop-print-half">{{> "stonetop.print-character-back" this.back}}</div>{{/if}}
 	{{#if this.cover}}<div class="stonetop-print-half">{{> "stonetop.print-character-cover" this.cover}}</div>{{/if}}
 	{{#if this.spread}}{{> "stonetop.print-character-spread" this.spread}}{{/if}}
 	{{#if this.placed}}{{> "stonetop.print-placed" this.placed}}{{/if}}
+	{{#if this.cards}}{{> "stonetop.print-cards" this.cards}}{{/if}}
 </section>
 {{/each}}
 </body>

@@ -1,4 +1,5 @@
 {{!-- One row of a tick list: its marks, then its words, and the character's own answer after them
-      when it has one. Every list of ticks in the print document draws its rows with this.
+      when it has one (`is-answered`: an Introductions question then drops its line to write on).
+      Every list of ticks in the print document draws its rows with this.
       Context: `{ marks, html, answer?, crossedOff? }`. --}}
-<li class="stonetop-print-tick{{#if this.crossedOff}} is-crossed-off{{/if}}"><span class="stonetop-print-marks">{{{this.marks}}}</span><span>{{{this.html}}}{{#if this.answer}} <span class="stonetop-print-written">{{this.answer}}</span>{{/if}}</span></li>
+<li class="stonetop-print-tick{{#if this.crossedOff}} is-crossed-off{{/if}}{{#if this.answer}} is-answered{{/if}}"><span class="stonetop-print-marks">{{{this.marks}}}</span><span>{{{this.html}}}{{#if this.answer}} <span class="stonetop-print-written">{{this.answer}}</span>{{/if}}</span></li>

@@ -46,7 +46,7 @@ If your GM has turned off **Relationship Map** in the world settings, the Relati
 
 Three macros sit in the Macros sidebar (the folder icon in the right-hand sidebar) rather than on the hotbar:
 
-- **Print Sheets** asks which characters, steading and people to print, then opens the print window. Players can see and use it too. See [Printing Sheets](Printing-Sheets). It is also in the **Stonetop Macros** compendium.
+- **Print Sheets** asks which characters, steading, people, monsters, arcana and treasures to print, then opens the print window. Players can see and use it too. See [Printing Sheets](Printing-Sheets). It is also in the **Stonetop Macros** compendium.
 - **Import Book Art** builds the Book II illustrations from your own copy of the book. See [Import Book Art](Import-Book-Art). It is also in the **Stonetop Macros** compendium.
 - **(TEST ONLY) Populate World**, in a folder called **For Testing Purposes**, makes a set of test characters. It is for trying the system out, not for a real campaign. Only the GM can see it. Delete it if you don't want it; it doesn't come back.
 
@@ -79,7 +79,7 @@ These are for GMs who are comfortable opening the browser console (`F12`, then t
 | `game.stonetop.openSpringBurst()` | The "Spring bursts forth" step that starts the campaign. |
 | `game.stonetop.openCharacterCreation(actor)` | Character creation for any character, for previewing what a player sees. With no argument it uses your own assigned character. |
 | `game.stonetop.openExpedition()` | The expedition walkthrough. |
-| `game.stonetop.openPrint()` | The print window, after asking which sheets. `game.stonetop.openPrint({ actors: [actor] })` prints those without asking. See [Printing Sheets](Printing-Sheets). |
+| `game.stonetop.openPrint()` | The print window, after asking which sheets. `game.stonetop.openPrint({ documents: [actor, item] })` prints those without asking: actors, arcana and treasures alike. See [Printing Sheets](Printing-Sheets). |
 | `game.stonetop.openSeasonsChange()` | The steading's Seasons Change move, with its season picker. |
 | `game.stonetop.openNextSeason()` | Seasons Change straight to the season after the current one, like **Next Season** on the time bar (GM only). |
 | `game.stonetop.openCampaignYear()` | **Set the Year**, as on the time bar (GM only). |

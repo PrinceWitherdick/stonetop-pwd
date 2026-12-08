@@ -65,6 +65,23 @@ describe("the steading playbook", () => {
 		expect(text(panelOf(other, "title").blocks[0].html)).toBe("Thornwall");
 	});
 
+	// The sheet's drawing of the village is Book I's, rendered from the world's own copy
+	// (village-map.js), never shipped; Stonetop's alone, with the sheet's lettered landmarks on it.
+	it("draws the village from Book I over Places of interest, with its eight lettered landmarks, for Stonetop alone", () => {
+		const [front] = buildSteadingPages({ name: "Stonetop", snapshot: SNAPSHOT, villageMap: "blob:village" });
+		expect(front.placed.art.map(a => [a.name, a.src])).toEqual([["front", "assets/print/steading/front.webp"], ["village", "blob:village"]]);
+		expect(front.placed.marks.map(m => [m.name, text(m.html)])).toEqual([
+			["village-a", "A"], ["village-b", "B"], ["village-c", "C"], ["village-d", "D"], ["village-e", "E"],
+			["village-f-west", "F"], ["village-f-north", "F"], ["village-f-east", "F"],
+		]);
+		const [unset] = pages();
+		expect(unset.placed.art.map(a => a.name)).toEqual(["front"]);
+		expect(unset.placed.marks).toEqual([]);
+		const [other] = buildSteadingPages({ name: "Thornwall", snapshot: SNAPSHOT, villageMap: "blob:village" });
+		expect(other.placed.art.map(a => a.name)).toEqual(["front"]);
+		expect(other.placed.marks).toEqual([]);
+	});
+
 	it("ticks the steading's own value on every -1 to +3 track, with no rung words (the errata took them off)", () => {
 		const [front] = pages();
 		const at = (panel, title) => listAfter(front, panel, title).options.map(o => ticked(o.marks));
@@ -125,7 +142,20 @@ describe("the steading playbook", () => {
 		expect(JSON.stringify(panelOf(improvements, "improvements"))).toContain("Known, available improvements you can make to Stonetop.");
 	});
 
-	// A page is handed across the table: a person's row is the book's columns and nothing the GM wrote.
+	// A slot is the book's height: a part on a line under its label cost the line a GM's Effects
+	// needed, and it went to a continuation page with its label left behind (the user's print, 2026-12-08).
+	it("starts a written part of the GM's own improvement with its label, and leaves an unwritten one room", () => {
+		const own = { slug: "x2", label: "Longhouse", flavor: "Room to live.", completed: false, custom: true, sections: [], effect: "<p>Increase Fortunes by 1.</p>" };
+		const [, , , assets] = buildSteadingPages({ name: "Stonetop", snapshot: { ...SNAPSHOT, improvements: [own] } });
+		const slot = blocksIn(assets, "other-1");
+		const said = slot.filter(b => b.isProse).map(b => b.html);
+		expect(said).toEqual(["<p><strong>Summary</strong> Room to live.</p>", "<p><strong>Effects</strong> Increase Fortunes by 1.</p>"]);
+		expect(slot.some(b => b.isNote && text(b.html) === "Effects")).toBe(false);
+		// Nothing written under Requirements: the book's room to write them.
+		expect(slot.some(b => b.isWriteIn)).toBe(true);
+	});
+
+	// A person's row is the book's columns: the playbook's tables have no column for the GM's notes.
 	it("prints a person as the playbook's row, and never the GM's notes on them", () => {
 		const [, , , , residents, neighbors] = pages();
 		const left = blocksIn(residents, "residents-left").find(b => b.isTable);
@@ -162,36 +192,35 @@ describe("an NPC on paper", () => {
 	const card = npc => JSON.stringify(buildNpcPages([npc]));
 
 	it("says who they are and, when they have numbers, what they are", () => {
-		const html = card({ name: "Gwen", system, moves: [], private: false });
+		const html = card({ name: "Gwen", system, moves: [] });
 		for (const word of ["Gwen", "(she)", "Midwife", "tender-hearted", "Wren", "kind, stubborn", "to fuss", "d4 (hand)", "vs. iron"]) expect(html, word).toContain(word);
 		// The HP they are at is left for a pencil; the most they have is printed.
 		expect(html).toMatch(/HP<\/strong> <span class=\\"stonetop-print-fill stonetop-print-fill--line\\"><\/span> \(max 6\)/);
 	});
 
-	it("keeps what the GM wrote to the GM, unless the GM asks for it", () => {
-		const plain = card({ name: "Gwen", system, moves: [], private: false });
-		for (const secret of ["SECRET-GM-NOTE", "SECRET-MOTIVE", "SECRET-BODY", "SECRET-IMPRESSION"]) expect(plain, secret).not.toContain(secret);
-		const full = card({ name: "Gwen", system, moves: ["Scold"], private: true });
+	// The user's call: nothing is hidden when printed.
+	it("prints what the GM wrote about them, and their moves", () => {
+		const full = card({ name: "Gwen", system, moves: ["Scold"] });
 		for (const secret of ["SECRET-GM-NOTE", "SECRET-MOTIVE", "SECRET-BODY", "SECRET-IMPRESSION", "Scold"]) expect(full, secret).toContain(secret);
 	});
 
 	// Loyalty is held by a follower, and nobody else has any to print.
 	it("prints Loyalty for a follower only", () => {
-		expect(card({ name: "Gwen", system, moves: [], private: false })).not.toContain("Loyalty");
-		expect(card({ name: "Gwen", system, moves: ["Scold"], follower: true, private: false })).toContain("Loyalty");
+		expect(card({ name: "Gwen", system, moves: [] })).not.toContain("Loyalty");
+		expect(card({ name: "Gwen", system, moves: ["Scold"], follower: true })).toContain("Loyalty");
 	});
 
 	it("prints no numbers for someone who has none", () => {
-		const html = card({ name: "Old Tam", system: { occupation: "Shepherd", hasStats: false }, moves: [], private: false });
+		const html = card({ name: "Old Tam", system: { occupation: "Shepherd", hasStats: false }, moves: [] });
 		expect(html).toContain("Shepherd");
 		expect(html).not.toContain("Loyalty");
 	});
 
 	it("puts everyone chosen on one run of pages, after the other sheets", () => {
 		const model = printModel({ sheets: [
-			{ type: "npc", name: "Gwen", system, moves: [], private: false },
+			{ type: "npc", name: "Gwen", system, moves: [] },
 			{ type: "stonetop", name: "Stonetop", snapshot: SNAPSHOT },
-			{ type: "npc", name: "Tam", system: {}, moves: [], private: false },
+			{ type: "npc", name: "Tam", system: {}, moves: [] },
 		] });
 		expect(model.pages.map(p => p.placed?.layout ?? p.inserts[0].title)).toEqual(["front", "improvements", "more-improvements", "assets", "residents", "neighbors", "People"]);
 		expect(walk(model.pages.at(-1).inserts[0].blocks).filter(b => b.isName).map(b => text(b.html))).toEqual(["Gwen (she)", "Tam"]);
@@ -203,7 +232,7 @@ describe("the pages render", () => {
 		const hb = systemHandlebars();
 		const model = printModel({ base: "/systems/stonetop-pwd/", sheets: [
 			{ type: "stonetop", name: "Stonetop", snapshot: { ...SNAPSHOT, residents: [{ name: "<b>Ennis</b>", occupation: "Cooper", traits: "", relations: "" }] } },
-			{ type: "npc", name: "Gwen", system: { occupation: "Midwife" }, moves: [], private: false },
+			{ type: "npc", name: "Gwen", system: { occupation: "Midwife" }, moves: [] },
 		] });
 		const html = hb.compile(readRepo("templates/print/document.hbs"))(model);
 		expect((html.match(/class="stonetop-print-page /g) ?? []).length).toBe(7);
@@ -213,6 +242,15 @@ describe("the pages render", () => {
 		expect(html).toContain("<td>&lt;b&gt;Ennis&lt;/b&gt;</td>");
 		expect(html).toContain('src="assets/print/steading/front.webp"');
 		expect(html).not.toMatch(/\[object Object\]|undefined/);
+	});
+
+	it("with the village's drawing as art and its letters as marks over it, outside every flow", () => {
+		const hb = systemHandlebars();
+		const model = printModel({ base: "/systems/stonetop-pwd/", sheets: [{ type: "stonetop", name: "Stonetop", snapshot: SNAPSHOT, villageMap: "blob:village" }] });
+		const html = hb.compile(readRepo("templates/print/document.hbs"))(model);
+		expect(html).toContain('<img class="stonetop-print-placed-art stonetop-print-placed-art--village" src="blob:village" alt="">');
+		expect((html.match(/class="stonetop-print-placed-mark stonetop-print-placed-mark--village-/g) ?? []).length).toBe(8);
+		expect(html).not.toMatch(/stonetop-print-flow[^>]*>\s*<span class="stonetop-print-placed-mark/);
 	});
 });
 
@@ -227,9 +265,26 @@ describe("the steading fixture", () => {
 			sections: [{ heading: "Requires all of the following:", items: ["An exceptional engineer/foreman", "Pulling Together 3 times, each requiring 1 season", "A designated building site", "Two seasons of hard work"].map((label, i) => ({ label, checked: i < n % 3 })) }],
 			effect: "<p>When you <strong><em>meet the requirements</em></strong>, increase Fortunes by 1 and add the improvement to the steading's list.</p>",
 		});
-		const snapshot = { ...SNAPSHOT, improvements: [...Array.from({ length: 16 }, (_, i) => improvement(i + 1)), SNAPSHOT.improvements[2]] };
+		// A GM's own improvement written in full, and Notes longer than their box, as the test
+		// world's are: the slot must hold its Effects, and the box the Notes' first paragraphs.
+		const homebrew = {
+			...improvement(17), slug: "homebrew", label: "This is a test (homebrew)", custom: true, completed: false,
+			sections: [{ heading: "", items: ["An exceptional engineer/foreman, to design much roomier houses on the current land", "Building on parts of the fields, resulting in -1 Surplus generated with each autumn's harvest",
+				...[1, 2, 3, 4, 5].map(n => `<em>Pull Together</em> (${["1st", "2nd", "3rd", "4th", "5th"][n - 1]})`)].map(label => ({ label, checked: false })) }],
+			effect: "<p>Increase Fortunes by 1 and add any new homes to the map. Henceforth, when you consume Surplus in winter, consider Population to be 1 lower than it is.</p>",
+		};
+		const notes = ["<h2>The State of Stonetop</h2>", "<p>A demonstration of <strong>formatted notes</strong> seeded by the test-fixtures macro. Every common block is here so you can see how the Notes tab renders each one.</p>",
+			"<h3>Pressing concerns</h3>", "<ul><li><p>The raiders out of the high country have grown bolder since the barley failed.</p></li><li><p>Something is <strong>arming the Hillfolk</strong>: mail and good steel where there should be hide and flint.</p></li><li><p>The old ford wants shoring up before the spring melt.</p></li></ul>",
+			"<h3>What to do first</h3>", "<ol><li><p>Double the watch on the Maker's Road.</p></li><li><p>Send word to Marshedge asking after the strange trade in weapons.</p></li><li><p>Lay in a surplus against a hard winter.</p></li></ol>",
+			"<blockquote><p>\"A village is only as strong as the folk willing to stand the wall.\" Old Bartholomew, the Judge</p></blockquote>",
+			"<p>When the omens are read this season, roll <strong>2d6</strong> and consult the table below.</p>", "<h3>The Line</h3>", "<p><em>Most of the table enjoys being asked about the world.</em></p>"].join("");
+		const snapshot = { ...SNAPSHOT, notes, improvements: [...Array.from({ length: 16 }, (_, i) => improvement(i + 1)), homebrew, SNAPSHOT.improvements[2]] };
 		fs.mkdirSync(out, { recursive: true });
 		fs.writeFileSync(`${out}/steading-letter-book.html`, renderPrintHtml([{ type: "stonetop", name: "Stonetop", snapshot, contentGuidelines: GUIDELINES }]));
 		fs.writeFileSync(`${out}/steading-a4-book.html`, renderPrintHtml([{ type: "stonetop", name: "Stonetop", snapshot, contentGuidelines: GUIDELINES }], { paper: "a4" }));
+		// The drawing of the village has no stand-in here (none of the book's pictures is in the
+		// repo): the check that opens this one (village/village-check.mjs) swaps "blob:village"
+		// for what module/print/village-map.js renders from the reader's own Book I.
+		fs.writeFileSync(`${out}/steading-village-letter-book.html`, renderPrintHtml([{ type: "stonetop", name: "Stonetop", snapshot, contentGuidelines: GUIDELINES, villageMap: "blob:village" }]));
 	});
 });

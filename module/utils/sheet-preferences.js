@@ -100,11 +100,11 @@ export const PREFERENCE_GROUPS = [
 	{
 		id: "printing",
 		titleKey: "stonetop.sheet.preferences.printing",
-		// The reader's paper and written type, a GM's monster pictures, and under them the button
-		// that prints (`action`).
+		// The reader's paper and written type, a GM's monster pictures, anyone's arcana pictures,
+		// and under them the button that prints (`action`).
 		// The last of the reader's own groups, ahead of the table-wide ones: it is found by
 		// searching "print" far more often than by scrolling to it.
-		keys: ["printPaper", "printWrittenStyle", "printMonsterArt"],
+		keys: ["printPaper", "printWrittenStyle", "printMonsterArt", "printArcanaArt"],
 		action: "print",
 	},
 	{

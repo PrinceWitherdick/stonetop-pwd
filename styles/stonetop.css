@@ -35754,6 +35754,16 @@ th:has(> .stonetop-roll-table-btn) {
 	cursor: not-allowed;
 }
 
+/* A CTA AT WORK (`is-busy`, with `aria-disabled` and a guard in its click handler): it keeps its
+   fill and swaps its icon for a spinner. Faded like a disabled button, it would read as one that
+   cannot be pressed rather than one that was. The print window's button wears it while the browser
+   lays the pages out for the printer (PrintWindow#_print). */
+.stonetop-cta.is-busy,
+.stonetop-cta.is-busy:hover {
+	background: var(--st-btn-primary-bg) !important;
+	cursor: progress;
+}
+
 /* ── Introductions Dialog ─────────────────────────────────────────────────────── */
 
 .stonetop-introductions .window-content {
@@ -51150,6 +51160,15 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	color: var(--st-text-secondary);
 }
 
+/* A toggle and its note shown or hidden together (Print Arcana Pictures, revealed once the sheets
+   are gathered), spaced as the column spaces them. Its `hidden` is the stylesheet's one rule for it
+   (tests/styles/hidden-hides.test.js). */
+.stonetop-print-dialog-choice {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
 /* The button and what it will do, at the foot of the column however tall the window is. */
 .stonetop-print-dialog-actions {
 	display: flex;
@@ -51163,6 +51182,56 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	margin: 0;
 	min-height: 1lh;
 	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+
+/* The preview: the zoom bar over the frame. A column, where the book reader's pane (whose rule
+   it shares above) is a row holding the frame alone. */
+.stonetop-print-dialog-preview {
+	flex-direction: column;
+}
+
+/* Zoom out, the scale, zoom in, Fit width: a row spaced by its gap (CLAUDE.md, rows of entries). */
+.stonetop-print-dialog-zoom {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-bottom: 1px solid rgb(var(--st-ink-rgb) / 0.12);
+}
+
+/* The mini button's skin at the bar's one height, for the icon-only steps and the worded Fit width
+   alike. Core's 28px button line height is the mini button's to undo; the margin too. */
+.stonetop-print-dialog-zoom-btn {
+	justify-content: center;
+	min-width: 28px;
+	height: 26px;
+	margin: 0;
+	line-height: normal;
+}
+.stonetop-print-dialog-zoom-btn:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+/* Fit width while the pages are fitted: the Selected state (STYLEGUIDE.md, States). */
+.stonetop-print-dialog-zoom-btn[aria-pressed="true"] {
+	border-color: var(--st-btn-primary-border);
+	background: var(--st-btn-primary-bg);
+	color: var(--st-btn-primary-text);
+}
+.stonetop-print-dialog-zoom-btn:focus-visible {
+	outline: 2px solid var(--st-btn-primary-border);
+	outline-offset: 2px;
+}
+
+/* Wide enough for "300%", so the buttons beside it stay put as the number changes. */
+.stonetop-print-dialog-zoom-level {
+	min-width: 3.5em;
+	font-size: var(--st-fs-sm);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
 	color: var(--st-text-secondary);
 }
 

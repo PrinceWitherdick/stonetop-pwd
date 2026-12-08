@@ -23,7 +23,7 @@ const NOT_ON_THE_SPREAD = new Set(["playbook", "basic", "expedition", "follower"
 
 /**
  * @param {object} input
- * @param {object} input.snapshot   StonetopCharacter#buildSnapshot, built for a player's eyes
+ * @param {object} input.snapshot   StonetopCharacter#buildSnapshot, built as the printer sees the sheet
  * @param {object} input.playbook   the playbook definition (item/StonetopPlaybook.js), or null
  * @param {object[]} [input.moveDefs]  every move the playbook lists (playbookMoveDefinitions)
  * @param {object} [input.intro]    the playbook's Introductions as the GM left them (resolvedIntroductions), or null
@@ -268,16 +268,19 @@ export function loreBlocks(lore, { nested = false, slug = "" } = {}) {
 			return [prompt, ...loreBlocks({ entries: [{ ...e, title: "", description: note ? description.slice(note[0].length) : description }] }, { nested, slug })];
 		}
 		const html = printHtml(uprightNotes(e.description));
+		// An option's words are HTML, as the sheet sets them (lore-options-edit.hbs): a post-death
+		// insert's Terrible Purpose and Consequences are paragraphs apiece, and escaped would print
+		// as their tags.
 		const options = (e.options ?? []).map(o => {
-			if (o.type === "text") return { isQuestion: true, label: printText(o.description), value: o.textValue ?? "" };
+			if (o.type === "text") return { isQuestion: true, label: printHtml(o.description), value: o.textValue ?? "" };
 			const checks = Array.isArray(o.checks) && o.checks.length ? o.checks : [false];
 			return {
 				marks: checks.map(c => markHtml("box", !!c, o.hasBlank ? o.fillBefore : o.description)).join(""),
 				crossedOff: !!o.crossedOff,
 				// A blank in the sentence ("... running for your life from ____"): what was written in it.
 				html: o.hasBlank
-					? `${printText(o.fillBefore)}<span class="stonetop-print-fill">${escHtml(o.fillValue ?? "")}</span>${printText(o.fillAfter)}`
-					: printText(o.description),
+					? `${printHtml(o.fillBefore)}<span class="stonetop-print-fill">${escHtml(o.fillValue ?? "")}</span>${printHtml(o.fillAfter)}`
+					: printHtml(o.description),
 			};
 		});
 		return [

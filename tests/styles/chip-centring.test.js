@@ -867,3 +867,52 @@ describe("the introduction-questions buttons centre on the house skins", () => {
 		expect(readRepo(file)).toMatch(pattern);
 	});
 });
+
+// The print window's zoom bar (Zoom out, the scale, Zoom in, Fit width), its Print CTA while it
+// works (`is-busy`), and a book citation linked into any window's or chat card's prose
+// (book-cite-links.js). The bar's buttons are the house mini button at the bar's one height and
+// centre by its flex; the scale is words in that flex row; the CTA keeps its skin and changes only
+// its fill and cursor while busy; a citation is inline words, set on its sentence's line with
+// `font` and `line-height` inherited. Measured 12-08 on the live rig (ui-centre-print.mjs, the
+// text-centring audit plus the letters-from-metrics check for the CTA, the scale and the citation)
+// at 1x/1.25x/1.5x: Fit width -0.5px in its box and against its icon, the scale -0.5px against the
+// buttons, the busy CTA -1px, a citation 0px against the words before it in a themed dialog and a
+// chat card. A 2px `top` on the Fit width label or the scale reads +1.5px, on a citation +2px, a
+// 12px padding-top on the CTA +3px, so the check can fail.
+describe("the print window's zoom bar, its busy CTA and inline citations centre unnudged", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin-top", "padding-top", "padding-bottom", "vertical-align"];
+
+	it.each([
+		".stonetop-print-dialog-zoom-btn",
+		".stonetop-print-dialog-zoom-level",
+		".stonetop-cta.is-busy",
+	])("%s carries no nudge of its own", sel => {
+		const own = declarations(MAIN, sel) ?? "";
+		expect(own, `${sel} has no rule to check`).toBeTruthy();
+		for (const prop of NUDGES) expect(declared(own, prop), `${sel} nudges with ${prop}`).toBeNull();
+		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
+	});
+
+	it("the zoom bar is a flex row spaced by gap, its entries centred across it", () => {
+		const body = declarations(MAIN, ".stonetop-print-dialog-zoom");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "align-items")).toBe("center");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it("a citation sits on its sentence's line: inline, the sentence's font and leading, no box", () => {
+		const body = declarations(MAIN, ":is(.application, .window-app, .chat-message) .stonetop-book-cite");
+		expect(declared(body, "display")).toBe("inline");
+		expect(declared(body, "font")).toBe("inherit");
+		expect(declared(body, "line-height")).toBe("inherit");
+		expect(declared(body, "padding")).toBe("0");
+		for (const prop of NUDGES.filter(p => p !== "padding-top" && p !== "padding-bottom")) expect(declared(body, prop), `nudges with ${prop}`).toBeNull();
+	});
+
+	it.each([
+		["templates/dialogs/print-window.hbs", /class="stonetop-cf-mini-btn stonetop-print-dialog-zoom-btn" data-print-zoom="fit"[^>]*><i class="fas [^"]+" aria-hidden="true"><\/i><span>Fit width<\/span>/],
+		["templates/dialogs/print-window.hbs", /class="stonetop-cta stonetop-cta--wide stonetop-print-dialog-go"/],
+	])("%s draws the shared skin, its label an element", (file, pattern) => {
+		expect(readRepo(file)).toMatch(pattern);
+	});
+});

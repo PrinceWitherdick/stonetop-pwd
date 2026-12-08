@@ -2,8 +2,9 @@
 //
 // The steading follows the playkit's "Playbook - Steading" (spreads), page for page, as three
 // sheets (its last two pages, the maps, are illustrations and are not drawn):
-//   1. the front (its frames, title and Fortunes and Surplus arches are the book's own art) and
-//      Content beside the first of the Steading improvements;
+//   1. the front (its frames, title and Fortunes and Surplus arches are the book's own art; the
+//      drawing of the village over Places of interest is rendered from the GM's own Book I,
+//      village-map.js) and Content beside the first of the Steading improvements;
 //   2. More steading improvements, then Other improvements (six blank slots, the GM's own first)
 //      beside Assets with the Silver and Gold purses;
 //   3. Residents with the book's NAMES and NPC traits, and Notable neighbors by region.
@@ -15,11 +16,10 @@
 // NPCs have no form in the books. Each prints as the book's blank Follower block (p.147) would be
 // filled for them, several to a page.
 //
-// PURE. A page is handed across the table, so a person's row is the book's columns and nothing the
-// GM wrote about them, unless a GM asks for it (`gmDetails`).
+// PURE. A person's row in the steading's tables is the book's columns; their card says everything.
 
 import { markHtml, printHtml, printText } from "./print-text.js";
-import { BLANK_LINE, BLANK_ROW, bulletList, entry, flat, heading, loyaltyNote, note, page, prose, sub, table, tick, ticks, writtenHtml } from "./print-blocks.js";
+import { BLANK_LINE, BLANK_ROW, blankRows, bulletList, entry, flat, heading, loyaltyNote, markedProse, note, page, prose, sub, table, tick, ticks, writtenHtml } from "./print-blocks.js";
 import { steadingArt } from "./print-ornaments.js";
 import { capitalizeFirst, escHtml, sign } from "../utils/strings.js";
 import { TRAITS } from "../data/steading-members.js";
@@ -27,10 +27,13 @@ import { DEBILITIES } from "../actors/steading/steading-debilities.js";
 import { STEADING_SIZES } from "../utils/improvement-def.js";
 import { CONTENT_LISTS, CONTENT_RULES, NEIGHBOR_REGIONS, RESIDENT_NAMES, RESIDENT_OCCUPATIONS } from "../data/steading-print-text.js";
 
-/** A placed page: the book's frame art, then panels of blocks, each a flow at the book's place. */
-const placed = (owner, layout, panels, art = []) => ({
+/**
+ * A placed page: the book's frame art, then panels of blocks, each a flow at the book's place, and
+ * marks (`{ name, html }`) set over the art at the book's place, outside any flow.
+ */
+const placed = (owner, layout, panels, art = [], marks = []) => ({
 	kind: "placed", owner,
-	placed: { layout, art, panels: panels.filter(Boolean).map(p => ({ ...p, blocks: flat(p.blocks) })) },
+	placed: { layout, art, marks, panels: panels.filter(Boolean).map(p => ({ ...p, blocks: flat(p.blocks) })) },
 });
 const panel = (name, blocks, opts = {}) => ({ name, blocks, ...opts });
 const img = (name, cls = name) => ({ name: cls, src: steadingArt(name) });
@@ -54,7 +57,7 @@ function written(rows, blanks = 3) {
 	const named = (rows ?? []).filter(r => r?.name);
 	return ticks([
 		...named.map(r => ({ marks: markHtml("spiral"), html: printText(r.name) })),
-		...Array.from({ length: blanks }, () => ({ marks: markHtml("spiral"), html: BLANK_ROW })),
+		...blankRows(blanks, markHtml("spiral")),
 	]);
 }
 
@@ -68,15 +71,38 @@ const LETTERS = "ABCDEFGHIJKLMNOPQR".split("");
 const disc = letter => `<span class="stonetop-print-disc"><svg class="stonetop-print-disc-art" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="currentColor"/></svg><span class="stonetop-print-disc-letter">${escHtml(letter)}</span></span>`;
 
 /** Whether the steading is the book's own, whose name is in the front page's title art. */
-const isStonetop = name => String(name ?? "").trim().toLowerCase() === "stonetop";
+export const isStonetop = name => String(name ?? "").trim().toLowerCase() === "stonetop";
 
-function frontPage(name, s) {
+/** The name the steading's pages print under: its own, or Stonetop's for one with none. */
+export const steadingName = name => name || "Stonetop";
+
+/**
+ * The landmarks the sheet letters on its drawing of the village, each a disc named for where the
+ * stylesheet places it ("The front page"): the Stone, the Granary, the public house, the cistern,
+ * the Pavilion, and the three watchtowers, all F.
+ */
+const VILLAGE_LETTERS = [["a", "A"], ["b", "B"], ["c", "C"], ["d", "D"], ["e", "E"], ["f-west", "F"], ["f-north", "F"], ["f-east", "F"]];
+
+/**
+ * The drawing of the village (village-map.js) and its lettered landmarks, for Stonetop alone: the
+ * drawing is Stonetop's, and another steading's space is left to draw its own in.
+ */
+function villageMap(src) {
+	if (!src) return { art: [], marks: [] };
+	return {
+		art: [{ name: "village", src }],
+		marks: VILLAGE_LETTERS.map(([name, letter]) => ({ name: `village-${name}`, html: disc(letter) })),
+	};
+}
+
+function frontPage(name, s, villageSrc = null) {
 	const attrs = s.system?.attributes ?? {};
 	const stats = s.system?.stats ?? {};
 	const marked = attrs.debilities?.options ?? {};
 	const places = new Map((s.places ?? []).map(p => [p.letter, p.name]));
 	const placeRow = letter => ({ marks: disc(letter), html: places.get(letter) ? printText(places.get(letter)) : BLANK_ROW });
 	const titledArt = isStonetop(name);
+	const village = villageMap(titledArt ? villageSrc : null);
 	return placed(name, "front", [
 		// Another steading's name is set where the book's title art would be.
 		titledArt ? null : panel("title", [{ isTitle: true, html: printText(name) }]),
@@ -95,7 +121,7 @@ function frontPage(name, s) {
 		panel("debilities", [boxed("Debilities"),
 			ticks(DEBILITIES.map(({ id, cause, effect }) => ({ marks: markHtml("circle", !!marked[id]?.value, id), html: `<em>${id}</em>, ${escHtml(`${cause} (${effect})`)}` })))]),
 		panel("notes", [boxed("Notes"), s.notes ? prose(s.notes) : null]),
-	], [img(titledArt ? "front" : "front-untitled", "front")]);
+	], [img(titledArt ? "front" : "front-untitled", "front"), ...village.art], village.marks);
 }
 
 /** One book improvement: its box, its name, its words, its requirements to tick. */
@@ -111,13 +137,28 @@ function improvementEntry(imp) {
 	]);
 }
 
+/** Prose whose first line opens with `label` in bold. */
+function labelledProse(label, html) {
+	const body = printHtml(html).trim();
+	const lead = `<strong>${label}</strong> `;
+	if (body.startsWith("<p>")) return markedProse(`<p>${lead}${body.slice(3)}`);
+	// Otherwise the label opens a paragraph of the words before the first block (none before a
+	// list or a heading, which keeps a line of its own under it): a paragraph round a list is not
+	// HTML, and the browser closes it early and leaves an empty one after.
+	const at = body.search(/<(?:p|ul|ol|h\d)>/);
+	return markedProse(at === -1 ? `<p>${lead}${body}</p>` : `<p>${lead}${body.slice(0, at)}</p>${body.slice(at)}`);
+}
+
 /**
  * One of the six Other improvements slots: the GM's own improvement written in, or blank. A part
- * with nothing written leaves the book's room to write it (38.4pt from one label to the next).
+ * with nothing written leaves the book's room to write it (38.4pt from one label to the next). A
+ * part written in starts its first line with its label, as an NPC card's do: on a line of its own
+ * the label costs a line the slot cannot spare, and sends a short Effects to a continuation page,
+ * leaving "Effects" over nothing.
  */
 function otherSlot(imp) {
 	const room = { isWriteIn: true, short: true };
-	const said = (label, html) => [note(`<strong>${label}</strong>`), html ? prose(html) : room];
+	const said = (label, html) => (html ? [labelledProse(label, html)] : [note(`<strong>${label}</strong>`), room]);
 	const requirements = (imp?.sections ?? []).flatMap(section => section.items ?? []);
 	return [
 		{ isName: true, mark: markHtml("box", !!imp?.completed), html: imp ? printHtml(imp.label) : BLANK_LINE, aside: "IMPROVEMENT" },
@@ -235,11 +276,12 @@ function peoplePages(name, s) {
  * @param {string} input.name
  * @param {object} input.snapshot  StonetopSteading#buildSnapshot
  * @param {Array<{key: string, label: string, hint: string, value: string}>} [input.contentGuidelines]
+ * @param {string|null} [input.villageMap]  the drawing of the village from Book I (village-map.js), when the world has one
  */
-export function buildSteadingPages({ name = "", snapshot, contentGuidelines = [] } = {}) {
+export function buildSteadingPages({ name = "", snapshot, contentGuidelines = [], villageMap: villageSrc = null } = {}) {
 	if (!snapshot) return [];
-	const named = name || "Stonetop";
-	return [frontPage(named, snapshot), ...improvementPages(named, snapshot, contentGuidelines), ...peoplePages(named, snapshot)];
+	const named = steadingName(name);
+	return [frontPage(named, snapshot, villageSrc), ...improvementPages(named, snapshot, contentGuidelines), ...peoplePages(named, snapshot)];
 }
 
 // ── NPCs ─────────────────────────────────────────────────────────────────────────────────────
@@ -247,9 +289,8 @@ export function buildSteadingPages({ name = "", snapshot, contentGuidelines = []
 /**
  * One NPC as a card: who they are, then their numbers when they have any.
  *
- * `follower`, `moves` and `private` are handed in already decided
- * (print-document.js#gatherSheet): a follower's moves are the player's to read, any other NPC's
- * are the GM's, and so are the GM's notes on them.
+ * Everything on their sheet prints, what the GM wrote about them included
+ * (print-document.js#gatherNpc).
  */
 function npcCard(npc) {
 	const sys = npc.system ?? {};
@@ -267,8 +308,8 @@ function npcCard(npc) {
 			npc.follower ? loyaltyNote() : null,
 		] : null,
 		(npc.moves ?? []).length ? [note("<strong>Moves</strong>"), bulletList(npc.moves)] : null,
-		npc.private ? [said("Impressions", (sys.impressions ?? []).filter(Boolean).join("; ")), said("Motivations", sys.motivations), said("Embodiment", sys.embodiment),
-			sys.notes ? prose(sys.notes) : null] : null,
+		said("Impressions", (sys.impressions ?? []).filter(Boolean).join("; ")), said("Motivations", sys.motivations), said("Embodiment", sys.embodiment),
+		sys.notes ? prose(sys.notes) : null,
 	]);
 }
 

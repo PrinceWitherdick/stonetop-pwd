@@ -174,7 +174,7 @@ export function withPreferencesTab(Base) {
 				if (printButton) {
 					ev.preventDefault();
 					const own = this.actor && !printButton.hasAttribute("data-preference-asks") ? [this.actor] : undefined;
-					openPrintFromUi({ actors: own });
+					openPrintFromUi({ documents: own });
 					return;
 				}
 				if (!ev.target.closest(".stonetop-preferences-open-settings")) return;

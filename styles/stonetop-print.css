@@ -117,6 +117,9 @@
 	/* How much of the paper's extra space under a bar and round the Stats frames a step keeps,
 	   1 to 0 (FIT_STEPS). */
 	--stonetop-print-air: 1;
+	/* How much of the paper's space between moves, entries and steps a step keeps (FIT_STEPS):
+	   all of it but at the last resort, before a page runs on to another. */
+	--stonetop-print-gap: 1;
 
 	--stonetop-print-face: "Libre Caslon Text", Georgia, serif;
 	--stonetop-print-display: "Avara", "Libre Caslon Text", Georgia, serif;
@@ -127,6 +130,8 @@
 	   see "Hairlines" below for why. */
 	--stonetop-print-rule: 0.6667;
 	--stonetop-print-rule-fine: 0.3333;
+	/* The inserts' 1pt rules: under an insert's head, between an initiate and the next. */
+	--stonetop-print-rule-heavy: 1.3333;
 	--stonetop-print-bar-h: 2pt;
 	--stonetop-print-frame: 1pt;
 
@@ -274,9 +279,16 @@ body {
 	width: 100%;
 	height: var(--stonetop-print-bar-h);
 	/* The paper's heading stands 16pt from its bar's top to its baseline; at the tight steps the
-	   part of that over 14pt goes, as the leading does (--stonetop-print-air). */
+	   part of that over 14pt goes, as the leading does (--stonetop-print-air). The steading's
+	   page titles keep this: their panels are the book's own height. */
 	margin: 0 0 calc(0.28em + 0.18em * var(--stonetop-print-air));
 	object-fit: fill;
+}
+/* A column's heading (Introductions, Inventory, an insert's title) stands about 2pt further off
+   its bar than the paper's, where the bar reads as sitting on the words, and keeps most of that
+   at the tight steps. */
+.stonetop-print-bar--column {
+	margin-bottom: calc(0.55em + 0.12em * var(--stonetop-print-air));
 }
 /* The headings straight under a title, which carries the bar itself: 17.3pt from the bar's top
    to the heading's baseline, as Background and Instinct stand under the paper's title. Two
@@ -486,14 +498,21 @@ body {
 .stonetop-print-ticks--questions .stonetop-print-tick {
 	margin-bottom: 2.07em;
 }
+/* An answered question has its answer printed in that room, so the blank line goes: kept, a
+   page of answers pushes the last steps off the back page.
+   tests/print/character-pages.test.js "answered question". */
+.stonetop-print-ticks--questions .stonetop-print-tick.is-answered {
+	margin-bottom: calc(0.6em * var(--stonetop-print-gap));
+}
 
-/* THE PLAYBOOK'S ROWS. On the playbook's own pages (`stonetop-print-playbook`: its cover, back
-   and spread) a box beside a name (a background, an instinct, a move) or heading a list row (an
+/* THE BOOK'S ROWS. On the playbook's own pages and its inserts (`stonetop-print-book-rows`: its
+   cover, back and spread, each insert, and whatever a continuation carries from them) a box beside a name (a background, an instinct, a move) or heading a list row (an
    initiate, a question, a remarkable trait) is the paper's larger box, and its words start 13.2pt
-   from its left edge, the box on the column's edge. The inserts and the steading set a row's box
-   a word-space from its words, and a box among words on a line is the small one everywhere. The
-   drawn box stays on the capitals' middle: its image is centred 0.39em up. */
-.stonetop-print-playbook :is(
+   from its left edge, the box on the column's edge. So on an insert's (Book I pp.142-147: "To
+   bicker" 12pt from its box, "Bird" 13.5pt). The steading sets a row's box a word-space from its
+   words, and a box among words on a line is the small one everywhere. The drawn box stays on the
+   capitals' middle: its image is centred 0.39em up. */
+.stonetop-print-book-rows :is(
 	.stonetop-print-entry-name > .stonetop-print-mark--box,
 	.stonetop-print-move-name > .stonetop-print-marks > .stonetop-print-mark--box,
 	.stonetop-print-ticks:not(.stonetop-print-ticks--inline) > .stonetop-print-tick > .stonetop-print-marks > .stonetop-print-mark--box,
@@ -506,18 +525,18 @@ body {
 /* The image's own padding (a tenth of it each side) is pulled back over the column's edge, and
    the words placed at the indent: one box, or several (a move taken twice) with the last box's
    left edge where one box's would be... */
-.stonetop-print-playbook :is(.stonetop-print-entry-name, .stonetop-print-move-name, .stonetop-print-ticks:not(.stonetop-print-ticks--inline) > .stonetop-print-tick, .stonetop-print-possession):has(.stonetop-print-mark--box) {
+.stonetop-print-book-rows :is(.stonetop-print-entry-name, .stonetop-print-move-name, .stonetop-print-ticks:not(.stonetop-print-ticks--inline) > .stonetop-print-tick, .stonetop-print-possession):has(.stonetop-print-mark--box) {
 	--stonetop-print-row-pad: calc(var(--stonetop-print-box-row) / 10);
 }
-.stonetop-print-playbook .stonetop-print-entry-name > .stonetop-print-mark--box:first-child,
-.stonetop-print-playbook :is(.stonetop-print-move-name, .stonetop-print-tick) > .stonetop-print-marks:first-child:has(> .stonetop-print-mark--box) {
+.stonetop-print-book-rows .stonetop-print-entry-name > .stonetop-print-mark--box:first-child,
+.stonetop-print-book-rows :is(.stonetop-print-move-name, .stonetop-print-tick) > .stonetop-print-marks:first-child:has(> .stonetop-print-mark--box) {
 	margin-left: calc(0px - var(--stonetop-print-row-pad));
 }
 /* ...then the gap to the words: the indent, less the box's drawn width and its right padding. */
-.stonetop-print-playbook .stonetop-print-entry-name > .stonetop-print-mark--box {
+.stonetop-print-book-rows .stonetop-print-entry-name > .stonetop-print-mark--box {
 	margin-right: calc(var(--stonetop-print-box-row-indent) - var(--stonetop-print-box-row) + var(--stonetop-print-row-pad));
 }
-.stonetop-print-playbook :is(.stonetop-print-move-name, .stonetop-print-ticks:not(.stonetop-print-ticks--inline) > .stonetop-print-tick, .stonetop-print-possession):has(> .stonetop-print-marks > .stonetop-print-mark--box) {
+.stonetop-print-book-rows :is(.stonetop-print-move-name, .stonetop-print-ticks:not(.stonetop-print-ticks--inline) > .stonetop-print-tick, .stonetop-print-possession):has(> .stonetop-print-marks > .stonetop-print-mark--box) {
 	gap: calc(var(--stonetop-print-box-row-indent) - var(--stonetop-print-box-row) + var(--stonetop-print-row-pad));
 }
 
@@ -529,6 +548,7 @@ body {
    overflow, and every flow read as a page too full to hold. Only as deep as the line itself, for
    the same reason. A border, so it prints. (tests/styles/print-stylesheet.test.js holds the shape.) */
 .stonetop-print-heading--ruled,
+.stonetop-print-insert-head,
 .stonetop-print-fill,
 .stonetop-print-entry,
 .stonetop-print-step,
@@ -536,11 +556,13 @@ body {
 .stonetop-print-move,
 .stonetop-print-rule,
 .stonetop-print-placed .stonetop-print-table th,
-.stonetop-print-table td {
+.stonetop-print-table td,
+.stonetop-print-card-head {
 	position: relative;
 	--stonetop-print-hair: var(--stonetop-print-rule);
 }
 .stonetop-print-heading--ruled::after,
+.stonetop-print-insert-head::after,
 .stonetop-print-fill::after,
 .stonetop-print-entry::after,
 .stonetop-print-step::after,
@@ -548,7 +570,8 @@ body {
 .stonetop-print-move::after,
 .stonetop-print-rule::after,
 .stonetop-print-placed .stonetop-print-table th::after,
-.stonetop-print-table td::after {
+.stonetop-print-table td::after,
+.stonetop-print-card-head::after {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -569,9 +592,11 @@ body {
 }
 /* A rule under: along the bottom edge. */
 .stonetop-print-heading--ruled::after,
+.stonetop-print-insert-head::after,
 .stonetop-print-fill::after,
 .stonetop-print-placed .stonetop-print-table th::after,
-.stonetop-print-table td::after {
+.stonetop-print-table td::after,
+.stonetop-print-card-head::after {
 	bottom: 0;
 	border-bottom-width: 1px;
 	transform-origin: 0 100%;
@@ -630,15 +655,19 @@ body {
 
 /* ── Words ─────────────────────────────────────────────────────────────────────────────────── */
 
-/* A paragraph ends 4.4pt above the next, as the paper's do. */
+/* A paragraph ends 4.4pt above the next, as the paper's do. So does one inside an option of a
+   tick list: a post-death insert's Terrible Purpose and Consequences are paragraphs and lists
+   apiece (character-pages.js#loreBlocks). */
 .stonetop-print-prose p,
+.stonetop-print-tick p,
 .stonetop-print-note,
 .stonetop-print-entry-line,
 .stonetop-print-track,
 .stonetop-print-answer {
 	margin: 0 0 0.65em;
 }
-.stonetop-print-prose > :last-child {
+.stonetop-print-prose > :last-child,
+.stonetop-print-tick > span > :last-child {
 	margin-bottom: 0;
 }
 .stonetop-print-prose + .stonetop-print-prose,
@@ -646,7 +675,9 @@ body {
 	margin-top: 0.65em;
 }
 .stonetop-print-prose ul,
-.stonetop-print-prose ol {
+.stonetop-print-prose ol,
+.stonetop-print-tick ul,
+.stonetop-print-tick ol {
 	margin: 0 0 0.65em;
 	padding: 0;
 	list-style: none;
@@ -654,11 +685,13 @@ body {
 /* A bullet hangs in the indent as the first thing on its line: inline, so it is seated against
    the baseline like every other mark (`--mid`, above) and not against the line box. Its width and
    margins make up the 1.5em the first line is pulled back by. */
-.stonetop-print-prose li {
+.stonetop-print-prose li,
+.stonetop-print-tick li {
 	padding-left: 1.5em;
 	text-indent: -1.5em;
 }
-.stonetop-print-prose li > .stonetop-print-mark--spiral {
+.stonetop-print-prose li > .stonetop-print-mark--spiral,
+.stonetop-print-tick li > .stonetop-print-mark--spiral {
 	margin: 0 0.53em 0 0.35em;
 }
 
@@ -710,13 +743,18 @@ body {
 
 /* Entries are parted by a 0.5pt rule, about 6pt under the last line and 4pt over the next. */
 .stonetop-print-entry {
-	margin-bottom: 0.85em;
-	padding-top: 0.55em;
+	margin-bottom: calc(0.85em * var(--stonetop-print-gap));
+	padding-top: calc(0.55em * var(--stonetop-print-gap));
 	break-inside: avoid;
 }
 /* The first entry's rule is the one under its heading, 7.4pt below the heading's line. */
 .stonetop-print-heading + .stonetop-print-entry {
 	margin-top: 1.1em;
+}
+/* After words of the insert's own (the Invocations' lead-in), the rule stands off them as it
+   does off an entry above it. */
+:is(.stonetop-print-prose, .stonetop-print-note, .stonetop-print-ticks) + .stonetop-print-entry {
+	margin-top: 0.85em;
 }
 .stonetop-print-entry-name {
 	margin: 0;
@@ -770,7 +808,7 @@ body {
 .stonetop-print-step {
 	/* Holds the floated blot, so the next step's rule never runs beside it. */
 	display: flow-root;
-	margin-top: 0.9em;
+	margin-top: calc(0.9em * var(--stonetop-print-gap));
 	break-inside: avoid;
 }
 .stonetop-print-step-line {
@@ -1001,8 +1039,8 @@ body {
 }
 /* The paper parts moves by a 0.25pt rule, 4.2pt under one and 3.2pt over the next. */
 .stonetop-print-move {
-	margin: 0 0 0.62em;
-	padding-top: 0.47em;
+	margin: 0 0 calc(0.62em * var(--stonetop-print-gap));
+	padding-top: calc(0.47em * var(--stonetop-print-gap));
 }
 /* The first move of a column hangs from the heading's rule, or the top of the half. */
 .stonetop-print-flow--moves > .stonetop-print-move:first-child {
@@ -1014,7 +1052,7 @@ body {
 /* A move that needs its parent: indented 9pt under a dotted rule, as the paper tucks Borrow
    Power under Spirit Tongue. */
 .stonetop-print-move--child {
-	margin: 0.62em 0 0 1.33em;
+	margin: calc(0.62em * var(--stonetop-print-gap)) 0 0 1.33em;
 }
 .stonetop-print-move-name {
 	display: flex;
@@ -1047,6 +1085,401 @@ body {
 
 /* ── Inserts (module/print/insert-pages.js, templates/print/partials/blocks.hbs) ───────────── */
 
+/* THE INSERT'S FRAME (templates/print/insert.hbs), as Book I pp.142-147 lay every insert:
+   measured off the book's single pages, whose half-page is ours, 342pt across. A head across the
+   half (a 2pt bar, the name in Avara 9pt and its note in the body's face on one baseline 18pt
+   under the bar's top, the lead-in, the playbook's 54pt emblem at the bar's right end), a 1pt rule
+   under it, then two columns 9pt apart, the second ending on a boxed foot. Ems are the body's:
+   the book's 8pt is our 1em, and a length in its points is that many 6.75ths of an em. */
+.stonetop-print-insert {
+	flex: 1 1 0;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-areas: "head head" "first last";
+	column-gap: 1.33em;
+}
+/* The Inventory's columns are 213.8pt and 110pt, a 1pt rule between them 9pt from each. It sets a
+   row's words 9pt from its box ("Knife", "Awl"), where the other inserts and the playbook set them
+   13.2pt: its narrow column has no room for more. */
+.stonetop-print-insert--inventory {
+	grid-template-columns: minmax(0, 213.8fr) minmax(0, 119.2fr);
+	--stonetop-print-box-row-indent: 1.33em;
+}
+/* The Followers sheet: its head over the first column; the second is all box, from the top. */
+.stonetop-print-insert--followers {
+	grid-template-areas: "head last" "first last";
+}
+.stonetop-print-insert-head {
+	grid-area: head;
+	position: relative;
+	box-sizing: border-box;
+	/* Its last line's baseline 8.4pt over the rule. */
+	padding-bottom: 0.9em;
+	--stonetop-print-hair: var(--stonetop-print-rule-heavy);
+}
+.stonetop-print-insert--followers > .stonetop-print-insert-head {
+	--stonetop-print-hair: var(--stonetop-print-rule);
+}
+/* The name's baseline 18pt under the bar's top. */
+.stonetop-print-insert-head > .stonetop-print-bar {
+	margin-bottom: 1.38em;
+}
+/* The emblem stands over the bar's right end where each insert's book page stands it, measured
+   off Book I pp.143-146 in its points from the bar's top and the half's right edge (in ems, the
+   book's 8pt being our 6.75pt em, so the fit pass shrinks it with the type). The file is the
+   emblem on an opaque white square, ink to its edges but for the Ranger's and the Blessed's
+   margins, which the place allows for. On paper a white ring about 2pt wide knocks the emblem
+   out of the bar, and out of the rule where the head is shallower than the art (the Initiates):
+   here the white square itself and a paper-white outline do it, laid over both. An outline is
+   not a background, so it prints. */
+.stonetop-print-insert-emblem {
+	position: absolute;
+	z-index: 1;
+	top: var(--stonetop-print-emblem-top, -0.667em);
+	right: 0;
+	width: var(--stonetop-print-emblem-w, 8em);
+	height: var(--stonetop-print-emblem-h, 8em);
+	object-fit: contain;
+	outline: 0.3em solid var(--stonetop-print-paper);
+}
+/* p.143: its ink 56 by 54pt, 4.4pt above the bar; the file has a 1pt margin over and under. */
+.stonetop-print-insert-emblem--companion {
+	--stonetop-print-emblem-top: -0.8em;
+	--stonetop-print-emblem-w: 8.3em;
+	--stonetop-print-emblem-h: 8.3em;
+}
+/* p.144: 54pt, 2.2pt above the bar. */
+.stonetop-print-insert-emblem--crew {
+	--stonetop-print-emblem-top: -0.326em;
+}
+/* p.145: its ink 54 by 57.3pt, 7.5pt above the bar and across the rule under the head. The file
+   is square, with 1.7pt of white either side: the box crops the right-hand white, so the ink
+   meets the half's edge without the box passing it (which the fit pass would read as overflow). */
+.stonetop-print-insert-emblem--initiates {
+	--stonetop-print-emblem-top: -1.111em;
+	--stonetop-print-emblem-w: 8.24em;
+	--stonetop-print-emblem-h: 8.49em;
+	object-fit: cover;
+	object-position: 0 0;
+}
+/* p.146: 54pt, 4.5pt above the bar. */
+.stonetop-print-insert-emblem--invocations {
+	--stonetop-print-emblem-top: -0.667em;
+}
+/* The words of the head stop 10pt short of the emblem. */
+.stonetop-print-insert-head:has(> .stonetop-print-insert-emblem) > :is(.stonetop-print-insert-title, .stonetop-print-prose, .stonetop-print-note) {
+	padding-right: 9.5em;
+}
+/* The name runs into its note on one line, on the body's line: the name is the larger face, but
+   holds the note's line pitch, so a note that wraps wraps on the body's 9.6pt. */
+.stonetop-print-insert-title {
+	margin: 0 0 0.65em;
+	font-size: 1em;
+	font-weight: normal;
+}
+.stonetop-print-insert-name {
+	font-family: var(--stonetop-print-display);
+	font-size: 1.333em;
+	font-weight: bold;
+	line-height: 0;
+}
+.stonetop-print-insert-head > .stonetop-print-prose:last-child,
+.stonetop-print-insert-head > .stonetop-print-insert-title:last-child {
+	margin-bottom: 0;
+}
+.stonetop-print-insert-col {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	/* The rule to the body's first baseline: 13.2 to 14.5pt. */
+	padding-top: 0.95em;
+}
+.stonetop-print-insert-col--first {
+	grid-area: first;
+}
+.stonetop-print-insert-col--last {
+	grid-area: last;
+}
+.stonetop-print-insert--followers > .stonetop-print-insert-col--last {
+	padding-top: 0;
+}
+/* Each column is a flow of one column: what it cannot hold becomes a column off its right edge,
+   which the fit pass pours into the next (print-fit-dom.js#pourChains). */
+.stonetop-print-flow--column {
+	column-count: 1;
+}
+.stonetop-print-insert--inventory .stonetop-print-insert-col--last > .stonetop-print-flow {
+	padding-left: 1.38em;
+	border-left: var(--stonetop-print-frame) solid var(--stonetop-print-ink);
+}
+/* The foot: a 0.5pt box at the bottom of the column, its words 9.3pt in. */
+.stonetop-print-insert-foot {
+	flex: none;
+	margin-top: 1.25em;
+	padding: 0.85em 1.38em 1em;
+	border: 0.5pt solid var(--stonetop-print-ink);
+}
+.stonetop-print-insert--followers .stonetop-print-insert-foot {
+	flex: 1 1 0;
+	min-height: 0;
+	margin-top: 0;
+	overflow: hidden;
+}
+.stonetop-print-insert-foot > :first-child {
+	margin-top: 0;
+}
+.stonetop-print-insert-foot > :last-child {
+	margin-bottom: 0;
+}
+
+/* The inserts' headings, which wear no bar: a section's in Avara 9pt (Tags, Instinct, the Player's
+   Agenda), a smaller one in Avara 8pt (Small items, Possessions), a follower move's name in bold
+   capitals (ORDER FOLLOWERS). A note beside one is the body's. */
+.stonetop-print-heading--section,
+.stonetop-print-heading--small {
+	margin: 0.9em 0 0.2em;
+	font-family: var(--stonetop-print-display);
+	font-weight: bold;
+}
+.stonetop-print-heading--section {
+	font-size: 1.333em;
+}
+.stonetop-print-heading--small {
+	font-size: 1.185em;
+}
+.stonetop-print-heading--caps {
+	margin: 0 0 0.1em;
+	font-size: 1em;
+	text-transform: uppercase;
+}
+.stonetop-print-heading--section .stonetop-print-heading-note,
+.stonetop-print-heading--small .stonetop-print-heading-note {
+	font-weight: normal;
+}
+/* "Loyalty ○○○" at the right end of a Cost heading's line. */
+.stonetop-print-heading-end {
+	float: right;
+}
+/* The inserts' rules: 0.25pt between groups and under a section's heading, 1pt between sections. */
+.stonetop-print-rule--fine {
+	--stonetop-print-hair: var(--stonetop-print-rule-fine);
+	margin: 0.8em 0 1.05em;
+}
+.stonetop-print-rule--heavy {
+	--stonetop-print-hair: var(--stonetop-print-rule-heavy);
+	margin: 1.05em 0 0.8em;
+}
+/* The rule under a section's heading is the heading's: a column does not break between them, nor
+   under the rule (print-fit-dom.js#overflowedWithHeading carries the pair the same way). */
+.stonetop-print-heading--section + .stonetop-print-rule--fine,
+.stonetop-print-heading--small + .stonetop-print-rule--fine {
+	margin-top: 0.6em;
+	break-before: avoid;
+	break-after: avoid;
+}
+.stonetop-print-rule--heavy + .stonetop-print-heading--section {
+	margin-top: 0;
+}
+/* An entry's rule, by weight: none over the first of a list, 0.25pt between invocations and
+   companion types, 1pt between initiates. */
+.stonetop-print-entry--none::after {
+	display: none;
+}
+.stonetop-print-entry--none {
+	padding-top: 0;
+}
+.stonetop-print-entry--fine {
+	--stonetop-print-hair: var(--stonetop-print-rule-fine);
+}
+.stonetop-print-entry--heavy {
+	--stonetop-print-hair: var(--stonetop-print-rule-heavy);
+	padding-top: calc(0.95em * var(--stonetop-print-gap));
+}
+/* An entry holds its floated HP frame. */
+.stonetop-print-entry:has(> .stonetop-print-vital-row--float) {
+	display: flow-root;
+}
+/* Words in an entry's name line that are not its name: a type's examples, "(ongoing)". */
+.stonetop-print-entry-plain {
+	font-weight: normal;
+	text-transform: none;
+}
+/* A companion type's name, in Avara 8pt as the book heads it. */
+.stonetop-print-type-name {
+	font-family: var(--stonetop-print-display);
+	font-size: 1.185em;
+	text-transform: none;
+	line-height: 0;
+}
+
+/* The inserts' frames: plain, 38.7 by 28.8pt and 6pt apart, the label on the top stroke in the
+   body's bold and the foot's words ("Starts at 6 ea.") in 6pt on the bottom one. */
+/* The Crew's frames stand 11.5pt under the lead-in's last baseline, their feet 11.2pt over the rule. */
+.stonetop-print-vital-row--clean {
+	align-items: flex-start;
+	gap: 0.9em;
+	margin: 1.4em 0 0.6em;
+}
+.stonetop-print-vital-row--clean > .stonetop-print-oct {
+	flex: none;
+	width: 5.73em;
+}
+.stonetop-print-oct--clean {
+	aspect-ratio: 38.7 / 28.8;
+}
+.stonetop-print-oct--clean > .stonetop-print-oct-label--top {
+	top: 0.13em;
+}
+/* The book sets these in 6pt; ours are 0.9 of the body, the smallest anything on paper is set
+   (tests/styles/print-stylesheet.test.js). */
+.stonetop-print-oct--clean > .stonetop-print-oct-label--bottom {
+	bottom: 0.1em;
+	font-size: 0.9em;
+	font-weight: normal;
+}
+/* A clean frame's label stands in a gap in the stroke the width of its words, spaces and all:
+   the text's white ring knocks out round each letter but not across a space ("See Type"), so a
+   band of the paper's white (`.stonetop-print-oct-gap`, an element of the template's: generated
+   content draws only hairlines) is laid over the stroke behind the words. A border, which prints,
+   where a background would not. */
+.stonetop-print-oct--clean > .stonetop-print-oct-label {
+	z-index: 1;
+}
+.stonetop-print-oct-gap {
+	position: absolute;
+	z-index: -1;
+	left: 0;
+	right: 0;
+	top: 50%;
+	border-top: 0.5em solid var(--stonetop-print-paper);
+	transform: translateY(-50%);
+}
+.stonetop-print-oct--clean > .stonetop-print-oct-value {
+	font-size: 1.5em;
+}
+/* What stands right of a row of frames: the Animal Companion's name and damage tags. */
+.stonetop-print-vital-aside {
+	flex: 1 1 0;
+	min-width: 0;
+	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding-left: 1.2em;
+}
+.stonetop-print-vital-aside > * {
+	margin: 0;
+}
+/* An initiate's or a follower's HP frame, at the column's right beside their lines. */
+.stonetop-print-vital-row--float {
+	float: right;
+	margin: 0.35em 0 0.2em 0.8em;
+}
+/* Clipped across, never down: a label's white band (.stonetop-print-oct-gap) inside a label centred
+   by a transform counts its untransformed box as overflow, and at the column's edge that read as
+   a column too full to hold (3px over, every initiate). These labels are narrower than the frame. */
+.stonetop-print-vital-row--float > .stonetop-print-oct {
+	overflow-x: clip;
+}
+
+/* A person's head (Book I pp.145, 147): the 18pt portrait mark, then their rows 4.5pt from it. */
+.stonetop-print-person {
+	display: grid;
+	grid-template-columns: 2.67em minmax(0, 1fr);
+	column-gap: 0.67em;
+	align-items: baseline;
+	margin-bottom: 0.65em;
+}
+.stonetop-print-person-portrait {
+	display: block;
+	grid-row: 1 / span 2;
+	align-self: start;
+	width: 2.67em;
+	height: 2.67em;
+}
+.stonetop-print-person-row {
+	grid-column: 2;
+	display: flex;
+	align-items: baseline;
+	gap: 0.4em;
+	margin: 0;
+}
+.stonetop-print-person--named .stonetop-print-person-row {
+	display: block;
+}
+/* The box before an initiate's name is the rows' larger one. */
+.stonetop-print-person-row > .stonetop-print-mark--box {
+	width: var(--stonetop-print-box-row);
+	height: var(--stonetop-print-box-row);
+	vertical-align: calc(0.39em - var(--stonetop-print-box-row) / 2);
+}
+/* A companion type's lines stand under its name, past the box (Book I p.143). */
+.stonetop-print-entry--indent > :not(:first-child) {
+	padding-left: var(--stonetop-print-box-row-indent);
+}
+/* A follower's block on the Followers sheet is half the column, as the book's two are: the column
+   is a size container, so the half is of its own height at whatever size the fit pass set. */
+.stonetop-print-insert--followers .stonetop-print-flow {
+	container-type: size;
+}
+.stonetop-print-insert--followers .stonetop-print-entry {
+	min-height: calc(50cqh - 0.8em);
+}
+.stonetop-print-person-name {
+	margin-left: 0.5em;
+	font-family: var(--stonetop-print-display);
+	font-size: 1.333em;
+	font-weight: bold;
+	line-height: 0;
+}
+/* The Crew's Individuals: six cells two abreast, 36pt tall, ruled 0.25pt (borders, so they print;
+   a pixel is the finest a border draws). */
+.stonetop-print-cells {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0.3em 0 1.2em;
+	border-top: 1px solid var(--stonetop-print-line);
+	border-left: 1px solid var(--stonetop-print-line);
+	break-inside: avoid;
+}
+.stonetop-print-cell {
+	display: grid;
+	grid-template-columns: 2.67em minmax(0, 1fr);
+	column-gap: 0.5em;
+	align-items: start;
+	box-sizing: border-box;
+	min-height: 5.33em;
+	padding: 0.6em;
+	border-right: 1px solid var(--stonetop-print-line);
+	border-bottom: 1px solid var(--stonetop-print-line);
+}
+/* A short line to write on among picks: an initiate's own pronouns. */
+.stonetop-print-fill--short {
+	min-width: 3em;
+	height: 1em;
+}
+/* An initiate's picks stand 4.4pt under their Cost, as a paragraph does. */
+.stonetop-print-entry > .stonetop-print-note + .stonetop-print-tick-line {
+	margin-top: 0.65em;
+}
+/* A labelled list: "Moves" with the arrows' lines beside it. */
+.stonetop-print-labelled {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 0.6em;
+	align-items: baseline;
+}
+.stonetop-print-labelled > .stonetop-print-ticks {
+	margin: 0;
+}
+.stonetop-print-line-after {
+	flex: none;
+	margin-left: 0.6em;
+}
+
 /* Inside an entry (a follower, an initiate) the paper sets its lines solid: HP, Damage, Instinct,
    Cost and the lines of picks, one under the next. */
 .stonetop-print-entry > .stonetop-print-note,
@@ -1055,17 +1488,34 @@ body {
 	margin-bottom: 0;
 }
 
-/* A thin rule between groups of gear, as the Inventory insert has (a hairline, below). */
+/* A rule across the column, drawn as a hairline (above); its weight sets its margins. */
 .stonetop-print-rule {
-	margin: 0.35em 0;
 	border: 0;
 	height: 0;
 	overflow: visible;
 }
-/* Short entries two abreast: the Inventory's small items, a list of tags. */
+/* Short entries two abreast: a list of tags, the Animal Companion's instincts. */
 .stonetop-print-ticks--columns {
 	column-count: 2;
 	column-gap: 0.8em;
+}
+/* Two abreast read ACROSS, a row at a time, as the Inventory insert sets its small items ("Awl,
+   Bowstring / Chalk, Charcoal"), its camping gear and the lines for possessions. */
+.stonetop-print-ticks--across {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 0.8em;
+}
+/* The Inventory's lead-in list stands 9pt in, straight under its sentence, as the book's does. */
+.stonetop-print-insert-head .stonetop-print-prose ul {
+	padding-left: 1.35em;
+}
+.stonetop-print-insert-head .stonetop-print-prose + .stonetop-print-prose:has(> ul:first-child) {
+	margin-top: 0;
+}
+.stonetop-print-insert-head .stonetop-print-prose > p:last-child:not(:only-child),
+.stonetop-print-insert-head .stonetop-print-prose:has(+ .stonetop-print-prose > ul:first-child) > p:last-child {
+	margin-bottom: 0;
 }
 /* A labelled line: the label, then what the character wrote, on a line to write on. */
 .stonetop-print-lines {
@@ -1082,18 +1532,9 @@ body {
 	min-width: 3em;
 	min-height: 1lh;
 }
-/* A framed aside: the follower moves, the Player's Agenda, the Prosperity key. */
-.stonetop-print-box {
-	margin: 0.6em 0;
-	padding: 0.45em 0.7em 0.5em;
-	border: var(--stonetop-print-frame) solid var(--stonetop-print-ink);
-	break-inside: avoid;
-}
-.stonetop-print-box > :first-child,
 .stonetop-print-entry > :first-child {
 	margin-top: 0;
 }
-.stonetop-print-box > :last-child,
 .stonetop-print-entry > :last-child {
 	margin-bottom: 0;
 }
@@ -1302,6 +1743,35 @@ body {
 	line-height: normal;
 	text-box: trim-both cap alphabetic;
 }
+/* The drawing of the village over Places of interest (module/print/village-map.js): Book I's, a
+   tighter crop of the sheet's, set where the sheet prints the same lines (fitted to the sheet's
+   picture: 1.1219 of Book I's size, its left edge 13.7pt in from the sheet's). It is grey and
+   faded at its cut edges in its own pixels, so nothing here colours it. */
+.stonetop-print-placed-art--village { left: 292.67pt; top: 34.56pt; width: 444.27pt; height: 248.5pt; }
+/* Its lettered landmarks: the sheet's 15.4pt discs, letters Avara Bold 10pt, each at the sheet's
+   place. A disc is a block here, out of any line, so nothing but these numbers moves it. */
+.stonetop-print-placed-mark {
+	position: absolute;
+	width: 15.4pt;
+	height: 15.4pt;
+}
+.stonetop-print-placed-mark .stonetop-print-disc {
+	display: block;
+	width: 100%;
+	height: 100%;
+	vertical-align: baseline;
+}
+.stonetop-print-placed-mark .stonetop-print-disc-letter {
+	font-size: 10pt;
+}
+.stonetop-print-placed-mark--village-a { left: 506.2pt; top: 125.75pt; }
+.stonetop-print-placed-mark--village-b { left: 487.1pt; top: 90.35pt; }
+.stonetop-print-placed-mark--village-c { left: 571.1pt; top: 108.35pt; }
+.stonetop-print-placed-mark--village-d { left: 474.05pt; top: 147.35pt; }
+.stonetop-print-placed-mark--village-e { left: 571.1pt; top: 147.35pt; }
+.stonetop-print-placed-mark--village-f-west { left: 363.1pt; top: 183.2pt; }
+.stonetop-print-placed-mark--village-f-north { left: 539pt; top: 60.6pt; }
+.stonetop-print-placed-mark--village-f-east { left: 635.05pt; top: 180.6pt; }
 /* The steading's debilities, a paragraph apart, as the paper parts them. */
 .stonetop-print-panel--debilities .stonetop-print-tick + .stonetop-print-tick {
 	margin-top: 0.65em;
@@ -1419,21 +1889,166 @@ body {
 	margin-top: 0;
 }
 
+/* ── Cards (module/print/card-pages.js, templates/print/partials/cards.hbs) ──────────────────── */
+
+/* A sheet of CARDS to cut out: slots the size of a playing card (2.5 by 3.5in), four across and two
+   down, a card a whole number of them (card-pages.js#CARD_SIZES). The sheet's margin is narrower
+   than a playbook's: four cards and their gaps are 10.375in across, which a playbook's margins
+   leave no room for on Letter. */
+.stonetop-print-page--cards {
+	--stonetop-print-card-w: 2.5in;
+	--stonetop-print-card-h: 3.5in;
+	--stonetop-print-card-gap: 0.125in;
+	padding: 0.25in;
+	justify-content: center;
+	align-items: center;
+}
+.stonetop-print-cards {
+	display: grid;
+	grid-template-columns: repeat(4, var(--stonetop-print-card-w));
+	grid-template-rows: repeat(2, var(--stonetop-print-card-h));
+	gap: var(--stonetop-print-card-gap);
+}
+/* Where the packer put each piece, by its first slot and how many it takes. */
+.stonetop-print-cut--c1 { grid-column-start: 1; }
+.stonetop-print-cut--c2 { grid-column-start: 2; }
+.stonetop-print-cut--c3 { grid-column-start: 3; }
+.stonetop-print-cut--c4 { grid-column-start: 4; }
+.stonetop-print-cut--r1 { grid-row-start: 1; }
+.stonetop-print-cut--r2 { grid-row-start: 2; }
+.stonetop-print-cut--span-c1 { grid-column-end: span 1; }
+.stonetop-print-cut--span-c2 { grid-column-end: span 2; }
+.stonetop-print-cut--span-c4 { grid-column-end: span 4; }
+.stonetop-print-cut--span-r1 { grid-row-end: span 1; }
+.stonetop-print-cut--span-r2 { grid-row-end: span 2; }
+
+/* A PIECE to cut out: a card's front, and its back beside it, each half of the piece. */
+.stonetop-print-cut {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	min-width: 0;
+	min-height: 0;
+}
+/* A FACE. Its edge is the line to cut along: a border, so it prints. Fitted on its own
+   (print-fit-dom.js#fitUnits), so it reads the size the fit pass sets on it, as a half does. */
+.stonetop-print-card {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	padding: 0.14in 0.15in;
+	border: 1px solid var(--stonetop-print-ink);
+	font-size: var(--stonetop-print-fs);
+	line-height: var(--stonetop-print-lh);
+}
+/* A front and its back: the piece wears the cut line, the front only the dashed fold. No box mixes
+   border styles: where a solid side meets a dashed one Blink fills the solid side through a thin
+   mitred clip, which a printer driver that re-renders the page (PostScript to Ghostscript) can drop:
+   fronts printed without their top edge. */
+.stonetop-print-cut--pair {
+	border: 1px solid var(--stonetop-print-ink);
+}
+.stonetop-print-cut--pair > .stonetop-print-card {
+	border: 0;
+}
+.stonetop-print-cut--pair > .stonetop-print-card--front {
+	border-right: 1px dashed var(--stonetop-print-ink);
+}
+
+/* A card's head: a major arcanum's mark beside its name, what the thing is under the name, and a
+   0.5pt rule under both (a hairline, above). */
+.stonetop-print-card-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 0.45em;
+	align-items: center;
+	margin-bottom: 0.5em;
+	padding-bottom: 0.35em;
+}
+.stonetop-print-card-icon {
+	grid-row: 1 / span 2;
+	width: 2.8em;
+	height: 2.8em;
+	object-fit: contain;
+}
+.stonetop-print-card-name {
+	margin: 0;
+	font-family: var(--stonetop-print-display);
+	font-size: 1.3em;
+	font-weight: bold;
+	line-height: 1.15;
+}
+.stonetop-print-card-tags {
+	grid-column: 2;
+	margin: 0.15em 0 0;
+}
+/* A head with no mark starts at the card's edge. */
+.stonetop-print-card-head:not(:has(> .stonetop-print-card-icon)) > * {
+	grid-column: 1 / -1;
+}
+/* A heading inside a card's words (a major's "Moves"): the body's size, set apart by its weight. */
+.stonetop-print-card .stonetop-print-prose h3,
+.stonetop-print-card .stonetop-print-prose h4,
+.stonetop-print-card .stonetop-print-prose h5 {
+	margin: 0.6em 0 0.2em;
+	font-family: var(--stonetop-print-display);
+	font-size: 1em;
+	font-weight: bold;
+}
+.stonetop-print-card > .stonetop-print-note,
+.stonetop-print-card > .stonetop-print-ticks {
+	margin-bottom: 0.4em;
+}
+
 /* ── The preview ───────────────────────────────────────────────────────────────────────────── */
 
 /* On screen the pages are sheets on a desk, scaled to the frame's width by the print window
-   (--stonetop-print-zoom). None of this reaches paper. */
+   (--stonetop-print-zoom). None of this reaches paper.
+
+   Scaled by a transform, never `zoom`: a zoom changes every length in the document, so each step
+   of a window resize re-lays out every page (~100ms each on a steading and two characters). A
+   transform is painted, not laid out. The two properties are
+   registered as not inherited, so setting them on the body restyles the body alone; the body's
+   unscaled height (--stonetop-print-doc-height) gives back, as margin, the room the scale takes
+   from or adds to the scroll. Guarded by tests/styles/print-stylesheet.test.js. */
+@property --stonetop-print-zoom {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+@property --stonetop-print-doc-height {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
 @media screen {
 	html {
 		background: #6f6f6f;
 	}
+	/* The body is the width of a page and a 12px desk each side, scaled from its top left corner.
+	   Its left margin centres the scaled pages while they are narrower than the frame, and is none
+	   once the reader zooms them wider (the print window's zoom bar), so they scroll sideways from
+	   their left edge: a scale about the middle would push the left half where no scroll reaches.
+	   A transformed box counts for the scroll at its scaled size, so a body wider than the frame
+	   but scaled down to fit it draws no scroll bar. */
 	.stonetop-print-doc {
-		padding: 12px 0;
-		zoom: var(--stonetop-print-zoom, 1);
+		box-sizing: content-box;
+		width: var(--stonetop-print-page-w);
+		padding: 12px;
+		transform: scale(var(--stonetop-print-zoom));
+		transform-origin: 0 0;
+		margin: 0 0 calc(var(--stonetop-print-doc-height) * (var(--stonetop-print-zoom) - 1))
+			max(0px, (100% - (var(--stonetop-print-page-w) + 24px) * var(--stonetop-print-zoom)) / 2);
 	}
 	.stonetop-print-page {
-		margin: 0 auto 12px;
+		margin: 0 0 12px;
 		background: #fff;
 		box-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+	}
+	/* A card side that holds more than fits it (print-fit-dom.js), which the window's status names. */
+	.stonetop-print-card.is-overfull {
+		outline: 2px dashed #b00;
+		outline-offset: -3px;
 	}
 }

@@ -45,6 +45,11 @@ beforeAll(async () => {
 	const crowded = await gatherLiveSheet("the-fox", { items: borrowed });
 	fs.writeFileSync(`${out}/torture-moves-letter-book.html`, renderPrintHtml([crowded]));
 	fs.writeFileSync(`${out}/party-letter-book.html`, renderPrintHtml(PLAYBOOKS.slice(0, 3).map(p => sheets.get(p.slug).played)));
+	// A Ranger with a companion, whose playbook insert is the Animal Companion and not the Followers sheet.
+	const companion = packPlaybook("the-ranger").animalCompanion;
+	const predator = companion.types.find(t => t.slug === "predator");
+	const ranger = await gatherLiveSheet("the-ranger", { flags: { animalCompanion: { type: "predator", name: "Ash", traits: predator.traits.slice(0, 3), instinct: companion.instincts[1], cost: companion.costs[0] } } });
+	fs.writeFileSync(`${out}/the-ranger-companion-letter-book.html`, renderPrintHtml([ranger]));
 	// A cover that runs on, among others: its continuation goes after its own spread, and the next
 	// character still starts a sheet of their own (print-fit-dom.js#keepRunsApart).
 	const overflowing = await gatherLiveSheet("the-fox", { flags: { "instinct.selected": `Stubbornness — ${long}` } });
@@ -143,6 +148,16 @@ describe.each(PLAYBOOKS)("$name on paper", ({ slug, name }) => {
 		const html = renderPrintHtml([sheets.get(slug).played]);
 		expect(html).toContain('<span class="stonetop-print-step-answer stonetop-print-written">Tall, and always muddy to the knees.</span>');
 		expect((html.match(/stonetop-print-step-answer/g) ?? []).length).toBe(1);
+	});
+
+	// The user's print, 2026-12-08: every answered question kept its blank line to write on under
+	// the answer, and a Blessed with eight answers lost steps 6-8 to a continuation page. The answered
+	// row is marked so styles/stonetop-print.css can drop that line; an open one keeps it.
+	it("marks an answered question, and only that one, as answered", () => {
+		const html = renderPrintHtml([sheets.get(slug).played]);
+		const rows = html.match(/<li class="stonetop-print-tick[^"]*">(?:(?!<\/li>).)*Rhiannon: since we were children/s)?.[0] ?? "";
+		expect(rows.split("<li ").at(-1)).toMatch(/^class="stonetop-print-tick is-answered"/);
+		expect((html.match(/\bis-answered\b/g) ?? []).length).toBe(1);
 	});
 
 	// The playbook's two sides, then its inserts (tests/print/insert-pages.test.js).

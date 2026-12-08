@@ -529,6 +529,7 @@ The glyph is `fa-pencil`.
 | Selected (one of a set: tab, filter, segment) | `.is-active` — slate fill, `--st-btn-primary-text` |
 | Chosen (an option you have taken) | `.is-selected` / `.is-checked` — the green family, or a slate border |
 | Disabled control or option | `opacity: 0.4`, and `cursor: not-allowed` on a button; a disabled primary also drops its slate fill. A control that is locked but must still read keeps `opacity: 1`. One whose tooltip says why it is unavailable is `aria-disabled="true"` with a guard in its click handler, not `disabled`: a disabled button takes no pointer events, so its tooltip never shows. |
+| Working (a press the browser is still carrying out) | `.is-busy` on a `.stonetop-cta`, with `aria-disabled="true"`, `aria-busy` and a guard in its click handler: it keeps its slate fill (not faded like a disabled button), its icon becomes `fa-spinner fa-spin`, its label says what is happening ("Preparing pages…"), and a `role="status"` line beside it says how long. If the work holds the page (`print()`), paint the sign first (`afterPaint`, `module/print/print-job.js`). |
 | Disabled check or mark | `opacity: 0.35` (the master skin's) |
 | Focus | `outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px` on `:focus-visible` (text fields keep the glow instead). Never the primary *fill* token: it is darker than the page on Lamplit, and the ring disappears. An inset ring (`outline-offset: -2px`) is right inside a container that clips. |
 
@@ -885,7 +886,7 @@ repository cannot see, so they want checking in a running Foundry before they ch
 
 ## 15. Printed pages
 
-A printed sheet (the Print button on the Preferences tab, the Actors sidebar's Print entry) is
+A printed sheet (the Print button on the Preferences tab, the Actors and Items sidebars' Print entries) is
 **a document of its own**: `templates/print/document.hbs`, written into a frame inside the print
 window and printed from there. It loads one stylesheet, **`styles/stonetop-print.css`**, which is
 not listed in `system.json` and never reaches the game page. Everything above this section is
@@ -905,8 +906,10 @@ Rules of its own:
 
 - **The pages follow the paper playbooks**, measured off the playkit's PDFs: US Letter (or A4)
   on its side, a 27pt margin and twice that at the fold, a character as one sheet of two
-  half-pages outside and one spread inside. A heading is Avara Bold 10pt under a worn 2pt bar;
-  a 0.5pt rule runs under a heading only where entries follow (Background, Instinct, Moves,
+  half-pages outside and one spread inside. A heading is Avara Bold 10pt under a worn 2pt bar,
+  standing about 2pt further off a column's bar than the paper's does (the user's call,
+  2026-12-08: on the paper the bar reads as sitting on the words; `.stonetop-print-bar--column`;
+  the steading's titles keep the book's, their panels being the book's height); a 0.5pt rule runs under a heading only where entries follow (Background, Instinct, Moves,
   Special possessions), and between entries; moves and Introductions steps are parted by 0.25pt.
   The spread's Moves run two columns each side of the fold under one bar across the sheet.
   Compare against the playkit's PDFs, not against the sheet: render both and measure (the PDFs
@@ -921,18 +924,23 @@ Rules of its own:
   Add a ruled part to the "Hairlines" selector lists, not a `border`. A move, entry or step that
   starts a column has no rule over it, as on paper; only the layout knows which do, so the fit
   pass marks them `is-column-top` (`markColumnTops` in `print-fit-dom.js`).
-- **The playbook's tick rows are not the inserts'.** A box among words on a line is the book's
-  small one (the capitals' height) everywhere. On the playbook's own pages
-  (`stonetop-print-playbook`: the cover, the back page and the spread, and a continuation page
-  carrying their words) a box beside a name or heading a list row is the book's 6.1pt box, on the
-  column's edge, with its words 13.2pt from its left (`--stonetop-print-box-row`, `-row-indent`).
-  The inserts and the steading set a row's box a word-space from its words. A row that is only a
+- **The book's tick rows are not the steading's.** A box among words on a line is the book's
+  small one (the capitals' height) everywhere. On the playbook's own pages and its inserts
+  (`stonetop-print-book-rows`: the cover, the back page, the spread, each insert, and whatever a
+  continuation carries from them, `carryOver` in `print-fit-dom.js`) a box beside a name or heading
+  a list row is the book's 6.1pt box, on the column's edge, with its words 13.2pt from its left
+  (`--stonetop-print-box-row`, `-row-indent`; the Inventory's 9pt, which a carried row keeps). The
+  steading sets a row's box a word-space from its words. A row that is only a
   line to write on is built with `BLANK_ROW` (`print-blocks.js`) and runs to the column's edge.
 - **The back page's questions are lines of the body.** The sheet heads a playbook's lists in title
   case ("What Keeps You Up at Night?"); the paper sets its headings in sentence case and each
   question as body text with its "(pick 1 or 2)" beside it, upright. A title ending in "…" or "?"
   is a question (`loreBlocks`); the paper's casing of the book playbooks' titles is a table
   there (`BOOK_CASE`), since no rule can tell "Helior's" from the words around it.
+- **An answered question has no line to write on.** Each Introductions question leaves the
+  paper's blank line under it; a row that prints the character's answer (`is-answered`, set by
+  `partials/tick.hbs`) drops it, since the answer fills that room. Room kept under answers sent
+  steps 6-8 to a continuation page.
 - **Libre Caslon at 6.75pt is the book's 8pt.** The book sets Adobe Caslon Pro at 8pt on a 9.6pt
   line; Libre Caslon is wider and taller for its size, and matches it in both line width and cap
   height at 6.75pt, on a 1.42 line. So the first step is 6.75pt / 1.42, not "8pt".
@@ -944,16 +952,23 @@ Rules of its own:
   cover is not squeezed for its back page's answers). A step also sets `--stonetop-print-air`,
   the share it keeps of the paper's extra space under a bar and round the Stats frames: all of
   it at the book's size, none once the leading is tight, so a long list of moves is not sent to
-  another page for a few points of air. A column the book starts afresh (Small items,
-  Introductions) gives up its fresh start before anything goes to a continuation page, but only
-  if the half then holds everything.
+  another page for a few points of air. And `--stonetop-print-gap`, the share it keeps of the
+  space between moves, entries and Introductions steps: all of it but at the last step, which
+  halves it before a page runs on, so a spread a move too long keeps the move. A column the book
+  starts afresh (Small items, Introductions) gives up its fresh start before anything goes to a
+  continuation page, but only if the half then holds everything. Prose that runs off its flow (a
+  steading's Notes) is parted at its paragraphs first (`splitOverflowingProse`), so what fits
+  stays and only the rest is carried.
 - **The book's ornaments are the book's.** The bars, the stat and vital frames, the Introductions
   blot, the "I am called..." frame, the playbook titles and the steading's page frames are copied
   from the user's PDFs into `assets/print/` by `scripts/extract-print-ornaments.py` (the user's
   call, 2026-12-07; `assets/print/ATTRIBUTION.md`), black on transparent, and drawn as `<img>`s
   named in `print-ornaments.js`. A frame's label sits ON its stroke and knocks its own gap out of
   it with a ring of the paper's white (`text-shadow`, which prints). Illustrations (maps,
-  petroglyphs) are not copied.
+  petroglyphs) are not copied. The one the steading's front prints, Book I's drawing of the
+  village, is rendered at print time from the world's own Book I PDF (`module/print/village-map.js`),
+  greyed and faded in its own pixels, with the sheet's lettered discs set over it as placed marks
+  (`.stonetop-print-placed-mark--village-*`). No Book I set, no drawing.
 - **A sheet fills what a character chose, never what they spend.** Stats, Damage, Level, max HP,
   debilities, taken moves and the options marked at a level are filled; current HP, Armor, XP,
   holds, uses and Stock, every Inventory mark, a follower's HP and Loyalty, and an NPC's HP are
@@ -963,13 +978,30 @@ Rules of its own:
 - **A chain of flows is one list.** Flows sharing a `data-print-chain` (the spread's two halves of
   Moves, the steading's two pages of improvements) are poured in order before every measurement
   (`pourChains` in `print-fit-dom.js`); only what the last cannot hold goes to a continuation page.
+- **An insert is framed as Book I frames it** (pp.142-147, measured off the single-page PDF, whose
+  half-page is ours): a head across the half (bar, the name in Avara 9pt with its note on the
+  same baseline 18pt under the bar's top, the lead-in, the playbook's emblem at the bar's end,
+  each insert's where its book page has it: `emblem: "<place>"` in `insert()`, a
+  `.stonetop-print-insert-emblem--<place>` in the stylesheet), a 1pt rule, then two column
+  flows that are one chain (`data-print-chain="insert-N"`), the
+  second ending on a 0.5pt box (`foot`: the follower moves, the Prosperity key). The Inventory's
+  columns are 213.8pt and 110pt with a 1pt rule between; the Followers sheet's head covers its
+  first column and its second is all box. Built by `insert()` in `insert-pages.js`, drawn by
+  `templates/print/insert.hbs`. Insert headings wear no bar (`section`, `small`, `caps` in
+  `print-blocks.js`); their frames are the clean kind (`octs(…, { clean: true })`, an inline SVG
+  path), each label in a white band (`.stonetop-print-oct-gap`, a border) since a text ring
+  knocks out round letters but not across a space. The portrait and paw marks are copied from
+  Book I by `scripts/extract-print-ornaments.py`'s third argument. Words the book sets in 6pt
+  (a frame's foot) are 0.9em here: nothing on paper is under 0.9 of the body.
 - **The steading is placed, not flowed.** Its pages are `placed` pages
   (`templates/print/partials/placed.hbs`): the book's frame art at the book's place, and named
   panels at the book's coordinates in the stylesheet's "The steading" section, each panel a flow
   of blocks the fit pass measures.
 - **An actor's pages are a run, kept to whole sheets** (`data-print-run`, numbered by
-  `printModel`). A continuation page goes at the END of its run, never straight after the page
-  it continues: a cover and its spread are the two sides of one sheet. After the fit pass,
+  `printModel`). What a run's pages cannot hold goes first into the empty half of a page of
+  the run that holds one insert (a character's Followers), else on a page at the END of the
+  run, never straight after the page it continues: a cover and its spread are the two sides of
+  one sheet. After the fit pass,
   `keepRunsApart` puts a blank page after any run but the last that ends on an odd page, so the
   next one starts a sheet of its own when printed double-sided, as each paper playbook does.
 - **A flow is flat.** `.stonetop-print-flow` is a set of columns that fill one after another at a
@@ -1001,15 +1033,44 @@ Rules of its own:
   blocks (`module/print/insert-pages.js`, `steading-pages.js`, `monster-pages.js`), not a new template; a playbook's
   lore is blocks on the back page too (`loreBlocks`). Every tick row is
   `templates/print/partials/tick.hbs`, its marks under `marks`.
-- **A new printable actor type is one entry** in `PRINT_KINDS` (`module/print/print-document.js`):
-  its chooser list, how it is gathered, and its pages. Who may print it is `canPrintActor`.
-- **Player-safe by default.** The pages are built from a snapshot made for a player's eyes on
-  every client (`gatherSheet`), because a printout is handed across the table.
+- **A new printable kind is one entry** in `PRINT_KINDS` (`module/print/print-document.js`):
+  its chooser list, how it is gathered, and its pages. An item kind says `item: true` and which
+  items it is (`matches`); `printKindOf` tells a document's kind. Who may print it is `canPrint`
+  (`print-access.js`), which asks a kind's own `may` where it has one.
+- **Arcana and treasures are cards** (`module/print/card-pages.js`, `partials/cards.hbs`): one run
+  shared by every card, on a grid of 2.5 by 3.5in slots, four across and two down. A card is
+  `small` (one slot), `wide` (two across) or `large` (two by two), its back beside its front with a
+  dashed fold between them, and its cut line a border round the pair. Each face is fitted on its own
+  (`fitUnits`); a card has no page to run on to, so a face too full at the floor is marked
+  `is-overfull` and the window's status says so. A card's size is chosen without a browser
+  (`FACE_ROOM`, lines at a width), calibrated against the real fit pass; the measured size every
+  shipped card needs is `tests/fixtures/print/card-sizes.json`, which the tests hold the choice
+  to. Measure again after changing how a card is set. A card prints as dealt: every mark empty.
+- **No box mixes border styles.** Where a solid side meets a dashed or dotted one, Blink fills
+  the solid side through a thin mitred clip, and a printer driver that re-renders the page
+  (PostScript through Ghostscript) can drop it: every card front once printed with no top edge.
+  A front and its back put the solid cut line on the piece (`.stonetop-print-cut--pair`) and only
+  the dashed fold on the front. To check, print to PDF and read its clips: an edge should be a
+  plain rectangle, not a fill under a polygon clip.
+- **Nothing is hidden on paper.** Every sheet is gathered whole on every client (`gatherSheet`): a
+  hidden artifact's tags and lore, every arcanum's back, a character's unidentified arcana, an
+  NPC's moves and the GM's notes on them. What a player may print at all is `canPrint`'s to say;
+  for arcana that is the cards their characters hold and the ones they wrote.
 - **Class names**: `stonetop-print-<part>` (plus `--modifier`, `is-state`) in the print file and
   its templates only. The print *window's* chrome is `stonetop-print-dialog-<part>`, lives in the
   main stylesheet and follows every rule above this section.
-- **The preview** is the same document under `@media screen`: a grey desk, a shadow and a `zoom`
-  the window sets. That block is the only place a background may appear.
+- **The preview** is the same document under `@media screen`: a grey desk, a shadow and a scale
+  the window sets. That block is the only place a background may appear. The scale is a
+  `transform` from a registered, non-inherited property set on the body, never a `zoom`: a zoom
+  re-lays out every page on each step of a window resize (~100ms a step on a steading).
+  The scale is the pane's width (Fit width) or the reader's zoom from the bar over the frame
+  (`ZOOM_STEPS`, Ctrl and the wheel too). The body is a page wide, scaled from its top left
+  corner and centred by its left margin, so pages zoomed wider than the frame scroll sideways from
+  their left edge; a scale about the middle would leave their left half out of reach.
+- **Every pixel of an ornament goes to the printer.** Chrome decodes each `<img>` and compresses
+  it again into the print job, and the game is held until that is done. A whole-page frame is
+  kept at 300 ppi (`PAGE_FRAME_SCALE`): at 600 ppi the steading's four frames held the game ~2.7s
+  after the print dialog.
 - **Check a change in a browser**, not by reading: print the frame's document to PDF headless,
   count the pages, and look at them beside the paper original.
 

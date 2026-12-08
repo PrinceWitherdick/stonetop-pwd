@@ -11,18 +11,27 @@ import { FIT_STEPS, largestFitting } from "./print-fit.js";
 const PAGE = ".stonetop-print-page";
 const FLOW = ".stonetop-print-flow";
 const HALF = ".stonetop-print-half";
+/** A card's face (templates/print/partials/cards.hbs): a box of a card's size, fitted on its own. */
+const CARD = ".stonetop-print-card";
+/** A face that holds more than fits it at the smallest step, and is cut short on paper. */
+const OVERFULL = "is-overfull";
 /** A block that starts a column of its own, as the book starts Small items and Introductions. */
 const FORCED_BREAK = "stonetop-print-break-column";
 /** The playbook's own pages (cover, back, spread), which set a tick list as the book does there. */
-const PLAYBOOK = "stonetop-print-playbook";
+const BOOK_ROWS = "stonetop-print-book-rows";
+/** How far a book row's words stand from its box's left edge, which an insert may set its own. */
+const ROW_INDENT = "--stonetop-print-box-row-indent";
 /** The custom properties a page's body size and line height are read from (styles/stonetop-print.css). */
 const SIZE_VAR = "--stonetop-print-fs";
 const LEADING_VAR = "--stonetop-print-lh";
 const AIR_VAR = "--stonetop-print-air";
+const GAP_VAR = "--stonetop-print-gap";
 /** A document longer than this is not growing because of its words; stop adding pages. */
 const MAX_CONTINUATIONS = 40;
 /** A page the fit pass added for what a page of its run could not hold. */
 const CONTINUED = "stonetop-print-page--continued";
+/** The same, in the empty half of a page of the run that holds one insert. */
+const CONTINUED_HALF = "stonetop-print-half--continued";
 /** A carried group's caption on a continuation page, naming what it continues ("Notes, continued"). */
 const CARRIED_FROM = "stonetop-print-continued-from";
 /** Room left to write in (the steading's Content lists), which is worth nothing at a page's top. */
@@ -52,9 +61,11 @@ function unitOverflows(unit) {
  * What a page is fitted as. The two halves of a sheet are fitted apart: they are the outside of a
  * folded playbook (its back page and its cover) or two inserts, never read side by side, and a
  * back page long with a character's answers would otherwise set the cover beside it in the
- * tightest step too. Any other page is fitted whole.
+ * tightest step too. So is each face of a card: a card is cut out and read alone, and one long
+ * card would otherwise set every card on its sheet small. Any other page is fitted whole.
  */
 function fitUnits(page) {
+	if (page.classList.contains("stonetop-print-page--cards")) return [...page.querySelectorAll(CARD)];
 	const halves = page.classList.contains("stonetop-print-page--halves") ? [...page.querySelectorAll(`:scope > ${HALF}`)] : [];
 	return halves.length ? halves : [page];
 }
@@ -72,22 +83,85 @@ function fitUnits(page) {
  * fit by moving it, and moving it would only hand the same problem to every page after.
  */
 function overflowed(flow) {
+	const { index } = firstPastEdge(flow);
+	return index === -1 ? [] : [...flow.children].slice(Math.max(index, 1));
+}
+
+/** `flow`'s right edge (a pixel of slack for rounding) and the index of its first child reaching past it, or -1. */
+function firstPastEdge(flow) {
 	const edge = flow.getBoundingClientRect().right + 1;
-	const children = [...flow.children];
-	const first = children.findIndex(child => child.getBoundingClientRect().right > edge);
-	return first === -1 ? [] : children.slice(Math.max(first, 1));
+	return { edge, index: [...flow.children].findIndex(child => child.getBoundingClientRect().right > edge) };
+}
+
+const isHeading = el => /^H[1-6]$/.test(el?.tagName);
+
+/** A heading, or the rule drawn under one (an insert's section): what must not end a column. */
+const headsWhatFollows = el => isHeading(el) || (el?.matches?.("hr") && isHeading(el.previousElementSibling));
+
+/** Words written at length (a steading's or a character's Notes), which may be parted at their paragraphs. */
+const PROSE = "stonetop-print-prose";
+
+/**
+ * Part the piece of prose that runs off `flow` into one block per paragraph, list or heading (a
+ * heading with what follows it), so that what fits stays and only the rest is carried: moved whole,
+ * a long Notes leaves its box empty and every word of it on a continuation page. Prose that is all
+ * one paragraph stays whole.
+ *
+ * @returns {boolean} whether it parted anything (the flow is then laid out anew)
+ */
+export function splitOverflowingProse(flow) {
+	const block = flow.children[firstPastEdge(flow).index];
+	if (!block?.classList.contains(PROSE)) return false;
+	// Words loose in the block, outside any paragraph, have no paragraph to part at.
+	if ([...block.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false;
+	const pieces = [];
+	for (const el of block.children) {
+		const last = pieces.at(-1);
+		if (last && isHeading(last.at(-1))) last.push(el); else pieces.push([el]);
+	}
+	if (pieces.length < 2) return false;
+	const doc = flow.ownerDocument;
+	block.replaceWith(...pieces.map(els => {
+		const part = doc.createElement("div");
+		part.className = block.className;
+		part.append(...els);
+		return part;
+	}));
+	return true;
+}
+
+/** A tick list set one row under another: the only kind that can be parted between columns. */
+const PLAIN_TICKS = "ul.stonetop-print-ticks:not(.stonetop-print-ticks--inline, .stonetop-print-ticks--columns, .stonetop-print-ticks--across)";
+
+/**
+ * Part the tick list that runs off `flow` in two, before its first row that does, so the rows
+ * that fit stay and only the rest is carried. A list taller than a column (a post-death insert's
+ * Consequences), moved whole, is the first thing in the last column, which is never moved
+ * (`overflowed`), and runs on past its half. A list set two abreast or along a line stays whole.
+ *
+ * @returns {boolean} whether it parted anything
+ */
+export function splitOverflowingTicks(flow) {
+	const { edge, index } = firstPastEdge(flow);
+	const block = flow.children[index];
+	if (!block?.matches(PLAIN_TICKS)) return false;
+	const rows = [...block.children];
+	const at = rows.findIndex(row => row.getBoundingClientRect().right > edge);
+	if (at < 1) return false;
+	const rest = block.cloneNode(false);
+	rest.append(...rows.slice(at));
+	block.after(rest);
+	return true;
 }
 
 /**
- * The children that overflow `flow`, with any heading that would be left as the last thing in its
- * last column: a heading stranded from its entries goes with them. The first child stays, as in
- * `overflowed`.
+ * The children that overflow `flow`, with any heading (and the rule under it) that would be left as
+ * the last thing in its last column: a heading stranded from its entries goes with them. The first
+ * child stays, as in `overflowed`.
  */
-const isHeading = el => /^H[1-6]$/.test(el.tagName);
-
-function overflowedWithHeading(flow) {
+export function overflowedWithHeading(flow) {
 	const blocks = overflowed(flow);
-	for (let i = flow.children.length - blocks.length - 1; blocks.length && i > 0 && isHeading(flow.children[i]); i--) {
+	for (let i = flow.children.length - blocks.length - 1; blocks.length && i > 0 && headsWhatFollows(flow.children[i]); i--) {
 		blocks.unshift(flow.children[i]);
 	}
 	return blocks;
@@ -189,19 +263,53 @@ export function runEnd(page) {
 function continuationPage(doc, page) {
 	const next = doc.createElement("section");
 	next.className = `stonetop-print-page ${CONTINUED}`;
-	const owner = page.dataset.printOwner ?? "";
-	if (owner) next.dataset.printOwner = owner;
+	if (page.dataset.printOwner) next.dataset.printOwner = page.dataset.printOwner;
 	if (page.dataset[RUN] !== undefined) next.dataset[RUN] = page.dataset[RUN];
-	for (const prop of [SIZE_VAR, LEADING_VAR, AIR_VAR]) next.style.setProperty(prop, page.style.getPropertyValue(prop));
+	fillContinuation(doc, next, page, "stonetop-print-flow stonetop-print-flow--continued");
+	runEnd(page).after(next);
+	return next;
+}
 
+/**
+ * A continuation in the empty half of a page of `page`'s run that holds one insert (a character's
+ * Followers), or null when the run has none. A page of its own there would leave that half blank,
+ * three quarters of its own sheet blank, and a blank page after it to start the next run on a
+ * fresh sheet. Tests: print-runs.test.js "carryOver".
+ */
+function continuationHalf(doc, page) {
+	const run = page.dataset[RUN];
+	if (run === undefined) return null;
+	const host = [...doc.querySelectorAll(`${PAGE}.stonetop-print-page--halves`)]
+		.find(p => p.dataset[RUN] === run && p.querySelectorAll(`:scope > ${HALF}`).length === 1);
+	if (!host) return null;
+	const half = doc.createElement("div");
+	half.className = `stonetop-print-half ${CONTINUED_HALF}`;
+	fillContinuation(doc, half, page, "stonetop-print-flow");
+	host.append(half);
+	return half;
+}
+
+/** A continuation's caption naming whose sheet it continues, its empty flow, and the step of the page it continues. */
+function fillContinuation(doc, el, page, flowClass) {
+	for (const prop of [SIZE_VAR, LEADING_VAR, AIR_VAR, GAP_VAR]) el.style.setProperty(prop, page.style.getPropertyValue(prop));
+	const owner = page.dataset.printOwner ?? "";
 	const note = doc.createElement("p");
 	note.className = "stonetop-print-continued";
 	note.textContent = owner ? `${owner}, continued` : "Continued";
 	const flow = doc.createElement("div");
-	flow.className = "stonetop-print-flow stonetop-print-flow--continued";
-	next.append(note, flow);
-	runEnd(page).after(next);
-	return next;
+	flow.className = flowClass;
+	el.append(note, flow);
+}
+
+/**
+ * Where the run's leftovers already go: its last continuation, a page or a half, unless that is
+ * the very one overflowing (`unit`), which needs a further page.
+ */
+function runContinuation(doc, page, unit) {
+	const run = page.dataset[RUN];
+	if (run === undefined) return null;
+	const last = [...doc.querySelectorAll(`.${CONTINUED}, .${CONTINUED_HALF}`)].filter(el => runOf(el) === run).at(-1);
+	return last && last !== unit ? last : null;
 }
 
 /** A heading's own words, without the note, aside or marks set in its line. */
@@ -226,23 +334,33 @@ function carriedFrom(flow, first) {
 	const chain = flow.dataset.printChain;
 	const head = chain ? [...flow.ownerDocument.querySelectorAll(`${FLOW}[data-print-chain="${chain}"]`)].find(f => runOf(f) === runOf(flow)) : flow;
 	const before = head?.previousElementSibling;
-	return before && isHeading(before) ? headingWords(before) : "";
+	if (before && isHeading(before)) return headingWords(before);
+	// An insert's columns, whose name is in the head above them (templates/print/insert.hbs).
+	return head?.dataset.printFrom ?? "";
 }
 
 /**
- * Carry `blocks` off `flow` on `page` to the run's continuation page, and return that page for the
- * fit pass to fit (again). A run has ONE continuation page while it holds everything, so a run
- * that overflows on several pages does not print several continuation pages, mostly empty.
+ * Carry `blocks` off `flow` on `page` to the run's continuation, and return the page it is on for
+ * the fit pass to fit (again). A run has ONE continuation while it holds everything, so a run
+ * that overflows on several pages does not print several continuation pages, mostly empty. It is
+ * the empty half of a page with one insert where the run has one, else a page at the run's end.
  */
 export function carryOver(doc, page, flow, blocks) {
 	while (blocks[0]?.classList.contains(WRITE_IN)) blocks.shift().remove();
 	if (!blocks.length) return null;
-	// Read before the blocks move: a playbook's rows keep its look (styles/stonetop-print.css,
-	// THE PLAYBOOK'S ROWS) on a continuation page that may hold an insert's too.
-	if (blocks[0].closest(`.${PLAYBOOK}`)) blocks.forEach(block => block.classList.add(PLAYBOOK));
+	// Read before the blocks move: a playbook's or an insert's rows keep the book's look
+	// (styles/stonetop-print.css, THE BOOK'S ROWS) on a continuation that is neither, and the
+	// indent of the insert they left (the Inventory's is narrower). Tests: print-runs.test.js.
+	if (blocks[0].closest(`.${BOOK_ROWS}`)) {
+		const indent = globalThis.getComputedStyle?.(flow).getPropertyValue(ROW_INDENT).trim();
+		for (const block of blocks) {
+			block.classList.add(BOOK_ROWS);
+			if (indent) block.style.setProperty(ROW_INDENT, indent);
+		}
+	}
 	const from = carriedFrom(flow, blocks[0]);
-	const end = runEnd(page);
-	const target = end !== page && end.classList.contains(CONTINUED) ? end : continuationPage(doc, page);
+	const unit = flow.closest(`${HALF}, ${PAGE}`);
+	const target = runContinuation(doc, page, unit) ?? continuationHalf(doc, page) ?? continuationPage(doc, page);
 	const into = target.querySelector(FLOW);
 	if (from) {
 		const caption = doc.createElement("h4");
@@ -252,7 +370,7 @@ export function carryOver(doc, page, flow, blocks) {
 		into.append(caption);
 	}
 	into.append(...blocks);
-	return target;
+	return target.closest(PAGE);
 }
 
 /**
@@ -287,18 +405,26 @@ export function keepRunsApart(doc) {
  * Fit one page, and return the continuation pages it carried words to (none, when it holds its
  * words), each to be fitted again.
  *
+ * A continuation stays at the step of the page it continues (the last, or it would not exist):
+ * fitted afresh, the last few moves of a long list would print larger than the rest of it.
+ *
  * @param {Document} doc
  * @param {HTMLElement} page
- * @param {object[]} steps  roomiest first (FIT_STEPS)
  */
-function fitPage(doc, page, steps) {
-	const unfit = fitUnits(page).filter(unit => !fitUnit(page, unit, steps));
+function fitPage(doc, page) {
+	const stepsFor = unit => (unit.matches(`.${CONTINUED}, .${CONTINUED_HALF}`) ? [FIT_STEPS.at(-1)] : FIT_STEPS);
+	const units = fitUnits(page);
+	const unfit = units.filter(unit => !fitUnit(page, unit, stepsFor(unit)));
+	// A card has no page to run on to: one that holds too much is marked, for the window to say so.
+	for (const unit of units) if (unit.matches(CARD)) unit.classList.toggle(OVERFULL, unfit.includes(unit));
 	if (!unfit.length) return [];
 
 	// Every flow is measured before any block moves: a page changed between two measurements
-	// would be laid out by the second.
+	// would be laid out by the second. Prose is parted first, which only re-lays its own flow.
 	// A chain's earlier flows were poured into its last, so only the last can overflow.
-	const leftovers = unfit.flatMap(unit => [...unit.querySelectorAll(FLOW)]).filter(flowOverflows).map(flow => [flow, overflowedWithHeading(flow)]);
+	const over = unfit.flatMap(unit => [...unit.querySelectorAll(FLOW)]).filter(flowOverflows);
+	over.forEach(flow => splitOverflowingProse(flow) || splitOverflowingTicks(flow));
+	const leftovers = over.filter(flowOverflows).map(flow => [flow, overflowedWithHeading(flow)]);
 	const targets = leftovers.filter(([, blocks]) => blocks.length).map(([flow, blocks]) => carryOver(doc, page, flow, blocks));
 	return [...new Set(targets.filter(Boolean))];
 }
@@ -321,6 +447,7 @@ function fitUnit(page, unit, steps) {
 		unit.style.setProperty(SIZE_VAR, `${step.size}pt`);
 		unit.style.setProperty(LEADING_VAR, String(step.leading));
 		unit.style.setProperty(AIR_VAR, String(step.air));
+		unit.style.setProperty(GAP_VAR, String(step.gap));
 		pourChains(page);
 		laid = step;
 	};
@@ -356,7 +483,8 @@ async function imagesSettled(doc) {
  * wrong widths, and would overflow once Caslon arrived.
  *
  * @param {Document} doc  the frame's document, laid out (the frame must be on screen)
- * @returns {Promise<{pages: number, blanks: number}>} every page, and how many of them are blank
+ * @returns {Promise<{pages: number, blanks: number, overfull: number}>} every page, how many of
+ *   them are blank, and how many card faces hold more than fits them
  */
 export async function fitDocument(doc) {
 	// Laid out first: a face is only requested once text needs it, and `fonts.ready` asked before
@@ -369,11 +497,7 @@ export async function fitDocument(doc) {
 	const queue = [...doc.querySelectorAll(PAGE)];
 	while (queue.length) {
 		const page = queue.shift();
-		// A continuation page stays at the step of the page it continues (the last, or it would
-		// not exist): fitted afresh, the last few moves of a long list would print larger than
-		// the rest of it.
-		const continued = page.classList.contains(CONTINUED);
-		const carried = fitPage(doc, page, continued ? [FIT_STEPS.at(-1)] : FIT_STEPS);
+		const carried = fitPage(doc, page);
 		if (doc.querySelectorAll(`.${CONTINUED}`).length > MAX_CONTINUATIONS) break;
 		// A continuation can overflow in its turn (a homebrew playbook with a hundred moves), and
 		// one already fitted is fitted again once a later page of its run adds to it.
@@ -382,5 +506,5 @@ export async function fitDocument(doc) {
 	markColumnTops(doc);
 	// Last: a run's length is known only once its continuations are in.
 	const blanks = keepRunsApart(doc);
-	return { pages: doc.querySelectorAll(PAGE).length, blanks };
+	return { pages: doc.querySelectorAll(PAGE).length, blanks, overfull: doc.querySelectorAll(`${CARD}.${OVERFULL}`).length };
 }

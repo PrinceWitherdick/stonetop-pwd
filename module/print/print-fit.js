@@ -23,13 +23,19 @@
  * round the spread's Stats frames that a step keeps (--stonetop-print-air, styles/stonetop-print.css). The book's spacing
  * at the book's size; none once the leading is tight, so a long list of moves is not sent to
  * another page for the sake of a few points over the Moves bar.
+ *
+ * `gap` is the share of the paper's space between one move, entry or Introductions step and the
+ * next that a step keeps (--stonetop-print-gap). All of it until the floor; then a last step
+ * halves it, so that a spread a move too long keeps the move rather than sending it alone to a
+ * continuation page. A page that fitted before is set as it was.
  */
 export const FIT_STEPS = Object.freeze([
-	{ size: 6.75, leading: 1.42, air: 1 },
-	{ size: 6.75, leading: 1.36, air: 1 },
-	{ size: 6.75, leading: 1.3, air: 0.5 },
-	{ size: 6.75, leading: 1.24, air: 0 },
-	{ size: 6.5, leading: 1.24, air: 0 },
+	{ size: 6.75, leading: 1.42, air: 1, gap: 1 },
+	{ size: 6.75, leading: 1.36, air: 1, gap: 1 },
+	{ size: 6.75, leading: 1.3, air: 0.5, gap: 1 },
+	{ size: 6.75, leading: 1.24, air: 0, gap: 1 },
+	{ size: 6.5, leading: 1.24, air: 0, gap: 1 },
+	{ size: 6.5, leading: 1.24, air: 0, gap: 0.5 },
 ].map(Object.freeze));
 
 /** The smallest body size a page is set in. */
@@ -39,7 +45,7 @@ export const FIT_FLOOR = FIT_STEPS.at(-1).size;
  * The roomiest step the page holds.
  *
  * `fits(step)` lays the page out at that step and says whether everything is on it. A later step
- * never holds less, so the answer is found by halving: three layouts at most for five steps, and
+ * never holds less, so the answer is found by halving: three layouts at most for six steps, and
  * one for a page that fits as it stands, which is nearly all of them.
  *
  * @param {object[]} steps  roomiest first (FIT_STEPS)

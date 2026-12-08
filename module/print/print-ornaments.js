@@ -65,3 +65,10 @@ export const CALLED_ART = `${DIR}/called.webp`;
 
 /** The steading playbook's whole-page frames and bars (assets/print/steading/). */
 export const steadingArt = name => `${DIR}/steading/${escHtml(name)}.webp`;
+
+/**
+ * The inserts' round marks (Book I pp.143-147; assets/print/inserts/): the head and shoulders
+ * beside a follower, an initiate and each of a Crew's Individuals, and the paw beside an Animal
+ * Companion's name.
+ */
+export const INSERT_MARKS = Object.freeze({ portrait: `${DIR}/inserts/portrait.webp`, paw: `${DIR}/inserts/paw.webp` });

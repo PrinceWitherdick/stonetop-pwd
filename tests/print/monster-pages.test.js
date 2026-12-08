@@ -157,7 +157,7 @@ describe("the book's tags", () => {
 
 describe("monsters in the print document", () => {
 	it("share one run of pages after the other sheets, with no Dangers heading over them", () => {
-		const model = printModel({ sheets: [CRINWIN, { type: "npc", name: "Gwen", system: {}, moves: [], private: false }, BROODFATHER] });
+		const model = printModel({ sheets: [CRINWIN, { type: "npc", name: "Gwen", system: {}, moves: [] }, BROODFATHER] });
 		expect(model.pages.map(p => p.inserts[0].title)).toEqual(["People", "Dangers"]);
 		expect(walk(model.pages.at(-1).inserts[0].blocks).filter(b => b.isDanger).map(b => text(b.html))).toEqual(["Crinwin", "Broodfather"]);
 	});

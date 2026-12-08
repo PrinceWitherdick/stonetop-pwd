@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { buildInserts, buildInsertPages } from "../../module/print/insert-pages.js";
+import { buildInserts, buildInsertPages, insertBlocks } from "../../module/print/insert-pages.js";
 import { printModel } from "../../module/print/print-document.js";
 import { PLAYER_AGENDA } from "../../module/data/player-agenda-text.js";
 import { gatherLiveSheet, packPlaybook, renderPrintHtml, PLAYBOOKS, text, ticked, walk } from "../fakes/print-fixtures.js";
@@ -9,7 +9,16 @@ import { gatherLiveSheet, packPlaybook, renderPrintHtml, PLAYBOOKS, text, ticked
 // An insert prints the book's whole list with the character's picks ticked, so what these count is
 // the list: every option the playbook's own data holds must be on the page, and only the picks ticked.
 
-const tickOptions = insert => walk(insert.blocks).filter(b => b.isTicks).flatMap(b => b.options);
+/** An insert's blocks, head to foot, or an entry's own. */
+const blocksOf = thing => (thing.isEntry ? thing.blocks : insertBlocks(thing));
+const tickOptions = thing => walk(blocksOf(thing)).filter(b => b.isTicks).flatMap(b => b.options);
+/**
+ * Every pick printed, as [its words, whether ticked]: a list's rows and the words of a line of
+ * picks, each behind its own box (the Crew's tags, a companion type's traits, as the book sets them).
+ */
+const picksIn = thing => walk(blocksOf(thing)).flatMap(b => (b.isTicks ? b.options.map(o => [text(o.html), ticked(o.marks)])
+	: b.isTickLine ? [...b.html.matchAll(/<span class="stonetop-print-tick-word">(.*?)<span>(.*?)<\/span><\/span>/g)].map(m => [text(m[2]), ticked(m[1])])
+		: []));
 const titles = inserts => inserts.map(i => i.title);
 const named = (inserts, title) => inserts.find(i => i.title === title);
 
@@ -57,7 +66,7 @@ describe("which inserts a character gets", () => {
 		for (const word of ["Tamsin", "brave", "To wander off", "Notices things", "A spear", "Found at the Crossroads"]) expect(html, word).toContain(word);
 		// What changes within a session is left for a pencil: the HP they are at, the Loyalty they
 		// hold, the gear they carry (print-text.js#markRow). Their maximum HP is printed.
-		const block = named(buildInserts(sheet), "Followers").blocks.find(b => b.isEntry);
+		const block = named(buildInserts(sheet), "Followers").body.blocks.find(b => b.isEntry);
 		expect(JSON.stringify(block)).toContain('"label":"Max. HP","value":"8"');
 		expect(html).not.toContain("now 5");
 		expect(html).not.toContain('fill="currentColor"');
@@ -88,7 +97,7 @@ describe("the Inventory insert", () => {
 	it("prints the insert's own words: Undefined, the supplies' use, the small items' move, Other things", () => {
 		const said = text(JSON.stringify(inventory()));
 		// The marks in the insert's sentences are drawn, not dropped.
-		expect(inventory().blocks.find(b => b.isProse && b.html.includes("mark a number of")).html).toContain("diamond.svg");
+		expect(insertBlocks(inventory()).find(b => b.isProse && b.html.includes("mark a number of")).html).toContain("diamond.svg");
 		for (const words of [
 			"mark a number of", "on specific items or Undefined.",
 			"Use supplies to Recover, Make Camp, or have extra",
@@ -111,12 +120,15 @@ describe("the Inventory insert", () => {
 		expect(html).not.toMatch(/<\/svg> ,/);
 	});
 
+	// Book I p.142: a wide column and a narrow, the Prosperity key boxed at the narrow one's foot.
 	it("starts the small items in the second column and ends on the Prosperity key", () => {
-		const blocks = inventory().blocks;
-		const small = blocks.find(b => b.isHeading && text(b.html) === "Small items");
+		const ins = inventory();
+		expect(ins.layout).toBe("inventory");
+		const small = ins.body.blocks.find(b => b.isHeading && text(b.html) === "Small items");
 		expect(small.breakColumn).toBe(true);
-		expect(blocks.at(-1).isBox).toBe(true);
-		expect(text(blocks.at(-1).blocks[0].html)).toBe("Prosperity");
+		expect(text(ins.foot.blocks[0].html)).toBe("Prosperity");
+		// The load bands are the head's, under the name, as the book sets them.
+		expect(text(ins.head.blocks.map(b => b.html).join(" "))).toContain("For a light load");
 	});
 });
 
@@ -124,8 +136,10 @@ describe("the playbook's own insert", () => {
 	it("prints all ten Invocations and ticks the ones known", async () => {
 		const def = packPlaybook("the-lightbearer").invocations;
 		const sheet = await gatherLiveSheet("the-lightbearer", { flags: { "invocations.selected": [def.options[0].slug, def.options[3].slug] } });
-		const names = walk(named(buildInserts(sheet), "Invocations").blocks).filter(b => b.isName);
-		expect(names.map(n => text(n.html))).toEqual(def.options.map(o => o.label));
+		const names = walk(named(buildInserts(sheet), "Invocations").body.blocks).filter(b => b.isName);
+		// Each one the book marks "(ongoing)" is marked so (Book I p.146).
+		expect(names.map(n => text(n.html))).toEqual(def.options.map(o => (o.ongoing ? `${o.label} (ongoing)` : o.label)));
+		expect(def.options.filter(o => o.ongoing).length).toBeGreaterThan(3);
 		expect(names.map(n => ticked(n.mark))).toEqual(def.options.map((_, i) => i === 0 || i === 3));
 	});
 
@@ -133,9 +147,10 @@ describe("the playbook's own insert", () => {
 		const def = packPlaybook("the-marshal").crew;
 		const sheet = await gatherLiveSheet("the-marshal", { flags: { crew: { name: "The Wolves", tags: ["archers"], instinct: def.instincts[2], cost: def.costs[1], individuals: [{ name: "Aled", tag: "bully", traits: ["snores"] }] } } });
 		const crew = named(buildInserts(sheet), "Crew");
-		const options = tickOptions(crew);
-		for (const word of [...def.availableTags, ...def.instincts, ...def.costs, "group", "exceptional"]) expect(options.some(o => text(o.html) === word), word).toBe(true);
-		expect(options.filter(o => ticked(o.marks)).map(o => text(o.html)).sort()).toEqual(["archers", def.costs[1], "group", def.instincts[2]].sort());
+		const picks = picksIn(crew);
+		for (const word of [...def.availableTags, ...def.instincts, ...def.costs, "group"]) expect(picks.some(([w]) => w === word), word).toBe(true);
+		expect(picks.some(([w]) => w.startsWith("exceptional"))).toBe(true);
+		expect(picks.filter(([, on]) => on).map(([w]) => w).sort()).toEqual(["archers", def.costs[1], "group", def.instincts[2]].sort());
 		const html = JSON.stringify(crew);
 		for (const word of ["The Wolves", "Aled", "bully, snores", ...def.individualOptions.names.slice(0, 2)]) expect(html, word).toContain(word);
 	});
@@ -146,14 +161,16 @@ describe("the playbook's own insert", () => {
 		const picks = type.traits.slice(0, 2);
 		const sheet = await gatherLiveSheet("the-ranger", { flags: { animalCompanion: { type: "predator", name: "Ash", traits: picks, instinct: def.instincts[1], cost: def.costs[0] } } });
 		const companion = named(buildInserts(sheet), "Animal Companion");
-		const entries = companion.blocks.filter(b => b.isEntry);
+		const entries = companion.body.blocks.filter(b => b.isEntry);
 		expect(entries).toHaveLength(def.types.length);
-		expect(entries.map(e => ticked(e.blocks[0].html))).toEqual(def.types.map(t => t.slug === "predator"));
-		const mine = tickOptions(entries[def.types.indexOf(type)]).filter(o => ticked(o.marks)).map(o => text(o.html));
+		expect(entries.map(e => ticked(e.blocks[0].mark))).toEqual(def.types.map(t => t.slug === "predator"));
+		const mine = picksIn(entries[def.types.indexOf(type)]).filter(([, on]) => on).map(([w]) => w);
 		expect(mine.sort()).toEqual([...picks, type.mandatoryTrait].filter(Boolean).sort());
 		// Another type's traits stay unticked but for the one it always has.
 		const other = entries[def.types.findIndex(t => t.slug !== "predator")];
-		expect(tickOptions(other).filter(o => ticked(o.marks)).length).toBeLessThanOrEqual(1);
+		expect(picksIn(other).filter(([, on]) => on).length).toBeLessThanOrEqual(1);
+		// Every trait printed, in the type's own order (the book ticks "tiny" where it falls).
+		expect(picksIn(entries[0]).map(([w]) => w).filter(Boolean)).toEqual(def.types[0].traits);
 		expect(JSON.stringify(companion)).toContain("Loyal to the End");
 	});
 
@@ -163,9 +180,9 @@ describe("the playbook's own insert", () => {
 			initiateDetails: { enfys: { pronoun: "he", rows: { 1: "just a child", 2: "carefully chosen" } } },
 		} });
 		const initiates = named(buildInserts(sheet), "Initiates of Danu");
-		const entries = initiates.blocks.filter(b => b.isEntry);
+		const entries = initiates.body.blocks.filter(b => b.isEntry);
 		expect(entries).toHaveLength(5);
-		expect(entries.map(e => ticked(e.blocks[0].html))).toEqual([true, false, false, false, true]);
+		expect(entries.map(e => ticked(e.blocks[0].rows[0].html))).toEqual([true, false, false, false, true]);
 		// Each line of picks is one line of words, each behind its own box.
 		const picked = entry => entry.blocks.filter(b => b.isTickLine)
 			.flatMap(b => [...b.html.matchAll(/<span class="stonetop-print-tick-word">(.*?)<span>(.*?)<\/span><\/span>/g)])
@@ -173,7 +190,7 @@ describe("the playbook's own insert", () => {
 		expect(picked(entries[0])).toEqual(["carefully chosen", "he", "just a child"]);
 		expect(picked(entries[1])).toEqual([]);
 		// The insert's own headings and leads (Book I p.145), not the background's list.
-		expect(entries.map(e => text(e.blocks[0].html))).toEqual(["Enfys, the acolyte", "Afon, a fellow initiate", "Gwendyl, your mentor", "Olwin, your anointed lover", "Seren the Eldest"]);
+		expect(entries.map(e => text(e.blocks[0].rows[0].html))).toEqual(["Enfys, the acolyte", "Afon, a fellow initiate", "Gwendyl, your mentor", "Olwin, your anointed lover", "Seren the Eldest"]);
 		const leads = entry => entry.blocks.filter(b => b.isTickLine).map(b => text(b.html));
 		expect(leads(entries[0])[0]).toMatch(/^Pick 1 on each line: he she they$/);
 		expect(leads(entries[0]).some(l => l.startsWith("rites of..."))).toBe(false);
@@ -194,18 +211,23 @@ describe("the playbook's own insert", () => {
 
 	it("ends each follower insert on the book's follower moves, and leaves Followers in Fights off", () => {
 		const crew = named(buildInserts(sheets.get("the-marshal")), "Crew");
-		const box = crew.blocks.at(-1);
-		expect(box.isBox).toBe(true);
-		expect(box.blocks.filter(b => b.isHeading).map(b => text(b.html))).toEqual(["Order Followers", "Strengthen Your Bond"]);
+		expect(crew.foot.blocks.filter(b => b.isHeading).map(b => text(b.html))).toEqual(["Order Followers", "Strengthen Your Bond"]);
+	});
+
+	// The book heads the playbook's own inserts with its emblem; the Inventory and Followers wear none.
+	it("puts the playbook's emblem on its own insert only", () => {
+		const inserts = buildInserts({ ...sheets.get("the-marshal"), emblem: "assets/emblem.webp" });
+		expect(inserts.map(i => [i.title, i.emblem])).toEqual([["Inventory", ""], ["Crew", "assets/emblem.webp"]]);
 	});
 });
 
 describe("the generic Followers sheet", () => {
 	it("prints two blank follower blocks and the whole Player's Agenda", () => {
 		const followers = named(buildInserts(sheets.get("the-fox")), "Followers");
-		expect(followers.blocks.filter(b => b.isEntry)).toHaveLength(2);
-		const box = followers.blocks.at(-1);
-		expect(box.isBox && box.breakColumn).toBe(true);
+		expect(followers.body.blocks.filter(b => b.isEntry)).toHaveLength(2);
+		// Book I p.147: the second column is the Player's Agenda's box, from top to foot.
+		expect(followers.side).toBe(true);
+		const box = followers.foot;
 		expect(box.blocks.filter(b => b.isHeading).map(b => text(b.html))).toEqual(PLAYER_AGENDA.map(p => p.title));
 		const words = text(box.blocks.map(b => b.html).join(" "));
 		for (const part of PLAYER_AGENDA) for (const said of part.items ?? part.paragraphs) expect(words, said).toContain(said);
@@ -229,7 +251,25 @@ describe("an insert a character has earned", () => {
 		const html = JSON.stringify(thrall);
 		for (const word of ["Fascination", "Dread", "Bring me the bell", "Your Master", "Ceirwmawr"]) expect(html, word).toContain(word);
 		expect(tickOptions(thrall).map(o => ticked(o.marks))).toEqual([true, false, false]);
-		expect(walk(thrall.blocks).filter(b => b.isMove).map(b => b.move.name)).toEqual(["Favor"]);
+		expect(walk(insertBlocks(thrall)).filter(b => b.isMove).map(b => b.move.name)).toEqual(["Favor"]);
+	});
+
+	// The Ghost's Terrible Purpose and Consequences are paragraphs apiece, which printed as their
+	// own tags (the user's print, 2026-12-08).
+	it("prints an option's words as the HTML they are, not their tags", () => {
+		const inserts = buildInserts(bare({
+			postDeathInsert: { activeInsert: {
+				name: "Ghost", description: "<p>When you die but your soul lingers...</p>",
+				lore: { entries: [{ title: "Terrible Purpose", description: "<p>Choose 1:</p>", options: [
+					{ type: "checkbox", description: "<p><strong>LONGING</strong> &mdash; Name the person.</p><p>When you <em>spend the night</em>, regain HP.</p>", checks: [true] },
+					{ type: "checkbox", description: "<p>POLTERGEIST, to:</p><ul><li>Shatter</li></ul>", checks: [false] },
+				] }] },
+			} },
+		}));
+		const rows = tickOptions(named(inserts, "Ghost")).map(o => o.html);
+		expect(rows[0]).toContain("<p><strong>LONGING</strong> &mdash; Name the person.</p><p>When you <em>spend the night</em>");
+		expect(rows[1]).toMatch(/<ul><li><img[^>]*stonetop-print-mark--spiral/);
+		for (const row of rows) expect(row).not.toContain("&lt;");
 	});
 
 	it("prints a homebrew playbook's insert: its lists and its moves", () => {
@@ -240,7 +280,7 @@ describe("an insert a character has earned", () => {
 		}] }));
 		const mine = named(inserts, "Monster Compendium");
 		expect(tickOptions(mine).map(o => [text(o.html), ticked(o.marks)])).toEqual([["claws", true], ["wings", false]]);
-		expect(walk(mine.blocks).filter(b => b.isMove).map(b => [b.move.name, b.move.requires])).toEqual([["Rend", "(Requires level 2+)"]]);
+		expect(walk(insertBlocks(mine)).filter(b => b.isMove).map(b => [b.move.name, b.move.requires])).toEqual([["Rend", "(Requires level 2+)"]]);
 	});
 });
 
@@ -255,10 +295,12 @@ describe("the inserts as pages", () => {
 		expect(printModel({ sheets: [sheet] }).pages.map(p => (p.inserts ? "inserts" : p.kind))).toEqual(["halves", "spread", "inserts"]);
 	});
 
+	// Each insert's two columns are one chain the fit pass pours, named apart from the other insert's.
 	it("renders every block as a direct child of its flow, for the fit pass to move", () => {
 		const html = renderPrintHtml([sheets.get("the-marshal")]);
-		expect(html).toContain('<div class="stonetop-print-flow stonetop-print-flow--insert">');
-		expect(html).toContain("stonetop-print-box");
+		for (const chain of ["insert-0", "insert-1"]) expect((html.match(new RegExp(`data-print-chain="${chain}"`, "g")) ?? []).length, chain).toBe(2);
+		expect(html).toContain('<div class="stonetop-print-flow stonetop-print-flow--column" data-print-chain="insert-1" data-print-from="Crew">');
+		expect(html).toContain("stonetop-print-insert-foot");
 		expect(html).not.toMatch(/\[object Object\]|undefined/);
 	});
 });

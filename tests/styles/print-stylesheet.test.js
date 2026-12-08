@@ -187,9 +187,45 @@ describe("the fit pass has what it measures", () => {
 		expect(fit).toContain('"--stonetop-print-lh"');
 	});
 
+	// An answer printed in an Introductions question's line to write on fills that line; the blank
+	// kept under eight answers pushed a Blessed's steps 6-8 off its back page (2026-12-08).
+	it("gives an answered Introductions question no line to write on", () => {
+		const open = declared(declarations(CSS, ".stonetop-print-ticks--questions .stonetop-print-tick"), "margin-bottom");
+		const answered = declared(declarations(CSS, ".stonetop-print-ticks--questions .stonetop-print-tick.is-answered"), "margin-bottom");
+		expect(open).toBe("2.07em");
+		expect(answered).toMatch(/var\(--stonetop-print-gap\)/);
+		expect(parseFloat(answered.replace(/^calc\(/, ""))).toBeLessThan(1);
+	});
+
 	it("keeps the preview's scale on screen", () => {
-		expect(PAPER).not.toContain("zoom");
-		expect(CSS).toMatch(/zoom:\s*var\(--stonetop-print-zoom, 1\)/);
+		expect(PAPER).not.toMatch(/(^|[;{\s])(zoom|transform:\s*scale\(var\(--stonetop-print-zoom)/);
+		expect(CSS).toMatch(/transform:\s*scale\(var\(--stonetop-print-zoom\)\)/);
+	});
+
+	// A `zoom` changes every length in the document, so each step of a window resize re-laid out
+	// every page (~100ms a step, the user's trace of 2026-12-08). The scale is a transform, and its
+	// properties are not inherited, so setting them restyles the body alone.
+	it("scales the preview without laying it out again", () => {
+		expect(CSS).not.toMatch(/(^|[;{\s])zoom\s*:/);
+		for (const name of ["--stonetop-print-zoom", "--stonetop-print-doc-height"]) {
+			const at = CSS.indexOf(`@property ${name}`);
+			expect(at, name).toBeGreaterThan(-1);
+			expect(CSS.slice(at, CSS.indexOf("}", at)), name).toMatch(/inherits:\s*false/);
+		}
+		const window = readRepo("module/print/PrintWindow.js");
+		expect(window).toContain('body.style.setProperty("--stonetop-print-zoom"');
+		expect(window).not.toContain('documentElement.style.setProperty("--stonetop-print-zoom"');
+	});
+
+	// The reader can zoom the pages wider than the frame (PrintWindow's zoom bar). Scaled about the
+	// body's middle, their left half would land left of the scroll's start, where nothing reaches it;
+	// scaled from the corner and centred by a margin that is none once they are wider, they scroll.
+	it("scales the preview from its corner, so pages zoomed wider than the frame scroll to both edges", () => {
+		const at = CSS.indexOf("@media screen");
+		const screen = CSS.slice(at);
+		expect(screen).toMatch(/\.stonetop-print-doc\s*\{[^}]*transform-origin:\s*0 0/);
+		expect(screen).toMatch(/\.stonetop-print-doc\s*\{[^}]*max\(0px,/);
+		expect(screen).not.toMatch(/overflow-x:\s*hidden/);
 	});
 });
 

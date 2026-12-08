@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { printMenuEntries } from "../../module/print/print-actor-menu.js";
+import { printItemMenuEntries, printMenuEntries } from "../../module/print/print-actor-menu.js";
 import { PRINT_MACRO, _ensurePrintMacro } from "../../module/hooks/Ready.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { readRepo } from "../fakes/css.js";
@@ -76,5 +76,24 @@ describe("the Print Sheets macro", () => {
 		await _ensurePrintMacro();
 		expect(global.Macro.create).not.toHaveBeenCalled();
 		expect(mine.update).toHaveBeenCalledWith({ img: PRINT_MACRO.img, "ownership.default": 2 });
+	});
+});
+
+describe("Print... on an item's sidebar menu", () => {
+	const items = {
+		arcanum: { documentName: "Item", type: "move", system: { moveType: "arcanum" }, flags: { stonetop: { slug: "x" } }, testUserPermission: () => true },
+		treasure: { documentName: "Item", type: "move", system: { moveType: "inventory", isTreasure: true }, flags: { stonetop: {} }, testUserPermission: () => true },
+		hidden: { documentName: "Item", type: "move", system: { moveType: "inventory", isTreasure: true }, flags: { stonetop: {} }, testUserPermission: () => false },
+		gear: { documentName: "Item", type: "move", system: { moveType: "inventory" }, flags: { stonetop: {} }, testUserPermission: () => true },
+		move: { documentName: "Item", type: "move", system: { moveType: "basic" }, flags: { stonetop: {} }, testUserPermission: () => true },
+	};
+	const row = id => ({ dataset: { entryId: id } });
+	const shown = (entry, target) => (entry.visible ?? entry.condition)(target);
+
+	it("is offered for an arcanum or treasure the user can open, and for no other item", () => {
+		global.game = { user: { id: "u" }, actors: [], items: { get: id => items[id] ?? null } };
+		const [entry] = printItemMenuEntries();
+		expect(entry.name ?? entry.label).toBe("Print...");
+		expect(Object.keys(items).map(id => shown(entry, row(id)))).toEqual([true, true, false, false, false]);
 	});
 });

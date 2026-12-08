@@ -36,6 +36,17 @@ export const heading = (text, aside = "", opts = {}) => {
 	return long ? [block, { isNote: true, html: printHtml(aside) }] : block;
 };
 export const sub = (text, aside = "") => heading(text, aside, { sub: true });
+/**
+ * The inserts' headings (Book I pp.142-147), which wear no bar: a section's (Tags, Instinct,
+ * Individuals, the Player's Agenda) in Avara 9pt with its note beside it; a smaller one in Avara
+ * 8pt (Small items, Possessions, Prosperity); a follower move's name in bold capitals.
+ *
+ * Their notes are the builders' own markup, marks and all ("Loyalty ○○○", "3 ✓ or fewer"), which
+ * `printHtml` would strip of its marks: a caller escapes any words it did not write.
+ */
+export const section = (text, aside = "") => ({ isHeading: true, html: printText(text), note: aside, bar: "", section: true });
+export const small = (text, aside = "") => ({ isHeading: true, html: printText(text), note: aside, bar: "", small: true });
+export const caps = text => ({ isHeading: true, html: printText(text), note: "", bar: "", sub: true, caps: true });
 export const prose = html => ({ isProse: true, html: printHtml(html) });
 /**
  * Prose written here, with marks already drawn in it ("mark a number of ◇ below"): kept as it is,
@@ -43,21 +54,45 @@ export const prose = html => ({ isProse: true, html: printHtml(html) });
  */
 export const markedProse = html => ({ isProse: true, html });
 export const note = html => ({ isNote: true, html });
-export const rule = () => ({ isRule: true });
+/** A rule across the column: the inserts' `fine` 0.25pt or `heavy` 1pt. */
+export const rule = weight => ({ isRule: true, weight });
 export const ticks = (options, opts = {}) => ({ isTicks: true, options, ...opts });
-/** A row of number frames; one that names no art of its own wears the stat frame of its width. */
-export const octs = items => ({ isOcts: true, items: items.map(i => ({ art: frameArt(i.frame ?? "", { wide: !!i.isWide }), ...i })) });
+/**
+ * A row of number frames; one that names no art of its own wears the stat frame of its width.
+ * `clean` draws the inserts' plain frames instead of the worn ones; `float` sets the row at the
+ * column's right with the words beside it (an initiate's HP); `aside` is blocks set to the right
+ * of the frames (the Animal Companion's name).
+ */
+export const octs = (items, { clean = false, float = false, aside = [] } = {}) => ({
+	isOcts: true, clean, float,
+	items: items.map(i => ({ art: frameArt(i.frame ?? "", { wide: !!i.isWide }), clean, ...i })),
+	aside: flat([aside]).length ? { blocks: flat([aside]) } : null,
+});
 export const lines = rows => ({ isLines: true, rows: rows.filter(r => r) });
+/** Labelled lines sharing one row ("Max. HP ____ Armor ____"), and anything set after them (Loyalty's circles). */
+export const lineRow = (pairs, after = "") => ({ isLineRow: true, pairs: pairs.filter(Boolean), after });
+/**
+ * A person's head as the inserts draw one (Book I pp.145, 147): the book's round portrait mark
+ * (`portrait`, an image path) beside rows of words, the first their name in Avara where `named`.
+ */
+export const person = (portrait, rows, { named = false } = {}) => ({ isPerson: true, portrait, named, rows: rows.filter(Boolean).map(html => ({ html })) });
+/** Ruled cells, each with a portrait mark and what is written in it (the Crew's Individuals). */
+export const cells = (portrait, items) => ({ isCells: true, cells: items.map(html => ({ portrait, html })) });
 export const table = (head, rows) => ({ isTable: true, head, rows });
-export const box = blocks => ({ isBox: true, blocks: flat(blocks) });
 /** An entry: blocks that move as one. `danger` sets it as a monster's stat block (monster-pages.js). */
 export const entry = (blocks, opts = {}) => ({ isEntry: true, blocks: flat(blocks), ...opts });
 
 /** Start a new column at this block (the first of them, for a heading that came back as two). */
 export const columnBreak = block => (Array.isArray(block) ? [{ ...block[0], breakColumn: true }, ...block.slice(1)] : { ...block, breakColumn: true });
 
-/** `count` empty rows to write on, each behind `mark`. */
-export const blanks = (count, mark = "") => ticks(Array.from({ length: count }, () => ({ marks: mark, html: BLANK_ROW })));
+/** `count` empty rows to write on, each behind `mark` (none for a count below one), to join to other ticks. */
+export const blankRows = (count, mark = "") => Array.from({ length: Math.max(0, count) }, () => ({ marks: mark, html: BLANK_ROW }));
+
+/** A list of `count` empty rows to write on, each behind `mark`. */
+export const blanks = (count, mark = "", opts = {}) => ticks(blankRows(count, mark), opts);
+
+/** A tick set inline in a line of words: its mark, then the words (print markup), kept together. */
+export const tickWord = (marks, wordsHtml) => `<span class="stonetop-print-tick-word">${marks}${wordsHtml}</span>`;
 
 /** One tick in a list: a box (ticked when `on`) seated for `label`, then the label as print markup. */
 export const tick = (label, on, kind = "box") => ({ marks: markHtml(kind, !!on, label), html: printHtml(label) });
@@ -84,8 +119,11 @@ export const marksHtml = rowHtml => `<span class="stonetop-print-marks">${rowHtm
 // Empty circles: Loyalty is spent and regained in play (print-text.js#markRow).
 export const loyaltyMarks = length => marksHtml(markRow("circle", length || 3));
 
-/** A follower's Loyalty: its label, then its circles. */
-export const loyaltyNote = length => note(`<strong>Loyalty</strong> ${loyaltyMarks(length)}`);
+/** A follower's Loyalty, its label then its circles, to set in a line of words. */
+export const loyaltyHtml = length => `<strong>Loyalty</strong> ${loyaltyMarks(length)}`;
+
+/** A follower's Loyalty as a note of its own. */
+export const loyaltyNote = length => note(loyaltyHtml(length));
 
 /** A page of blocks in four columns across the sheet, as the NPC cards and the monsters print. */
 export const page = (owner, title, blocks) => ({ kind: "single", owner, inserts: [{ title, wide: true, blocks: flat(blocks) }] });
