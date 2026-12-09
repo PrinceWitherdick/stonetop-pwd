@@ -905,7 +905,8 @@ about the game page and does **not** apply to it; these rules do instead.
 Rules of its own:
 
 - **The pages follow the paper playbooks**, measured off the playkit's PDFs: US Letter (or A4)
-  on its side, a 27pt margin and twice that at the fold, a character as one sheet of two
+  on its side, a 27pt margin and twice that at the fold (18pt on a page too full for the book's
+  sizes, below), a character as one sheet of two
   half-pages outside and one spread inside. A heading is Avara Bold 10pt under a worn 2pt bar,
   standing about 2pt further off a column's bar than the paper's does (the user's call,
   2026-12-08: on the paper the bar reads as sitting on the words; `.stonetop-print-bar--column`;
@@ -946,8 +947,13 @@ Rules of its own:
   height at 6.75pt, on a 1.42 line. So the first step is 6.75pt / 1.42, not "8pt".
 - **A page's type is set by the fit pass** (`module/print/print-fit-dom.js`): the roomiest of
   `FIT_STEPS` (`module/print/print-fit.js`) that holds the page, by writing `--stonetop-print-fs`
-  and `--stonetop-print-lh` on it. It gives up leading first, then size, to a 6.5pt floor (the
-  user's order); past the last step the words run on to a continuation page. So size everything
+  and `--stonetop-print-lh` on it. It gives up leading first, then size to 6.5pt, then the page's
+  margin (`--stonetop-print-margin`, 27pt to 18pt, a quarter inch, which a home printer still
+  reaches), then size again to a 6.25pt floor (the user's order; the margin and the 6.25pt were the
+  user's call over a move or two alone on a continuation page); past the last step the words run on
+  to a continuation page. The margin is the page's, so a page fitted as two halves takes the
+  narrowest either asks for. A card's face is fitted at `CARD_STEPS`, the book's sizes only: a card
+  that needs less room is dealt a bigger card (`tests/fixtures/print/card-sizes.json`). So size everything
   in `em`, and nothing under 0.9 of the body. The two halves of a sheet are fitted apart (a
   cover is not squeezed for its back page's answers). A step also sets `--stonetop-print-air`,
   the share it keeps of the paper's extra space under a bar and round the Stats frames: all of
@@ -997,13 +1003,14 @@ Rules of its own:
   (`templates/print/partials/placed.hbs`): the book's frame art at the book's place, and named
   panels at the book's coordinates in the stylesheet's "The steading" section, each panel a flow
   of blocks the fit pass measures.
-- **An actor's pages are a run, kept to whole sheets** (`data-print-run`, numbered by
-  `printModel`). What a run's pages cannot hold goes first into the empty half of a page of
-  the run that holds one insert (a character's Followers), else on a page at the END of the
-  run, never straight after the page it continues: a cover and its spread are the two sides of
-  one sheet. After the fit pass,
-  `keepRunsApart` puts a blank page after any run but the last that ends on an odd page, so the
-  next one starts a sheet of its own when printed double-sided, as each paper playbook does.
+- **An actor's pages are a run, kept together** (`data-print-run`, numbered by `printModel`).
+  What a run's pages cannot hold goes first into the empty half of a page of the run that holds
+  one insert (a character's Followers), else on a page at the END of the run, never straight
+  after the page it continues: a cover and its spread read one after the other.
+- **Pages print on one side only.** Nothing is laid out for double-sided printing: no run is
+  padded with a blank page to start a sheet of its own, and no window or wiki text suggests
+  printing on both sides. Guarded by tests/print/print-runs.test.js "one side only", which reads
+  the fit pass for blank-page padding and the print window and wiki page for double-sided wording.
 - **A flow is flat.** `.stonetop-print-flow` is a set of columns that fill one after another at a
   fixed height; the fit pass moves whole *children* of it to the next page. Put headings and
   entries directly in it, not inside a wrapping section.

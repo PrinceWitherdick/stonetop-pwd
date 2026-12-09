@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FIT_FLOOR, FIT_STEPS, largestFitting } from "../../module/print/print-fit.js";
+import { CARD_STEPS, FIT_FLOOR, FIT_STEPS, largestFitting } from "../../module/print/print-fit.js";
 import { declared, declarations, readCss } from "../fakes/css.js";
 
 // Which size and leading a printed page is set in (module/print/print-fit.js). The measuring needs
@@ -9,7 +9,7 @@ import { declared, declarations, readCss } from "../fakes/css.js";
 describe("FIT_STEPS", () => {
 	// The paper's own setting first: ACaslon 8pt on 9.6pt is Libre Caslon 6.75pt at 1.42.
 	it("starts at the paper's size and leading", () => {
-		expect(FIT_STEPS[0]).toEqual({ size: 6.75, leading: 1.42, air: 1, gap: 1 });
+		expect(FIT_STEPS[0]).toEqual({ size: 6.75, leading: 1.42, air: 1, gap: 1, margin: 27 });
 	});
 
 	// The user's order: leading goes before size, and each step holds no less than the one before.
@@ -20,16 +20,20 @@ describe("FIT_STEPS", () => {
 			expect(now.leading).toBeLessThanOrEqual(was.leading);
 			expect(now.air).toBeLessThanOrEqual(was.air);
 			expect(now.gap).toBeLessThanOrEqual(was.gap);
+			expect(now.margin).toBeLessThanOrEqual(was.margin);
 			// The space between moves goes last of all, once the floor is reached.
 			if (now.gap < was.gap) expect(was.size).toBe(FIT_FLOOR);
 			// Size goes only once the leading is as tight as it gets.
 			if (now.size < was.size) expect(was.leading).toBe(Math.min(...FIT_STEPS.map(s => s.leading)));
+			// The margin goes only once the book's sizes are spent: the book's 7.7pt, 6.5pt here.
+			if (now.margin < was.margin) expect(was.size).toBe(6.5);
 		}
 	});
 
-	// A printout nobody can read is worse than one that runs on to another page.
+	// A printout nobody can read is worse than one that runs on to another page. 6.25pt is the
+	// user's call (2026-12-08), over a move or two alone on a continuation page.
 	it("keeps the floor at a size that is still read", () => {
-		expect(FIT_FLOOR).toBeGreaterThanOrEqual(6.5);
+		expect(FIT_FLOOR).toBeGreaterThanOrEqual(6.25);
 		expect(Math.min(...FIT_STEPS.map(s => s.leading))).toBeGreaterThanOrEqual(1.2);
 	});
 
@@ -37,6 +41,19 @@ describe("FIT_STEPS", () => {
 		const root = declarations(readCss("styles/stonetop-print.css"), ":root");
 		expect(declared(root, "--stonetop-print-fs")).toBe(`${FIT_STEPS[0].size}pt`);
 		expect(declared(root, "--stonetop-print-lh")).toBe(String(FIT_STEPS[0].leading));
+		expect(declared(root, "--stonetop-print-margin")).toBe(`${FIT_STEPS[0].margin}pt`);
+	});
+
+	// A home printer reaches about a quarter inch from the paper's edge, and no nearer.
+	it("never narrows the margin past a printer's reach", () => {
+		expect(Math.min(...FIT_STEPS.map(s => s.margin))).toBeGreaterThanOrEqual(18);
+	});
+
+	// tests/fixtures/print/card-sizes.json was measured at these steps; a card that needs less
+	// room is dealt a bigger card, never a smaller type.
+	it("fits a card at the book's sizes only", () => {
+		expect(CARD_STEPS.at(-1)).toEqual({ size: 6.5, leading: 1.24, air: 0, gap: 0.5, margin: 27 });
+		expect(Math.min(...CARD_STEPS.map(s => s.size))).toBe(6.5);
 	});
 });
 

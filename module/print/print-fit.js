@@ -16,8 +16,11 @@
  * 9.6 / 6.75 is the 1.42.
  *
  * A page that will not hold its words gives up leading first, which a reader barely sees, then
- * size, to a floor of 6.5pt (about the book's 7.7pt): below it the page is no longer read, so past
- * it the words run on to another page instead.
+ * size, to 6.5pt (about the book's 7.7pt). Past that it gives up the paper's margin, to 18pt (a
+ * quarter inch, which a home printer still reaches), which is room for a move more on each half. Then size again, to
+ * a floor of 6.25pt (about the book's 7.4pt): below it the page is no longer read, so past it the
+ * words run on to another page instead. The user's call (2026-12-08): a move or two alone on a
+ * continuation page is worse than smaller type and narrower margins.
  *
  * `air` goes with the leading: the share of the paper's extra space under a heading's bar and
  * round the spread's Stats frames that a step keeps (--stonetop-print-air, styles/stonetop-print.css). The book's spacing
@@ -28,14 +31,35 @@
  * next that a step keeps (--stonetop-print-gap). All of it until the floor; then a last step
  * halves it, so that a spread a move too long keeps the move rather than sending it alone to a
  * continuation page. A page that fitted before is set as it was.
+ *
+ * `margin` is the page's margin in points (--stonetop-print-margin), the paper's 27pt until the
+ * leading and the book's sizes are spent. It is the page's, so a page whose halves are fitted
+ * apart takes the narrowest either asks for (print-fit-dom.js#fitPage).
  */
+const BOOK_STEPS = [
+	{ size: 6.75, leading: 1.42, air: 1, gap: 1, margin: 27 },
+	{ size: 6.75, leading: 1.36, air: 1, gap: 1, margin: 27 },
+	{ size: 6.75, leading: 1.3, air: 0.5, gap: 1, margin: 27 },
+	{ size: 6.75, leading: 1.24, air: 0, gap: 1, margin: 27 },
+	{ size: 6.5, leading: 1.24, air: 0, gap: 1, margin: 27 },
+];
+
+/** A page's steps: the book's, then its margin, then 6.25pt. */
 export const FIT_STEPS = Object.freeze([
-	{ size: 6.75, leading: 1.42, air: 1, gap: 1 },
-	{ size: 6.75, leading: 1.36, air: 1, gap: 1 },
-	{ size: 6.75, leading: 1.3, air: 0.5, gap: 1 },
-	{ size: 6.75, leading: 1.24, air: 0, gap: 1 },
-	{ size: 6.5, leading: 1.24, air: 0, gap: 1 },
-	{ size: 6.5, leading: 1.24, air: 0, gap: 0.5 },
+	...BOOK_STEPS,
+	{ size: 6.5, leading: 1.24, air: 0, gap: 1, margin: 18 },
+	{ size: 6.25, leading: 1.24, air: 0, gap: 1, margin: 18 },
+	{ size: 6.25, leading: 1.24, air: 0, gap: 0.5, margin: 18 },
+].map(Object.freeze));
+
+/**
+ * The steps a card's face is fitted at. A card has no margin of its own to give up and no page to
+ * run on to: one that does not fit at 6.5pt is dealt a bigger card instead
+ * (card-pages.js#CARD_SIZES), measured at these steps (tests/fixtures/print/card-sizes.json).
+ */
+export const CARD_STEPS = Object.freeze([
+	...BOOK_STEPS,
+	{ size: 6.5, leading: 1.24, air: 0, gap: 0.5, margin: 27 },
 ].map(Object.freeze));
 
 /** The smallest body size a page is set in. */
@@ -45,8 +69,8 @@ export const FIT_FLOOR = FIT_STEPS.at(-1).size;
  * The roomiest step the page holds.
  *
  * `fits(step)` lays the page out at that step and says whether everything is on it. A later step
- * never holds less, so the answer is found by halving: three layouts at most for six steps, and
- * one for a page that fits as it stands, which is nearly all of them.
+ * never holds less, so the answer is found by halving: four layouts at most for FIT_STEPS' eight,
+ * and one for a page that fits as it stands, which is nearly all of them.
  *
  * @param {object[]} steps  roomiest first (FIT_STEPS)
  * @param {(step: object) => boolean} fits

@@ -102,10 +102,11 @@
 	--stonetop-print-paper: #fff;
 
 	/* The sheet: US Letter on its side, as the playkit's PDFs are, with the paper's 27pt margin
-	   (twice that at the fold) and 8.5pt between two columns of a half. */
+	   (twice that at the fold) and 8.5pt between two columns of a half. The fit pass narrows the
+	   margin on a page too full for the book's sizes (print-fit.js#FIT_STEPS). */
 	--stonetop-print-page-w: 11in;
 	--stonetop-print-page-h: 8.5in;
-	--stonetop-print-margin: 0.375in;
+	--stonetop-print-margin: 27pt;
 	--stonetop-print-gutter: 0.118in;
 
 	/* Body size and line height: the paper's 8pt Adobe Caslon on a 9.6pt line, which in Libre

@@ -43,14 +43,22 @@
 		<div class="stonetop-print-dialog-actions">
 			{{!-- Above the button, so it is read before the print window covers this one. The pages ask
 			      for landscape (@page in styles/stonetop-print.css), and a browser's preview starts
-			      there, but the desktop app's system dialog starts on the printer's own setting. --}}
-			<p class="notes">Print in <strong>Landscape</strong>. The pages are laid out sideways and don't fit portrait paper. Most browsers pick Landscape for you, but Foundry's desktop app starts on your printer's own setting, so check its Orientation or Layout before you print.</p>
+			      there, but the desktop app's system dialog starts on the printer's own setting and no
+			      page can change that (the user chose a loud warning over turning the pages sideways). --}}
+			{{#if this.desktopApp}}
+			<p class="stonetop-print-dialog-landscape" role="note">
+				<i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+				<span><strong>Choose Landscape in the print window.</strong> Foundry's desktop app opens it on your printer's own setting, often Portrait, which shrinks these sideways pages. Look under Orientation or Layout.</span>
+			</p>
+			{{else}}
+			<p class="notes">The pages print in <strong>Landscape</strong>. Most browsers pick it for you; check the print preview.</p>
+			{{/if}}
 			<button type="button" class="stonetop-cta stonetop-cta--wide stonetop-print-dialog-go" disabled>
 				<i class="fas fa-print" aria-hidden="true"></i>
 				<span>Print or Save as PDF</span>
 			</button>
 			<p class="stonetop-print-dialog-status" role="status"></p>
-			<p class="notes">Your print window opens next. Choose your printer there, or its way of saving a PDF. A saved PDF takes a few seconds more to write after that window closes, and shows as 0 KB until it's done. To fold a character's sheet like the paper playbook, print on both sides and flip on the short edge.</p>
+			<p class="notes">Your print window opens next. Choose your printer there, or its way of saving a PDF. A saved PDF takes a few seconds more to write after that window closes, and shows as 0 KB until it's done.</p>
 		</div>
 	</div>
 	<div class="stonetop-print-dialog-preview">

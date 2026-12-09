@@ -253,7 +253,7 @@ export function printModel({ sheets: chosen = [], paper, base = "", writtenStyle
 	const sheets = printedSheets(chosen);
 	const layout = { monsterArt: !!monsterArt, arcanaArt: !!arcanaArt };
 	// Each sheet's pages, and each shared run, are numbered as one RUN: the fit pass keeps a run's
-	// continuation pages inside it and starts the next run on a fresh sheet (print-fit-dom.js).
+	// continuation pages inside it, after its last page (print-fit-dom.js).
 	const runs = sheets.map(sheet => PRINT_KINDS[sheet.type]?.pages?.(sheet, layout) ?? []);
 	for (const [type, kind] of Object.entries(PRINT_KINDS)) {
 		const own = sheets.filter(sheet => sheet.type === type);

@@ -24,7 +24,7 @@ Both are your own settings. They are remembered, and they also appear in the **P
 
 Press **Print or Save as PDF**. Your browser's print window opens, showing only the pages. Pick your printer there, or its way of saving a PDF.
 
-- **Print in Landscape.** The pages are laid out sideways, like the paper playbooks. They don't fit portrait paper. Most browsers pick Landscape for you. The desktop app starts on your printer's own setting, so set its **Orientation** (or **Layout**) to **Landscape** before you print.
+- **Print in Landscape.** The pages are laid out sideways, like the paper playbooks. They don't fit portrait paper. Most browsers pick Landscape for you. The desktop app starts on your printer's own setting, and no page can change that, so set its **Orientation** (or **Layout**) to **Landscape** before you print. The print window shows a yellow reminder above its Print button when you're in the desktop app.
 - **In a browser** (Chrome, Edge, Firefox), choose **Save as PDF** as the destination.
 - **In the Foundry desktop app**, you get your operating system's print window, with no preview. On Windows, pick **Microsoft Print to PDF** as the printer, then open **Preferences** (or **Properties**) and set the orientation to **Landscape**. On a Mac, check **Orientation** and use the **PDF** button in the print window.
 - **Leave the margins on their default.** The pages carry their own.
@@ -34,15 +34,13 @@ Press **Print or Save as PDF**. Your browser's print window opens, showing only 
 
 ### A character
 
-- **The playbook**, on one sheet printed on both sides. Outside: the back page (your playbook's own questions, and the Introductions with what you said on each turn and the questions you answered) and the cover (Background, Instinct, Appearance, Place of origin and name). Inside: Stats, Special possessions and every move, with a tick box for each time a move can be taken.
+- **The playbook**, on two pages. The first holds the back page (your playbook's own questions, and the Introductions with what you said on each turn and the questions you answered) and the cover (Background, Instinct, Appearance, Place of origin and name). The second holds Stats, Special possessions and every move, with a tick box for each time a move can be taken.
 - **The inserts**, two to a sheet: your **Inventory** first, then the one your playbook brings (**Animal Companion**, **Crew**, **Initiates of Danu** or **Invocations**). A character with none of those gets the book's **Followers** sheet, with blank follower blocks and the Player's Agenda. So does anyone with a follower the other inserts have no place for. A post-death insert (Ghost, Revenant, Thrall) and a homebrew playbook's own inserts follow.
 - **The arcana they hold**, as cards to cut out (see below): every card the character holds, identified or not, after the rest of the printout. A card you also ticked in the Arcana list prints once.
 
-To fold a character's playbook like the paper one, print on both sides and flip on the **short** edge.
+Pages start at the book's own type size and spacing. If a page cannot hold everything, the lines close up a little first, then the type shrinks a little, then the margins narrow to a quarter inch (most printers reach that close to the edge), then the type shrinks a little more, down to a size that is still readable. Past that, the rest runs on to a page marked "continued". A character with many extra moves, or a long homebrew playbook, takes more pages. A continued page comes after that character's inserts, so the playbook's two pages stay together.
 
-Pages start at the book's own type size and spacing. If a page cannot hold everything, the lines close up a little first, then the type shrinks a little, down to a size that is still readable. Past that, the rest runs on to a page marked "continued". A character with many extra moves, or a long homebrew playbook, takes more pages. A continued page comes after that character's inserts, so the playbook's two sides still share one sheet.
-
-When you print several sheets at once, each character, the steading and the people each start on a new sheet of paper. Where one would end halfway through a sheet, a blank page fills the back, and the window's page count says how many pages are blank. If you print on one side only, skip those pages in your printer's page range.
+Print on one side of the paper. When you print several sheets at once, each character, the steading and the people follow one another with no blank pages between them.
 
 ### The steading
 

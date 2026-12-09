@@ -1,17 +1,16 @@
 // @vitest-environment happy-dom
-// Each actor's printed pages are a RUN, kept to whole sheets as the paper playbooks are printed:
-// both sides, a playbook to a sheet (Character_playbooks_(all).pdf has each one's cover on an odd
-// page and its spread on the back). So a continuation goes in the empty half of a page with one
-// insert, or else at the END of its run, never between a cover and its spread (the Seeker's
-// Introductions once landed on the cover's back, pushing its Stats and Moves on to the next
-// sheet), and a run that ends on the front of a sheet is followed by a blank page so the next one
-// starts a sheet of its own (module/print/print-fit-dom.js#keepRunsApart).
+// Each actor's printed pages are a RUN, kept together in the paper playbook's order. So a
+// continuation goes in the empty half of a page with one insert, or else at the END of its run,
+// never between a cover and its spread (the Seeker's Introductions once landed between them,
+// parting its cover from its Stats and Moves). Pages print on one side only (the user's call,
+// 2026-12-08), so no run is padded with a blank page (module/print/print-fit-dom.js).
 //
 // The measuring needs a browser (z:/tmp/foundry-verify/print/print-verify.mjs); where pages go
 // does not.
 
+import fs from "node:fs";
 import { describe, it, expect, beforeAll } from "vitest";
-import { carryOver, keepRunsApart, markColumnTops, overflowedWithHeading, pourChains, runEnd, splitOverflowingProse, splitOverflowingTicks } from "../../module/print/print-fit-dom.js";
+import { carryOver, markColumnTops, overflowedWithHeading, pourChains, runEnd, splitOverflowingProse, splitOverflowingTicks } from "../../module/print/print-fit-dom.js";
 import { PRINT_KINDS, printedSheets, printModel } from "../../module/print/print-document.js";
 import { gatherLiveSheet } from "../fakes/print-fixtures.js";
 
@@ -25,11 +24,21 @@ function pagesOf(runs) {
 	return document;
 }
 
-/** The pages as letters again, a blank page as "_". */
-function layout(doc) {
-	return [...doc.querySelectorAll(".stonetop-print-page")]
-		.map(p => (p.classList.contains("stonetop-print-page--blank") ? "_" : "abcdefgh"[p.dataset.printRun])).join("");
-}
+
+// Sheets print on one side, never both (the user's call, 2026-12-08): a run that ends on an odd
+// page used to be followed by a blank one so the next started a fresh sheet, and the preview filled
+// with empty pages. The fit pass makes nothing but continuations.
+describe("one side only", () => {
+	it("pads no run with a blank page", () => {
+		const fitDom = fs.readFileSync("module/print/print-fit-dom.js", "utf8");
+		expect(fitDom).not.toMatch(/page--blank|keepRunsApart/);
+	});
+
+	// A two-sided CARD (cut, fold and glue) is one sheet printed once, so "two-sided" is not banned.
+	it.each(["templates/dialogs/print-window.hbs", "wiki/Printing-Sheets.md"])("%s does not suggest printing on both sides", file => {
+		expect(fs.readFileSync(file, "utf8")).not.toMatch(/both sides|double[- ]sided|duplex|flip (it )?on the (short|long) edge/i);
+	});
+});
 
 describe("runEnd", () => {
 	it("is the last page of the run a page is in", () => {
@@ -42,25 +51,6 @@ describe("runEnd", () => {
 		document.body.innerHTML = `<section class="stonetop-print-page"></section><section class="stonetop-print-page"></section>`;
 		const first = document.querySelector(".stonetop-print-page");
 		expect(runEnd(first)).toBe(first);
-	});
-});
-
-describe("keepRunsApart", () => {
-	it.each([
-		["two two-page playbooks", "aabb", "aabb", 0],
-		["a playbook with a continuation, then another", "aaabb", "aaa_bb", 1],
-		["one page of each", "abc", "a_b_c", 2],
-		["a single run, however long", "aaa", "aaa", 0],
-		["an odd last run, with nothing after it", "aabbb", "aabbb", 0],
-	])("%s: %s becomes %s", (_what, pages, expected, blanks) => {
-		const doc = pagesOf(pages);
-		expect(keepRunsApart(doc)).toBe(blanks);
-		expect(layout(doc)).toBe(expected);
-	});
-
-	it("adds nothing to an empty document", () => {
-		document.body.innerHTML = "";
-		expect(keepRunsApart(document)).toBe(0);
 	});
 });
 

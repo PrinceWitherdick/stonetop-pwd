@@ -916,3 +916,30 @@ describe("the print window's zoom bar, its busy CTA and inline citations centre 
 		expect(readRepo(file)).toMatch(pattern);
 	});
 });
+
+// The print window's desktop-app landscape warning: an icon beside words that wrap to several
+// lines, so the icon belongs on the FIRST line's capitals, which baseline alignment ties it to
+// (centring would put it on the middle of the paragraph). On a baseline Font Awesome's glyph paints
+// high, 0.4-1.45px over UI roots 12-24 at 1x/1.25x/1.5x, read off painted pixels with the first
+// line's words as flat "H"s (z:/tmp/foundry-verify/print/landscape-raster.mjs). 0.06em of drop gives
+// worst 0.95px, mean +0.3px. 0.08em went 1.44px low at root 18, and a whole-px glyph size did no better.
+describe("the print window's landscape warning sets its icon on the first line's capitals", () => {
+	it("is a flex row on the baseline, spaced by gap", () => {
+		const body = declarations(MAIN, ".stonetop-print-dialog-landscape");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "align-items")).toBe("baseline");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it("drops the glyph by the measured 0.06em, relative to where the baseline puts it", () => {
+		const icon = declarations(MAIN, ".stonetop-print-dialog-landscape > i");
+		expect(declared(icon, "position")).toBe("relative");
+		expect(declared(icon, "top")).toBe("0.06em");
+		expect(declared(icon, "flex")).toBe("none");
+	});
+
+	it("keeps the icon and the words as the row's only two children", () => {
+		expect(readRepo("templates/dialogs/print-window.hbs")).toMatch(
+			/<p class="stonetop-print-dialog-landscape" role="note">\s*<i class="fas fa-triangle-exclamation" aria-hidden="true"><\/i>\s*<span><strong>/);
+	});
+});

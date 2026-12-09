@@ -108,11 +108,14 @@ export class PrintWindow extends StonetopDialog {
 	}
 
 	static get defaultOptions() {
+		// As large as shows a landscape page at the paper's size beside the options (an 11in page
+		// is 1056px), on a screen with room for it; otherwise most of the screen. Read at each open.
+		const screen = globalThis.window ?? { innerWidth: 1360, innerHeight: 940 };
 		return foundry.utils.mergeObject(super.defaultOptions, {
 			classes: ["stonetop", "stonetop-print-dialog"],
 			template: TEMPLATE,
-			width: 980,
-			height: 720,
+			width: Math.round(Math.min(1360, screen.innerWidth * 0.92)),
+			height: Math.round(Math.min(940, screen.innerHeight * 0.92)),
 			resizable: true,
 		});
 	}
@@ -141,6 +144,10 @@ export class PrintWindow extends StonetopDialog {
 				hint: localize("stonetop.settings.printMonsterArt.hint"),
 				checked: monsterArtOn(),
 			} : null,
+			// Foundry's desktop app (Electron, which names itself in the user agent) prints through
+			// the system's own dialog, which opens on the printer's orientation whatever @page asks
+			// for, and a page has no way to set it: the window warns, loudly, beside the button.
+			desktopApp: /\bElectron\//.test(globalThis.navigator?.userAgent ?? ""),
 			// Always drawn, hidden until _refresh knows whether a card being printed has art.
 			arcanaArt: {
 				label: localize("stonetop.settings.printArcanaArt.name"),
@@ -218,7 +225,7 @@ export class PrintWindow extends StonetopDialog {
 			if (turn !== this._refreshes) return;
 			await this._loadFrame(frame, html);
 			if (turn !== this._refreshes || !frame.contentDocument) return;
-			const { pages, blanks, overfull } = await fitDocument(frame.contentDocument);
+			const { pages, overfull } = await fitDocument(frame.contentDocument);
 			if (turn !== this._refreshes) return;
 			// Measured here, unscaled and freshly laid out: the width follows the paper alone, so a
 			// resize only has to read the pane's.
@@ -227,10 +234,8 @@ export class PrintWindow extends StonetopDialog {
 			frame.contentDocument.body?.style.setProperty("--stonetop-print-doc-height", `${frame.contentDocument.body.offsetHeight}px`);
 			this._scalePreview(root);
 			this._listenForWheelZoom(root, frame.contentDocument);
-			// A blank page in the preview looks like a fault unless it says why it is there.
 			const count = pages === 1 ? "1 page" : `${pages} pages`;
 			const notes = [];
-			if (blanks) notes.push(`${blanks} left blank, so each one starts a new sheet when printed double-sided`);
 			// A card has no page to run on to, so one too full is cut short on paper: say which way to look.
 			if (overfull) notes.push(overfull === 1 ? "1 card side is too full and is cut short" : `${overfull} card sides are too full and are cut short`);
 			say(notes.length ? `${count} (${notes.join("; ")})` : count);

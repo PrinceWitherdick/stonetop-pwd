@@ -21,8 +21,8 @@
 
       `data-print-run` numbers one actor's pages (or the People's shared ones) as a run, which
       the fit pass keeps together: what it cannot hold goes in the empty half of a page with one
-      insert, or else on a page at its end, and the next run starts on a fresh sheet
-      (print-fit-dom.js#carryOver, #keepRunsApart).
+      insert, or else on a page at its end (print-fit-dom.js#carryOver). Pages print on one
+      side: no run is padded out to start a sheet of its own.
 
       `stonetop-print-book-rows` marks the playbook's own pages (cover, back, spread), whose tick
       lists the book sets as it does the inserts' and apart from the steading's (insert.hbs wears

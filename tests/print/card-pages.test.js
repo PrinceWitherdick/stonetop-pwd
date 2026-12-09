@@ -162,7 +162,7 @@ describe("a treasure's card", () => {
 // The size each shipped card needs, measured: the smallest at which the REAL fit pass, in headless
 // Chromium, held every one of its faces (z:/tmp/foundry-verify/print/cards-calibrate.mjs, which
 // writes tests/fixtures/print/card-sizes.json). Measure again after changing how a card is set:
-// its stylesheet rules, its blocks, or FIT_STEPS.
+// its stylesheet rules, its blocks, or CARD_STEPS (print-fit.js; cards are fitted at those, not FIT_STEPS).
 describe("the size a card is given", () => {
 	const MEASURED = JSON.parse(fs.readFileSync("tests/fixtures/print/card-sizes.json", "utf8"));
 	const ORDER = ["small", "wide", "large"];

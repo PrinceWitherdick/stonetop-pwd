@@ -51177,6 +51177,31 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	margin-top: auto;
 }
 
+/* The desktop app's landscape warning (templates/dialogs/print-window.hbs): its dialog opens on
+   the printer's orientation, so this is the caution tier, boxed so it is not read as one more
+   grey note. Baseline alignment ties the icon to the FIRST line, the words wrapping beside it; a
+   Font Awesome glyph on a baseline paints high of the capitals' middle (0.4-1.45px over UI roots
+   12-24), so it drops 0.06em, which brought the worst to 0.95px and the mean to +0.3px. Measured
+   from painted pixels, landscape-raster.mjs; guarded in tests/styles/chip-centring.test.js. */
+.stonetop-print-dialog-landscape {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin: 0;
+	padding: 6px 8px;
+	border: 1px solid var(--st-gold-border);
+	border-left-width: 4px;
+	border-radius: var(--st-radius-sm);
+	background: var(--st-gold-bg);
+	line-height: 1.35;
+}
+.stonetop-print-dialog-landscape > i {
+	position: relative;
+	top: 0.06em;
+	flex: none;
+	color: var(--st-on-dark-caution, var(--st-gold-text));
+}
+
 /* Holds a line whether or not it has words yet, so the button does not jump when they arrive. */
 .stonetop-print-dialog-status {
 	margin: 0;

@@ -50,8 +50,8 @@ beforeAll(async () => {
 	const predator = companion.types.find(t => t.slug === "predator");
 	const ranger = await gatherLiveSheet("the-ranger", { flags: { animalCompanion: { type: "predator", name: "Ash", traits: predator.traits.slice(0, 3), instinct: companion.instincts[1], cost: companion.costs[0] } } });
 	fs.writeFileSync(`${out}/the-ranger-companion-letter-book.html`, renderPrintHtml([ranger]));
-	// A cover that runs on, among others: its continuation goes after its own spread, and the next
-	// character still starts a sheet of their own (print-fit-dom.js#keepRunsApart).
+	// A cover that runs on, among others: its continuation goes after its own spread, never
+	// between the cover and the spread (print-fit-dom.js#carryOver).
 	const overflowing = await gatherLiveSheet("the-fox", { flags: { "instinct.selected": `Stubbornness — ${long}` } });
 	fs.writeFileSync(`${out}/party-overflow-letter-book.html`, renderPrintHtml([overflowing, sheets.get("the-seeker").played, sheets.get("the-heavy").played]));
 });

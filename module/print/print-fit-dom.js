@@ -1,12 +1,12 @@
 // The fit pass, on a laid-out print document: each page is set at the roomiest step that holds its
 // words (print-fit.js), and a page that cannot hold them at the smallest hands what is left to a
-// continuation page. Then each actor's pages are kept to whole sheets of paper, as the paper
-// playbooks are printed: both sides, each playbook on a sheet of its own.
+// continuation page, at the end of its own actor's pages. Pages print on one side only (the
+// user's call, 2026-12-08): nothing is padded to start a sheet, and no page is left blank.
 //
 // It runs in the game page's realm ON the frame's document, so the print document carries no
 // script of its own and the release bundle stays one file (tests/build/bundle.test.js).
 
-import { FIT_STEPS, largestFitting } from "./print-fit.js";
+import { CARD_STEPS, FIT_STEPS, largestFitting } from "./print-fit.js";
 
 const PAGE = ".stonetop-print-page";
 const FLOW = ".stonetop-print-flow";
@@ -26,6 +26,7 @@ const SIZE_VAR = "--stonetop-print-fs";
 const LEADING_VAR = "--stonetop-print-lh";
 const AIR_VAR = "--stonetop-print-air";
 const GAP_VAR = "--stonetop-print-gap";
+const MARGIN_VAR = "--stonetop-print-margin";
 /** A document longer than this is not growing because of its words; stop adding pages. */
 const MAX_CONTINUATIONS = 40;
 /** A page the fit pass added for what a page of its run could not hold. */
@@ -257,8 +258,8 @@ export function runEnd(page) {
 
 /**
  * An empty continuation page at the END of `page`'s run, titled for whose sheet it continues. Not
- * straight after `page`: a character's cover and spread are the two sides of one sheet, and a
- * continuation between them would print on the cover's back and push the spread to the next sheet.
+ * straight after `page`: a character's cover and spread read one after the other, as the paper
+ * playbook does, and a continuation between them would part them.
  */
 function continuationPage(doc, page) {
 	const next = doc.createElement("section");
@@ -272,9 +273,8 @@ function continuationPage(doc, page) {
 
 /**
  * A continuation in the empty half of a page of `page`'s run that holds one insert (a character's
- * Followers), or null when the run has none. A page of its own there would leave that half blank,
- * three quarters of its own sheet blank, and a blank page after it to start the next run on a
- * fresh sheet. Tests: print-runs.test.js "carryOver".
+ * Followers), or null when the run has none. A page of its own there would leave that half blank
+ * and most of its own page too. Tests: print-runs.test.js "carryOver".
  */
 function continuationHalf(doc, page) {
 	const run = page.dataset[RUN];
@@ -374,34 +374,6 @@ export function carryOver(doc, page, flow, blocks) {
 }
 
 /**
- * A blank page after every run that ends on the front of a sheet, so the next one starts on a
- * sheet of its own when printed on both sides, as each paper playbook is one sheet
- * (Character_playbooks_(all).pdf) and the steading booklet pads its end. The last run is left as
- * it is: nothing follows it to keep apart.
- *
- * @param {Document} doc
- * @returns {number} the blank pages added
- */
-export function keepRunsApart(doc) {
-	let blanks = 0;
-	const pages = [...doc.querySelectorAll(PAGE)];
-	for (let i = 0; i < pages.length;) {
-		const last = runEnd(pages[i]);
-		const end = pages.indexOf(last);
-		if (end === pages.length - 1) break;
-		if ((end - i + 1) % 2) {
-			const blank = doc.createElement("section");
-			blank.className = "stonetop-print-page stonetop-print-page--blank";
-			if (last.dataset[RUN] !== undefined) blank.dataset[RUN] = last.dataset[RUN];
-			last.after(blank);
-			blanks++;
-		}
-		i = end + 1;
-	}
-	return blanks;
-}
-
-/**
  * Fit one page, and return the continuation pages it carried words to (none, when it holds its
  * words), each to be fitted again.
  *
@@ -412,9 +384,21 @@ export function keepRunsApart(doc) {
  * @param {HTMLElement} page
  */
 function fitPage(doc, page) {
-	const stepsFor = unit => (unit.matches(`.${CONTINUED}, .${CONTINUED_HALF}`) ? [FIT_STEPS.at(-1)] : FIT_STEPS);
+	const stepsFor = unit => (unit.matches(CARD) ? CARD_STEPS
+		: unit.matches(`.${CONTINUED}, .${CONTINUED_HALF}`) ? [FIT_STEPS.at(-1)] : FIT_STEPS);
 	const units = fitUnits(page);
-	const unfit = units.filter(unit => !fitUnit(page, unit, stepsFor(unit)));
+	// The margin is the page's, so it is the narrowest any of its halves asked for. A half fitted
+	// before a later half narrowed it chose its step with less room than it ends up with: it is
+	// fitted again at the page's margin, or which half holds the long text would decide its size.
+	const margin = { least: Infinity };
+	const fitted = units.map(unit => {
+		const fits = fitUnit(page, unit, stepsFor(unit), margin);
+		return { unit, fits, laidAt: margin.least };
+	});
+	for (const entry of fitted) {
+		if (!entry.unit.matches(CARD) && entry.laidAt > margin.least) entry.fits = fitUnit(page, entry.unit, stepsFor(entry.unit), margin);
+	}
+	const unfit = fitted.filter(entry => !entry.fits).map(entry => entry.unit);
 	// A card has no page to run on to: one that holds too much is marked, for the window to say so.
 	for (const unit of units) if (unit.matches(CARD)) unit.classList.toggle(OVERFULL, unfit.includes(unit));
 	if (!unfit.length) return [];
@@ -440,7 +424,9 @@ function fitPage(doc, page) {
  * possessions of its own sent all its Small items over). Where even that does not fit, the
  * breaks stay, so what goes over goes as whole columns, not a step torn from its Introductions.
  */
-function fitUnit(page, unit, steps) {
+function fitUnit(page, unit, steps, margin) {
+	// A card's face is a fixed size wherever its sheet's edge is.
+	const ownsMargin = !unit.matches(CARD);
 	// The step the unit is laid out at, or null once something else has changed its layout.
 	let laid = null;
 	const setStep = step => {
@@ -448,6 +434,7 @@ function fitUnit(page, unit, steps) {
 		unit.style.setProperty(LEADING_VAR, String(step.leading));
 		unit.style.setProperty(AIR_VAR, String(step.air));
 		unit.style.setProperty(GAP_VAR, String(step.gap));
+		if (ownsMargin) page.style.setProperty(MARGIN_VAR, `${Math.min(step.margin, margin.least)}pt`);
 		pourChains(page);
 		laid = step;
 	};
@@ -466,6 +453,7 @@ function fitUnit(page, unit, steps) {
 	// The last step probed is not always the one answered with; lay that one out. Most pages fit
 	// at the first step probed, and a chained page re-pours every block when laid out again.
 	if (laid !== step) setStep(step);
+	if (ownsMargin) margin.least = Math.min(margin.least, step.margin);
 	return fits;
 }
 
@@ -483,8 +471,8 @@ async function imagesSettled(doc) {
  * wrong widths, and would overflow once Caslon arrived.
  *
  * @param {Document} doc  the frame's document, laid out (the frame must be on screen)
- * @returns {Promise<{pages: number, blanks: number, overfull: number}>} every page, how many of
- *   them are blank, and how many card faces hold more than fits them
+ * @returns {Promise<{pages: number, overfull: number}>} every page, and how many card faces hold
+ *   more than fits them
  */
 export async function fitDocument(doc) {
 	// Laid out first: a face is only requested once text needs it, and `fonts.ready` asked before
@@ -504,7 +492,5 @@ export async function fitDocument(doc) {
 		queue.unshift(...carried.filter(p => !queue.includes(p)));
 	}
 	markColumnTops(doc);
-	// Last: a run's length is known only once its continuations are in.
-	const blanks = keepRunsApart(doc);
-	return { pages: doc.querySelectorAll(PAGE).length, blanks, overfull: doc.querySelectorAll(`${CARD}.${OVERFULL}`).length };
+	return { pages: doc.querySelectorAll(PAGE).length, overfull: doc.querySelectorAll(`${CARD}.${OVERFULL}`).length };
 }
