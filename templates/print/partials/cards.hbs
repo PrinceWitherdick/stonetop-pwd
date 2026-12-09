@@ -1,0 +1,16 @@
+{{!-- A sheet of CARDS to cut out (module/print/card-pages.js): a grid of card-sized slots, each
+      card placed where the packer put it, by class (`--c`/`--r` its first slot, `--span-` how
+      many it takes), since a print template carries no inline style.
+
+      A card with a back is one piece: its front, then its back beside it, with a dashed line
+      between the two to fold along (`stonetop-print-cut--pair`). Each face is fitted on its own
+      (print-fit-dom.js#fitUnits). Context: the page's `cards`. --}}
+<div class="stonetop-print-cards">
+	{{#each this}}
+	<div class="stonetop-print-cut stonetop-print-cut--c{{this.col}} stonetop-print-cut--r{{this.row}} stonetop-print-cut--span-c{{this.cols}} stonetop-print-cut--span-r{{this.rows}}{{#if this.pair}} stonetop-print-cut--pair{{/if}}">
+		{{#each this.faces}}
+		<div class="stonetop-print-card stonetop-print-card--{{this.side}}">{{> "stonetop.print-blocks" this}}</div>
+		{{/each}}
+	</div>
+	{{/each}}
+</div>

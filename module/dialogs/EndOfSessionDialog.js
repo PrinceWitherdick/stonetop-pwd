@@ -10,6 +10,7 @@ import { format, localize } from "../utils/i18n.js";
 import { askWithButtons } from "../utils/ask-with-buttons.js";
 import { getObjectSetting, setSetting } from "../settings.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
+import { serverNow } from "../utils/foundry-compat.js";
 import { sendEndOfSession, sendEndOfSessionClosed, mirrorClosed, requestEndOfSession } from "./end-of-session-broadcast.js";
 import { latestWish, wishesUpdate } from "../campaign/player-wishes.js";
 import { REVIEW_ITEMS, REVIEW_LEAD } from "../gm-toolkit/follower-text.js";
@@ -66,7 +67,7 @@ export function endOfSessionRoster(users = allUsers()) {
 }
 
 /** Minutes since a stored award, or null when there is none recent enough to ask about. */
-export function recentAwardMinutes(last, now = Date.now()) {
+export function recentAwardMinutes(last, now = serverNow()) {
 	const at = Number(last?.at);
 	if (!Number.isFinite(at) || at <= 0 || now - at > RECENT_AWARD_MS) return null;
 	return Math.max(0, Math.round((now - at) / 60000));
@@ -272,7 +273,7 @@ export class EndOfSessionDialog extends StonetopDialog {
 	 * Write each note typed this session onto its character (wishesUpdate), ticked or not: a player who
 	 * was not paid still had their say. One failed write does not stop the rest.
 	 */
-	async _saveNotes(now = Date.now()) {
+	async _saveNotes(now = serverNow()) {
 		await Promise.all(this._roster.map(async ({ actor }) => {
 			const text = String(this._notes[actor.id] ?? "").trim();
 			// Kept already by an earlier press of this window (one told not to award again, then pressed again).
@@ -292,7 +293,7 @@ export class EndOfSessionDialog extends StonetopDialog {
 	 * Ask before paying a session's XP that was already paid recently: a second GM, or the same GM
 	 * reopening the window, would otherwise hand it all out again. True to go ahead.
 	 */
-	async _confirmAgain({ ask = askWithButtons, now = Date.now() } = {}) {
+	async _confirmAgain({ ask = askWithButtons, now = serverNow() } = {}) {
 		const last = getObjectSetting(LAST_AWARD_SETTING);
 		const minutes = recentAwardMinutes(last, now);
 		if (minutes == null) return true;
@@ -333,7 +334,9 @@ export class EndOfSessionDialog extends StonetopDialog {
 				return this._redrawButton();
 			}
 			const personal = owed.some(row => row.personal.length > 0);
-			const stampAward = rows => setSetting(LAST_AWARD_SETTING, { at: Date.now(), xp: xpToAward, personal, ids: rows.map(r => r.actor.id) });
+			// On the server's clock: a second GM's machine reads it, and so does every follower card's
+			// "cost paid this session" (follower-bond.js#costPaidSince) (tests/utils/server-clock-stamps.test.js).
+			const stampAward = rows => setSetting(LAST_AWARD_SETTING, { at: serverNow(), xp: xpToAward, personal, ids: rows.map(r => r.actor.id) });
 			// Stamped BEFORE paying, so a second GM pressing their own window meanwhile is asked rather than
 			// paying the table a second time; written again below if anyone could not be paid.
 			await stampAward(owed);

@@ -10,6 +10,7 @@
 
 import { mutateTrack } from "./timeline-store.js";
 import { addEntry, patchEntry } from "./timeline-core.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /**
  * Write the dialog's answer: a new entry appended to its season, or an edit patched onto its entry.
@@ -25,7 +26,7 @@ export function writeTimelineEntry(target, input) {
 	return mutateTrack(target.track, entries => addEntry(entries, {
 		...input,
 		source:    "hand",
-		createdAt: Date.now(),
+		createdAt: serverNow(),
 		authorId:  game.user?.id ?? "",
 	}, foundry.utils.randomID), { create: true });
 }

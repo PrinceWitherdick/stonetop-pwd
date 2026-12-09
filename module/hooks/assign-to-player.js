@@ -1,4 +1,4 @@
-import { contextMenuEntry, deletionUpdate } from "../utils/foundry-compat.js";
+import { actorOfSidebarRow as actorOfRow, contextMenuEntry, deletionUpdate } from "../utils/foundry-compat.js";
 import { askWithButtons } from "../utils/ask-with-buttons.js";
 import { escHtml as esc } from "../utils/strings.js";
 import { PERSON_ACTOR_TYPES } from "../utils/actor-types.js";
@@ -20,11 +20,6 @@ import { PERSON_ACTOR_TYPES } from "../utils/actor-types.js";
 /** The users a GM can hand an actor to. */
 function players() {
 	return game.users.filter(u => !u.isGM);
-}
-
-/** The world actor a sidebar row stands for. */
-function actorOfRow(target) {
-	return game.actors.get(target?.dataset?.entryId) ?? null;
 }
 
 /** The menu entry, readable by both v13 and v14 cores. */

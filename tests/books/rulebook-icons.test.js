@@ -224,24 +224,13 @@ describe("following a page citation", () => {
 		expect(openRulebooksDialog).not.toHaveBeenCalled();
 	});
 
-	// THE BEHAVIOUR LIVES WITH THE PARTIAL, not with one of its callers. The chip is precached
-	// globally and styled at system scope, so any surface may print one; while the only thing that
-	// made it work was a branch inside the GM Toolkit sheet, the next surface to print a row of
-	// citations got chips that look pressable and do nothing, with no error to say why.
-	it("reads the chip's own data, beside the opener it calls", () => {
-		expect(ICONS_JS).toContain('".stonetop-book-cite"');
-		expect(ICONS_JS).toContain("openBookPage(Number(cite.dataset.book), Number(cite.dataset.page))");
-	});
-
-	// One delegated listener on the sheet, not one per control: the sheet's handler asks this as a
-	// link in its `closest` chain, which is why `followBookCite` answers whether it handled the
-	// click rather than wiring a listener of its own.
-	it("is asked for by the sheet's own delegated click handler", () => {
-		expect(SHEET_JS).toContain("followBookCite(ev.target)");
-	});
-
-	// And a surface with no click chain of its own gets it in one call.
-	it("offers a one-call wiring for a surface that has no chain to add it to", () => {
-		expect(ICONS_JS).toContain("export function wireBookCites(root)");
+	// THE BEHAVIOUR LIVES WITH THE CITATION, not with one of the windows that prints it: one
+	// capture-phase listener for the whole client (books/book-cite-links.js), so no sheet wires a
+	// chip itself and a citation in a window nobody thought of still opens. Its own suite is
+	// tests/books/book-cite-links.test.js.
+	it("is followed by the one client-wide listener, and by no sheet of its own", () => {
+		expect(read("module/books/book-cite-links.js")).toContain("openBookPage(Number(cite.dataset.book), Number(cite.dataset.page))");
+		expect(SHEET_JS).not.toContain("followBookCite");
+		expect(ICONS_JS).not.toContain("wireBookCites");
 	});
 });

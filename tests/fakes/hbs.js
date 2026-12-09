@@ -44,11 +44,14 @@ export function renderRoster(source, context = {}) {
 
 let partialMap = null;
 /**
- * stonetop.js's partial registration map: "stonetop.name" -> "systems/stonetop-pwd/templates/….hbs".
+ * The system's partial registration maps (stonetop.js's and print-document.js#PRINT_PARTIALS):
+ * "stonetop.name" -> "systems/stonetop-pwd/templates/….hbs".
  * Read once per test file.
  */
 export function systemPartials() {
-	partialMap ??= new Map([...readRepo("stonetop.js")
+	// stonetop.js's map, loaded at init, and the print document's, loaded on the first print.
+	const source = ["stonetop.js", "module/print/print-document.js"].map(p => readRepo(p)).join(" ");
+	partialMap ??= new Map([...source
 		.matchAll(/"(stonetop\.[\w-]+)":\s*"(systems\/stonetop-pwd\/[^"]+\.hbs)"/g)].map(m => [m[1], m[2]]));
 	return partialMap;
 }

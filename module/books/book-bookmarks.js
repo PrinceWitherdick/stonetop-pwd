@@ -23,6 +23,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { getObjectSetting } from "../settings.js";
 import { isSpreadsEdition } from "./rulebooks.js";
 import { format, localize } from "../utils/i18n.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 export const BOOKMARKS_SETTING = "bookBookmarks";
 
@@ -138,7 +139,7 @@ export async function addBookmark(book, { label, page, hash } = {}) {
 		label: cleanLabel(label),
 		page: Math.trunc(Number(page)),
 		hash: String(hash ?? ""),
-		created: Date.now(),
+		created: serverNow(),
 	};
 	if (!isBookmark(row)) return null;
 	return queueWrite(async () => {

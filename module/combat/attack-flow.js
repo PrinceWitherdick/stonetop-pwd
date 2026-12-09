@@ -69,7 +69,7 @@ import {format, localize} from "../utils/i18n.js";
 import {foldModes} from "../utils/roll-mode.js";
 import {bringDialogToFront} from "../utils/front-on-open.js";
 import {isPrimaryGM, isActingPrimaryGM, anyActiveGM} from "../utils/primary-gm.js";
-import {resolveSync, queryAsker, chatModeIsPublic, currentChatMode, serverNow, askGMClient} from "../utils/foundry-compat.js";
+import {resolveSync, queryAsker, chatModeIsPublic, currentChatMode, cardTime, askGMClient} from "../utils/foundry-compat.js";
 import {inCardTurn} from "../utils/card-queue.js";
 import {belongsToMessage, wirePickedOptionButton} from "../utils/picked-option-button.js";
 import {settleReadinessOnAttack, settleFollowerReadinessOnAttack} from "./readiness-loss.js";
@@ -1277,11 +1277,23 @@ export function attackFoeAdvantage(actor, attackExtra) {
 /**
  * Write down the foes a Clash left standing, once the dice have landed (fight/hero-moves.js#recordClash).
  * Nemesis and Relentless both read it; a character with neither writes nothing.
+ *
+ * Dated by the Clash's own card (foundry-compat.js#cardTime); hero-moves.js#recordClash says why. A roll that
+ * posted no card (a hook stopped it) has no damage button for Nemesis to stay off, so its record is dated 0
+ * rather than from this machine's clock, which can run ahead of the next attack's card. No dice, no Clash: a
+ * roll window closed unrolled records nothing. Guarded by hero-moves-blows.test.js "dates the Clash record".
+ *
+ * @param {Actor} actor
+ * @param {object} attackExtra       the Clash's roll options, carrying its attack flags
+ * @param {Roll|null} roll           the Clash's dice; null when the window closed unrolled
+ * @param {object} [options]
+ * @param {ChatMessage|null} [options.message]  the card the roll was posted as
  */
-export async function recordClashedFoes(actor, attackExtra) {
+export async function recordClashedFoes(actor, attackExtra, roll, { message = messageOfRoll(roll) } = {}) {
+	if (!roll) return false;
 	const attack = attackFlagsOf(attackExtra);
 	if (attack?.moveKey !== "clash" || !attack.targets?.length) return false;
-	return recordClash(actor, attack.targets);
+	return recordClash(actor, attack.targets, { now: message ? cardTime(message) : 0 });
 }
 
 // -- Damage rolling + the results card ----------------------------------------
@@ -1349,7 +1361,7 @@ function damageLabel(move, weapon) {
  *
  * `parry` marks a strike back as the one a Parry & Riposte bought (fight/hero-moves.js#blowOffers).
  */
-async function askDamageAdjustment(actor, { moveKey = "", weapon, extraDice = "", shiftKey = false, seed = null, formula = "", rollMode: noted = "", offers = null, defenders = null, attacker = "", which = null, targets = [], strikeBack = false, parry = false, attackAt = serverNow(), commit = null, ask = undefined } = {}) {
+async function askDamageAdjustment(actor, { moveKey = "", weapon, extraDice = "", shiftKey = false, seed = null, formula = "", rollMode: noted = "", offers = null, defenders = null, attacker = "", which = null, targets = [], strikeBack = false, parry = false, attackAt = Infinity, commit = null, ask = undefined } = {}) {
 	// A stat block's blow brings its own die and its own "w/disadvantage" (rollDamageAt); an attack
 	// move works both out from the character.
 	const base     = formula || await damageFormula(actor, weapon, extraDice);
@@ -3179,7 +3191,7 @@ async function enactAttackTier(message, actor, btn, root, shiftKey) {
 		// already paid for in ammo before the roll (Blot Out the Sun).
 		// `commit` reads the card again before any ticked line is paid for: a press elsewhere may have resolved it
 		// while the window was open, and then nothing here spends a Resolve or a Rapier Wit for a blow never struck.
-		{ moveKey: attack.moveKey, weapon: attack.weapon, extraDice, shiftKey, seed: seedForTargets(actor, targets), targets, attackAt: Number(message?.timestamp) || Date.now(), rollMode: attack.damageMode ?? "",
+		{ moveKey: attack.moveKey, weapon: attack.weapon, extraDice, shiftKey, seed: seedForTargets(actor, targets), targets, attackAt: cardTime(message), rollMode: attack.damageMode ?? "",
 			commit: async () => !message.getFlag(SCOPE, "attack")?.resolved });
 	if (!damage) { if (!message.getFlag(SCOPE, "attack")?.resolved) btn.disabled = false; return; }
 

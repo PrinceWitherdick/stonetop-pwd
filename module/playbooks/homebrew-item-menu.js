@@ -3,13 +3,12 @@
 // through the playbook library (playbook-library.js). GM only, like the builder itself. The playbook's moves sit beside it
 // in its folder; editing them through the builder keeps them matched to it by name.
 
-import { contextMenuEntry } from "../utils/foundry-compat.js";
+import { contextMenuEntry, itemOfSidebarRow as itemOfRow } from "../utils/foundry-compat.js";
 import { isHomebrewPlaybookItem } from "./playbook-catalog.js";
 import { isRemovedFromLibrary } from "./playbook-library.js";
 import { droppedFileKind } from "./dropped-file.js";
 import { notePristineWork } from "../utils/close-guard.js";
 
-const itemOfRow = target => globalThis.game?.items?.get?.(target?.dataset?.entryId) ?? null;
 const isGM = () => !!globalThis.game?.user?.isGM;
 const homebrewRow = target => isGM() && isHomebrewPlaybookItem(itemOfRow(target));
 

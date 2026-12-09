@@ -27,8 +27,11 @@ const PADS = /var\(--st-trim-top\)[\s\S]*var\(--st-trim-bottom\)/;
 /** The body of the one @supports fallback block, or undefined. */
 const FALLBACK = CSS.match(/@supports not \(text-box: trim-both cap alphabetic\)\s*\{([\s\S]*?\})\s*\}/)?.[1];
 
-/** The stylesheet with that fallback block taken out, so a value it zeroes cannot answer for the real rule. */
-const MAIN = FALLBACK ? CSS.replace(FALLBACK, "") : CSS;
+/** The whole `round()` fallback block, which hands the snapped tokens the unsnapped values. */
+const ROUND_FALLBACK = CSS.match(/@supports not \(width: round\(1\.5px, 1px\)\)\s*\{[\s\S]*?\}\s*\}/)?.[0];
+
+/** The stylesheet with both fallback blocks taken out, so a value they set cannot answer for the real rule. */
+const MAIN = [FALLBACK, ROUND_FALLBACK].reduce((css, block) => (block ? css.replace(block, "") : css), CSS);
 
 describe("the chip-centring tokens", () => {
 	const root = declarations(MAIN, ":root");
@@ -54,6 +57,57 @@ describe("the chip-centring tokens", () => {
 		expect(FALLBACK, "the @supports fallback is gone").toBeTruthy();
 		expect(FALLBACK).toMatch(/--st-trim-top:\s*0px/);
 		expect(FALLBACK).toMatch(/--st-trim-bottom:\s*0px/);
+		expect(FALLBACK).toMatch(/--st-trim-snap-top:\s*0px/);
+		expect(FALLBACK).toMatch(/--st-trim-snap-bottom:\s*0px/);
+	});
+
+	// Blink rounds a box's edges and its words' baseline to the pixel grid separately, so a baseline a
+	// fraction of a pixel into a whole-pixel box rounds the other way from the box's edge whenever the
+	// box lands between pixels. The person picker's chips read 1px high and the rail's selected entry
+	// 1.5px high in the reader's Print Sheets window, centred in a test page that laid them on whole
+	// pixels. Rounding the baseline (the trimmed top plus 1cap) to a whole pixel keeps it with the box.
+	// Measured with person-picker-centre.mjs (RASTER=1) at four sub-pixel positions, roots 12-22.
+	// Without the 0.02em lift: spent before the rounding, it read 0.3px high in every face.
+	it("snap the baseline to a whole pixel below the label's top, keeping the same height", () => {
+		expect(declared(root, "--st-trim-snap-top")).toBe("calc(round((1lh + 1cap) / 2, 1px) - 1cap)");
+		expect(declared(root, "--st-trim-snap-bottom")).toBe("calc(1lh - round((1lh + 1cap) / 2, 1px))");
+	});
+
+	it("fall back to the unsnapped pair where round() is unsupported, ahead of the text-box fallback", () => {
+		const at = CSS.indexOf("@supports not (width: round(1.5px, 1px))");
+		expect(at, "the round() fallback is gone").toBeGreaterThan(-1);
+		expect(at).toBeLessThan(CSS.indexOf("@supports not (text-box: trim-both cap alphabetic)"));
+		const body = CSS.slice(at, CSS.indexOf("}", CSS.indexOf("{", CSS.indexOf("{", at) + 1)));
+		expect(body).toMatch(/--st-trim-snap-top:\s*var\(--st-trim-top\)/);
+		expect(body).toMatch(/--st-trim-snap-bottom:\s*var\(--st-trim-bottom\)/);
+	});
+});
+
+/**
+ * Labels whose box is whole pixels from its edge to its words pad with the SNAPPED pair. The box's
+ * own line has to be whole pixels too, or its bottom edge drifts against the words instead.
+ */
+describe("labels in whole-pixel boxes snap their baseline", () => {
+	it.each([
+		".stonetop-person-picker-chip-name",
+		".stonetop-person-picker-foot button > span",
+	])("%s trims and pads with the snapped pair", sel => {
+		const body = ownRule(MAIN, sel);
+		expect(body, `${sel} has no rule`).toBeTruthy();
+		expect(body).toMatch(TRIM);
+		expect(declared(body, "padding-top")).toBe("var(--st-trim-snap-top)");
+		expect(declared(body, "padding-bottom")).toBe("var(--st-trim-snap-bottom)");
+	});
+
+	it("the person picker's chip sits on a whole-pixel line", () => {
+		expect(ownRule(MAIN, ".stonetop-person-picker-chip")).toMatch(/line-height:\s*1\.5em;\s*line-height:\s*round\(1\.5em, 1px\)/);
+	});
+
+	it("both footer buttons' words are a <span>, which is what takes the trim", () => {
+		const foot = readRepo("templates/dialogs/person-picker.hbs").match(/<footer[\s\S]*?<\/footer>/)[0];
+		const buttons = [...foot.matchAll(/<button\b[\s\S]*?<\/button>/g)].map(m => m[0]);
+		expect(buttons).toHaveLength(2);
+		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.\w+\}\}<\/span>/);
 	});
 });
 
@@ -90,6 +144,11 @@ describe("text-only chips trim themselves", () => {
 		// The GM Toolkit's Prep tab: the switcher's count pills and the Completed fold's count.
 		".stonetop-gm-prep-view-count",
 		".stonetop-gm-fold-eyebrow > .stonetop-section-note",
+		// A love letter's badge (Draft, Read, Resolved, Waiting) and the tier a past letter rolled, one rule
+		// (measured 12-07 with the text-centring audit on the toolkit's list and the sheet's cards: within
+		// 0.7px in all three faces at UI roots 16 and 20, 1x/1.25x/1.5x; as flex boxes they read +2.1px).
+		".stonetop-love-letter-resolved-badge",
+		".stonetop-love-letter-outcome-chip",
 	];
 
 	it.each(SELF)("%s trims and pads with both tokens", sel => {
@@ -106,9 +165,19 @@ describe("text-only chips trim themselves", () => {
 		expect(CSS).not.toContain("--stonetop-roll-chip-caps-nudge");
 	});
 
-	it("keeps the move roll chip on a whole-pixel height", () => {
-		// The trimmed cap band is fractional; the pinned height stops it making the chip fractional.
-		expect(declared(declarations(MAIN, ".stonetop-move-roll-chip"), "height")).toBe("calc(1lh + 4px)");
+	// The love letter's two chips are the roll chip's box, and sit in flex rows that would stretch one.
+	it.each([".stonetop-move-roll-chip", ".stonetop-love-letter-resolved-badge", ".stonetop-love-letter-outcome-chip"])(
+		"keeps %s on a whole-pixel height", sel => {
+			// The trimmed cap band is fractional; the pinned height stops it making the chip fractional.
+			const body = declarations(MAIN, sel);
+			expect(declared(body, "height")).toBe("calc(1lh + 4px)");
+			expect(declared(body, "line-height")).toMatch(/^round\(.+, 1px\)$/);
+		});
+
+	it("keeps a flex row from stretching the love letter's chips", () => {
+		for (const sel of [".stonetop-love-letter-resolved-badge", ".stonetop-love-letter-outcome-chip"]) {
+			expect(declared(declarations(MAIN, sel), "flex"), sel).toBe("none");
+		}
 	});
 
 	it("keeps the fight tab's count badge on a whole-pixel height", () => {
@@ -173,7 +242,6 @@ describe("chips with an icon or a count trim their label element", () => {
 		".stonetop-rapport-chip-name",
 		".stonetop-preparation-chip-name",
 		".stonetop-reminder-chip-text",
-		".stonetop-person-picker-chip-name",
 		".stonetop-timeline-entry-linked-text",
 		".stonetop-expedition-dialog .stonetop-exp-load-move > span",
 		".stonetop-expedition-dialog .stonetop-exp-load-chip .tick",
@@ -623,13 +691,19 @@ describe("the shared left rail centres its words by trimming them", () => {
 	});
 
 	it.each([".stonetop-guide-toc-text", ".stonetop-guide-toc-count", ".stonetop-guide-toc-btn > .stonetop-person-picker-count"])(
-		"%s trims and pads with both tokens", sel => {
+		"%s trims and pads with the snapped pair (the entry is whole pixels to its words)", sel => {
 			const body = declarations(MAIN, sel);
 			expect(body, `${sel} has no rule`).toBeTruthy();
 			expect(body).toMatch(TRIM);
-			expect(declared(body, "padding-top")).toBe("var(--st-trim-top)");
-			expect(declared(body, "padding-bottom")).toBe("var(--st-trim-bottom)");
+			expect(declared(body, "padding-top")).toBe("var(--st-trim-snap-top)");
+			expect(declared(body, "padding-bottom")).toBe("var(--st-trim-snap-bottom)");
 		});
+
+	it("keeps the entry's border and padding whole pixels, which the snapped words rely on", () => {
+		const body = ownRule(MAIN, ".stonetop-guide-toc-btn");
+		expect(declared(body, "padding")).toMatch(/^\d+px \d+px$/);
+		expect(declared(body, "border")).toMatch(/^\d+px solid/);
+	});
 
 	it("draws the icon on the words' line at a whole-pixel size, unnudged", () => {
 		const body = ownRule(MAIN, ".stonetop-guide-toc-icon");
@@ -710,8 +784,8 @@ describe("the Seeker major-grant buttons centre on the house inline button", () 
 	});
 });
 
-// The pointers to where plans are kept (a character's Notes tab to Stonetop's, the Improvements intro to its Notes
-// tab) stand on the house .stonetop-inline-btn, unnudged, in a gap-spaced row. Measured 11-22 with the text-centring
+// The pointer to where plans are kept (the Improvements intro to its Notes tab; a character's Notes tab now points
+// with in-sentence words, `.stonetop-text-link`) stands on the house .stonetop-inline-btn, unnudged, in a gap-spaced row. Measured 11-22 with the text-centring
 // audit (plans-centre.mjs, its chip height limit raised past core's 28px button line) at UI roots 16 and 20,
 // 1x/1.25x/1.5x, in all three faces: each label within 1px of its button's middle (0.5 but Signika at 20); a 6px
 // padding-top read +1.5.
@@ -729,7 +803,6 @@ describe("the Plans pointers centre on the house inline button", () => {
 	});
 
 	it.each([
-		["templates/actor/partials/tab-notes.hbs", /class="stonetop-inline-btn stonetop-plans-pointer-btn" data-open-steading-plans><i class="fas fa-list-check" aria-hidden="true"><\/i>/],
 		["templates/actor/partials/steading-tab-improvements.hbs", /class="stonetop-inline-btn stonetop-plans-pointer-btn" data-steading-open-plans [^>]*><i class="fas fa-list-check" aria-hidden="true"><\/i>/],
 	])("%s draws the house inline button", (file, pattern) => {
 		expect(readRepo(file)).toMatch(pattern);
@@ -792,5 +865,81 @@ describe("the introduction-questions buttons centre on the house skins", () => {
 		["templates/dialogs/introductions.hbs", /class="stonetop-inline-btn stonetop-intros-edit-questions-btn"/],
 	])("%s draws the shared skin", (file, pattern) => {
 		expect(readRepo(file)).toMatch(pattern);
+	});
+});
+
+// The print window's zoom bar (Zoom out, the scale, Zoom in, Fit width), its Print CTA while it
+// works (`is-busy`), and a book citation linked into any window's or chat card's prose
+// (book-cite-links.js). The bar's buttons are the house mini button at the bar's one height and
+// centre by its flex; the scale is words in that flex row; the CTA keeps its skin and changes only
+// its fill and cursor while busy; a citation is inline words, set on its sentence's line with
+// `font` and `line-height` inherited. Measured 12-08 on the live rig (ui-centre-print.mjs, the
+// text-centring audit plus the letters-from-metrics check for the CTA, the scale and the citation)
+// at 1x/1.25x/1.5x: Fit width -0.5px in its box and against its icon, the scale -0.5px against the
+// buttons, the busy CTA -1px, a citation 0px against the words before it in a themed dialog and a
+// chat card. A 2px `top` on the Fit width label or the scale reads +1.5px, on a citation +2px, a
+// 12px padding-top on the CTA +3px, so the check can fail.
+describe("the print window's zoom bar, its busy CTA and inline citations centre unnudged", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin-top", "padding-top", "padding-bottom", "vertical-align"];
+
+	it.each([
+		".stonetop-print-dialog-zoom-btn",
+		".stonetop-print-dialog-zoom-level",
+		".stonetop-cta.is-busy",
+	])("%s carries no nudge of its own", sel => {
+		const own = declarations(MAIN, sel) ?? "";
+		expect(own, `${sel} has no rule to check`).toBeTruthy();
+		for (const prop of NUDGES) expect(declared(own, prop), `${sel} nudges with ${prop}`).toBeNull();
+		expect(declared(own, "display"), `${sel} changes its skin's display`).toBeNull();
+	});
+
+	it("the zoom bar is a flex row spaced by gap, its entries centred across it", () => {
+		const body = declarations(MAIN, ".stonetop-print-dialog-zoom");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "align-items")).toBe("center");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it("a citation sits on its sentence's line: inline, the sentence's font and leading, no box", () => {
+		const body = declarations(MAIN, ":is(.application, .window-app, .chat-message) .stonetop-book-cite");
+		expect(declared(body, "display")).toBe("inline");
+		expect(declared(body, "font")).toBe("inherit");
+		expect(declared(body, "line-height")).toBe("inherit");
+		expect(declared(body, "padding")).toBe("0");
+		for (const prop of NUDGES.filter(p => p !== "padding-top" && p !== "padding-bottom")) expect(declared(body, prop), `nudges with ${prop}`).toBeNull();
+	});
+
+	it.each([
+		["templates/dialogs/print-window.hbs", /class="stonetop-cf-mini-btn stonetop-print-dialog-zoom-btn" data-print-zoom="fit"[^>]*><i class="fas [^"]+" aria-hidden="true"><\/i><span>Fit width<\/span>/],
+		["templates/dialogs/print-window.hbs", /class="stonetop-cta stonetop-cta--wide stonetop-print-dialog-go"/],
+	])("%s draws the shared skin, its label an element", (file, pattern) => {
+		expect(readRepo(file)).toMatch(pattern);
+	});
+});
+
+// The print window's desktop-app landscape warning: an icon beside words that wrap to several
+// lines, so the icon belongs on the FIRST line's capitals, which baseline alignment ties it to
+// (centring would put it on the middle of the paragraph). On a baseline Font Awesome's glyph paints
+// high, 0.4-1.45px over UI roots 12-24 at 1x/1.25x/1.5x, read off painted pixels with the first
+// line's words as flat "H"s (z:/tmp/foundry-verify/print/landscape-raster.mjs). 0.06em of drop gives
+// worst 0.95px, mean +0.3px. 0.08em went 1.44px low at root 18, and a whole-px glyph size did no better.
+describe("the print window's landscape warning sets its icon on the first line's capitals", () => {
+	it("is a flex row on the baseline, spaced by gap", () => {
+		const body = declarations(MAIN, ".stonetop-print-dialog-landscape");
+		expect(declared(body, "display")).toBe("flex");
+		expect(declared(body, "align-items")).toBe("baseline");
+		expect(declared(body, "gap")).toBeTruthy();
+	});
+
+	it("drops the glyph by the measured 0.06em, relative to where the baseline puts it", () => {
+		const icon = declarations(MAIN, ".stonetop-print-dialog-landscape > i");
+		expect(declared(icon, "position")).toBe("relative");
+		expect(declared(icon, "top")).toBe("0.06em");
+		expect(declared(icon, "flex")).toBe("none");
+	});
+
+	it("keeps the icon and the words as the row's only two children", () => {
+		expect(readRepo("templates/dialogs/print-window.hbs")).toMatch(
+			/<p class="stonetop-print-dialog-landscape" role="note">\s*<i class="fas fa-triangle-exclamation" aria-hidden="true"><\/i>\s*<span><strong>/);
 	});
 });

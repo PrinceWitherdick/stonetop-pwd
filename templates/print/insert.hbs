@@ -1,0 +1,33 @@
+{{!-- One INSERT, a half-page, framed as the book frames every one (Book I pp.142-147;
+      module/print/insert-pages.js): a head across the half (the bar, the name with its note
+      beside it, the lead-in, the playbook's emblem knocked out of the bar's end), a rule, then
+      the body in two columns, poured as one flow by the fit pass (print-fit-dom.js#pourChains),
+      and a foot boxed at the bottom of the last column (the follower moves, the Prosperity key).
+      The Followers sheet (`side`) has its head over the first column only, and the whole of the
+      second is its box.
+
+      A page that is not an insert but is built of the same blocks (the NPC cards', the
+      monsters': print-blocks.js#page) takes the whole sheet as one flow in four columns (`wide`). --}}
+{{#if this.wide}}
+<div class="stonetop-print-flow stonetop-print-flow--insert stonetop-print-flow--wide">
+	{{> "stonetop.print-blocks" this}}
+</div>
+{{else}}
+<div class="stonetop-print-insert stonetop-print-insert--{{this.layout}} stonetop-print-book-rows">
+	<header class="stonetop-print-insert-head">
+		{{{this.bar}}}
+		{{#if this.emblem}}<img class="stonetop-print-insert-emblem stonetop-print-insert-emblem--{{this.emblemAt}}" src="{{this.emblem}}" alt="">{{/if}}
+		<h2 class="stonetop-print-insert-title"><span class="stonetop-print-insert-name">{{{this.html}}}</span>{{#if this.note}} <span class="stonetop-print-insert-note">{{{this.note}}}</span>{{/if}}</h2>
+		{{#if this.head}}{{> "stonetop.print-blocks" this.head}}{{/if}}
+	</header>
+	<div class="stonetop-print-insert-col stonetop-print-insert-col--first">
+		<div class="stonetop-print-flow stonetop-print-flow--column" data-print-chain="{{this.chain}}" data-print-from="{{this.title}}">
+			{{> "stonetop.print-blocks" this.body}}
+		</div>
+	</div>
+	<div class="stonetop-print-insert-col stonetop-print-insert-col--last">
+		{{#unless this.side}}<div class="stonetop-print-flow stonetop-print-flow--column" data-print-chain="{{this.chain}}" data-print-from="{{this.title}}"></div>{{/unless}}
+		{{#if this.foot}}<div class="stonetop-print-insert-foot">{{> "stonetop.print-blocks" this.foot}}</div>{{/if}}
+	</div>
+</div>
+{{/if}}

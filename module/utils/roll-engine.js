@@ -1,5 +1,6 @@
 import { maybeRemindPotentialForGreatness } from "../actors/character/WouldBeHeroAsterisk.js";
 import { setTooltip } from "./set-tooltip.js";
+import { STAT_NAMES } from "../actors/character/stat-requirement.js";
 import { WOUND_STATUS_LABEL } from "../actors/character/wound-display.js";
 import { normalizeWoundList } from "../actors/character/wound-record.js";
 import { reminderChips, chipLine } from "../actors/character/gear-reminders.js";
@@ -36,10 +37,6 @@ import { plural } from "./plural.js";
 // Defined in ./counted-tier.js (its tier ladder reads it too), re-exported here where its readers already reach for it.
 export { CRITICAL_TOTAL };
 
-const _STAT_LABELS = {
-	str: "Strength", dex: "Dexterity", int: "Intelligence",
-	wis: "Wisdom", con: "Constitution", cha: "Charisma",
-};
 
 /**
  * The dice half of a PbTA roll, for a mode. Advantage rolls three and keeps the best two.
@@ -881,7 +878,7 @@ export async function rollStat(statKey, actor, options = {}) {
 		options = { ...options, rollMode: "normal", modifier: 0, forward: 0, ongoing: 0, stonetopDebility: null, stonetopDebilityTooltip: null };
 	}
 	const statValue  = options.statValue ?? actor.system?.stats?.[statKey]?.value ?? 0;
-	const statLabel  = _STAT_LABELS[statKey] ?? statKey.toUpperCase();
+	const statLabel  = STAT_NAMES[statKey] ?? statKey.toUpperCase();
 	const rollMode   = options.rollMode ?? "normal";
 	const moveName   = options.moveName ?? null;
 	const modifier   = options.modifier ?? 0;

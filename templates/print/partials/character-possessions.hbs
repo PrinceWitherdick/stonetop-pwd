@@ -1,0 +1,20 @@
+{{!-- The Special possessions entries, FLAT: one element each, with no wrapper, in a two-column
+      list beside the Stats. Context: the spread's `possessions`. --}}
+{{#each this.items}}
+<div class="stonetop-print-tick stonetop-print-possession">
+	<span class="stonetop-print-marks">{{{this.mark}}}</span>
+	<div>
+		<span>{{{this.line}}}</span>
+		{{#if this.choices.length}}
+		{{#if this.pickNote}}<p class="stonetop-print-note">{{this.pickNote}}</p>{{/if}}
+		<ul class="stonetop-print-ticks">
+			{{#each this.choices}}{{> "stonetop.print-tick" this}}{{/each}}
+		</ul>
+		{{/if}}
+	</div>
+</div>
+{{/each}}
+{{#each this.custom}}
+<div class="stonetop-print-tick stonetop-print-possession"><span class="stonetop-print-marks">{{{this.mark}}}</span><span class="stonetop-print-written">{{this.label}}</span></div>
+{{/each}}
+<div class="stonetop-print-tick stonetop-print-possession"><span class="stonetop-print-marks">{{{this.blank}}}</span><span><span class="stonetop-print-fill stonetop-print-fill--line"></span> (discuss with GM)</span></div>

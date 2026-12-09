@@ -1,0 +1,25 @@
+{{!-- The Stats block: six stat frames in the book's order, each pair over the debility that gives
+      its two stats disadvantage, then Damage, HP, Armor, XP and Level. It heads the inside
+      spread. Context: the spread (character-pages.js#buildSpread). --}}
+<section class="stonetop-print-stats">
+	<h2 class="stonetop-print-heading">{{{this.bars.stats}}}Stats <span class="stonetop-print-heading-note">{{this.statsNote}}</span></h2>
+	<div class="stonetop-print-stat-row">
+		{{#each this.statPairs}}
+		<div class="stonetop-print-stat-pair">
+			<div class="stonetop-print-stat-boxes">
+				{{#each this.stats}}{{> "stonetop.print-oct" this}}{{/each}}
+			</div>
+			<p class="stonetop-print-debility">
+				<span class="stonetop-print-debility-bracket"><span class="stonetop-print-debility-arm"></span>{{{this.debility.mark}}}<span class="stonetop-print-debility-arm"></span></span>
+				<span class="stonetop-print-debility-label">{{this.debility.label}}</span>
+			</p>
+		</div>
+		{{/each}}
+	</div>
+	<div class="stonetop-print-vital-row">
+		{{#each this.vitals}}{{> "stonetop.print-oct" this}}{{/each}}
+	</div>
+	{{#if this.wounds.length}}
+	<p class="stonetop-print-note"><strong>Wounds:</strong> {{#each this.wounds}}<span class="stonetop-print-written">{{this}}</span>{{#unless @last}}; {{/unless}}{{/each}}</p>
+	{{/if}}
+</section>

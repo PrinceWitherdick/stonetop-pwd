@@ -2,6 +2,7 @@ import { runStartupMigrations } from "./PbtaSheetConfig.js";
 import { theGmToolkit, createGmToolkit, isGmToolkitData, GM_TOOLKIT_DEFAULT_IMG } from "../actors/gmtoolkit/gm-toolkit-actor.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
 import { openTimelineWindow } from "../dialogs/TimelineWindow.js";
+import { openPrint } from "../print/open-print.js";
 import { canCreateRelationshipMap, ensureRelationshipMapFolder, listRelationshipMaps } from "../relmap/relmap-doc.js";
 import { promptForNewRelationshipMap } from "../relmap/relmap-make.js";
 import { defaultBoard } from "../relmap/relmap-last.js";
@@ -644,6 +645,11 @@ export async function onReady() {
 	// the steading sheet and one on every character sheet, each with a button through to here).
 	// This entry is what lets a GM who wants it on the bar make their own.
 	game.stonetop.openTimeline = () => openTimelineWindow();
+	// The print window. With no argument it asks which sheets (characters, the steading, people);
+	// `{ actors: [...] }` prints those. For everyone: a player may print any sheet they can open
+	// (print/print-access.js). The "Print Sheets" macro calls this, and like the timeline's it
+	// takes no hotbar slot: it is seeded into the Macro Directory (_ensurePrintMacro).
+	game.stonetop.openPrint = openPrint;
 	// Create a blank homebrew arcanum world Item and open its editor. Minor by default;
 	// pass { major: true } for a major. Callable from a macro/console/hotbar:
 	//   game.stonetop.createArcanum({ name: "My Charm" })
@@ -1446,6 +1452,7 @@ export async function _ensureSystemMacros() {
 	await bestEffort("system hotbar re-snap", _reorderSystemMacros);
 	await bestEffort("test populate macro seed", _ensureTestPopulateMacro);
 	await bestEffort("Import Book Art macro seed", _ensureBook2ArtMacro);
+	await bestEffort("Print Sheets macro seed", _ensurePrintMacro);
 }
 
 // Find-or-create a global script macro and place it on the hotbar. Idempotent:
@@ -1594,23 +1601,66 @@ async function _ensureTestPopulateMacro() {
 	let folder = game.folders.find(f => f.type === "Macro" && f.name === _TEST_MACRO_FOLDER);
 	if (!folder) folder = await Folder.create({ name: _TEST_MACRO_FOLDER, type: "Macro" });
 
-	const existing = game.macros.find(m => m.name === _TEST_MACRO_NAME);
+	await _seedDirectoryMacro({
+		existing: game.macros.find(m => m.name === _TEST_MACRO_NAME),
+		update: existing => ({
+			..._macroChanges(existing, { command, img: _TEST_MACRO_IMG }),
+			...(folder && existing.folder?.id !== folder.id ? { folder: folder.id } : {}),
+		}),
+		create: {
+			name: _TEST_MACRO_NAME, type: "script", img: _TEST_MACRO_IMG, command,
+			scope: "global", folder: folder?.id ?? null,
+			ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+		},
+		seeded: "testPopulateMacroSeeded",
+	});
+}
+
+/** The fields of `wanted` a macro does not already have, as an update. */
+function _macroChanges(macro, wanted) {
+	return Object.fromEntries(Object.entries(wanted).filter(([key, value]) => macro[key] !== value));
+}
+
+/**
+ * Seed a macro into the Macro Directory once: while it exists, bring it up to date (`update` gives
+ * the changes it needs); once it is gone after `seeded` was set, a GM deleted it, so leave it gone.
+ * The one body of every directory macro this file seeds.
+ */
+async function _seedDirectoryMacro({ existing, update, create, seeded }) {
 	if (existing) {
-		const update = {};
-		if (existing.command !== command) update.command = command;
-		if (existing.img !== _TEST_MACRO_IMG) update.img = _TEST_MACRO_IMG;
-		if (folder && existing.folder?.id !== folder.id) update.folder = folder.id;
-		if (Object.keys(update).length) await existing.update(update);
+		const changes = update(existing);
+		if (Object.keys(changes).length) await existing.update(changes);
 		return;
 	}
-	if (getSetting("testPopulateMacroSeeded")) return; // deleted on purpose — leave it gone
+	if (getSetting(seeded)) return; // deleted on purpose: leave it gone
+	await Macro.create(create);
+	await setSetting(seeded, true);
+}
 
-	await Macro.create({
-		name: _TEST_MACRO_NAME, type: "script", img: _TEST_MACRO_IMG, command,
-		scope: "global", folder: folder?.id ?? null,
-		ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+export const PRINT_MACRO = Object.freeze({
+	name: "Print Sheets",
+	img: "systems/stonetop-pwd/assets/icons/macros/print-sheets.svg",
+	command: "game.stonetop?.openPrint?.()",
+});
+
+// Add the "Print Sheets" macro to the world's Macro Directory, never to the hotbar: every slot is
+// spoken for in an older world, and the print window has two doors of its own (the Preferences
+// tab's button and the Actors sidebar's menu). Shared with the players at OBSERVER, since a
+// player may print their own sheet and a macro is created visible to its maker alone. Seeded
+// once, so a GM who deletes it keeps it gone; while it exists its icon follows ours and it is shared
+// at OBSERVER again, as the hotbar's system macros are (tests/print/print-entry.test.js).
+// GM-only (called from _ensureSystemMacros, inside the isGM block in onReady). Exported for its test.
+export async function _ensurePrintMacro() {
+	const OBSERVER = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
+	await _seedDirectoryMacro({
+		existing: game.macros?.find(m => m.command === PRINT_MACRO.command) ?? null,
+		update: existing => ({
+			..._macroChanges(existing, { img: PRINT_MACRO.img }),
+			...((existing.ownership?.default ?? 0) < OBSERVER ? { "ownership.default": OBSERVER } : {}),
+		}),
+		create: { ...PRINT_MACRO, type: "script", scope: "global", ownership: { default: OBSERVER } },
+		seeded: "printMacroSeeded",
 	});
-	await setSetting("testPopulateMacroSeeded", true);
 }
 
 // Add the "Import Book Art" macro to the world's Macro Directory — but never
@@ -1622,19 +1672,13 @@ async function _ensureBook2ArtMacro() {
 	const src = await loadBook2ArtMacroSource();
 	if (!src?.command) return;
 
-	const existing = findBook2ArtWorldMacro();
-	if (existing) {
-		const update = {};
-		if (existing.name !== BOOK2_ART_MACRO_NAME) update.name = BOOK2_ART_MACRO_NAME;
-		if (existing.command !== src.command) update.command = src.command;
-		if (existing.img !== src.img) update.img = src.img;
-		if (Object.keys(update).length) await existing.update(update);
-		return;
-	}
-	if (getSetting("book2ArtMacroSeeded")) return; // deleted on purpose — leave it gone
-
-	await Macro.create({ name: BOOK2_ART_MACRO_NAME, type: "script", img: src.img, command: src.command, scope: "global" });
-	await setSetting("book2ArtMacroSeeded", true);
+	const wanted = { name: BOOK2_ART_MACRO_NAME, command: src.command, img: src.img };
+	await _seedDirectoryMacro({
+		existing: findBook2ArtWorldMacro(),
+		update: existing => _macroChanges(existing, wanted),
+		create: { ...wanted, type: "script", scope: "global" },
+		seeded: "book2ArtMacroSeeded",
+	});
 }
 
 // Retire the standalone "Character Introductions" hotbar macro: its walkthrough

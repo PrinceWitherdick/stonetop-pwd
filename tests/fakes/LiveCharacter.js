@@ -181,12 +181,13 @@ export function startingMoveItems(playbookName) {
 
 export function buildLiveCharacter({
 	slug, name, stats = STANDARD_ARRAY, level = 1, xp = 9999,
-	seedStartingMoves = true, items = [], flags = {}, arcana,
+	seedStartingMoves = true, items = [], flags = {}, arcana, inventory,
 } = {}) {
 	const startItems = seedStartingMoves ? startingMoveItems(name) : [];
 	const actor = makeLiveActor({ slug, name, level, xp, stats, items: [...startItems, ...items], flags });
 	// `arcana`: an arcana repository (FakeArcanaRepository) for a test that reads cards back.
-	const factory = new FakeRepositoryFactory({ playbook: makePlaybookRepo(), moves: makeSourceMoveRepo(), arcana });
+	// `inventory`: an outfit catalog (FakeInventoryRepository) for one that reads the gear list.
+	const factory = new FakeRepositoryFactory({ playbook: makePlaybookRepo(), moves: makeSourceMoveRepo(), arcana, inventory });
 	const char = new StonetopCharacter(actor, factory);
 	// As StonetopActor#typedActor hands it back, for the helpers that reach the character through the actor.
 	actor.typedActor ??= char;

@@ -397,14 +397,68 @@ function rawLedger(actor) {
 const isKeyedLedger = (raw) => !!raw && typeof raw === "object" && !Array.isArray(raw);
 
 /**
- * Newest first: by timestamp, then by `seq` (the order within one write, where every entry
- * shares a timestamp). The sort is stable, so legacy array entries with neither keep the order
- * they were stored in.
+ * The 2 October to 7 December 2026 builds stamped ledger rows with core's `game.time.serverTime`, which
+ * is milliseconds since the world launched (foundry-compat.js#serverNow), so those rows hold a few
+ * hours where a date belongs. They cannot be dated now: nothing kept the launch each one counts from.
+ * Anything before this is one of them, not a date (tests/utils/ledger-core.storage.test.js, "rows
+ * stamped with an uptime").
+ */
+const EARLIEST_LEDGER_DATE = Date.UTC(2020, 0, 1);
+
+/** Whether a ledger row's timestamp is a real date, rather than one of those uptimes. */
+export function isLedgerDate(timestamp) {
+	const time = Number(timestamp);
+	return Number.isFinite(time) && time >= EARLIEST_LEDGER_DATE;
+}
+
+/**
+ * Where a row sorts as a block, before its timestamp is read: the dated rows from before the uptime
+ * builds, then those builds' undated rows, then every row stamped on the server's clock since
+ * (`serverClock`, set by appendLedgerEntries). A marker, not a cut-off date: a row stamped on the day
+ * the fix shipped, or by a client whose clock is behind and could not sync, is still newer than every
+ * undated row, whatever its date says.
+ */
+function ledgerEra(entry, time) {
+	if (entry.serverClock) return 2;
+	return time > 0 && !isLedgerDate(time) ? 1 : 0;
+}
+
+/**
+ * Newest first: by era (ledgerEra), then by timestamp, then by `seq` (the order within one write,
+ * where every entry shares a timestamp). The sort is stable, so legacy array entries with neither
+ * keep the order they were stored in; no stamp at all sorts at 0, last, as it always did.
+ *
+ * Undated rows sort by the write they came in, not by their uptime, which starts again at every
+ * relaunch: `entries` is in storage order, and a keyed ledger keeps each write's new ids after every
+ * id written before them, so each run of stored rows sharing one stamp is one write, numbered in
+ * storage order. Within a write, `seq`. One key per row, so two writes from different launches that
+ * happen to share an uptime still sort consistently.
+ *
+ * ⚠ A ROW A LATER CHANGE MERGED INTO IS STILL IN ITS OWN WRITE. The merge rewrote it where it was
+ * stored, first in its write, with the later stamp and a higher `seq`, so it reads as a run of its own
+ * ahead of its older siblings and would sort below them. Such a row (a `merge` descriptor, alone on
+ * its stamp, later and higher in `seq` than the undated row stored after it) is numbered with the run
+ * that follows. A relaunch's first write also follows a later uptime, but counts its `seq` on from
+ * the stored head, so it is not taken for one.
+ *
+ * Guarded by tests/utils/ledger-core.storage.test.js, "rows stamped with an uptime".
  */
 export function sortLedgerEntries(entries) {
-	return [...entries].sort((a, b) =>
-		((Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
-		|| ((Number(b.seq) || 0) - (Number(a.seq) || 0)));
+	const times = entries.map(entry => Number(entry.timestamp) || 0);
+	const seqs = entries.map(entry => Number(entry.seq) || 0);
+	const eras = entries.map((entry, stored) => ledgerEra(entry, times[stored]));
+	const mergedHeadAt = (stored) => !!entries[stored].merge
+		&& eras[stored] === 1 && eras[stored + 1] === 1
+		&& (stored === 0 || times[stored - 1] !== times[stored])
+		&& times[stored] > times[stored + 1] && seqs[stored] > seqs[stored + 1];
+	let write = 0;
+	const rows = entries.map((entry, stored) => {
+		if (stored > 0 && times[stored] !== times[stored - 1] && !mergedHeadAt(stored - 1)) write++;
+		const era = eras[stored];
+		return { entry, era, order: era === 1 ? write : times[stored], seq: seqs[stored] };
+	});
+	rows.sort((a, b) => (b.era - a.era) || (b.order - a.order) || (b.seq - a.seq));
+	return rows.map(row => row.entry);
 }
 
 /** Stored entries, newest first, from either storage shape. */
@@ -545,6 +599,8 @@ export async function appendLedgerEntries(actor, entries, {
 	const stamped = entries.map(entry => ({
 		id: newLedgerId(),
 		timestamp: now,
+		// A real date on the server's clock: sorts above every undated row (ledgerEra).
+		serverClock: true,
 		userId: userId ?? null,
 		userName: user?.name ?? globalThis.game?.user?.name ?? "Unknown",
 		// Whether the author is a GM, fixed at the time of writing: only a GM may delete it

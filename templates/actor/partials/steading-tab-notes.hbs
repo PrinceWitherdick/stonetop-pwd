@@ -2,7 +2,7 @@
 	<section class="sheet-tab steading-notes">
 		{{!-- Make a Plan (Book I p.530): the shared Plans section (partials/steading-plans.hbs), which every
 		      other settlement's Notes tab draws too. The content guidelines sit last, under the notes. --}}
-		{{> "stonetop.steading-plans" plans=stonetop.plans canEdit=stonetop.canEdit titleId="steading-plans-title"}}
+		{{> "stonetop.steading-plans" plans=stonetop.plans canEdit=stonetop.canEdit titleId="steading-plans-title" cites=stonetop.planCites}}
 
 		<h3 class="stonetop-move-group-title steading-notes-heading">{{localize "stonetop.steading.tabs.notes"}}</h3>
 		<prose-mirror class="steading-notes-editor" toggled value="{{stonetop.notes}}">

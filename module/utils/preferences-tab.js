@@ -20,6 +20,7 @@ import { setPreference, formatRange, openPreferenceMenu } from "./sheet-preferen
 import { openSystemSettings } from "./open-settings.js";
 import { wireTabSearch } from "./tab-search.js";
 import { GM_TOOLKIT_TYPE } from "../actors/gmtoolkit/gm-toolkit-actor.js";
+import { openPrintFromUi } from "../print/open-print.js";
 
 /** OWNER, from a client that has core's constants; 3 is its value where one does not (tests). */
 function ownerLevel() {
@@ -165,6 +166,15 @@ export function withPreferencesTab(Base) {
 				if (menuButton) {
 					ev.preventDefault();
 					openPreferenceMenu(menuButton.dataset.preferenceMenu);
+					return;
+				}
+				// The tab's one action. A character's own sheet prints that character; the Toolkit's
+				// button asks which sheets (`data-preference-asks`, sheet-preferences.js#buildAction).
+				const printButton = ev.target.closest('[data-preference-action="print"]');
+				if (printButton) {
+					ev.preventDefault();
+					const own = this.actor && !printButton.hasAttribute("data-preference-asks") ? [this.actor] : undefined;
+					openPrintFromUi({ documents: own });
 					return;
 				}
 				if (!ev.target.closest(".stonetop-preferences-open-settings")) return;

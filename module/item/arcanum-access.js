@@ -115,3 +115,24 @@ export async function viewerMaySeeArcanumBack(slug, { user = globalThis.game?.us
 	const unlocked = await Promise.all(unread.map(actor => _unlockedNow(actor, slug)));
 	return unlocked.some(Boolean);
 }
+
+/**
+ * The cards a character has in hand, as slugs in the order gained, identified or not: what
+ * printing its playbook prints as cards with it (print/print-document.js#gatherSheets). A lead is
+ * never in hand: it is owned only so the arcana tab can show where it lies (CharacterArcana).
+ *
+ * @param {Actor} actor
+ * @returns {string[]}
+ */
+export function heldArcanaToPrint(actor) {
+	const leads = new Set(_lists(actor, "leads"));
+	return [...new Set(_lists(actor, "owned"))].filter(slug => !leads.has(slug));
+}
+
+/**
+ * Every card a user's characters have in hand (heldArcanaToPrint): the cards that are theirs to
+ * print. A GM is not asked: a GM may print any card.
+ */
+export function viewerHeldArcana(user = globalThis.game?.user, actors = globalThis.game?.actors) {
+	return new Set(viewerCharacters(user, actors).flatMap(actor => heldArcanaToPrint(actor)));
+}

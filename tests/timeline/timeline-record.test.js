@@ -54,29 +54,38 @@ describe("timelineNow", () => {
 });
 
 describe("the level-up backfill", () => {
+	// Ledger stamps are real dates: one before 2020 is a world's uptime (ledger-core.js#isLedgerDate).
+	const day = Date.UTC(2026, 8, 1);
+	const at = n => day + n;
 	const merged = (from, to, timestamp) => ({
 		timestamp, action: `Level changed from ${from} to ${to}`,
 		merge: { kind: "numeric", key: "system.attributes.level.value", from, to },
 	});
 
 	it("reads one level-up per level, oldest first, from a newest-first ledger", () => {
-		const ledger = [merged(3, 4, 300), merged(2, 3, 200), { timestamp: 100, action: "XP changed from 1 to 2" }];
-		expect(levelUpsFromLedger(ledger)).toEqual([{ level: 3, timestamp: 200 }, { level: 4, timestamp: 300 }]);
+		const ledger = [merged(3, 4, at(300)), merged(2, 3, at(200)), { timestamp: at(100), action: "XP changed from 1 to 2" }];
+		expect(levelUpsFromLedger(ledger)).toEqual([{ level: 3, timestamp: at(200) }, { level: 4, timestamp: at(300) }]);
 	});
 
 	// Two quick clicks fold into one ledger line; they are still two levels.
 	it("expands a merged run into each level it covers", () => {
-		expect(levelUpsFromLedger([merged(1, 3, 50)]).map(u => u.level)).toEqual([2, 3]);
+		expect(levelUpsFromLedger([merged(1, 3, at(50))]).map(u => u.level)).toEqual([2, 3]);
 	});
 
 	it("reads entries written before the ledger merged, by their words", () => {
-		expect(levelUpsFromLedger([{ timestamp: 9, action: "Level changed from 4 to 5" }])).toEqual([{ level: 5, timestamp: 9 }]);
+		expect(levelUpsFromLedger([{ timestamp: at(9), action: "Level changed from 4 to 5" }])).toEqual([{ level: 5, timestamp: at(9) }]);
+	});
+
+	// An uptime read as a date is a moment in 1970, and would file under whatever season it falls after.
+	it("gives a level-up from a row with no real date no time at all", () => {
+		const ledger = [merged(3, 4, 9_000_000), { action: "Level changed from 2 to 3" }];
+		expect(levelUpsFromLedger(ledger)).toEqual([{ level: 3, timestamp: 0 }, { level: 4, timestamp: 0 }]);
 	});
 
 	// A GM correcting a mis-click has not given the character a second fourth level.
 	it("counts a level reached once, at the first time, and never a level lost", () => {
-		const ledger = [merged(3, 4, 300), merged(4, 3, 200), merged(3, 4, 100)];
-		expect(levelUpsFromLedger(ledger)).toEqual([{ level: 4, timestamp: 100 }]);
+		const ledger = [merged(3, 4, at(300)), merged(4, 3, at(200)), merged(3, 4, at(100))];
+		expect(levelUpsFromLedger(ledger)).toEqual([{ level: 4, timestamp: at(100) }]);
 	});
 
 	// The live row and the backfilled row share a key, so a level the timeline already has is

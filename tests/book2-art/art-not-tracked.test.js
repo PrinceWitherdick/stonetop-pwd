@@ -128,7 +128,11 @@ describe("private art cannot reach this repository", () => {
 		// question "is this ours to publish?" in front of them. wiki/images/ was: the wiki's
 		// screenshots may show book art (the user's call, 2026-10-19), and release.yml zips a
 		// fixed list of directories that wiki/ is not in, so they never reach stonetop.zip.
-		const ALLOWED = ["assets/graphics/", "assets/icons/", ".github/screenshots/", "wiki/images/"];
+		// assets/print/ was too: the printed sheets' worn bars, frames, titles and badges are
+		// copied from the playkit PDFs and DO ship, so a printout looks like the paper one (the
+		// user's call, 2026-12-07, made knowing it ships book art, and confirmed 2026-12-08).
+		// Ornaments only: the playkit's illustrations are not copied (assets/print/ATTRIBUTION.md).
+		const ALLOWED = ["assets/graphics/", "assets/icons/", "assets/print/", ".github/screenshots/", "wiki/images/"];
 		const rasters = tracked(".").filter(f => /\.(webp|png|jpe?g|gif|avif|bmp|tiff?)$/i.test(f));
 
 		// A real floor, so the assertion cannot pass by matching nothing at all.

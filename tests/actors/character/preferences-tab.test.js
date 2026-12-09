@@ -581,11 +581,30 @@ describe("buildPreferenceGroups", () => {
 		expect(groups.map(g => g.collapse)).toEqual(PREFERENCE_GROUPS.map(g => `preferences-${g.id}`));
 	});
 
-	it("keeps a group that has only a submenu, and drops one with nothing at all", () => {
+	// Printing is the one group that is kept with no row and no submenu: its button does not
+	// depend on a setting being registered.
+	it("keeps a group that has only a submenu or an action, and drops one with nothing at all", () => {
 		globalThis.game = fakeGame({}, { menus: [{ id: "hoverDescriptionSettings", label: "Configure" }] });
 		const groups = buildPreferenceGroups();
-		expect(groups.map(g => g.id)).toEqual(["hover"]);
+		expect(groups.map(g => g.id)).toEqual(["hover", "printing"]);
 		expect(groups[0].menu).toEqual({ id: "hoverDescriptionSettings", label: "Configure", hint: "" });
+		expect(groups[1].rows).toEqual([]);
+	});
+
+	// The Print button prints the sheet it is on, except on the Toolkit, which is nobody's
+	// character: there it asks which sheets, and says so.
+	it("words the Print button for a character's own tab and for the Toolkit's", () => {
+		globalThis.game = fakeGame({});
+		const action = opts => buildPreferenceGroups(opts).find(g => g.id === "printing").action;
+		expect(action()).toMatchObject({ id: "print", asks: false, icon: "fa-print", label: "stonetop.sheet.preferences.printThis" });
+		expect(action({ toolkit: true })).toMatchObject({ id: "print", asks: true, label: "stonetop.sheet.preferences.printSheets" });
+		expect(action().hint).toBe("stonetop.sheet.preferences.printThisHint");
+	});
+
+	it("gives only the printing group an action", () => {
+		globalThis.game = fakeGame(Object.fromEntries(
+			ALL_KEYS.map(key => [key, { name: key, type: Boolean, default: false }])));
+		expect(buildPreferenceGroups().filter(g => g.action).map(g => g.id)).toEqual(["printing"]);
 	});
 });
 

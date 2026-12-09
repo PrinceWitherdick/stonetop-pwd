@@ -62,3 +62,43 @@ export const HOMES = [
 export const CREW_INDIVIDUAL_NAMES = ["Aled","Culhwch","Eira","Gerat","Glaw","Harri","Lowri","Mervyn","Nesta"];
 export const CREW_INDIVIDUAL_TAGS = ["animal-lover","big","bully","cynical","drunkard","eager","gambler","greedy","grumpy","gullible","hearthrob","honest","kind","little","naive","old","popular","proud","reckless","rookie","shameless","sharp-eyed","short-tempered"];
 export const CREW_INDIVIDUAL_TRAITS = ["__'s kid/sibling/parent/cousin/__","bald","crush on __","grudge against __","hates __","idolizes __","jokes a lot","messy","missing eye/finger/hand/__","misses their kids","nightmares","recently married","religious","scars","skinny","sharp-tongued","sings","snores","tells tall tales","too serious","whistler","whittler"];
+
+// The book's NAMES lists (Playbook - Steading, pages 5 and 6): the Add Steading Member dialog
+// suggests them and the printed steading prints them (module/data/steading-print-text.js).
+export const STONETOP_NAMES = [
+	"Aderyn", "Aeronwen", "Afanen", "Afon", "Alun", "Andras", "Aneirin", "Awstin",
+	"Bedwyr", "Berwyn", "Betrys", "Braith", "Briallen", "Bronwen", "Bryn",
+	"Cadi", "Cadoc", "Cadwygan", "Caron", "Cefin", "Ceinwen", "Ceridwyn", "Cerys", "Colwyn",
+	"Deiniol", "Dilwen", "Dylis",
+	"Eifion", "Eirlys", "Eluned", "Emrys", "Enfys", "Eurwen",
+	"Gaenor", "Garet", "Gethin", "Glyndir",
+	"Heledd", "Hywel",
+	"Ifan", "Iorwerth", "Iwan",
+	"Lewela", "Leuca", "Linos",
+	"Mado", "Maldwyn", "Malon", "Mared", "Marged", "Martyn", "Meirion", "Menwen", "Mererid",
+	"Neirin", "Nia",
+	"Ofydd", "Olwyn", "Owain",
+	"Padrig", "Parry", "Pryce", "Pryder",
+	"Rheinal", "Rhisiart", "Rhosyn", "Rydderch",
+	"Sawyl", "Siana", "Sioned",
+	"Talfryn", "Tegid", "Tiwlip", "Tomos", "Tudyr",
+	"Winifred", "Yorath",
+];
+
+export const MARSHEDGE_NAMES = [
+	"Abben", "Ailen", "Brin", "Brogan", "Catlin", "Coln", "Daedre", "Dermos",
+	"Ennin", "Finnen", "Gilor", "Isbeal", "Kiran", "Lile", "Lim", "Mathuin",
+	"Mirne", "Noren", "Owan", "Ragan", "Renan", "Seadha", "Seann", "Tierney", "Ulliam",
+];
+
+export const STEPLANDS_NAMES = [
+	"Adm", "Blej", "Cirl", "Davth", "Elst", "Gwilm", "Gwenl", "Henri", "Ines",
+	"Jenfir", "Jown", "Juda", "Kiln", "Laurl", "Loic", "Merrn", "Maikl", "Nanzl",
+	"Nolwn", "Quent", "Reegn", "Ropr", "Sabi", "Stren", "Yanz",
+];
+
+export const LYGOS_NAMES = [
+	"Agatte", "Aref", "Alix", "Baraz", "Canan", "Darya", "Demetra", "Elene",
+	"Elios", "Fotios", "Faruza", "Golza", "Iasos", "Iona", "Kyriakos", "Marika",
+	"Maayan", "Osher", "Natasa", "Nivola", "Rinat", "Stamat", "Thecla", "Zhaleh",
+];

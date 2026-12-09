@@ -12,10 +12,16 @@ import { seasonStamp } from "../../seasons/campaign-year.js";
 // reason: they all ask it the same way, and the parts that make it work are easy to lose in
 // a copy.
 
+// `detail` is the short line a dialog quotes. `cause` and `effect` are the steading playbook's own
+// words beside the debility's box (Playbook - Steading, front page): the sheet shows the cause and
+// hovers the effect, and the printed playbook sets both.
 export const DEBILITIES = [
-	{ id: "diminished", label: "Diminished", detail: "disadvantage to Deploy, Muster, Pull Together" },
-	{ id: "lacking",    label: "Lacking",    detail: "treat Prosperity as 1 lower" },
-	{ id: "malcontent", label: "Malcontent", detail: "Fortunes reset to +0 each season; folks need Persuading more often" },
+	{ id: "diminished", label: "Diminished", detail: "disadvantage to Deploy, Muster, Pull Together",
+		cause: "by injury/sickness/doubt", effect: "disadvantage to Deploy, Muster, or Pull Together" },
+	{ id: "lacking",    label: "Lacking",    detail: "treat Prosperity as 1 lower",
+		cause: "due to shortages/hoarding/distrust", effect: "treat Prosperity as if it's 1 lower than it is" },
+	{ id: "malcontent", label: "Malcontent", detail: "Fortunes reset to +0 each season; folks need Persuading more often",
+		cause: "from fear/anger/despair", effect: "Fortunes reset to +0 each season, not +1; folks need Persuading more often than usual" },
 ];
 
 /**

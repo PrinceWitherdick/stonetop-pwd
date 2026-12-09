@@ -258,6 +258,11 @@
         "timeline": "Timeline",
         "arcana": "Arcana",
         "fights": "Fights",
+        "printing": "Printing",
+        "printThis": "Print This Sheet…",
+        "printThisHint": "Opens this character laid out like the paper playbook, to print or save as a PDF.",
+        "printSheets": "Print Sheets…",
+        "printSheetsHint": "Choose characters, the steading and people to print or save as PDFs, laid out like the paper playbooks.",
         "worldScoped": "This one is the whole table's, not yours. Changing it changes it for everyone.",
         "worldScopedReload": "This one is the whole table's, not yours. Changing it changes it for everyone, then offers to reload the whole table.",
         "searchLabel": "Search settings",
@@ -346,7 +351,6 @@
         "bookPage": "Book {book}, page {page}",
         "bookPageAlt": "and again on page {alt} for a site",
         "bookPageJoin": ", ",
-        "bookPageOpen": "Open Book {book} at page {page}",
         "expand": "What the book says about this move"
       },
       "homefront": {
@@ -571,7 +575,7 @@
       },
       "letters": {
         "lead": "Letters to the characters about what happened between sessions.",
-        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to open that character's sheet at it.",
+        "intro": "A love letter is a short message to one character about what happened between sessions, often with a roll (Book I p.568). Your drafts are listed first; open one to carry on writing it. Under them is every letter you have sent, by character, with where it stands: Waiting until the player answers it, then its result. Click a sent letter to read it here; the button inside it opens that character's sheet at the letter.",
         "add": "New letter",
         "emptyTitle": "No love letters yet",
         "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
@@ -1577,6 +1581,26 @@
       "threatOnCanvasCards": {
         "name": "Threats: Show Cards on the Map",
         "hint": "When on, a threat pinned to a scene also draws its full card on the map, anchored to the pin and moving with the scene, so you can read it and tick off its doom track right there on the canvas. Off by default: the pin opens the same card in a window instead. Threats are GM-only prep, so these pins and cards are only ever shown to you."
+      },
+      "printPaper": {
+        "name": "Print Paper",
+        "hint": "The paper in your printer. Printed sheets are laid out for it, on its side.",
+        "letter": "US Letter",
+        "a4": "A4"
+      },
+      "printWrittenStyle": {
+        "name": "Print Written Text: Style",
+        "italic": "Italic",
+        "upright": "Upright",
+        "bold": "Bold"
+      },
+      "printMonsterArt": {
+        "name": "Print Monster Pictures",
+        "hint": "Print a monster's picture under its stat block, when it has one of its own. A monster showing only its creature type's mark has no picture to print."
+      },
+      "printArcanaArt": {
+        "name": "Print Arcana Pictures",
+        "hint": "Print a major arcanum's picture at the head of its card. Minor arcana have no picture to print."
       },
       "sheetFont": {
         "name": "Sheet Font",

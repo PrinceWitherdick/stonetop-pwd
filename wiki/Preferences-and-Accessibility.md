@@ -95,6 +95,15 @@ The **Configure** window has one switch per kind of hover help:
 | **Hover Descriptions: Journal Cross-links** | An entry's one-line summary when you hover a link into the Stonetop journals. Links still work with this off. |
 | **Hover Descriptions: Lore Terms** | Explains Stonetop's four gods (Danu, Aratis, Helior, Tor) in the Character Introductions prompts and the character creation wizard. |
 
+### Printing
+
+| Setting | Choices | Default | What it does |
+|---|---|---|---|
+| **Print Paper** | US Letter / A4 | US Letter | The paper in your printer. Printed sheets are laid out for it, on its side. |
+| **Print Written Text: Style** | Italic / Upright / Bold | Italic | How what a character wrote is set: answers, names, gear, the words in a blank. Italic, as the book sets them, upright, or bold. |
+
+Under the rows is the **Print This Sheet…** button (on the GM Toolkit, **Print Sheets…**, which asks which sheets). See [Printing Sheets](Printing-Sheets).
+
 ### Timeline
 
 This group holds one row. Players and the GM see different ones, never both.

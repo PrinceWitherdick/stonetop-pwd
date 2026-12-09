@@ -42,7 +42,7 @@ import {PlaybookMoveEntry} from "./PlaybookMoveEntry.js";
 import {normalizeRollMode, tookOffer} from "../../dialogs/RollDialog.js";
 import {deletionEntry, deletionUpdate} from "../../utils/foundry-compat.js";
 import {appendLedgerEntries} from "../../utils/ledger-core.js";
-import {statRequirementsUnmet} from "./stat-requirement.js";
+import {STAT_NAMES, statRequirementsUnmet} from "./stat-requirement.js";
 import {effectiveRequiredMoves, requiredMovesUnmet, requirementLabel} from "./move-requirement.js";
 import {MoveResources, heldOnTrack, learnedTrack, takeBackHeld} from "./MoveResources.js";
 import {BOLSTER, PREPARATION_ARCANA, PREPARATION_FOR_FLAG, PREPARATION_MAX} from "./roll-boosts.js";
@@ -1085,6 +1085,16 @@ export class StonetopCharacter {
 		const slug = this._actor.system?.playbook?.slug;
 		if (!slug) return null;
 		return this._playbookRepo.findBySlug(slug);
+	}
+
+	/**
+	 * Every move the character's playbook lists, whoever may take it. The Moves tab leaves out a
+	 * move only another background gives (buildMovelistContext); the paper playbook prints them
+	 * all, so the print pages ask here (print/print-document.js#gatherSheet).
+	 */
+	async playbookMoveDefinitions() {
+		const name = (await this.playbook())?.name;
+		return name ? this._moveRepo.getPlaybookMoves(name) : [];
 	}
 
 	// The Invocations this character draws on ({ options, … }), or null for none. The
@@ -6037,8 +6047,9 @@ export class StonetopCharacter {
 
 		// Nemesis and Relentless both turn on "when you Clash and your foe survives": the foes this Clash
 		// was aimed at are written down now, AFTER the dice, so the +1d6 rides the attacks that come after
-		// this one rather than this one's own damage (combat/attack-flow.js#recordClashedFoes).
-		if (!descriptionOnly && attackExtra) await recordClashedFoes(this._actor, attackExtra);
+		// this one rather than this one's own damage, dated by the Clash card itself; a roll window closed
+		// unrolled records nothing (combat/attack-flow.js#recordClashedFoes, hero-moves-blows.test.js).
+		if (!descriptionOnly && attackExtra) await recordClashedFoes(this._actor, attackExtra, roll);
 
 		return true;
 	}
@@ -8687,14 +8698,7 @@ function _foreignMoveQualifies(def, learnedNames, level, actorStats = {}) {
 	return !statRequirementsUnmet(req.stats, actorStats);
 }
 
-const _STAT_DEFS = {
-	str: { name: "Strength",     abbr: "STR" },
-	dex: { name: "Dexterity",    abbr: "DEX" },
-	con: { name: "Constitution", abbr: "CON" },
-	int: { name: "Intelligence", abbr: "INT" },
-	wis: { name: "Wisdom",       abbr: "WIS" },
-	cha: { name: "Charisma",     abbr: "CHA" },
-};
+const _STAT_DEFS = Object.fromEntries(Object.entries(STAT_NAMES).map(([key, name]) => [key, { name, abbr: key.toUpperCase() }]));
 
 // The three debilities (Book I p.52). `description` is the book's line, read out of languages/en.json
 // (`stonetop.debilities.<key>.description`), the same key the stat block's tooltips localize, so the roll

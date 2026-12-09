@@ -1,0 +1,67 @@
+{{!-- An insert's BLOCKS, drawn in order (module/print/insert-pages.js, "The block vocabulary").
+      One small vocabulary for every insert, so a new insert is a new builder and no new template.
+
+      Each block is ONE element and this partial adds no wrapper, so inside a flow the blocks are
+      the flow's own children, which is what the fit pass can move on to a continuation page
+      (module/print/print-fit-dom.js). A box and an entry hold blocks of their own, drawn by this
+      same partial; they move as one. --}}
+{{#each this.blocks}}
+{{#if this.isTitle}}
+<header class="stonetop-print-title stonetop-print-title--block">
+	<div class="stonetop-print-title-words">
+		<h1 class="stonetop-print-title-name">{{{this.html}}}</h1>
+	</div>
+</header>
+{{/if}}
+{{#if this.isTable}}
+<table class="stonetop-print-table{{#if this.breakColumn}} stonetop-print-break-column{{/if}}">
+	<thead><tr>{{#each this.head}}<th>{{this}}</th>{{/each}}</tr></thead>
+	<tbody>
+		{{#each this.rows}}<tr>{{#each this}}<td>{{this}}</td>{{/each}}</tr>{{/each}}
+	</tbody>
+</table>
+{{/if}}
+{{#if this.isHeading}}
+<h2 class="stonetop-print-heading{{#if this.sub}} stonetop-print-heading--sub{{/if}}{{#if this.boxed}} stonetop-print-heading--boxed{{/if}}{{#if this.big}} stonetop-print-heading--big{{/if}}{{#if this.section}} stonetop-print-heading--section{{/if}}{{#if this.small}} stonetop-print-heading--small{{/if}}{{#if this.caps}} stonetop-print-heading--caps{{/if}}{{#if this.breakColumn}} stonetop-print-break-column{{/if}}">{{{this.bar}}}{{{this.html}}}{{#if this.note}} <span class="stonetop-print-heading-note">{{{this.note}}}</span>{{/if}}</h2>
+{{/if}}
+{{#if this.isProse}}<div class="stonetop-print-prose{{#if this.description}} stonetop-print-prose--description{{/if}}">{{{this.html}}}</div>{{/if}}
+{{#if this.isNote}}<p class="stonetop-print-note">{{{this.html}}}</p>{{/if}}
+{{!-- A monster's name as Book II heads a stat block: its type's mark, the name, its tags beneath. --}}
+{{#if this.isDanger}}<header class="stonetop-print-danger-head">{{#if this.icon}}<img class="stonetop-print-danger-icon" src="{{this.icon}}" alt="">{{/if}}<h3 class="stonetop-print-danger-name">{{{this.html}}}</h3>{{#if this.tags}}<p class="stonetop-print-danger-tags">{{{this.tags}}}</p>{{/if}}</header>{{/if}}
+{{!-- A card's name (card-pages.js): a major arcanum's mark beside it, and what the thing is under it. --}}
+{{#if this.isCardHead}}<header class="stonetop-print-card-head">{{#if this.icon}}<img class="stonetop-print-card-icon" src="{{this.icon}}" alt="">{{/if}}<h3 class="stonetop-print-card-name">{{{this.html}}}</h3>{{#if this.tags}}<p class="stonetop-print-card-tags">{{{this.tags}}}</p>{{/if}}</header>{{/if}}
+{{#if this.isPicture}}<img class="stonetop-print-danger-art" src="{{this.src}}" alt="{{this.alt}}">{{/if}}
+{{#if this.isName}}<h3 class="stonetop-print-entry-name">{{{this.mark}}}{{#if this.aside}}<span class="stonetop-print-entry-aside">{{this.aside}}</span> {{/if}}<span>{{{this.html}}}</span></h3>{{/if}}
+{{#if this.isWriteIn}}<div class="stonetop-print-write-in{{#if this.short}} stonetop-print-write-in--short{{/if}}"></div>{{/if}}
+{{#if this.isList}}<ul class="stonetop-print-plain-list">{{#each this.items}}<li>{{{this}}}</li>{{/each}}</ul>{{/if}}
+{{#if this.isRegionNames}}<p class="stonetop-print-region-names"><strong>NAMES</strong><br>{{{this.html}}}</p>{{/if}}
+{{#if this.isRule}}<hr class="stonetop-print-rule{{#if this.weight}} stonetop-print-rule--{{this.weight}}{{/if}}">{{/if}}
+{{#if this.isTickLine}}<p class="stonetop-print-tick-line">{{{this.html}}}</p>{{/if}}
+{{#if this.isTicks}}
+{{#if this.label}}<div class="stonetop-print-labelled"><strong class="stonetop-print-labelled-label">{{this.label}}</strong>{{/if}}
+<ul class="stonetop-print-ticks{{#if this.inline}} stonetop-print-ticks--inline{{/if}}{{#if this.columns}} stonetop-print-ticks--columns{{/if}}{{#if this.across}} stonetop-print-ticks--across{{/if}}{{#if this.arrows}} stonetop-print-ticks--arrows{{/if}}">
+	{{#each this.options}}
+	{{#if this.isQuestion}}
+	<li class="stonetop-print-question">
+		<span>{{{this.label}}}</span>
+		<span class="stonetop-print-fill stonetop-print-fill--answer stonetop-print-written">{{this.value}}</span>
+	</li>
+	{{else}}{{> "stonetop.print-tick" this}}{{/if}}
+	{{/each}}
+</ul>
+{{#if this.label}}</div>{{/if}}
+{{/if}}
+{{#if this.isOcts}}
+<div class="stonetop-print-vital-row{{#if this.clean}} stonetop-print-vital-row--clean{{/if}}{{#if this.float}} stonetop-print-vital-row--float{{/if}}">{{#each this.items}}{{> "stonetop.print-oct" this}}{{/each}}{{#if this.aside}}<div class="stonetop-print-vital-aside">{{> "stonetop.print-blocks" this.aside}}</div>{{/if}}</div>
+{{/if}}
+{{#if this.isLines}}
+<div class="stonetop-print-lines">
+	{{#each this.rows}}<p class="stonetop-print-line"><strong>{{this.label}}</strong> <span class="stonetop-print-fill stonetop-print-fill--value">{{this.value}}</span></p>{{/each}}
+</div>
+{{/if}}
+{{#if this.isLineRow}}<p class="stonetop-print-line">{{#each this.pairs}}<strong>{{this.label}}</strong> <span class="stonetop-print-fill stonetop-print-fill--value">{{this.value}}</span>{{/each}}{{#if this.after}}<span class="stonetop-print-line-after">{{{this.after}}}</span>{{/if}}</p>{{/if}}
+{{#if this.isPerson}}<header class="stonetop-print-person{{#if this.named}} stonetop-print-person--named{{/if}}"><img class="stonetop-print-person-portrait" src="{{this.portrait}}" alt="">{{#each this.rows}}<p class="stonetop-print-person-row">{{{this.html}}}</p>{{/each}}</header>{{/if}}
+{{#if this.isCells}}<div class="stonetop-print-cells">{{#each this.cells}}<div class="stonetop-print-cell"><img class="stonetop-print-person-portrait" src="{{this.portrait}}" alt=""><span class="stonetop-print-written">{{{this.html}}}</span></div>{{/each}}</div>{{/if}}
+{{#if this.isMove}}{{> "stonetop.print-move" this.move}}{{/if}}
+{{#if this.isEntry}}<div class="stonetop-print-entry{{#if this.danger}} stonetop-print-entry--danger{{/if}}{{#if this.rule}} stonetop-print-entry--{{this.rule}}{{/if}}{{#if this.indent}} stonetop-print-entry--indent{{/if}}">{{> "stonetop.print-blocks" this}}</div>{{/if}}
+{{/each}}

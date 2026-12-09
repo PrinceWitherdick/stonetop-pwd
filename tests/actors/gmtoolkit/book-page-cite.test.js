@@ -57,7 +57,7 @@ function everyCite() {
 describe("a page citation, broken into the pages it names", () => {
 	it("is one chip, carrying the printed page it opens at", () => {
 		expect(bookPageCites({ page: 180 })).toEqual([
-			{ text: "Book I, page 180", book: 1, page: 180, sep: "", tip: "Open Book I at page 180" },
+			{ text: "Book I, page 180", book: 1, page: 180, sep: "" },
 		]);
 	});
 
@@ -149,16 +149,15 @@ describe("the citation partial", () => {
 		expect(buttons[0]).toContain("data-book=\"1\"");
 		expect(buttons[0]).toContain("data-page=\"180\"");
 		expect(buttons[1]).toContain("data-page=\"352\"");
-		// Nothing on the row says what pressing it does, so the tooltip is the only place it is.
-		expect(buttons[0]).toContain("data-tooltip=\"Open Book I at page 180\"");
+		// A link inside a sentence carries no hover text (user, 2026-12-07).
+		expect(buttons[0]).not.toContain("data-tooltip");
 	});
 
 	// It replaces a run of text mid-sentence, so a stray newline out of the partial is a stray
 	// space in the prose around it.
 	it("emits no whitespace of its own", () => {
 		expect(render(bookPageCites({ page: 180 }))).toBe(
-			"<p><button type=\"button\" class=\"stonetop-book-cite\" data-book=\"1\" data-page=\"180\""
-			+ " data-tooltip=\"Open Book I at page 180\">Book I, page 180</button></p>");
+			"<p><button type=\"button\" class=\"stonetop-book-cite\" data-book=\"1\" data-page=\"180\">Book I, page 180</button></p>");
 		expect(render([])).toBe("<p></p>");
 	});
 

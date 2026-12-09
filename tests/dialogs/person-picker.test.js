@@ -583,6 +583,23 @@ describe("settling", () => {
 		expect(dialog._resolveWith).not.toHaveBeenCalled();
 	});
 
+	// `onChoose` is for a question whose answer is a preview (Print Sheets): the reader looks, then
+	// changes the ticks and asks again, so confirming must leave the window and its picks in place.
+	it("hands each confirm to onChoose and stays open, when given one", () => {
+		const onChoose = vi.fn();
+		const dialog = makeDialog(GROUPS, { multiple: true, onChoose, cancelLabel: "Close" });
+		const root = makeRoot(dialog);
+		root.section("players").items[0].radio.checked = true;
+		dialog._onButton("choose", root);
+		root.section("residents").items[0].radio.checked = true;
+		dialog._onButton("choose", root);
+		expect(onChoose.mock.calls).toEqual([[["pim"]], [["pim", "quill"]]]);
+		expect(dialog._resolveWith).not.toHaveBeenCalled();
+		expect(dialog.getData().cancelLabel).toBe("Close");
+		dialog._onButton("cancel", root);
+		expect(dialog._resolveWith).toHaveBeenCalledWith(null);
+	});
+
 	it("does not open a window with nobody to offer", async () => {
 		await expect(pickPerson({ title: "Who?", groups: [] })).resolves.toBeNull();
 		await expect(pickPerson({ title: "Who?", groups: [{ key: "players", people: [] }] }))

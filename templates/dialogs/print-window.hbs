@@ -1,0 +1,75 @@
+{{!-- The print window (module/print/PrintWindow.js): what is being printed and the reader's two
+      print settings on the left, the pages themselves on the right.
+
+      The selects carry no `name`, as the Preferences tab's do not: they are addressed by
+      `data-print-option`, and each writes the client setting of that name, the same one the
+      Preferences tab and Foundry's settings menu show.
+
+      The frame starts empty. PrintWindow writes the print document into its `srcdoc`, and it is
+      that document, not this window, that is printed. --}}
+<div class="stonetop-print-dialog-body">
+	<div class="stonetop-print-dialog-options">
+		<p class="stonetop-print-dialog-eyebrow">Printing</p>
+		<p class="stonetop-print-dialog-names">{{this.names}}</p>
+
+		{{#each this.options}}
+		<label class="stonetop-cf-label">
+			<span>{{this.label}}</span>
+			<select class="stonetop-cf-input" data-print-option="{{this.key}}">
+				{{#each this.choices}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+			</select>
+		</label>
+		{{/each}}
+
+		{{!-- A GM's setting, offered only when a monster being printed has a picture of its own. --}}
+		{{#if this.monsterArt}}
+		<label class="stonetop-print-dialog-toggle">
+			<input type="checkbox" class="stonetop-check" data-print-monster-art{{#if this.monsterArt.checked}} checked{{/if}}>
+			<span>{{this.monsterArt.label}}</span>
+		</label>
+		<p class="notes">{{this.monsterArt.hint}}</p>
+		{{/if}}
+
+		{{!-- Anyone's setting, drawn hidden and shown once the sheets are gathered with a card that has
+		      art among them: a character's held cards are only known then (PrintWindow#_refresh). --}}
+		<div class="stonetop-print-dialog-choice" data-print-arcana-art-row hidden>
+			<label class="stonetop-print-dialog-toggle">
+				<input type="checkbox" class="stonetop-check" data-print-arcana-art{{#if this.arcanaArt.checked}} checked{{/if}}>
+				<span>{{this.arcanaArt.label}}</span>
+			</label>
+			<p class="notes">{{this.arcanaArt.hint}}</p>
+		</div>
+
+		<div class="stonetop-print-dialog-actions">
+			{{!-- Above the button, so it is read before the print window covers this one. The pages ask
+			      for landscape (@page in styles/stonetop-print.css), and a browser's preview starts
+			      there, but the desktop app's system dialog starts on the printer's own setting and no
+			      page can change that (the user chose a loud warning over turning the pages sideways). --}}
+			{{#if this.desktopApp}}
+			<p class="stonetop-print-dialog-landscape" role="note">
+				<i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+				<span><strong>Choose Landscape in the print window.</strong> Foundry's desktop app opens it on your printer's own setting, often Portrait, which shrinks these sideways pages. Look under Orientation or Layout.</span>
+			</p>
+			{{else}}
+			<p class="notes">The pages print in <strong>Landscape</strong>. Most browsers pick it for you; check the print preview.</p>
+			{{/if}}
+			<button type="button" class="stonetop-cta stonetop-cta--wide stonetop-print-dialog-go" disabled>
+				<i class="fas fa-print" aria-hidden="true"></i>
+				<span>Print or Save as PDF</span>
+			</button>
+			<p class="stonetop-print-dialog-status" role="status"></p>
+			<p class="notes">Your print window opens next. Choose your printer there, or its way of saving a PDF. A saved PDF takes a few seconds more to write after that window closes, and shows as 0 KB until it's done.</p>
+		</div>
+	</div>
+	<div class="stonetop-print-dialog-preview">
+		{{!-- The preview's zoom (PrintWindow#_setZoom). On screen only: the pages print at their size
+		      whatever it is. Ctrl and the mouse wheel over the pages do the same. --}}
+		<div class="stonetop-print-dialog-zoom">
+			<button type="button" class="stonetop-cf-mini-btn stonetop-print-dialog-zoom-btn" data-print-zoom="out" aria-label="Zoom out" data-tooltip="Zoom out"><i class="fas fa-magnifying-glass-minus" aria-hidden="true"></i></button>
+			<span class="stonetop-print-dialog-zoom-level" data-print-zoom-level aria-live="polite">100%</span>
+			<button type="button" class="stonetop-cf-mini-btn stonetop-print-dialog-zoom-btn" data-print-zoom="in" aria-label="Zoom in" data-tooltip="Zoom in"><i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+			<button type="button" class="stonetop-cf-mini-btn stonetop-print-dialog-zoom-btn" data-print-zoom="fit" aria-pressed="true" data-tooltip="Size the pages to the width of this pane"><i class="fas fa-arrows-left-right-to-line" aria-hidden="true"></i><span>Fit width</span></button>
+		</div>
+		<iframe class="stonetop-print-dialog-frame" title="Print preview"></iframe>
+	</div>
+</div>

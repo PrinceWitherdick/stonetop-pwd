@@ -1,0 +1,25 @@
+{{!-- The Moves, as the paper lays them: a bar across the whole spread, the heading over the left
+      half, two columns each side of the fold (character-pages.js#buildMoves). Every move is
+      written into the LEFT flow; the fit pass pours what it cannot hold into the right one, its
+      chain's next (print-fit-dom.js#pourChains), and only what neither holds goes on to a
+      continuation page. Context: the spread. --}}
+<section class="stonetop-print-moves">
+	{{{this.bars.moves}}}
+	<div class="stonetop-print-moves-halves">
+		<div class="stonetop-print-moves-half">
+			<h2 class="stonetop-print-heading stonetop-print-heading--ruled">Moves <span class="stonetop-print-heading-note">{{this.movesNote}}</span></h2>
+			<div class="stonetop-print-flow stonetop-print-flow--moves" data-print-chain="moves">
+				{{#each this.moves.main}}{{> "stonetop.print-move" this}}{{/each}}
+				{{#each this.moves.advanced}}{{> "stonetop.print-move" this}}{{/each}}
+				{{#if this.moves.others.length}}
+				<h3 class="stonetop-print-subheading">Other moves</h3>
+				{{#each this.moves.others}}{{> "stonetop.print-move" this}}{{/each}}
+				{{/if}}
+				{{#if this.moves.footnote}}<p class="stonetop-print-note stonetop-print-footnote">{{this.moves.footnote}}</p>{{/if}}
+			</div>
+		</div>
+		<div class="stonetop-print-moves-half">
+			<div class="stonetop-print-flow stonetop-print-flow--moves" data-print-chain="moves"></div>
+		</div>
+	</div>
+</section>

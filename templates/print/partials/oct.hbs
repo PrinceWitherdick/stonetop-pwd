@@ -1,0 +1,16 @@
+{{!-- A number's frame, as the paper draws one: the book's worn frame (an image of its own ink,
+      print-ornaments.js#frameArt), the number in its middle, and a label centred on its top
+      stroke ("Strength") and one on its bottom ("(STR)"); a vital has only the lower one.
+
+      The inserts draw a CLEAN frame instead (Book I pp.143-145: a 1pt line, 1.333 CSS px, with its corners cut,
+      38.7 by 28.8pt), here a path in an inline SVG, so it prints as a line at any size.
+
+      Each label knocks its gap out of the stroke with a ring of the paper's white, as the book's
+      do (styles/stonetop-print.css, `.stonetop-print-oct-label`). Context: `{ art, clean, top,
+      value, bottom, isWide }`, the labels and value plain words, which this escapes. --}}
+<div class="stonetop-print-oct{{#if this.isWide}} stonetop-print-oct--wide{{/if}}{{#if this.clean}} stonetop-print-oct--clean{{/if}}">
+	{{#if this.clean}}<svg class="stonetop-print-oct-art" viewBox="0 0 38.7 28.8" preserveAspectRatio="none" aria-hidden="true"><path d="M4.7 0.5 H34 L38.2 4.7 V24.1 L34 28.3 H4.7 L0.5 24.1 V4.7 Z" fill="none" stroke="currentColor" stroke-width="1.333" vector-effect="non-scaling-stroke"/></svg>{{else}}<img class="stonetop-print-oct-art" src="{{this.art}}" alt="">{{/if}}
+	<span class="stonetop-print-oct-value">{{this.value}}</span>
+	{{#if this.top}}<span class="stonetop-print-oct-label stonetop-print-oct-label--top">{{#if this.clean}}<span class="stonetop-print-oct-gap"></span>{{/if}}{{this.top}}</span>{{/if}}
+	{{#if this.bottom}}<span class="stonetop-print-oct-label stonetop-print-oct-label--bottom">{{#if this.clean}}<span class="stonetop-print-oct-gap"></span>{{/if}}{{this.bottom}}</span>{{/if}}
+</div>

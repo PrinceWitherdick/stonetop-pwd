@@ -11,7 +11,7 @@ import {openLedgerDialog} from "../../utils/ledger-dialog.js";
 import {wireTabSearch} from "../../utils/tab-search.js";
 import {bindClipTooltips} from "../../utils/clip-tooltips.js";
 import {injectHeaderToggle} from "../../utils/sheet-chrome.js";
-import {escHtml, stripHtmlToText} from "../../utils/strings.js";
+import {capitalizeFirst, escHtml, stripHtmlToText} from "../../utils/strings.js";
 import {offerToClearRequisitioned} from "../../utils/requisition-asset.js";
 import {postMoveToChat, rolledTotalCard, stonetopChatCard} from "../../utils/chat.js";
 import {AddSteadingMemberDialog} from "../../dialogs/AddSteadingMemberDialog.js";
@@ -26,7 +26,7 @@ import {SEASON_FORTUNES, SEASON_TIER_LABELS, seasonFortunesRows, seasonLadderTex
 import {tradeItemActions, tradePaymentActions} from "./steading-trade-card.js";
 import {openInnGathering} from "./inn-gathering.js";
 import {openWinterDebtDialog, winterConsequencesHtml, sufferWinterShortfall, winterDebtState, winterDebtStepHtml, wireWinterDebtStep} from "./winter-debt.js";
-import {openDisasterPicker, openOwedDisasterPicker, meetWithDisaster, disasterFortunes, debilityPath, applyLacking} from "./steading-debilities.js";
+import {DEBILITIES, openDisasterPicker, openOwedDisasterPicker, meetWithDisaster, disasterFortunes, debilityPath, applyLacking} from "./steading-debilities.js";
 import {autumnHarvest, winterConsumption, surplusRollFormula, seasonalYields, militiaTactics, builtOnTheFields, MILITIA_SEASON_STEP} from "./season-effects.js";
 import {upkeepsDue, withSurplusBonus, surplusBonusNote} from "./improvement-rules.js";
 import {openPeoplePortraitPicker} from "./PeopleGalleryDialog.js";
@@ -57,7 +57,7 @@ import {readCurrentWeather, currentWeatherView} from "../../seasons/current-weat
 import {openSeasonPicker} from "../../seasons/season-picker.js";
 import {SEASONAL_GAINS} from "../../dialogs/spring-burst-data.js";
 import {applySeasonalGains, MECHANICAL_GAIN_KEYS, tradeOpportunityLinksHtml, wireTradeOpportunityLinks} from "./seasonal-gains.js";
-import {contentGuidelinesView, plansView, wireSteadingNotesTab} from "./steading-plans.js";
+import {contentGuidelinesView, planBookCites, plansView, wireSteadingNotesTab} from "./steading-plans.js";
 import {editSteadingPlan} from "./SteadingPlanDialog.js";
 import {addStonetopSteadingButton} from "../../utils/world.js";
 import {createInlineActionsDialog} from "../../utils/inline-actions-dialog.js";
@@ -507,8 +507,15 @@ export function createStonetopSteadingSheetClass(Base) {
 			const notesFlags = this._stonetopSteading._flags;
 			context.stonetop.contentGuidelines = contentGuidelinesView(notesFlags.contentGuidelines);
 			context.stonetop.plans = plansView(notesFlags.plans);
+			context.stonetop.planCites = planBookCites();
 			context.stonetop.editMode = this._editMode;
 			context.stonetop.canEdit = this.isEditable;
+			// The stat bar's three debilities, in the playbook's words (steading-debilities.js#DEBILITIES).
+			const debilities = context.stonetop.system?.attributes?.debilities?.options ?? {};
+			context.stonetop.debilityRows = DEBILITIES.map(d => ({
+				name: d.label.toUpperCase(), cause: d.cause, tip: capitalizeFirst(d.effect),
+				path: `system.${debilityPath(d.id)}`, marked: !!debilities[d.id]?.value,
+			}));
 			// Which layout this user reads this sheet in: the pre-rail one (stat band above the
 			// tabs, Homefront Moves as a right-hand sidebar) or today's. Client-scoped and per
 			// sheet type — see isClassicLayout in module/settings.js.

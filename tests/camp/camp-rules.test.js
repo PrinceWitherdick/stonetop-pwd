@@ -35,7 +35,7 @@ describe("a camp record", () => {
 		expect(record.offer).toEqual(blankOffer());
 	});
 
-	// Twisting Pine sap closes wounds, but it is not food (Book II p.462).
+	// Twisting Pine sap closes wounds, but it is not food (Book II p.459).
 	it("offers from the supplies rows and the larder, and never the sap", () => {
 		expect(Object.keys(blankOffer())).toEqual(["supplies", "more-supplies", "even-more-supplies", "provisions"]);
 		expect(readCampRecord({ id: "camp-1", offer: { "twisting-pine": 3 } }).offer).not.toHaveProperty(["twisting-pine"]);

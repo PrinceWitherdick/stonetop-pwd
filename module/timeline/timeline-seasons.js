@@ -19,6 +19,7 @@
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { SEASON_IDS } from "../seasons/seasons-change-reminders.js";
 import { campaignYear, seasonStampKey } from "../seasons/current-season.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /** Flag key on the steading holding the log: `[{ key, year, season, at }]`, oldest first. */
 export const SEASON_LOG_KEY = "seasonsLog";
@@ -108,10 +109,13 @@ export function seasonForTimestamp(log, timestamp) {
  * still skip the document write entirely when nothing has moved, which is what keeps a re-recorded
  * season from re-rendering every open sheet to no effect.
  *
+ * `at` is on the server's clock: ledger rows and love-letter answers, stamped by other machines on the
+ * server's clock, are filed by it (tests/utils/server-clock-stamps.test.js).
+ *
  * ⚠ THE WHOLE ARRAY, ALWAYS. Foundry's update merge treats an array as one atomic value, so there
  * is no such thing as appending to one through a dotted path.
  */
-export function seasonLogUpdate(actor, { season, year, at = Date.now() }) {
+export function seasonLogUpdate(actor, { season, year, at = serverNow() }) {
 	const before = readSeasonLog(actor);
 	const after = appendSeasonLog(before, { season, year, at });
 	return after === before ? null : { [SEASON_LOG_KEY]: after };

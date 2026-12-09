@@ -76,10 +76,18 @@ export class PersonPickerDialog extends StonetopDialog {
 	 *                                 options about the whole answer, drawn as checkboxes above the
 	 *                                 buttons (`data-toggle="<key>"`). The base window only draws them;
 	 *                                 a subclass reads them into its answer (see `_toggleValues`).
+	 * @param {string|null} [p.selectAllHint]  the hover help on "Select all"; null for the default,
+	 *                                 "" for none.
+	 * @param {Function|null} [p.onChoose]  `(answer) => void`, called on each confirm INSTEAD of settling:
+	 *                                 the window stays open with its picks, and only closing it settles
+	 *                                 (to null). For a question whose answer is a preview the reader may
+	 *                                 want to redo, like Print Sheets.
+	 * @param {string} [p.cancelLabel] what the other button says; "Cancel" when not given.
 	 */
 	constructor({
 		title = "", groups = [], buttonLabel = "", formatLabel = null, icon = "", hint = "",
-		multiple = false, formatManyLabel = null, selected = [], toggles = [],
+		multiple = false, formatManyLabel = null, selected = [], toggles = [], selectAllHint = null,
+		onChoose = null, cancelLabel = "",
 	} = {}, options = {}) {
 		// The title arrives as text rather than as a key (each caller phrases its own question, and
 		// some of them put a name in it). AppV1 runs `this.options.title` through `localize`, which
@@ -93,6 +101,9 @@ export class PersonPickerDialog extends StonetopDialog {
 		this._multiple = !!multiple;
 		this._icon = icon || "fa-check";
 		this._hint = hint;
+		this._selectAllHint = selectAllHint ?? localize("stonetop.people.selectAllHint");
+		this._onChoose = typeof onChoose === "function" ? onChoose : null;
+		this._cancelLabel = cancelLabel || localize("stonetop.people.cancel");
 		// Which list is showing. Switched in the DOM and never by re-rendering, so a typed filter
 		// and a pick already made survive moving between lists.
 		this._group = groups[0]?.key ?? "";
@@ -136,14 +147,14 @@ export class PersonPickerDialog extends StonetopDialog {
 			inputClass: this._multiple ? "stonetop-person-picker-check" : "stonetop-person-picker-radio",
 			chosenLabel: localize("stonetop.people.chosen"),
 			selectAllLabel: localize("stonetop.people.selectAll"),
-			selectAllHint: localize("stonetop.people.selectAllHint"),
+			selectAllHint: this._selectAllHint,
 			findLabel: localize("stonetop.people.find"),
 			findAria: localize("stonetop.people.findAria"),
 			listsAria: localize("stonetop.people.listsAria"),
 			noMatches: localize("stonetop.people.noMatches"),
 			chooseLabel: this._buttonLabel,
 			chooseIcon: this._icon,
-			cancelLabel: localize("stonetop.people.cancel"),
+			cancelLabel: this._cancelLabel,
 			toggles: this._toggles.map(t => ({ key: t.key, label: t.label ?? "", hint: t.hint ?? "", checked: !!t.checked })),
 			groups: this._groups.map(group => ({
 				key: group.key,
@@ -456,11 +467,13 @@ export class PersonPickerDialog extends StonetopDialog {
 		return this._choose(root);
 	}
 
-	/** Settle on whoever is picked. Nobody picked is not an answer, so it does nothing. */
+	/** Settle on whoever is picked, or hand them to `onChoose` and stay open. Nobody picked does nothing. */
 	_choose(root) {
 		const picked = this._picked(root);
 		if (!picked.length) return;
-		this._resolveWith(this._multiple ? picked : picked[0]);
+		const answer = this._multiple ? picked : picked[0];
+		if (this._onChoose) return void this._onChoose(answer);
+		this._resolveWith(answer);
 	}
 }
 
@@ -476,7 +489,8 @@ export class PersonPickerDialog extends StonetopDialog {
  */
 export function pickPerson({
 	title = "", groups = [], buttonLabel = "", formatLabel = null, icon = "", hint = "",
-	multiple = false, formatManyLabel = null, selected = [],
+	multiple = false, formatManyLabel = null, selected = [], selectAllHint = null,
+	onChoose = null, cancelLabel = "",
 } = {}) {
 	if (!groups.some(group => group.people?.length)) return Promise.resolve(null);
 	// ⚠ ITS OWN WINDOW ID EVERY TIME. AppV1 finds a window's frame by its id, so two pickers sharing the
@@ -487,7 +501,8 @@ export function pickPerson({
 	// `selected` is passed on (who to tick before the reader touches anything: the party a site was
 	// visited by). `toggles` is not: the base window draws them but only a subclass reads them back.
 	return new PersonPickerDialog({
-		title, groups, buttonLabel, formatLabel, icon, hint, multiple, formatManyLabel, selected,
+		title, groups, buttonLabel, formatLabel, icon, hint, multiple, formatManyLabel, selected, selectAllHint,
+		onChoose, cancelLabel,
 	}, { id: `stonetop-person-picker-${++pickersOpened}` }).promise();
 }
 

@@ -1578,7 +1578,7 @@ describe("StonetopCharacterSheet._applyRecover", () => {
 		expect(actor.update).toHaveBeenCalledWith(expect.objectContaining({ "flags.stonetop-pwd.inventory.resources.supplies": 2 }), RECOVER);
 	});
 
-	// The one thing that may stand in for supplies at a Recover (Book II p.462). It is spent
+	// The one thing that may stand in for supplies at a Recover (Book II p.459). It is spent
 	// through the same path, which is the point of the purse abstraction.
 	it("spends a Twisting Pine vial when that is what was picked", async () => {
 		const actor = hurt({ resources: { "twisting-pine": 1 } });

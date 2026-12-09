@@ -175,19 +175,15 @@ import {PIETY, BOLSTER, PREPARATION_ARCANA, holdBlessing, shareBlessing} from ".
 import {giveAdvantageCardHtml, seekInsightQuestionsFor} from "./give-advantage.js";
 import {IRON_WILL, UNFETTERED, ironWill, unfettered} from "./will-and-restraint.js";
 import {openBolster, bolsterCardData, editPreparationFor, dropPreparation, preparationChip} from "./bolster.js";
-import {openSteadingPlans, plansView, wireSteadingNotesTab} from "../steading/steading-plans.js";
+import {openSteadingPlans, planBookCites, plansView, wireSteadingNotesTab} from "../steading/steading-plans.js";
 import {editSteadingPlan} from "../steading/SteadingPlanDialog.js";
 import {characterPlanStore} from "./character-plans.js";
 import {inOverYourHeadCardHtml} from "./would-be-hero-cards.js";
 import {pickPersonOnMap} from "../../dialogs/RelationshipLinkDialog.js";
 import {readyRulebookIcon, openSharedRulebook} from "../../books/rulebook-icons.js";
+import {PLAYER_RULEBOOK} from "../../books/rulebooks.js";
 import { countOf, plural } from "../../utils/plural.js";
 
-/**
- * The one book a PLAYER's sheet offers. Book I is the rules they play by; Book II is the
- * gazetteer, which is the GM's side of the screen and stays on the GM Toolkit.
- */
-const PLAYER_BOOK = 1;
 import {BINDING_ARBITRATION} from "./oaths.js";
 import {CondemnedDialog} from "./dialogs/CondemnedDialog.js";
 import {showBattleJoy, BATTLE_JOY, battleJoyEndsUnrolled} from "./battle-joy.js";
@@ -1732,10 +1728,11 @@ export function createStonetopCharacterSheetClass(Base) {
 			context.stonetop.enrichedNotes = context.stonetop.notes
 				? await foundry.applications.ux.TextEditor.enrichHTML(context.stonetop.notes)
 				: "";
-			// Notes tab: this character's own plans (Make a Plan, p.530; character-plans.js), and whose
-			// Notes tab the village's shared plans are on, for the pointer under them.
+			// Notes tab: this character's own plans (Make a Plan, p.530; character-plans.js), and whether
+			// there is a steading whose Notes tab holds the village's shared plans, for the pointer under them.
 			context.stonetop.plans = plansView(characterPlanStore(this.actor)._flags.plans);
-			context.stonetop.steadingName = getStonetopSteadingActor()?.name ?? "";
+			context.stonetop.planCites = planBookCites();
+			context.stonetop.hasSteading = !!getStonetopSteadingActor();
 			context.stonetop.movelist ??= {};
 			// Kept for the name-click, which needs a move's SOURCE text to build its card and
 			// cannot read it off an item: a playbook move you have not taken is rendered from
@@ -2560,7 +2557,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// appears for the whole table the moment the GM sets one.
 			//
 			// Book I only. Book II is the gazetteer, which is the GM's side of the screen.
-			context.stonetop.book = readyRulebookIcon(PLAYER_BOOK);
+			context.stonetop.book = readyRulebookIcon(PLAYER_RULEBOOK);
 			return context;
 		}
 
@@ -4132,8 +4129,15 @@ export function createStonetopCharacterSheetClass(Base) {
 				const store = characterPlanStore(this.actor);
 				wireSteadingNotesTab(html[0], store, { within: ".character-notes", editPlan: planId => editSteadingPlan(store, planId) });
 			}
-			// The pointer to the village's plans, for readers too: opening the steading is not a write.
-			html[0].querySelector("[data-open-steading-plans]")?.addEventListener("click", () => openSteadingPlans());
+			// The pointer to the village's plans and the Plans hint's page, for readers too: opening the steading or the book is not a write.
+			// Core has already disabled every button on a sheet the reader cannot write (FormApplication#_disableFields),
+			// so the pointer is enabled again, as the citation pass does for the cites (books/book-cite-links.js). Guarded by
+			// character-plans.test.js.
+			const toSteadingPlans = html[0].querySelector("[data-open-steading-plans]");
+			if (toSteadingPlans) {
+				toSteadingPlans.disabled = false;
+				toSteadingPlans.addEventListener("click", () => openSteadingPlans());
+			}
 
 			html.find(".stonetop-create-character-btn").on("click", () => this._onNewCharacter());
 			html.find("[data-onboarding-start]").on("click", ev => {
@@ -5492,7 +5496,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// Book I at the end of the playbook row. Wired for READERS as well as owners, like
 			// the scales below and unlike the candle: opening the rules is looking, not writing.
 			// Only ever drawn once the GM has pointed the world at a copy (see getData).
-			html.find(".stonetop-open-book").on("click", () => openSharedRulebook(PLAYER_BOOK));
+			html.find(".stonetop-open-book").on("click", () => openSharedRulebook(PLAYER_RULEBOOK));
 			// The header candle. `button.` on purpose: the read-only copy is a <span> and must
 			// not be wired, so nothing offers a click that would do nothing.
 			html.find("button.stonetop-holy-light").on("click", this._onHolyLightToggle.bind(this));
@@ -12822,7 +12826,7 @@ export function createStonetopCharacterSheetClass(Base) {
 
 		// Next creation-order stamp for a custom follower: one past the largest existing
 		// `order`, so two followers added in the same millisecond still sort by insertion
-		// (Date.now() alone can tie). Date.now() is the floor for the first follower.
+		// (the clock alone can tie). serverNow() is the floor for the first follower.
 		_nextFollowerOrder() {
 			return nextFollowerOrder(this.actor.getFlag(STONETOP_SCOPE, "customFollowers") ?? {});
 		}
@@ -14548,7 +14552,22 @@ export function createStonetopCharacterSheetClass(Base) {
 			const crewDef = await this._stonetopCharacter.crewSource(playbookDoc);
 			const companionDef = await this._stonetopCharacter.companionSource(playbookDoc);
 			const { crewStats, companionBonuses } = await this._stonetopCharacter.followerCardBonuses(playbookDoc, crewDef);
-			const groups = this._buildFollowersData(playbookDoc, null, crewStats, companionBonuses, crewDef, companionDef);
+			return this._flatFollowerCards(this._buildFollowersData(playbookDoc, null, crewStats, companionBonuses, crewDef, companionDef));
+		}
+
+		/**
+		 * Every follower card this character has, flat, as the Followers tab draws them, from a snapshot
+		 * and playbook the caller already has (the print pages, print/print-document.js): the snapshot carries the
+		 * crew and companion bonuses and sources the tab's render reads, so they are not worked out twice.
+		 * The cards carry the sheet's own edit and fold state too, which such a reader ignores.
+		 */
+		followerCards(snapshot, playbookDoc) {
+			const groups = this._buildFollowersData(playbookDoc, snapshot.inventory?.outfit?.prosperity ?? null,
+				snapshot.crewBonuses ?? undefined, snapshot.companionBonuses ?? undefined, snapshot.crewDef, snapshot.companionDef);
+			return this._flatFollowerCards(groups).filter(Boolean);
+		}
+
+		_flatFollowerCards(groups) {
 			return [groups.animalCompanion, groups.crew, ...(groups.initiates ?? []), ...groups.beasts, ...groups.custom];
 		}
 

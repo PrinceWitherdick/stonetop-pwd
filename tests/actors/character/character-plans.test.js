@@ -107,20 +107,51 @@ describe("the character's Notes tab", () => {
 		expect(reader.querySelector("[data-plan-tick]").disabled).toBe(true);
 	});
 
-	it("points at the steading's plans only when the world has a steading", () => {
-		const pointer = render({ canEdit: false, plans: [], steadingName: "Stonetop" }).querySelector("[data-open-steading-plans]");
-		expect(pointer.textContent.trim()).toBe("Stonetop's plans");
-		expect(pointer.classList.contains("stonetop-inline-btn")).toBe(true);
-		expect(render({ canEdit: true, plans: [], steadingName: "" }).querySelector("[data-open-steading-plans]")).toBeNull();
+	// The pointer is the words "Steading's Notes tab" inside its sentence, not a button after it.
+	it("points at the steading's plans only when the world has a steading, through the words that name its tab", () => {
+		const tab = render({ canEdit: false, plans: [], hasSteading: true });
+		const pointer = tab.querySelector("[data-open-steading-plans]");
+		expect(pointer.textContent).toBe("Steading's Notes tab");
+		expect(pointer.classList.contains("stonetop-text-link")).toBe(true);
+		expect(pointer.parentElement.textContent).toBe("Plans the whole village shares are kept on the Steading's Notes tab.");
+		expect(render({ canEdit: true, plans: [], hasSteading: false }).querySelector("[data-open-steading-plans]")).toBeNull();
+	});
+
+	// The hint's "Book I, page 530" opens the book there once it is set (steading-plans.js#planBookCites), else plain text.
+	it("cites Make a Plan's page as a chip when given cites, and as plain text without", () => {
+		const cites = [{ text: "Book I, page 530", book: 1, page: 530, sep: "" }];
+		const hb = Handlebars.create();
+		hb.registerPartial("stonetop.book-page-cite", read("templates/actor/partials/book-page-cite.hbs"));
+		const hint = (c) => {
+			const doc = new Window().document;
+			doc.body.innerHTML = hb.compile(PARTIAL)({ plans: [], canEdit: false, titleId: "t", cites: c });
+			return doc.body.querySelector(".steading-notes-hint");
+		};
+		const chip = hint(cites).querySelector(".stonetop-book-cite");
+		expect(chip.dataset.book).toBe("1");
+		expect(chip.dataset.page).toBe("530");
+		expect(chip.hasAttribute("data-tooltip")).toBe(false);
+		// Keeps the hint's ink on hover: the modifier, not a rule scoped to where the chip sits.
+		expect(chip.classList.contains("stonetop-book-cite--quiet")).toBe(true);
+		expect(hint(cites).textContent).toContain("requires (Book I, page 530).");
+		expect(hint([]).querySelector(".stonetop-book-cite")).toBeNull();
+		expect(hint([]).textContent).toContain("requires (Book I, page 530).");
+		for (const file of ["templates/actor/partials/tab-notes.hbs", "templates/actor/partials/steading-tab-notes.hbs", "templates/actor/settlement/settlement-notes.hbs"]) {
+			expect(read(file), file).toMatch(/\{\{> "stonetop\.steading-plans" [^}]* cites=(stonetop\.)?planCites\}\}/);
+		}
 	});
 
 	it("is filled and wired by the sheet: plans from the flag, the editor for writers, the pointer for all", () => {
 		expect(SHEET).toContain("context.stonetop.plans = plansView(characterPlanStore(this.actor)._flags.plans);");
-		expect(SHEET).toContain("context.stonetop.steadingName = getStonetopSteadingActor()?.name ?? \"\";");
+		expect(SHEET).toContain("context.stonetop.hasSteading = !!getStonetopSteadingActor();");
 		const wired = SHEET.indexOf('wireSteadingNotesTab(html[0], store, { within: ".character-notes", editPlan: planId => editSteadingPlan(store, planId) });');
 		expect(wired).toBeGreaterThan(-1);
 		expect(SHEET.slice(wired - 120, wired)).toContain("if (this.isEditable) {");
-		expect(SHEET).toContain('html[0].querySelector("[data-open-steading-plans]")?.addEventListener("click", () => openSteadingPlans());');
+		// A reader's sheet has every button disabled by core before activateListeners runs.
+		expect(SHEET).toContain('const toSteadingPlans = html[0].querySelector("[data-open-steading-plans]");');
+		expect(SHEET).toContain("toSteadingPlans.disabled = false;");
+		expect(SHEET).toContain('toSteadingPlans.addEventListener("click", () => openSteadingPlans());');
+		expect(SHEET).toContain("context.stonetop.planCites = planBookCites();");
 	});
 
 	// Using the move IS making the plan: the GM's requirements need writing down with tick boxes (p.530).

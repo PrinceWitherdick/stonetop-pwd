@@ -19,7 +19,7 @@ import { SYSTEM_ID } from "../../system-id.js";
 import { FOLLOWER_FLAGS, fillFollowerSlug } from "./follower-roster.js";
 import { followsPartyAsWhole } from "./follower-party.js";
 import { readableFlags } from "./StonetopFlags.js";
-import { askGMClient, queryAsker, resolveSync } from "../../utils/foundry-compat.js";
+import { askGMClient, queryAsker, resolveSync, serverNow } from "../../utils/foundry-compat.js";
 import { sendVerifiable, stillAsking } from "../../utils/owner-ask.js";
 import { isActingPrimaryGM } from "../../utils/primary-gm.js";
 import { inSpenderTurn } from "../../utils/spender-queue.js";
@@ -106,11 +106,12 @@ export function loyaltyMover(character, user, actors = globalThis.game?.actors) 
 
 /**
  * Write a Loyalty step on the leader's character, named for the move that made it. Strengthen Your Bond also
- * stamps when the cost was paid (COST_PAID_FLAG), in the same write.
+ * stamps when the cost was paid (COST_PAID_FLAG), in the same write: on the server's clock, since it is held up
+ * against the last End of Session, which a GM's machine stamped (tests/utils/server-clock-stamps.test.js).
  */
 async function writeLoyalty(character, path, step, move, { ftype = "", slug = "" } = {}) {
 	const update = { [`flags.${SYSTEM_ID}.${path}`]: step.to };
-	if (move === STRENGTHEN_YOUR_BOND && ftype) update[`flags.${SYSTEM_ID}.${COST_PAID_FLAG}.${costPaidKey(ftype, slug)}`] = Date.now();
+	if (move === STRENGTHEN_YOUR_BOND && ftype) update[`flags.${SYSTEM_ID}.${COST_PAID_FLAG}.${costPaidKey(ftype, slug)}`] = serverNow();
 	await character.update(update, { stonetopMove: move });
 }
 

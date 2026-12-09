@@ -1,12 +1,13 @@
 {{!-- Make a Plan (Book I p.530): what the PCs hope to achieve, and the requirements the GM named, each
       with a tick box. Read here and ticked off here; written in its editor (SteadingPlanDialog.js), which
       the hover pencil and "New plan" open. Shared by Stonetop's Notes tab and every other settlement's.
-      Params: `plans` (steading-plans.js#plansView), `canEdit`, `titleId` (the heading's id, one per window).
+      Params: `plans` (steading-plans.js#plansView), `canEdit`, `titleId` (the heading's id, one per window),
+      `cites` (steading-plans.js#planBookCites: the page as a chip that opens the book, or empty for plain text).
       Inside the `each` blocks the params are read as `../canEdit` / `../../canEdit`: Foundry compiles
       without compat mode, so a bare name there looks only on the plan or the requirement. --}}
 <section class="steading-list-section steading-plans" aria-labelledby="{{this.titleId}}">
 	<h3 id="{{this.titleId}}" class="stonetop-move-group-title steading-notes-heading">Plans</h3>
-	<p class="steading-notes-hint">Make a Plan: say what you hope to achieve; the GM says what it requires (Book I p.530).</p>
+	<p class="steading-notes-hint">Make a Plan: say what you hope to achieve; the GM says what it requires ({{#if this.cites.length}}{{> "stonetop.book-page-cite" cites=this.cites quiet=true}}{{else}}Book I, page 530{{/if}}).</p>
 	{{#each plans as |plan|}}
 	<article class="steading-plan{{#if plan.done}} is-done{{/if}}" data-plan-id="{{plan.id}}">
 		<header class="steading-plan-head">

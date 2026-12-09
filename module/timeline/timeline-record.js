@@ -21,6 +21,7 @@ import { mutateTrack, trackForActor } from "./timeline-store.js";
 import { getStonetopSteadingActor } from "../utils/world.js";
 import { currentSeasonView, readCurrentSeason, readCurrentYear } from "../seasons/current-season.js";
 import { warn } from "../utils/logger.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /**
  * When "now" is on the campaign clock, as the season and year a milestone files under.
@@ -67,7 +68,8 @@ function warnOnce(err) {
  */
 async function writeOnTrack(track, mutate, now, { strict = false, create = true } = {}) {
 	try {
-		const meta = { now: now ?? timelineNow(), createdAt: Date.now(), authorId: globalThis.game?.user?.id ?? "" };
+		// `createdAt` breaks ties between entries written on different machines, so it is the server's clock (tests/utils/server-clock-stamps.test.js).
+		const meta = { now: now ?? timelineNow(), createdAt: serverNow(), authorId: globalThis.game?.user?.id ?? "" };
 		const done = await mutateTrack(track, stored => mutate(stored, meta), { create });
 		return done?.page ?? null;
 	} catch (err) {

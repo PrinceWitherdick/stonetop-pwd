@@ -61,7 +61,7 @@
                 is ticked as well as setting it: half a list ticked leaves it part-way (the
                 dialog's `_syncAll` sets `indeterminate`). --}}
           {{#if ../multiple}}
-          <label class="stonetop-person-picker-all" data-tooltip="{{../selectAllHint}}">
+          <label class="stonetop-person-picker-all"{{#if ../selectAllHint}} data-tooltip="{{../selectAllHint}}"{{/if}}>
             <input type="checkbox" class="stonetop-person-picker-check stonetop-person-picker-all-check"
                    data-all-for="{{this.key}}">
             <span class="stonetop-person-picker-all-text">{{../selectAllLabel}}</span>

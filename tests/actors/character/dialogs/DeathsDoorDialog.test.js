@@ -16,6 +16,7 @@ import { escHtml } from "../../../../module/utils/strings.js";
 import { deletionEntry, deletionTarget } from "../../../../module/utils/foundry-compat.js";
 import { RELAY_GRACE_MS } from "../../../../module/utils/relay-landed.js";
 import { useFakeHooks } from "../../../fakes/hooks.js";
+import { fakeServerClock } from "../../../fakes/server-clock.js";
 
 // Only the roll itself is stood in for (the Battle Joy case below reads what it was handed), and the card it
 // was posted as (none, unless a test hands one over: the Burn Brightly / Impetuous Youth cases below).
@@ -842,9 +843,10 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 	let saved;
 	let madeDocument = false;
 	let actorSeq = 0;
+	let clock;
 
-	beforeEach(() => {
-		saved = { user: game.user, users: game.users, messages: game.messages, time: game.time, actors: game.actors };
+	beforeEach(async () => {
+		saved = { user: game.user, users: game.users, messages: game.messages, actors: game.actors };
 		const users = new Map([
 			["p1", { id: "p1", name: "Aline", active: true }],
 			["p2", { id: "p2", name: "Bea", active: true }],
@@ -857,7 +859,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 		game.users = { get: id => users.get(id) };
 		game.messages = { get: id => seen().find(m => m.id === id), get contents() { return seen(); } };
 		game.actors = { get: id => actors.get(id) };
-		game.time = { serverTime: 1_000_000 };
+		clock = await fakeServerClock({ ahead: 2_000 });
 		globalThis.ChatMessage = { create: vi.fn(async d => d), getSpeaker: () => ({}) };
 		registerRollRewrite({
 			shiftRoll:  vi.fn(async (roll, shift) => { roll.total += shift; }),
@@ -872,7 +874,8 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 		world = { users, messages, actors };
 		rollStat.mockClear();
 	});
-	afterEach(() => {
+	afterEach(async () => {
+		await clock.restore();
 		Object.assign(game, saved);
 		registerRollRewrite(null);
 		delete globalThis.ChatMessage;
@@ -1029,7 +1032,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 
 			const card = await rollAt(mine, 8, { during: () => { inTheAir = structuredClone(rollingOn(actor)); } });
 
-			expect(inTheAir).toMatchObject({ userId: "p1", userName: "Aline", at: 1_000_000, messageId: null, total: null });
+			expect(inTheAir).toMatchObject({ userId: "p1", userName: "Aline", at: clock.server, messageId: null, total: null });
 			// The card carries the roll's name, for a window that has to find it without the marker's help.
 			expect(card.store[DEATHS_DOOR_ROLL_FLAG]).toBe(inTheAir.nonce);
 			expect(rollingOn(actor)).toMatchObject({ userId: "p1", nonce: inTheAir.nonce, messageId: card.id, total: 8, tier: "partial" });
@@ -1291,7 +1294,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			const theirs = windowOn(character);
 			expect(theirs.getData().watch.canTakeOver).toBe(false);
 
-			game.time.serverTime += DEATHS_DOOR_ROLL_STALE_MS + 1;
+			clock.advance(DEATHS_DOOR_ROLL_STALE_MS + 1);
 
 			expect(theirs.getData().watch).toMatchObject({
 				canTakeOver: true, takeOverAccepts: true,
@@ -1304,7 +1307,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			const { actor, character } = dyingHero({ background: null });
 			// The page went while the dice were being asked for: a marker, and no card.
 			actor.flags[SCOPE].deathsDoorRolling = {
-				userId: "p1", userName: "Aline", at: 1_000_000, nonce: "lost", messageId: null, total: null, tier: null,
+				userId: "p1", userName: "Aline", at: clock.server, nonce: "lost", messageId: null, total: null, tier: null,
 			};
 			world.users.get("p1").active = false;
 
@@ -1437,7 +1440,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 		it("shows no result as theirs when they were brought back up before anything landed", () => {
 			as("p1");
 			const { actor, character } = dyingHero({ background: null });
-			actor.flags[SCOPE].deathsDoorRolling = { userId: "p2", userName: "Bea", nonce: "n1", at: 1_000_000 };
+			actor.flags[SCOPE].deathsDoorRolling = { userId: "p2", userName: "Bea", nonce: "n1", at: clock.server };
 			const watcher = windowOn(character);
 			watcher._syncRoll();
 			// Healed with the dice still in the air: the state and the marker go together.
@@ -1588,7 +1591,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			const { actor, character } = dyingHero();
 			const card = await rollAt(windowOn(character), 8);
 			const { nonce } = rollingOn(actor);
-			game.time.serverTime += DEATHS_DOOR_ROLL_STALE_MS + 1;
+			clock.advance(DEATHS_DOOR_ROLL_STALE_MS + 1);
 
 			as("p2");
 			const bea = windowOn(character);
@@ -1599,7 +1602,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			expect(gm.query).toHaveBeenLastCalledWith(DEATHS_DOOR_CLAIM_QUERY,
 				expect.objectContaining({ nonce, takeOver: true, userId: "p2" }), expect.anything());
 			expect(rollingOn(actor)).toMatchObject({
-				userId: "p2", userName: "Bea", nonce, messageId: card.id, total: 8, tier: "partial", at: game.time.serverTime,
+				userId: "p2", userName: "Bea", nonce, messageId: card.id, total: 8, tier: "partial", at: clock.server,
 			});
 			expect(bea.getData()).toMatchObject({ isWatching: false, isResult: true, boostsPending: true, rolledTotal: 8 });
 			await bea._onAcceptResult();
@@ -1660,7 +1663,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			as("p1");
 			const { actor, character } = dyingHero();
 			actor.flags[SCOPE].battleJoy = true;
-			const beas = { userId: "p2", userName: "Bea", at: 1_000_000, nonce: "beas", messageId: null, total: null, tier: null, boosts: null };
+			const beas = { userId: "p2", userName: "Bea", at: clock.server, nonce: "beas", messageId: null, total: null, tier: null, boosts: null };
 			// Bea's claim reaches the server just after Aline's, and its update is what Aline's client reads back.
 			const write = actor.update.getMockImplementation();
 			actor.update.mockImplementationOnce(async (data, options) => {

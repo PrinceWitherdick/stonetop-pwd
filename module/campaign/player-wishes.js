@@ -12,6 +12,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 import { isOutOfPlaySafe } from "../actors/character/deaths-door-actor.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /**
  * Where a character's praise and wishes are kept (Book I p.75: "offer up a wish for future sessions ... The
@@ -33,7 +34,7 @@ export function latestWish(actor) {
 }
 
 /** The update that adds `text` to a character's notes, keeping the last WISHES_KEPT; empty for no text. PURE but for the read. */
-export function wishesUpdate(actor, text, at = Date.now()) {
+export function wishesUpdate(actor, text, at = serverNow()) {
 	const said = String(text ?? "").trim();
 	if (!said) return {};
 	return { [`flags.${SYSTEM_ID}.${WISHES_FLAG}`]: [...sessionWishes(actor), { at, text: said }].slice(-WISHES_KEPT) };

@@ -22,6 +22,10 @@ import { readCss, readRepo, stripComments, declarations } from "../fakes/css.js"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CSS  = readCss();
+// The print document is a page of its own with a stylesheet of its own (STYLEGUIDE.md section
+// 15): a list under templates/print/ is answered there, and the game's stylesheet never reaches it.
+const PRINT_CSS = readCss("styles/stonetop-print.css");
+const sheetFor = file => file.split(path.sep).join("/").startsWith("templates/print/") ? PRINT_CSS : CSS;
 
 /** Every .hbs under templates/, recursively. */
 function templateFiles(dir = path.join(ROOT, "templates")) {
@@ -65,13 +69,19 @@ function classedLists() {
  * (`site-list site-denizen-list`, `stonetop-wound-list stonetop-wound-list--scars`) and it is
  * always the base that carries the layout.
  */
-function markerHandled(classes) {
+// Each stylesheet split into its rules once: the walk asks about every class of every list.
+const RULES = new Map();
+function rulesOf(css) {
+	if (!RULES.has(css)) RULES.set(css, [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, prelude, body]) => ({ prelude, body })));
+	return RULES.get(css);
+}
+
+function markerHandled(classes, css = CSS) {
 	return classes.some(c => {
-		const decls = declarations(CSS, `.${c}`) ?? "";
+		const decls = declarations(css, `.${c}`) ?? "";
 		// ...and the scoped spellings of the same class, which is how the dialogs write theirs.
-		const scoped = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-			.filter(([, prelude]) => new RegExp(`\\.${c}(?![\\w-])`).test(prelude))
-			.map(([, , body]) => body).join("\n");
+		const named = new RegExp(`\\.${c}(?![\\w-])`);
+		const scoped = rulesOf(css).filter(r => named.test(r.prelude)).map(r => r.body).join("\n");
 		const all = decls + "\n" + scoped;
 		return /list-style/.test(all) || /display:\s*(flex|grid|inline-flex|inline-grid)/.test(all);
 	});
@@ -86,9 +96,17 @@ describe("no prose list is left drawing the browser's disc", () => {
 		// If this ever reads zero the walk has broken and every assertion below is vacuous.
 		expect(lists.length).toBeGreaterThan(40);
 		const bare = lists
-			.filter(l => !markerHandled(l.classes))
+			.filter(l => !markerHandled(l.classes, sheetFor(l.file)))
 			.map(l => `${l.file}: <ul class="${l.classes.join(" ")}">`);
 		expect(bare, "these lists draw native discs").toEqual([]);
+	});
+
+	// The print pages' lists, checked against the stylesheet that draws them: the fork above is
+	// only as good as there being print lists for it to send there.
+	it("finds the print document's lists and answers them from the print stylesheet", () => {
+		const printed = classedLists().filter(l => sheetFor(l.file) === PRINT_CSS);
+		expect(printed.length).toBeGreaterThan(3);
+		for (const l of printed) expect(markerHandled(l.classes, CSS), l.classes.join(" ")).toBe(false);
 	});
 });
 

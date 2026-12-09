@@ -65,3 +65,21 @@ export function findMonsterTag(rawText) {
 	const text = String(rawText ?? "").trim().toLowerCase();
 	return MONSTER_TAGS[text] ?? null;
 }
+
+/** A tag as compared with another: trimmed, lowercased. */
+export function normalizeMonsterTag(value) {
+	return String(value ?? "").trim().toLocaleLowerCase();
+}
+
+/**
+ * The creature's flavor/quality tags with the organization and size dropped (the sheet gives those
+ * their own header chips, the printed stat block leads with them), trimmed and de-blanked. An array,
+ * so a caller can join it or wrap each tag. The one rule for which tags a stat block lists.
+ */
+export function monsterDisplayTags(system) {
+	const hidden = new Set([normalizeMonsterTag(system?.organization), normalizeMonsterTag(system?.size)].filter(Boolean));
+	return String(system?.tags ?? "")
+		.split(",")
+		.map(tag => tag.trim())
+		.filter(tag => tag && !hidden.has(normalizeMonsterTag(tag)));
+}

@@ -1,0 +1,43 @@
+{{!-- The playbook's BACK PAGE, the left-hand half of the outside of the folded sheet: the
+      playbook's own blocks (a possession with a page of rules, then its questions) in the first
+      column and the Introductions in the second (module/print/character-pages.js#buildBack).
+
+      Flat, as the cover is and for the same reason: see character-cover.hbs. --}}
+<div class="stonetop-print-flow stonetop-print-flow--back stonetop-print-book-rows">
+	{{#each this.details}}
+	<h2 class="stonetop-print-heading">{{{this.bar}}}{{this.title}}</h2>
+	<div class="stonetop-print-prose">{{{this.html}}}</div>
+	{{#each this.groups}}
+	<p class="stonetop-print-note">{{this.heading}}{{#if this.note}} ({{this.note}}){{/if}}</p>
+	{{#each this.lines}}
+	{{#if this.isList}}
+	<ul class="stonetop-print-ticks">
+		{{#each this.options}}{{> "stonetop.print-tick" this}}{{/each}}
+	</ul>
+	{{else}}
+	<p class="stonetop-print-tick-line">
+		{{#each this.options}}<span class="stonetop-print-tick-word">{{{this.marks}}}<span>{{{this.html}}}</span></span> {{/each}}
+	</p>
+	{{/if}}
+	{{/each}}
+	{{/each}}
+	{{/each}}
+
+	{{!-- The playbook's own tick lists and questions, in the inserts' blocks (loreBlocks). --}}
+	{{> "stonetop.print-blocks" this.lore}}
+
+	{{#if this.intro}}
+	<h2 class="stonetop-print-heading stonetop-print-break-column">{{{this.introBar}}}Introductions</h2>
+	<div class="stonetop-print-prose"><p>{{{this.intro.lead}}}</p></div>
+	{{#each this.intro.steps}}
+	<div class="stonetop-print-step">
+		<p class="stonetop-print-step-line"><span class="stonetop-print-step-number"><img class="stonetop-print-step-badge" src="{{this.badge}}" alt=""><span class="stonetop-print-step-numeral">{{this.n}}</span></span><span>{{{this.html}}}{{#if this.answer}}<span class="stonetop-print-step-answer stonetop-print-written">{{this.answer}}</span>{{/if}}</span></p>
+		{{#if this.questions.length}}
+		<ul class="stonetop-print-ticks stonetop-print-ticks--questions">
+			{{#each this.questions}}{{> "stonetop.print-tick" this}}{{/each}}
+		</ul>
+		{{/if}}
+	</div>
+	{{/each}}
+	{{/if}}
+</div>

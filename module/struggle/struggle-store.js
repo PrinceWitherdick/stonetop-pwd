@@ -6,7 +6,7 @@ import { answersFor } from "../hooks/DeathsDoorPrompt.js";
 import { playsCharacter, whisperFor } from "../utils/playbook-actors.js";
 import { isGmToolkitData, theGmToolkit } from "../actors/gmtoolkit/gm-toolkit-actor.js";
 import { anyActiveGM } from "../utils/primary-gm.js";
-import { deletionEntry } from "../utils/foundry-compat.js";
+import { deletionEntry, serverNow } from "../utils/foundry-compat.js";
 import { stonetopChatCard } from "../utils/chat.js";
 import { layModes } from "../utils/roll-mode.js";
 import { dieResultsText, markMissXp, rollStat } from "../utils/roll-engine.js";
@@ -154,7 +154,8 @@ const myAsks = new Map();
  */
 export async function askForStruggle(actor, { danger = "", approach = "" } = {}) {
 	if (!anyActiveGM()) return { ok: false, reason: "no-gm" };
-	const ask = { id: foundry.utils.randomID(), danger: String(danger).trim(), approach: String(approach).trim(), userId: game.user?.id ?? "", at: Date.now() };
+	// `at` on the server's clock: the GM's list orders asks from different players' machines by it (tests/utils/server-clock-stamps.test.js).
+	const ask = { id: foundry.utils.randomID(), danger: String(danger).trim(), approach: String(approach).trim(), userId: game.user?.id ?? "", at: serverNow() };
 	myAsks.set(actor.id, ask.id);
 	await actor.update({ [ASK_PATH]: ask }, QUIET);
 	return { ok: true };
@@ -202,7 +203,7 @@ export async function startStruggle(setup) {
 		rows: setup.rows,
 		helpers: setup.helpers,
 		askedBy: setup.askActorId ?? "",
-		now: Date.now(),
+		now: serverNow(),
 	});
 	if (!record?.rows.length) return { ok: false, reason: "empty" };
 	// Each character's leftovers from the last struggle go first, so no row can read as rolled before
@@ -360,7 +361,7 @@ async function writeRowRoll(actor, rowKey, { stat, roll, mode, messageId }) {
 			dice: dieResultsText(roll),
 			mode,
 			messageId,
-			at: Date.now(),
+			at: serverNow(),
 		},
 	}, QUIET);
 }
@@ -494,7 +495,7 @@ export async function endStruggle() {
 		const owed = board.xpOwed;
 		const closed = await writeStruggle(struggle, {
 			status: STRUGGLE_STATUS.CLOSED,
-			closedAt: Date.now(),
+			closedAt: serverNow(),
 			xpMarked: owed.map(o => o.key),
 		});
 		if (!closed) return false;
@@ -518,7 +519,7 @@ export async function endStruggle() {
 export async function cancelStruggle() {
 	const struggle = liveStruggle();
 	if (struggle?.status !== STRUGGLE_STATUS.ROLLING) return false;
-	return writeStruggle(struggle, { status: STRUGGLE_STATUS.CANCELLED, closedAt: Date.now() });
+	return writeStruggle(struggle, { status: STRUGGLE_STATUS.CANCELLED, closedAt: serverNow() });
 }
 
 // ── CARDS AND WATCHING ─────────────────────────────────────────────────────────────────────────

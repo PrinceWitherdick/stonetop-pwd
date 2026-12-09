@@ -68,7 +68,7 @@ import { makeColumnsResizable } from "../../utils/resizable-columns.js";
 import { makeColumnsSortable } from "../../utils/sortable-columns.js";
 import { wireAvatarPreview, removeAvatarPreview } from "../../utils/avatar-preview.js";
 import { displayPortraitSrc } from "../../book2-art/people-portraits.js";
-import { plansView, wireSteadingNotesTab } from "../steading/steading-plans.js";
+import { planBookCites, plansView, wireSteadingNotesTab } from "../steading/steading-plans.js";
 import { editSteadingPlan } from "../steading/SteadingPlanDialog.js";
 import { settlementPlanStore } from "./settlement-plans.js";
 import { wireKeyboardButtons } from "../../utils/keyboard-buttons.js";
@@ -226,6 +226,7 @@ export function createStonetopSettlementSheetClass(Base) {
 				blurb: rosterSettlement(system.sourceSlug)?.blurb ?? "",
 				moves: SETTLEMENT_MOVES.map(slug => this.#moveContext(slug, system)),
 				plans: plansView(system.plans),
+				planCites: planBookCites(),
 				enrichedNotes: await foundry.applications.ux.TextEditor.implementation.enrichHTML(system.notes ?? "", {
 					relativeTo: actor, secrets: actor.isOwner,
 				}),

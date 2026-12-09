@@ -1,7 +1,8 @@
 # Stonetop for Foundry VTT
 
 A FoundryVTT game system. One stylesheet (`styles/stonetop.css`), Handlebars templates in
-`templates/`, ES modules in `module/`, tests in `tests/` (vitest).
+`templates/`, ES modules in `module/`, tests in `tests/` (vitest). Printed sheets are a document of
+their own with a second stylesheet (`styles/stonetop-print.css`, `templates/print/`).
 
 ## Before changing how anything looks
 
@@ -21,6 +22,8 @@ Read [STYLEGUIDE.md](STYLEGUIDE.md). The short version:
 - New class names are `stonetop-<area>-<part>`, `--modifier`, `is-state`.
 - If you add a rule the guide does not cover, or find the stylesheet disagreeing with it, update
   the guide (and its Known gaps list) in the same change.
+- The printed pages follow section 15 of the guide and none of the above: black on white, sizes in
+  `pt` and `em`, and no mark or frame drawn as a background (a browser does not print them).
 
 ## Commands
 

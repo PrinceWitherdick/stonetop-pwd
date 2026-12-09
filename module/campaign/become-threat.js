@@ -22,6 +22,7 @@ import { isOutOfPlay } from "../actors/character/deaths-door-actor.js";
 import { getStonetopSteadingActor } from "../utils/world.js";
 import { actorLinkHtml } from "../utils/actor-link.js";
 import { LEFT_PLAY_FLAG, LEFT_PLAY_HOW } from "./left-play.js";
+import { serverNow } from "../utils/foundry-compat.js";
 
 /** The actor flag (STONETOP_SCOPE) naming the threat page it became, so it is not made twice by accident. */
 export const BECAME_THREAT_FLAG = "becameThreat";
@@ -139,7 +140,7 @@ export async function makeThreatOf(actor, choice = {}, deps = {}) {
 	// "They stop becoming a PC" (p.584): out of every party list, the way the dead are. One the insert already
 	// took out of play (`dead`, StonetopCharacter#lostToTheGm) gets no second record, so "Return to Play" is not offered for them.
 	if (isPc(actor) && choice.outOfPlay && !isOutOfPlay(actor)) {
-		record[`flags.${STONETOP_SCOPE}.${LEFT_PLAY_FLAG}`] = { how: LEFT_PLAY_HOW.VILLAIN, at: Date.now(), threatUuid: page.uuid ?? null };
+		record[`flags.${STONETOP_SCOPE}.${LEFT_PLAY_FLAG}`] = { how: LEFT_PLAY_HOW.VILLAIN, at: serverNow(), threatUuid: page.uuid ?? null };
 	}
 	await actor.update(record);
 	return { page, monster };

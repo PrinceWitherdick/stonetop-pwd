@@ -36,7 +36,7 @@ import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
 import { registerPrecompiledTemplates } from "./module/utils/templates.js";
-import { loadTemplates } from "./module/utils/foundry-compat.js";
+import { loadTemplates, stampCardTime, syncServerClock, watchServerClock } from "./module/utils/foundry-compat.js";
 import { handleImportedJournalArt, ART_INDEX_SETTINGS } from "./module/book2-art/reapply.js";
 import { clearArtBrowseCache, ART_BROWSE_INPUTS } from "./module/book2-art/browse.js";
 import { onRenderActorSheet } from "./module/hooks/RenderActorSheet.js";
@@ -147,10 +147,12 @@ import { onSteadingPeopleUpdate, repaintOpenSteadingRosters } from "./module/act
 import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/utils/resizable-dialogs.js";
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
+import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
 import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
 import { registerCampaignActorMenu } from "./module/campaign/campaign-actor-menu.js";
+import { registerPrintActorMenu } from "./module/print/print-actor-menu.js";
 import { registerHomebrewPlaybookMenu } from "./module/playbooks/homebrew-item-menu.js";
 import { registerMissingPlaybookNotice } from "./module/playbooks/homebrew-missing.js";
 import { registerMovePossessionGrants } from "./module/actors/character/homebrew-move-possession.js";
@@ -226,6 +228,11 @@ import {
 // -- INIT ------------------------------------------------------
 Hooks.once("init", () => {
 	info("Initializing");
+
+	// Every stamp a client writes (ledger rows, roll markers, camps) is on the server's clock, learned
+	// here, before the first of them; not awaited, since until it answers that is this machine's own.
+	// Guarded by tests/utils/server-clock-stamps.test.js and foundry-compat.test.js "serverNow".
+	void syncServerClock();
 
 	// Before ANY setting is read: adopt this browser's client-scope preferences from an
 	// older system id. localStorage is per-browser, so the GM's migration only ever fixed
@@ -350,6 +357,9 @@ Hooks.once("init", () => {
 	// and Foundry's tooltip, which goes by the pointer, would hang over where it was.
 	registerOrphanedTooltipCleanup();
 
+	// "Book I, p.240" in any window or chat card opens that book there, when this reader has the PDF; text otherwise.
+	registerBookCiteLinks();
+
 	// A button holding only an icon is marked `data-icon-only`, and stonetop.css takes off the
 	// margin core puts after every button icon for a label that isn't there.
 	watchIconOnlyButtons();
@@ -361,6 +371,7 @@ Hooks.once("init", () => {
 	registerAssignToPlayer();
 	// Retire a PC, a PC or follower become a threat, and back into play (Book I p.584; module/campaign/).
 	registerCampaignActorMenu();
+	registerPrintActorMenu();
 	registerHomebrewPlaybookMenu();
 	registerMissingPlaybookNotice();
 	registerMovePossessionGrants();
@@ -860,6 +871,7 @@ Hooks.once("init", () => {
 		"stonetop.card-gm-moves":             "systems/stonetop-pwd/templates/journal/partials/card-gm-moves.hbs",
 		"stonetop.card-player-moves":         "systems/stonetop-pwd/templates/journal/partials/card-player-moves.hbs",
 		"stonetop.site-group":                "systems/stonetop-pwd/templates/journal/partials/site-group.hbs",
+		// The print document's parts load on the first print (print/print-document.js#PRINT_PARTIALS).
 	};
 	// A release carries every template precompiled; registering them first leaves loadTemplates
 	// nothing to fetch or compile. A checkout carries none, and loads as it always has.
@@ -992,6 +1004,14 @@ Hooks.once("ready", registerEndOfSessionBroadcast);
 // Table moments: every user listens, since the players are who the band is for. See
 // module/moments/moment-broadcast.js.
 Hooks.once("ready", registerMomentBroadcast);
+// The server's clock again, once loading is over: the init sync's requests are slow while the page loads,
+// and a slow answer only bounds the offset loosely (foundry-compat.js#syncServerClock). Then kept right
+// whenever this machine's clock is stepped, by sleep or NTP (watchServerClock). Guarded by
+// tests/utils/foundry-compat.test.js, "serverNow: a real date, on the server's clock".
+Hooks.once("ready", () => {
+	void syncServerClock();
+	watchServerClock();
+});
 Hooks.once("ready", () => applyMoveDescriptionBodyClass(getSetting("showMoveDescriptionsInChat")));
 
 // -- THREAT BOARD (opt-in on-canvas threat cards) --------------
@@ -1312,6 +1332,9 @@ installSituationalAwareness();
 // here rather than inside registerFightTab because the mark is core's and reads the same with the
 // Fight tab off. See module/fight/out-of-the-fight.js.
 installOutOfTheFight();
+
+// Every card, ours or core's, is dated on the server's clock, so cardTime compares with serverNow().
+Hooks.on("preCreateChatMessage", stampCardTime);
 
 // -- CHAT SPEAKER: ALIAS AND DEATH -----------------------------
 // Two stamps a character's message carries from the moment it is created: the playbook in the

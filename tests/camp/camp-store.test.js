@@ -8,6 +8,7 @@ import {
 } from "../../module/camp/camp-store.js";
 import { settleRefusalText } from "../../module/camp/camp-view.js";
 import { applyUpdate, campCharacter, campParty, restoreCampWorld } from "../fakes/camp.js";
+import { fakeServerClock } from "../fakes/server-clock.js";
 
 /**
  * The camp's documents: sitting down, the choices made at the fire, settling, and paying each
@@ -184,18 +185,19 @@ describe("finding camps and who is at them", () => {
 	// opened a minute ago as left cold.
 	it("ages a camp on the server's clock, whatever this machine's clock says", async () => {
 		const { aeliana } = campParty();
-		game.time = { serverTime: 5_000_000 };
-		const camp = await hostCamp(aeliana);
-		expect(campOf(aeliana).openedAt).toBe(5_000_000);
-		const clock = vi.spyOn(Date, "now").mockReturnValue(5_000_000 + CAMP_STALE_MS + 60_000);
+		// This machine's clock three hours behind the server's.
+		const clock = await fakeServerClock({ ahead: 3 * 3_600_000 });
 		try {
+			const camp = await hostCamp(aeliana);
+			expect(campOf(aeliana).openedAt).toBe(clock.server);
+			clock.advance(CAMP_STALE_MS);
 			expect(stateOfCamp(camp)).toBe(CAMP_STATE.OPEN);
 			expect(openCamps()).toHaveLength(1);
+			clock.advance(1);
+			expect(stateOfCamp(camp)).toBe(CAMP_STATE.COLD);
 		} finally {
-			clock.mockRestore();
+			await clock.restore();
 		}
-		game.time.serverTime = 5_000_000 + CAMP_STALE_MS + 1;
-		expect(stateOfCamp(camp)).toBe(CAMP_STATE.COLD);
 	});
 
 	// A debility cleared by Recover while the camp sits open must not stay on offer.

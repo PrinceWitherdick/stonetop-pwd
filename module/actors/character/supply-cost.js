@@ -10,7 +10,7 @@ import { clampInt } from "../../utils/clamp-int.js";
  * explicit about provisions: "Expend provisions in place of supplies when you Make Camp, or to
  * feed yourself as you travel." Not to Recover — that move says "expend 1 use of supplies"
  * (p.246), and the one thing the books do let you Recover on instead is a vial of Twisting Pine
- * sap, "used in lieu of supplies to Recover" (Book II p.462), which correspondingly does NOT
+ * sap, "used in lieu of supplies to Recover" (Book II p.459), which correspondingly does NOT
  * feed anybody at camp.
  *
  * So eligibility runs both ways, and neither surface can be trusted to remember its half of it.
@@ -43,7 +43,7 @@ const PURSES = [
 	},
 	{
 		slug: "twisting-pine", label: "Twisting Pine sap", purposes: [SUPPLY_PURPOSE.RECOVER],
-		reason: "The sap seals wounds: it stands in for supplies to Recover, but it is not food (Book II p.462).",
+		reason: "The sap seals wounds: it stands in for supplies to Recover, but it is not food (Book II p.459).",
 	},
 ];
 

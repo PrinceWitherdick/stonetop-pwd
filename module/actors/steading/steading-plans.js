@@ -25,6 +25,21 @@
 import { escHtml } from "../../utils/strings.js";
 import { confirmOutcome } from "../../utils/ask-with-buttons.js";
 import { getStonetopSteadingActorOrWarn } from "../../utils/world.js";
+import { bookPageCites } from "../../gm-toolkit/book-ref.js";
+import { citeIsFollowable } from "../../books/rulebooks.js";
+
+/** Where Make a Plan is printed, for the Plans hint's citation. */
+const MAKE_A_PLAN_PAGE = Object.freeze({ book: 1, page: 530 });
+
+/**
+ * The Plans hint's "Book I, page 530" as a chip that opens the book there (templates/actor/partials/book-page-cite.hbs),
+ * for whoever citeIsFollowable says may press it: a GM always (with no book set it opens the setup), a player once
+ * the world has Book I. Empty otherwise, and the hint prints the page as plain text. Per render, because whether the
+ * book is set is what changes between renders.
+ */
+export function planBookCites() {
+	return citeIsFollowable(MAKE_A_PLAN_PAGE.book) ? bookPageCites(MAKE_A_PLAN_PAGE) : [];
+}
 
 /** The requirement prompts Make a Plan lists (Book I p.530), offered as suggestions when adding one. */
 export const PLAN_REQUIREMENT_PROMPTS = Object.freeze([

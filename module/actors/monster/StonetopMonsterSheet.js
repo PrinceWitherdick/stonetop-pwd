@@ -10,7 +10,7 @@ import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-por
 import {
 	updateRichTextField, updateMoveField, itemFromRow, confirmDeleteMove, wireStatBlockInlineEdits,
 } from "../../utils/stat-block-edit.js";
-import { findMonsterTag } from "../../data/monster-tags.js";
+import { findMonsterTag, monsterDisplayTags, normalizeMonsterTag as _normalizeTag } from "../../data/monster-tags.js";
 import { getHoverDescriptionSetting, getOpenSheetsInEditMode, isFightTabEnabled } from "../../settings.js";
 import { parseArmorBoost, armorBoostLabel } from "../../utils/monster-armor-boost.js";
 import { outnumberBonus, pileOnBonus, numbersClauses, groupCasualties, casualtyNote, wireFightingInNumbers } from "../../data/follower-build.js";
@@ -38,9 +38,6 @@ const MONSTER_RICH_TEXT_FIELDS = [
 	{ key: "notes",     enrichedKey: "enrichedNotes" },
 ];
 
-function _normalizeTag(value) {
-	return String(value ?? "").trim().toLocaleLowerCase();
-}
 
 
 /**
@@ -76,20 +73,6 @@ function _parseDamageModes(value, rollFormula = "") {
 	return modes;
 }
 
-// The creature's flavor/quality tags with the organization and size dropped
-// (those get their own header chips), trimmed and de-blanked. Returned as an
-// array so callers can join it for display or wrap each tag individually.
-function _displayMonsterTags(system) {
-	const hidden = new Set([
-		_normalizeTag(system?.organization),
-		_normalizeTag(system?.size),
-	].filter(Boolean));
-
-	return String(system?.tags ?? "")
-		.split(",")
-		.map(tag => tag.trim())
-		.filter(tag => tag && !hidden.has(_normalizeTag(tag)));
-}
 
 // Render the display tags as HTML, wrapping each recognised tag in a tooltip
 // span. Unknown (flavor) tags render as plain text. Returns the escaped plain
@@ -383,7 +366,7 @@ export function createStonetopMonsterSheetClass(Base) {
 			// Started now, awaited below: the lookup walks a compendium, and need not wait for the
 			// rich-text enrichment in between.
 			const writeUp  = this._resolveWriteUp();
-			const displayTags = _displayMonsterTags(system);
+			const displayTags = monsterDisplayTags(system);
 			st.displayTags = displayTags.join(", ");
 			st.damageModes = _parseDamageModes(system?.attributes?.damage?.value, system?.attributes?.damage?.rollFormula);
 			st.multiDamage = st.damageModes.length > 1;

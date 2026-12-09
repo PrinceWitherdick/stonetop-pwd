@@ -50,6 +50,7 @@ describe("onReady's step isolation", () => {
 			`bestEffort("system hotbar re-snap", _reorderSystemMacros)`,
 			`bestEffort("test populate macro seed", _ensureTestPopulateMacro)`,
 			`bestEffort("Import Book Art macro seed", _ensureBook2ArtMacro)`,
+			`bestEffort("Print Sheets macro seed", _ensurePrintMacro)`,
 		]) expect(passBody, step).toContain(step);
 	});
 
