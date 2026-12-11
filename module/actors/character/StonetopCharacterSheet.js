@@ -14543,6 +14543,17 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
+		 * One follower card's drag snapshot (`_followerDragSnapshot`), or null for no such card: the card's
+		 * finished numbers, for a reader with the Followers tab closed. The GM's client giving a recruited
+		 * NPC their follower's stats reads it (recruited-npc-stats.js), and so does the sweep that does the
+		 * same for followers recruited before that existed (migration/recruited-npc-stats.js).
+		 */
+		async followerDragSnapshot(ftype, slug = "") {
+			const card = (await this._followerCards()).find(c => c?.ftype === ftype && (c.slug ?? "") === (slug ?? ""));
+			return card ? _followerDragSnapshot(card, this.actor) : null;
+		}
+
+		/**
 		 * Every follower card as the Followers tab draws it, one flat list, for a reader with the tab
 		 * closed: the same cards, the same move bonuses, and the crew a learned Crew borrows (crewSource)
 		 * and the companion a learned Animal Companion does (companionSource).

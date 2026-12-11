@@ -110,6 +110,7 @@ import { refreshCatalogFollowers } from "../migration/follower-refresh.js";
 import { refreshInstincts } from "../migration/instinct-refresh.js";
 import { splitFollowerWholeParty, FOLLOWER_WHOLE_PARTY_SWEEP } from "../migration/follower-whole-party.js";
 import { linkFollowerTokens, LINK_FOLLOWER_TOKENS_SWEEP } from "../migration/link-follower-tokens.js";
+import { fillRecruitedNpcs, RECRUITED_NPC_STATS_SWEEP } from "../migration/recruited-npc-stats.js";
 import { countOf, plural } from "../utils/plural.js";
 
 const _EOS_MACRO_NAME   = "End of Session";
@@ -329,6 +330,9 @@ export async function onReady() {
 		// Link the tokens a one-body follower's NPC already has on the map, the card's HP kept, so HP written
 		// to the NPC reaches them (migration/link-follower-tokens.js).
 		await sweepOnce("linking followers' tokens", LINK_FOLLOWER_TOKENS_SWEEP, linkFollowerTokens);
+		// Give the NPCs followers were recruited from the HP, armor and damage the follower has, where the NPC
+		// holds none, so its sheet and token stop reading "5 / 0" (migration/recruited-npc-stats.js).
+		await sweepOnce("giving recruited followers' NPCs their stats", RECRUITED_NPC_STATS_SWEEP, fillRecruitedNpcs);
 		// Keep a crossbow a character already carries on the sheet now that Weapons of War grants only
 		// the five weapons it names (migration/weapons-of-war-grandfather.js). GATED: it reads the
 		// outfit catalog and then every character's inventory flags, and it is legacy repair — the

@@ -314,6 +314,125 @@ export function followerHpMax(follower = {}) {
 	return Math.max(0, Math.trunc(Number(follower?.hp?.max) || 0));
 }
 
+// The card's NUMBER fields. NpcModel starts each at 0, which is that schema's way of saying
+// "nothing here", so for these, 0 is the empty field, exactly as "" is for the text ones.
+const NUMERIC_CARD_FIELDS = new Set(["hpMax", "armor", "armorConditional"]);
+
+/**
+ * Is this field empty: nothing to lose, so the card may fill it? `key` is a CARD_FIELD_PATHS key.
+ *
+ * Spelled out rather than left as a bare `=== ""` because a numeric 0 read as "the actor holds
+ * something", and that quietly stranded every follower actor made before the stamp existed at
+ * 0 armour and a 0 HP ceiling, permanently, not merely on the first pass. 0 is not undefined,
+ * null or "", so the field looked held and was skipped; the stamp was then planted saying the
+ * card had given 6; and every pass after compared 0 against 6, disagreed, and skipped it again.
+ * The token dropped on the map read 0/0 forever, which is the exact drift the follower sync
+ * (actors/character/follower-actors.js#syncFollowerActors) exists to undo.
+ *
+ * The trade is the same one the blank-string rule already makes: an NPC deliberately zeroed
+ * while its card says otherwise takes the card's number back. At 0 there is no way to tell
+ * "nobody has touched this" from "somebody meant it", and the schema default has to win, or the
+ * default state (which is what nearly every one of these actors is in) can never be filled at
+ * all.
+ *
+ * Here rather than beside the sync because two rules read it, the sync's and
+ * recruitedNpcStatsPlan's below, and they must agree about what an empty field is.
+ */
+export function holdsNothing(key, current) {
+	if (current === undefined || current === null || current === "") return true;
+	return NUMERIC_CARD_FIELDS.has(key) && Number(current) === 0;
+}
+
+// The stats a follower needs to fight, and the only fields a card ever writes onto an NPC it was
+// RECRUITED from. Current HP rides with the ceiling (see recruitedNpcStatsPlan).
+const RECRUITED_STAT_KEYS = Object.freeze(["hpMax", "armor", "armorSource", "damage", "damageRoll"]);
+
+/**
+ * The NPC's flag naming the character whose owners were given it, so ownership is granted once per
+ * recruitment and a GM who takes it back later is not overruled by the next sweep.
+ */
+export const RECRUITED_OWNERSHIP_FLAG = "recruitedOwnershipFrom";
+
+/**
+ * The update that gives an NPC recruited as a follower the stats the follower has, or null when
+ * there is nothing to write. PURE. Dotted paths, ready for `Actor#update`.
+ *
+ * Why: a villager recruited off the map (NpcToFollowerDialog) IS the follower's HP holder
+ * (follower-fate.js#linkedFollowerNpc), but with "Give them stats" off and a 0 HP ceiling its sheet
+ * read "5 / 0" and its token "2/0" while the card said 6 (found live, 2026-12-10). So the card's
+ * fighting stats go onto the NPC; its identity (name, portrait, pronouns, tags, traits, instinct,
+ * notes, moves) never does, because the villager stays who they were before they followed anyone,
+ * and nor does the `followerCard` stamp, since the sync must never treat this NPC as one it made.
+ *
+ * Fill only, by default: a field the NPC already holds (holdsNothing) is the GM's and is kept. With
+ * `overwrite`, which only the recruitment itself passes (the player has just confirmed these numbers
+ * in the dialog, seeded from the NPC's own), every stat the card states replaces the NPC's; a blank
+ * on the card still erases nothing, and the roll formula moves only with the damage it rolls.
+ *
+ * Current HP is written only beside a new ceiling: the card's current (the card box mirrors every
+ * HP write to this NPC, so it is the latest), else the NPC's own when above 0, else full.
+ *
+ * `owners` (userId to level, the character's own, `default` ignored) is granted add-only, with the
+ * RECRUITED_OWNERSHIP_FLAG stamp, and only when `ownerFrom` (the character's uuid) is not already
+ * stamped. Only a GM's client may pass it.
+ *
+ * Guarded by tests/actors/character/recruited-npc-stats.test.js.
+ *
+ * @param {object} npc        the NPC actor (or its data)
+ * @param {object} follower   the card's snapshot (`_followerDragSnapshot(...).follower`)
+ * @param {object} [options]
+ * @param {boolean} [options.overwrite]  the recruitment's own write: the card's stats replace the NPC's
+ * @param {object|null} [options.owners] the ownership to grant, add-only
+ * @param {string|null} [options.ownerFrom] the character the grant is for
+ * @returns {object|null}
+ */
+export function recruitedNpcStatsPlan(npc, follower, { overwrite = false, owners = null, ownerFrom = null } = {}) {
+	if (!npc || !follower) return null;
+	const get = path => foundry.utils.getProperty(npc, path);
+	const fields = followerActorFields(follower);
+	const update = {};
+
+	if (get("system.hasStats") !== true) update["system.hasStats"] = true;
+
+	for (const key of RECRUITED_STAT_KEYS) {
+		const path = CARD_FIELD_PATHS[key];
+		const want = fields[key];
+		const held = get(path);
+		if (holdsNothing(key, want) && !(key === "armor" && overwrite)) continue;
+		if (key === "hpMax" && !(want > 0)) continue;
+		if (want === held) continue;
+		if (!holdsNothing(key, held)) {
+			if (!overwrite) continue;
+			// The die follows the damage it rolls: a GM's "1d8+1" for a card's unchanged "d8" stays.
+			if (key === "damageRoll" && update[CARD_FIELD_PATHS.damage] === undefined) continue;
+		}
+		update[path] = want;
+	}
+
+	const maxPath = CARD_FIELD_PATHS.hpMax;
+	if (update[maxPath] !== undefined) {
+		const max = update[maxPath];
+		const card = Number(follower?.hp?.value);
+		const own = Number(get("system.attributes.hp.value"));
+		const value = Number.isFinite(card) && follower?.hp?.value !== null && follower?.hp?.value !== ""
+			? card
+			: (own > 0 ? own : max);
+		update["system.attributes.hp.value"] = Math.min(max, Math.max(0, Math.trunc(value)));
+	}
+
+	if (owners && ownerFrom && get(`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`) !== ownerFrom) {
+		const held = get("ownership") ?? {};
+		for (const [userId, level] of Object.entries(owners)) {
+			if (userId === "default" || !Number.isFinite(Number(level))) continue;
+			const has = Number(held[userId] ?? held.default ?? 0);
+			if (Number(level) > has) update[`ownership.${userId}`] = Number(level);
+		}
+		update[`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`] = ownerFrom;
+	}
+
+	return Object.keys(update).length ? update : null;
+}
+
 /** Write `value` at a dotted `path`, making the objects along the way. */
 function _setPath(target, path, value) {
 	const keys = path.split(".");

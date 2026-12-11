@@ -2388,6 +2388,9 @@
         "npcHp": {
           "noGm": "{name}'s HP is kept on their actor, which you don't own, and no GM is online to change it. Ask the GM to set it by hand."
         },
+        "npcStats": {
+          "noGm": "{name} follows you now, but no GM is online to give their actor your follower's HP, armor and damage. A GM's client fills them in the next time it opens this sheet."
+        },
         "door": {
           "triggers": "{name} triggers Death's Door (even if they weren't directed to by their PC). {leader}'s player rolls for them.",
           "rollButton": "Roll Death's Door (+nothing)",

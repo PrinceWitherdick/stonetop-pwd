@@ -12,6 +12,8 @@ import { STONETOP_SCOPE } from "../StonetopFlags.js";
 import { notePristineWork } from "../../../utils/close-guard.js";
 import { persistOnTyping } from "../../../utils/window-restore.js";
 import { CREATE_FOLLOWER_RESTORE_KIND } from "./create-follower-restore.js";
+import { followerActorFromLink } from "../follower-actors.js";
+import { fillRecruitedNpc } from "../recruited-npc-stats.js";
 
 // ── CreateFollowerDialog ─────────────────────────────────────────────────────
 // A walkthrough for "Creating followers" (Book I, NPCs & Followers, pp.474–479).
@@ -107,6 +109,19 @@ export async function applyCustomFollower(actor, data) {
 	await actor.update({
 		[`flags.stonetop-pwd.customFollowers.${id}`]: { ...data, order: nextFollowerOrder(actor.getFlag(STONETOP_SCOPE, "customFollowers") ?? {}) },
 	});
+	// Every recruitment of an existing NPC (NpcToFollowerDialog) ends here, so this is where that NPC takes
+	// the stats the player just confirmed: it holds the follower's HP from now on, and with stats off and a
+	// 0 ceiling it read "5 / 0" (recruited-npc-stats.js). Not awaited, and never thrown at the add: the
+	// follower is stored, and the GM's sheet sync fills a missed write later.
+	if (followerActorFromLink({ sourceUuid: data.sourceUuid })) {
+		fillRecruitedFrom(actor, id).catch(err => console.error("Stonetop | could not give the recruited NPC their stats", err));
+	}
+}
+
+// The new card's finished numbers, read the way the Followers tab draws them, onto the NPC.
+async function fillRecruitedFrom(actor, id) {
+	const snapshot = await actor.sheet?.followerDragSnapshot?.("custom", id);
+	if (snapshot) await fillRecruitedNpc(actor, snapshot, { overwrite: true });
 }
 
 // `{ slug, loyalty }` of a background's follower, in the one shape kept, or null.

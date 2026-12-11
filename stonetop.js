@@ -188,6 +188,7 @@ import { registerRosterFateHooks } from "./module/fight/roster-fate.js";
 import { registerLevelUpClaimQuery } from "./module/actors/character/level-up-claim.js";
 import { registerSteadingAssetsQuery } from "./module/actors/steading/steading-asset-relay.js";
 import { FOLLOWER_NPC_HP_QUERY, handleFollowerNpcHpQuery } from "./module/actors/character/follower-hp.js";
+import { RECRUITED_NPC_STATS_QUERY, handleRecruitedNpcStatsQuery } from "./module/actors/character/recruited-npc-stats.js";
 import { registerFollowerFateQueries } from "./module/actors/character/follower-fate-pick.js";
 import { wireCampCard } from "./module/camp/camp-flow.js";
 import { registerSharedRouteHooks, wireSharedRouteCard } from "./module/dialogs/SharedRouteWindow.js";
@@ -318,6 +319,9 @@ Hooks.once("init", () => {
 	// And the HP of a follower's NPC the writing player cannot write (actors/character/follower-hp.js), and
 	// who picks a fallen follower's fate and where the GM's pick is settled (follower-fate-pick.js).
 	if (CONFIG.queries) CONFIG.queries[FOLLOWER_NPC_HP_QUERY] = (data, context) => handleFollowerNpcHpQuery(data, context);
+	// And the stats a recruited NPC takes from the follower they became, which the player cannot write onto
+	// the GM's NPC (actors/character/recruited-npc-stats.js).
+	if (CONFIG.queries) CONFIG.queries[RECRUITED_NPC_STATS_QUERY] = (data, context) => handleRecruitedNpcStatsQuery(data, context);
 	registerFollowerFateQueries(CONFIG.queries);
 	// And two clients levelling the same character at once: the GM's client says which one takes the level.
 	registerLevelUpClaimQuery(CONFIG.queries);

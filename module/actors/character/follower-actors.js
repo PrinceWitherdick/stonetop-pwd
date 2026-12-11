@@ -25,7 +25,7 @@
 
 import {
 	CARD_FIELD_PATHS, FOLLOWER_FOLDER, followerActorFields, followerActorMoves, followerCardStamp,
-	followerNpcActorData, followerPortraitFrame, isFollowerMarkerImg,
+	followerNpcActorData, followerPortraitFrame, holdsNothing, isFollowerMarkerImg, recruitedNpcStatsPlan,
 } from "../../data/follower-actor.js";
 import { ensureNamedActorFolder } from "../steading/steading-people.js";
 import { deletionEntry } from "../../utils/foundry-compat.js";
@@ -359,34 +359,8 @@ function fieldFollowsCard(actor, key, stamped) {
 	if (key === "img") {
 		return isDefaultImg(current) || isFollowerMarkerImg(current) || sameSrc(current, stamped);
 	}
-	if (_holdsNothing(key, current)) return true;
+	if (holdsNothing(key, current)) return true;
 	return current === stamped;
-}
-
-// The card's NUMBER fields. NpcModel starts each at 0, which is that schema's way of saying
-// "nothing here" — so for these, 0 is the empty field, exactly as "" is for the text ones.
-const NUMERIC_CARD_FIELDS = new Set(["hpMax", "armor", "armorConditional"]);
-
-/**
- * Is this field empty — nothing to lose, so the card may fill it?
- *
- * Spelled out rather than left as a bare `=== ""` because a numeric 0 read as "the actor holds
- * something", and that quietly stranded every follower actor made before the stamp existed at
- * 0 armour and a 0 HP ceiling — permanently, not merely on the first pass. 0 is not undefined,
- * null or "", so the field looked held and was skipped; the stamp was then planted saying the
- * card had given 6; and every pass after compared 0 against 6, disagreed, and skipped it again.
- * The token dropped on the map read 0/0 forever, which is the exact drift this sweep exists to
- * undo.
- *
- * The trade is the same one the blank-string rule already makes: an NPC deliberately zeroed
- * while its card says otherwise takes the card's number back. At 0 there is no way to tell
- * "nobody has touched this" from "somebody meant it", and the schema default has to win, or the
- * default state — which is what nearly every one of these actors is in — can never be filled at
- * all.
- */
-function _holdsNothing(key, current) {
-	if (current === undefined || current === null || current === "") return true;
-	return NUMERIC_CARD_FIELDS.has(key) && Number(current) === 0;
 }
 
 /** Equal for our purposes: a portrait ignores the cache-buster stamp, everything else is strict. */
@@ -470,6 +444,24 @@ function _npcMoves(actor) {
 }
 
 /**
+ * The ownership a recruited NPC is granted, as recruitedNpcStatsPlan takes it: the character's own,
+ * less its default level (a villager is not opened to the whole table because a PC's sheet is), and
+ * the character it is for. Only a GM's client may write it (the user's ruling of 2026-12-11).
+ *
+ * @param {Actor} character
+ */
+export function recruitedOwnershipGrant(character) {
+	const owners = followerOwnershipFrom(character);
+	delete owners.default;
+	return { owners, ownerFrom: character?.uuid ?? null };
+}
+
+/** What the sync gives a recruited NPC: fill only, with the ownership grant on a GM's client. */
+function recruitedSync(npc, follower, character) {
+	return recruitedNpcStatsPlan(npc, follower, game.user?.isGM ? recruitedOwnershipGrant(character) : {});
+}
+
+/**
  * Keep every follower's Actor in step with the card it was made from.
  *
  * Run beside ensureFollowerActors, from the same post-render call, and for the same reason: a
@@ -478,9 +470,12 @@ function _npcMoves(actor) {
  * a render of this sheet, so none of them has to know about this. Making the actor once was not
  * enough; it went on wearing the name, face and numbers it was born with.
  *
- * Only the actor made FOR this card (`actorUuid`). The NPC a follower was recruited from is a
- * document in their own right — changing the card is not a licence to rewrite the villager they
- * came from.
+ * Only the actor made FOR this card (`actorUuid`) follows the card whole. The NPC a follower was
+ * recruited from is a document in their own right: changing the card is not a licence to rewrite
+ * the villager they came from, so their name, face, tags, notes and moves are never touched. What
+ * they DO take is the stats a follower fights with (HP, armor, damage, "Give them stats"), and only
+ * where they hold none, since they hold the follower's HP (data/follower-actor.js#recruitedNpcStatsPlan;
+ * tests/actors/character/follower-actors.test.js, "a recruited NPC").
  *
  * Current HP is the one thing the card does not govern: the token takes damage on the map. The
  * ceiling follows, and drags the current value down with it when it is lowered past it.
@@ -512,7 +507,17 @@ export async function syncFollowerActors(character, snapshots = []) {
 			const follower = snapshot?.follower;
 			if (!follower) continue;
 			const actor = worldActorFromUuid(follower.actorUuid);
-			if (!actor?.isOwner) continue;
+			if (!actor) {
+				// A custom follower recruited from an NPC: that NPC holds their HP, so it takes the
+				// stats a follower fights with, fill only (recruitedSync). Never a query to the GM
+				// from here, since this runs on every render: a client that cannot write it skips.
+				const source = snapshot.ftype === "custom" ? followerActorFromLink({ sourceUuid: follower.sourceUuid }) : null;
+				if (source?.isOwner && recruitedSync(source, follower, character)) {
+					drifted.push({ actor: source, follower, recruited: true });
+				}
+				continue;
+			}
+			if (!actor.isOwner) continue;
 			if (followerActorPlan(actor, follower)) drifted.push({ actor, follower });
 		}
 	} catch (err) {
@@ -531,9 +536,20 @@ export async function syncFollowerActors(character, snapshots = []) {
 	// character about each one's permissions before any single actor is in hand.
 	return sweepOnce(character, "follower-sync", async () => {
 		let moved = 0;
-		for (const { actor, follower } of drifted) {
+		for (const { actor, follower, recruited } of drifted) {
 			// Re-planned after the wait rather than trusting the scan above, because the whole
 			// point of the wait is to let the other client's writes land first.
+			if (recruited) {
+				const update = recruitedSync(actor, follower, character);
+				if (!update) continue;
+				try {
+					await actor.update(update, silent());
+					moved++;
+				} catch (err) {
+					console.warn("Stonetop | Could not give this recruited follower's NPC their stats.", actor?.name, err);
+				}
+				continue;
+			}
 			const plan = followerActorPlan(actor, follower);
 			if (!plan) continue;
 			try {
