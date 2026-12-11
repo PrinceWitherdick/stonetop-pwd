@@ -1,0 +1,113 @@
+{{!-- Running the journey: the plan, printed for the night (dialogs/expedition-plan-steps.js
+      `_runSheet`). Ticks save with no render and strike their row in place; a waypoint's head folds
+      its body by class, and each fold opens and shuts on its own (no fold closes another). Travel
+      re-stamps the rows' states and opens the next stretch (`_refreshRunSheetStates`). A charted
+      challenge is ticked once, in "The way ahead" below: here its words are only struck when done.
+      Each of the GM's own tables sits in its own `data-fate-table` so its die lands on its rows.
+
+      Context: runSheet = { hasPlan, canEdit, why, waypoints, encounters, tables, cast, notesHtml } --}}
+<div class="stonetop-guide-aside stonetop-exp-plan-sheet">
+  <div class="stonetop-exp-plan-sheet-head">
+    <h3 class="stonetop-guide-aside-head">{{localize "stonetop.expedition.plan.sheet.heading"}}</h3>
+    {{#if this.runSheet.hasPlan}}{{#if this.runSheet.canEdit}}
+    <button type="button" class="stonetop-exp-plan-edit stonetop-cf-mini-btn"
+            aria-label="{{localize "stonetop.expedition.plan.edit"}}"
+            data-tooltip="{{localize "stonetop.expedition.plan.edit"}}" data-tooltip-direction="UP"><i class="fas fa-pencil" aria-hidden="true"></i></button>
+    {{/if}}{{/if}}
+  </div>
+
+  {{#if this.runSheet.hasPlan}}
+  {{#if this.runSheet.why}}<p class="stonetop-exp-plan-why">{{this.runSheet.why}}</p>{{/if}}
+
+  {{#if this.runSheet.waypoints.length}}
+  <div class="stonetop-exp-checkgroup-label">{{localize "stonetop.expedition.plan.sheet.waypoints"}}</div>
+  <ol class="stonetop-exp-todo-list stonetop-exp-plan-wps" data-plan-list="waypoints">
+    {{#each this.runSheet.waypoints}}
+    <li class="stonetop-exp-plan-wp{{#if this.state}} is-{{this.state}}{{/if}}{{#if this.open}} is-open{{/if}}{{#if this.done}} is-done{{/if}}"
+        data-plan-id="{{this.id}}" data-state="{{this.state}}">
+      <div class="stonetop-exp-plan-wp-line">
+        <input type="checkbox" class="stonetop-check stonetop-exp-plan-done"{{#if this.done}} checked{{/if}}
+               aria-label="{{localize "stonetop.expedition.plan.sheet.done"}}">
+        <button type="button" class="stonetop-exp-plan-wp-head" aria-expanded="{{#if this.open}}true{{else}}false{{/if}}">
+          <i class="fas {{this.icon}} stonetop-exp-plan-wp-icon" aria-hidden="true"></i>
+          <span class="stonetop-exp-plan-wp-name">{{this.name}}</span>
+          {{#if this.time}}<span class="stonetop-exp-plan-wp-time">{{this.time}}</span>{{/if}}
+          <span class="stonetop-exp-plan-wp-state">{{this.stateWord}}</span>
+          <i class="fas fa-chevron-down stonetop-exp-plan-wp-caret" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="stonetop-exp-plan-wp-body">
+        {{#if this.description}}<p class="stonetop-exp-plan-text">{{this.description}}</p>{{/if}}
+        {{#if this.impressions}}<p class="stonetop-exp-plan-text"><span class="stonetop-exp-plan-eyebrow">{{localize "stonetop.expedition.plan.sheet.impressions"}}</span> {{this.impressions}}</p>{{/if}}
+        {{#if this.questions}}<p class="stonetop-exp-plan-text"><span class="stonetop-exp-plan-eyebrow">{{localize "stonetop.expedition.plan.sheet.questions"}}</span> {{this.questions}}</p>{{/if}}
+        {{#if this.challenges.length}}
+        <div class="stonetop-exp-plan-eyebrow">{{localize "stonetop.expedition.plan.sheet.challenges"}}</div>
+        <ul class="stonetop-exp-plan-wp-challenges">{{#each this.challenges}}<li{{#if this.done}} class="is-done"{{/if}}>{{{this.line}}}</li>{{/each}}</ul>
+        {{/if}}
+        {{#if this.notes}}<p class="stonetop-exp-plan-text"><span class="stonetop-exp-plan-eyebrow">{{localize "stonetop.expedition.plan.sheet.otherNotes"}}</span> {{this.notes}}</p>{{/if}}
+      </div>
+    </li>
+    {{/each}}
+  </ol>
+  {{/if}}
+
+  {{#if this.runSheet.encounters.rows.length}}
+  <div class="stonetop-exp-checkgroup-label">{{localize "stonetop.expedition.plan.sheet.encounters"}}</div>
+  <ul class="stonetop-exp-todo-list stonetop-exp-plan-enc-list" data-plan-list="encounters">
+    {{#each this.runSheet.encounters.rows}}
+    <li class="stonetop-exp-todo-item{{#if this.used}} is-done{{/if}}" data-plan-id="{{this.id}}">
+      <label class="stonetop-camp-check">
+        <input type="checkbox" class="stonetop-check stonetop-exp-plan-used"{{#if this.used}} checked{{/if}}>
+        <span class="stonetop-exp-todo-text">{{#if this.title}}<strong>{{this.title}}</strong> {{/if}}{{this.text}}</span>
+      </label>
+    </li>
+    {{/each}}
+  </ul>
+  <div class="stonetop-gm-struggle-bar stonetop-exp-plan-draw-bar">
+    <button type="button" class="stonetop-exp-plan-draw stonetop-spring-roll-btn"{{#unless this.runSheet.encounters.left}} disabled{{/unless}}>
+      <i class="fas fa-dice" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.sheet.draw"}}
+    </button>
+    <span class="stonetop-gm-struggle-hint stonetop-exp-plan-enc-left">{{this.runSheet.encounters.leftLine}}</span>
+  </div>
+  {{/if}}
+
+  {{#each this.runSheet.tables}}
+  <div class="stonetop-exp-plan-sheet-table" data-fate-table="{{this.id}}">
+    <div class="stonetop-exp-checkgroup-label">{{this.title}}</div>
+    <div class="stonetop-spring-body">{{{this.html}}}</div>
+    <div class="stonetop-spring-roll-wrap">
+      <button type="button" class="stonetop-exp-plan-fate-btn stonetop-spring-roll-btn" data-table-id="{{this.id}}">
+        <i class="fas fa-dice-d6" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.sheet.roll"}}
+      </button>
+    </div>
+  </div>
+  {{/each}}
+
+  {{#if this.runSheet.cast}}
+  <div class="stonetop-exp-checkgroup-label">{{localize "stonetop.expedition.plan.sheet.cast"}}</div>
+  {{#each this.runSheet.cast.groups}}
+  <ul class="stonetop-exp-todo-list stonetop-exp-plan-cast-list stonetop-exp-plan-cast-list--sheet">
+    {{#each this.entries}}
+    <li class="stonetop-exp-plan-cast-row" data-entry-id="{{this.id}}">
+      <button type="button" class="stonetop-exp-plan-cast-open" data-uuid="{{this.uuid}}">
+        {{> "stonetop.gm-entry-thumb"}}<span class="stonetop-exp-plan-cast-name">{{this.name}}</span>
+      </button>
+      {{#if this.note}}<span class="stonetop-exp-plan-cast-said">{{this.note}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{/each}}
+  {{/if}}
+
+  {{#if this.runSheet.notesHtml}}
+  <div class="stonetop-exp-plan-eyebrow">{{localize "stonetop.expedition.plan.sheet.notes"}}</div>
+  <div class="stonetop-exp-plan-notes-body stonetop-spring-body">{{{this.runSheet.notesHtml}}}</div>
+  {{/if}}
+
+  {{else}}
+  <p class="stonetop-exp-todo-empty">{{localize "stonetop.expedition.plan.sheet.empty"}}</p>
+  {{#if this.runSheet.canEdit}}
+  <button type="button" class="stonetop-exp-plan-edit stonetop-spring-roll-btn"><i class="fas fa-pencil" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.open"}}</button>
+  {{/if}}
+  {{/if}}
+</div>

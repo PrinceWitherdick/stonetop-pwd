@@ -8,10 +8,11 @@
       `used` flag, never off the DOM; writes that do not go through the form, so no field carries
       a `name`; and one pencil beside the bar's New button guarding exactly the two delete buttons.
 
-      WHAT IT IS NOT is the walkthrough's log. The "Run an Expedition" window keeps its own record
-      of what happened on each trip — the route, the requirements they were told, what they
-      carried — in a world setting, and Run on a card opens that window on this card's trip. Prep
-      here; what was played is recorded there.
+      WHAT IT IS NOT is the trip itself. The expedition window (Plan and Run an Expedition) keeps
+      the trip in a world setting: the structured plan (waypoints, encounters, Die of Fate tables)
+      and what happened at the table. This card keeps the linked documents and the notes, which the
+      window reads and writes through it. New expedition opens Plan an Expedition on the card it
+      makes; Plan and Run on a card open that window on its trip.
 
       THE SECOND OF THE PREP TAB'S THREE VIEWS (gm-toolkit-tab-prep.hbs), between Encounters and
       Sites, and a pane of that tab's own group (`data-group="prep"`) rather than the rail's.
@@ -55,6 +56,15 @@
 			<span class="stonetop-gm-struggle-hint" data-struggle-call-hint>{{stonetop.struggle.hint}}</span>
 		</div>
 		{{/if}}
+
+		{{!-- THE WORLD'S DIE OF FATE TABLES (dialogs/FateTablesWindow.js): the GM's own tables for a
+		      perilous leg and Make Camp, rolled on every trip in place of the book's. Here because a
+		      GM using a supplement's wider tables sets them up once, before any trip, and this pane is
+		      where trips are prepped. A quiet inline button: the struggle call above is the pane's act. --}}
+		<div class="stonetop-gm-fate-bar">
+			<button type="button" class="stonetop-inline-btn stonetop-gm-fate-tables"><i class="fas fa-dice-d6" aria-hidden="true"></i> {{localize "stonetop.gmToolkit.expeditions.fateTables"}}</button>
+			<span class="stonetop-gm-struggle-hint">{{localize "stonetop.gmToolkit.expeditions.fateTablesHint"}}</span>
+		</div>
 
 		{{#if stonetop.expeditions.active.length}}
 		<ul class="stonetop-gm-encounter-list">

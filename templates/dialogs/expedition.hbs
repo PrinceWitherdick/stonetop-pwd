@@ -38,6 +38,9 @@
     <div class="stonetop-exp-trail-wrap">{{> "stonetop.expedition-trail" road=this.road}}</div>
     {{/if}}
 
+    {{!-- The plan, printed for the night under the road (dialogs/expedition-plan-steps.js `_runSheet`). --}}
+    {{#if this.runSheet}}{{> "stonetop.expedition-run-sheet" runSheet=this.runSheet}}{{/if}}
+
     {{!-- Expedition-log bar: name the current trip, switch between logged trips, or
           start a fresh one. Each trip with content becomes its own Chronicle page.
           The opening step only — see the `editable` note in ExpeditionDialog getData.
@@ -47,8 +50,11 @@
       <label class="stonetop-exp-bar-field">
         <span class="stonetop-exp-bar-label">Expedition</span>
         <input type="text" class="stonetop-exp-title" value="{{expedition.title}}"
-               placeholder="Name this expedition (e.g. The Wandering Tower)">
+               placeholder="{{this.expedition.placeholder}}">
       </label>
+      {{!-- Plan an Expedition is on ONE trip, the card's: switching, deleting or starting another
+            from inside it would leave the card pointing at a trip the wizard is no longer on. --}}
+      {{#unless this.expedition.planning}}
       {{#if expedition.hasMultiple}}
       <select class="stonetop-exp-switch" aria-label="Switch expedition">
         {{#each expedition.options}}
@@ -64,10 +70,30 @@
       <button type="button" class="stonetop-exp-new" data-tooltip="Start a new expedition">
         <i class="fas fa-plus" aria-hidden="true"></i> New
       </button>
+      {{/unless}}
     </div>
     {{/if}}
 
     <div class="stonetop-spring-body">{{{step.body}}}</div>
+
+    {{!-- The Die of Fate table a step reads against: the trip's own for that use, else the world's,
+          else the book's (`_stepFateTable`). Printed here rather than baked into the body so it can
+          be any of them, and wrapped so the die's light lands on THIS list (`_spinFateTo`'s scope).
+          A table not the book's says whose it is. --}}
+    {{#if this.fateTableHtml}}
+    <div class="stonetop-spring-body" data-fate-table="step">
+      {{#if this.fateTableSource}}<p class="stonetop-exp-plan-own-table">{{this.fateTableSource}}</p>{{/if}}
+      {{{this.fateTableHtml}}}
+    </div>
+    {{/if}}
+
+    {{!-- Plan an Expedition's steps, each built only on its own step (dialogs/expedition-plan-steps.js). --}}
+    {{#if this.planStart}}{{> "stonetop.expedition-plan-start" start=this.planStart}}{{/if}}
+    {{#if this.planWaypoints}}{{> "stonetop.expedition-plan-waypoints" wp=this.planWaypoints}}{{/if}}
+    {{#if this.planEncounters}}{{> "stonetop.expedition-plan-encounters" enc=this.planEncounters}}{{/if}}
+    {{#if this.planTables}}{{> "stonetop.expedition-plan-tables" tables=this.planTables}}{{/if}}
+    {{#if this.planCast}}{{> "stonetop.expedition-plan-cast" cast=this.planCast}}{{/if}}
+    {{#if this.planReview}}{{> "stonetop.expedition-plan-review" review=this.planReview}}{{/if}}
 
     {{!-- A headed aside below the body: advice this step doesn't walk you through,
           set off from the prose but always shown. Currently the intro step's "What to
@@ -76,6 +102,15 @@
     <div class="stonetop-guide-aside">
       <h3 class="stonetop-guide-aside-head">{{aside.label}}</h3>
       <div class="stonetop-guide-aside-body stonetop-spring-body">{{{aside.body}}}</div>
+      {{!-- The wizard that walks that list, on this same trip. GM-only (`planOpen`). --}}
+      {{#if this.planOpen}}
+      <div class="stonetop-gm-struggle-bar stonetop-exp-plan-offer">
+        <button type="button" class="stonetop-exp-plan-open stonetop-spring-roll-btn">
+          <i class="fas fa-pencil" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.open"}}
+        </button>
+        <span class="stonetop-gm-struggle-hint">{{localize "stonetop.expedition.plan.openHint"}}</span>
+      </div>
+      {{/if}}
     </div>
     {{/if}}
 
@@ -548,6 +583,9 @@
           The list comes from module/gm-toolkit/gm-moves.js, by way of
           EXPLORATION_SIDEBAR_MOVES, so the walkthrough and the GM Toolkit's Moves tab
           cannot come to word the same move differently. --}}
+    {{#unless this.hideMovesRail}}
+    {{!-- Not drawn at all while planning (`hideMovesRail`): the moves are for the road, and absent
+          rather than collapsed, so the step takes the whole width and no 24px strip is left. --}}
     <div class="stonetop-moves-sidebar stonetop-guide-moves-sidebar{{#if movesRailCollapsed}} is-collapsed{{/if}}">
       <button type="button" class="stonetop-sidebar-toggle"
               aria-expanded="{{#if movesRailCollapsed}}false{{else}}true{{/if}}"
@@ -619,13 +657,23 @@
         </ol>
       </div>
     </div>
+    {{/unless}}
 
   </div>
 
   <div class="stonetop-guide-nav">
     <button type="button" class="stonetop-spring-back" {{#if isFirst}}disabled{{/if}}><span class="stonetop-nav-arrow stonetop-nav-arrow--back" aria-hidden="true"></span>Back</button>
     <span class="stonetop-spring-step-label">{{this.stepLabel}}</span>
-    {{#if isLast}}
+    {{#if this.planning}}{{#if isLast}}
+    {{!-- The plan's last step: close it, or run what was planned on this same trip. --}}
+    <span class="stonetop-exp-done-actions">
+      <button type="button" class="stonetop-spring-done">{{localize "stonetop.expedition.plan.done"}}</button>
+      <button type="button" class="stonetop-exp-plan-run stonetop-guide-btn--primary"><i class="fas fa-person-hiking" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.run"}}</button>
+    </span>
+    {{else}}
+    <button type="button" class="stonetop-spring-next stonetop-guide-btn--primary">Next<span class="stonetop-nav-arrow" aria-hidden="true"></span></button>
+    {{/if}}
+    {{else if isLast}}
     <span class="stonetop-exp-done-actions">
       {{#if isGM}}<button type="button" class="stonetop-exp-chronicle" data-tooltip="Compiles each logged trip into the Expeditions journal (in a &quot;The Chronicle&quot; folder), GM-only." data-tooltip-direction="UP"><i class="fas fa-feather" aria-hidden="true"></i> Save to the Chronicle</button>{{/if}}
       <button type="button" class="stonetop-spring-done stonetop-guide-btn--primary">Done <span aria-hidden="true">✦</span></button>

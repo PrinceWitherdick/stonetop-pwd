@@ -104,12 +104,19 @@ An entry whose document has since been deleted stays on the card under the name 
 
 ### Expeditions
 
-**Expeditions** uses the same cards as Encounters, for trips you prepare before the night you run them: the map of the route, the sites on the way, whatever waits at the end, the page to read when they arrive. Everything above about gathering, notes, deploying, reordering and **Completed** applies here too. Each open card ends with one more button, beside **Mark complete**:
+**Expeditions** uses the same cards as Encounters, for trips you prepare before the night you run them: the map of the route, the sites on the way, whatever waits at the end, the page to read when they arrive. Everything above about gathering, notes, deploying, reordering and **Completed** applies here too.
 
-- **Run the expedition**: opens the **Run an Expedition** walkthrough on a new trip, named after this card.
-- **Open the walkthrough**: once a card's trip is under way, the same button opens the walkthrough on that trip, with everything already noted in it. The card's line says **On the road** while it is.
+**New expedition** adds a card and opens **Plan an Expedition** on it, a wizard that walks the book's prep list (see [Preparing expeditions ahead of time](Expeditions-and-Sites#preparing-expeditions-ahead-of-time)). A card made by dropping something on the tab doesn't open it. Each open card ends with two more buttons, beside **Mark complete**:
+
+- **Plan**: opens Plan an Expedition on this card's trip.
+- **Run the expedition**: opens the **Run an Expedition** walkthrough on the same trip, with whatever you planned for it.
+- **Open the walkthrough**: once the trip has set out, travelled a leg or come home, the run button reads this instead. The card's line says **On the road** while the trip is under way.
+
+The card's name and the trip's name are one name: rename either and the other follows.
 
 A bar at the top offers **Call for Struggle as One**. While one is under way the button reads **Open the Struggle as One** and shows how many have rolled.
+
+Under it, **Die of Fate tables** opens your world's own tables for a perilous leg and for making camp: rolled on every expedition in place of the book's, on any die from a d4 to a d20, or read from a Roll Table. See [Your own Die of Fate tables](Expeditions-and-Sites#your-own-die-of-fate-tables).
 
 ### Sites
 

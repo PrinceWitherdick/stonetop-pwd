@@ -289,7 +289,8 @@ export class CreateSiteDialog extends SaveForNow(StepperDialog) {
 			// at its top. Core keeps these panels' offsets through a redraw; changing step still
 			// opens the new one at the top (StepperDialog._render).
 			scrollY:   [".stonetop-guide-main", ".stonetop-guide-toc"],
-			classes:   ["stonetop", "stonetop-spring-dialog", "stonetop-create-site-dialog"],
+			// `stonetop-cs-host`: the editor rules this wizard shares with Plan an Expedition.
+			classes:   ["stonetop", "stonetop-spring-dialog", "stonetop-create-site-dialog", "stonetop-cs-host"],
 		});
 	}
 

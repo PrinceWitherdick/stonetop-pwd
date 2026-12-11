@@ -1,0 +1,81 @@
+{{!-- Plan an Expedition: points of interest and legs (dialogs/expedition-plan-steps.js
+      `_planWaypointsContext`). One card per row, addressed by `data-plan-id` inside the
+      `data-plan-list` wrapper; each field saves on change with no render, the buttons re-render.
+      Fill in from the route adds what the route has and the list lacks, and deletes nothing: a row
+      the route no longer has is flagged, never pruned. A charted challenge's line is the resolved
+      HTML Running the journey prints (chronicle-core.js `chartedLines`), hence the triple-stash.
+
+      Context: wp = { rows, hasRows, hasRoute, hasChallenges, routeStepIndex, chartStepIndex } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan" data-plan-list="waypoints">
+  <div class="stonetop-exp-plan-bar">
+    <button type="button" class="stonetop-exp-plan-fill stonetop-cf-mini-btn"{{#unless this.wp.hasRoute}} disabled{{/unless}}><i class="fas fa-route" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.waypoints.fill"}}</button>
+    <button type="button" class="stonetop-exp-plan-add stonetop-cf-mini-btn" data-plan-list="waypoints" data-kind="poi"><i class="fas fa-location-dot" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.waypoints.addPoi"}}</button>
+    <button type="button" class="stonetop-exp-plan-add stonetop-cf-mini-btn" data-plan-list="waypoints" data-kind="leg"><i class="fas fa-shoe-prints" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.waypoints.addLeg"}}</button>
+  </div>
+  {{#unless this.wp.hasRoute}}
+  <p class="stonetop-cs-note stonetop-exp-plan-jump-line">{{localize "stonetop.expedition.plan.waypoints.fillHint"}}
+    <button type="button" class="stonetop-exp-plan-jump stonetop-cf-mini-btn" data-step-index="{{this.wp.routeStepIndex}}">{{localize "stonetop.expedition.plan.waypoints.plot"}}</button></p>
+  {{/unless}}
+
+  {{#if this.wp.hasRows}}
+  <div class="stonetop-cf-gear stonetop-cs-card-list">
+    {{#each this.wp.rows}}
+    <div class="stonetop-cs-card stonetop-exp-plan-card{{#if this.offRoute}} is-off-route{{/if}}" data-plan-id="{{this.id}}">
+      <div class="stonetop-exp-plan-card-head">
+        <span class="stonetop-exp-plan-kind"><i class="fas {{this.icon}}" aria-hidden="true"></i> {{this.kindLabel}}</span>
+      </div>
+      <div class="stonetop-cf-gear-row stonetop-field-btns">
+        <input type="text" class="stonetop-cf-input stonetop-cs-title stonetop-exp-plan-field" data-plan-key="name"
+               value="{{this.name}}" placeholder="{{localize "stonetop.expedition.plan.waypoints.namePlaceholder"}}"
+               aria-label="{{localize "stonetop.expedition.plan.waypoints.name"}}">
+        <button type="button" class="stonetop-exp-plan-up stonetop-cf-mini-btn" aria-label="{{localize "stonetop.expedition.plan.up"}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.up"}}" data-tooltip-direction="UP"{{#if this.isFirst}} disabled{{/if}}><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" class="stonetop-exp-plan-down stonetop-cf-mini-btn" aria-label="{{localize "stonetop.expedition.plan.down"}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.down"}}" data-tooltip-direction="UP"{{#if this.isLast}} disabled{{/if}}><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+        <button type="button" class="stonetop-exp-plan-remove stonetop-cf-mini-btn stonetop-cf-mini-btn--danger"
+                aria-label="{{localize "stonetop.expedition.plan.waypoints.remove"}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.waypoints.remove"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </div>
+      {{#if this.offRoute}}<p class="stonetop-exp-plan-off">{{localize "stonetop.expedition.plan.waypoints.offRoute"}}</p>{{/if}}
+      {{#if this.isLeg}}
+      <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.time"}}
+        <input type="text" class="stonetop-cf-input stonetop-exp-plan-field" data-plan-key="time"
+               value="{{this.time}}" placeholder="{{localize "stonetop.expedition.plan.waypoints.timePlaceholder"}}">
+      </label>
+      {{/if}}
+      <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.description"}}
+        <input type="text" class="stonetop-cf-input stonetop-exp-plan-field" data-plan-key="description"
+               value="{{this.description}}" placeholder="{{localize "stonetop.expedition.plan.waypoints.descriptionPlaceholder"}}">
+      </label>
+      <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.impressions"}}
+        <textarea class="stonetop-cf-textarea stonetop-exp-plan-field" data-plan-key="impressions" rows="2"
+                  placeholder="{{localize "stonetop.expedition.plan.waypoints.impressionsPlaceholder"}}">{{this.impressions}}</textarea>
+      </label>
+      <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.questions"}}
+        <textarea class="stonetop-cf-textarea stonetop-exp-plan-field" data-plan-key="questions" rows="2"
+                  placeholder="{{localize "stonetop.expedition.plan.waypoints.questionsPlaceholder"}}">{{this.questions}}</textarea>
+      </label>
+      <div class="stonetop-cf-label" role="group" aria-label="{{localize "stonetop.expedition.plan.waypoints.challenges"}}">
+        <span aria-hidden="true">{{localize "stonetop.expedition.plan.waypoints.challenges"}}</span>
+        {{#if this.challenges.length}}
+        <ul class="stonetop-exp-plan-checks">
+          {{#each this.challenges}}
+          <li><label class="stonetop-camp-check"><input type="checkbox" class="stonetop-check stonetop-exp-plan-challenge" data-chart-id="{{this.id}}"{{#if this.on}} checked{{/if}}><span>{{{this.line}}}</span></label></li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <p class="stonetop-cs-note stonetop-exp-plan-jump-line">{{localize "stonetop.expedition.plan.waypoints.noChallenges"}}
+          <button type="button" class="stonetop-exp-plan-jump stonetop-cf-mini-btn" data-step-index="{{this.chartStepIndex}}">{{localize "stonetop.expedition.plan.waypoints.chart"}}</button></p>
+        {{/if}}
+      </div>
+      <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.notes"}}
+        <textarea class="stonetop-cf-textarea stonetop-exp-plan-field" data-plan-key="notes" rows="2"
+                  placeholder="{{localize "stonetop.expedition.plan.waypoints.notesPlaceholder"}}">{{this.notes}}</textarea>
+      </label>
+    </div>
+    {{/each}}
+  </div>
+  {{else}}
+  <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.waypoints.empty"}}</p>
+  {{/if}}
+</div>

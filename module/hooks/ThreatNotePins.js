@@ -10,15 +10,16 @@
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { systemAssetVariants } from "../migration/compat.js";
 import {
-	GM_PREP_PIN_ICON_SUFFIXES, GM_PREP_PIN_TEXT_COLOR, gmPrepPageById, gmPrepPinTexture,
+	GM_PREP_PIN_ICON_SUFFIXES, GM_PREP_PIN_TEXT_COLOR, gmPrepPageById, gmPrepPinLook,
 } from "../journal/gm-prep-page.js";
-import { sameColor } from "../utils/map-pins.js";
+import { noteKind, sameColor } from "../utils/map-pins.js";
+import { scopedFlag } from "../book2-art/poster-map-catalog.js";
 import { sweepSceneNotes } from "./PlaceOfInterestDrop.js";
 
 // Re-offered from their home in the kind table, because StonetopNoteLabels and this module's
 // tests already knew to ask this one for them, and a pin's writer is a fair place to ask.
 export {
-	SITE_PIN_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinTexture,
+	SITE_PIN_ICON_SUFFIX, SITE_PIN_PAST_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinLook, gmPrepPinTexture,
 } from "../journal/gm-prep-page.js";
 
 /** Resolve the threat, hazard or site page a pending Note links to, or null. */
@@ -35,10 +36,13 @@ function _linkedGmPrepPage(data, noteDoc) {
  */
 const _OUR_PIN_ICONS = GM_PREP_PIN_ICON_SUFFIXES.flatMap(suffix => systemAssetVariants(suffix));
 
-/** Is this note wearing one of our prep glyphs? */
+/**
+ * Is this note wearing one of our prep glyphs, and not one of the book's own markers? A site wears
+ * the book's place marker, so the glyph alone claims Gordin's Delve too; `noteKind` tells them apart.
+ */
 const _isOurPin = (note) => {
 	const src = String(note?.texture?.src ?? "");
-	return !!src && _OUR_PIN_ICONS.some(path => src.includes(path));
+	return !!src && _OUR_PIN_ICONS.some(path => src.includes(path)) && noteKind(note) !== "book";
 };
 
 /**
@@ -65,13 +69,26 @@ export async function refitGmPrepPins({
 	return sweepSceneNotes(scenes, _isOurPin, note => {
 		const page = gmPrepPageById(note.entryId, note.pageId);
 		if (!page) return null;
-		const want = gmPrepPinTexture(page.type);
+		const want = gmPrepPinLook(page.type);
 		// Through `sameColor` rather than `===`, because a live Note's tint is a `Color` and not the
 		// string this table declares. See map-pins.js: compared directly, "silent once they agree"
 		// becomes "rewrites every prep pin on every load".
-		const agrees = String(note.texture?.src ?? "") === want.src
-			&& sameColor(note.texture?.tint, want.tint);
-		return agrees ? null : { texture: want };
+		// The kind flag, which `noteKind` reads to tell a site's place marker from the book's: a pin
+		// placed before preCreate stamped it lacks it, whatever glyph it wears. Written once, then
+		// silent ("backfills the kind flag on a pin that already looks right").
+		const flags = scopedFlag(note, page.type) ? null : { [STONETOP_SCOPE]: { [page.type]: true } };
+		const sameGlyph = String(note.texture?.src ?? "") === want.texture.src;
+		const sameLook = sameGlyph && sameColor(note.texture?.tint, want.texture.tint);
+		if (sameLook) return flags ? { flags } : null;
+		if (sameGlyph) return flags ? { texture: want.texture, flags } : { texture: want.texture };
+		// A NEW GLYPH TAKES ITS SIZES WITH IT: the mound was drawn at 80 and the place marker at 70.
+		// A pin keeping its glyph keeps whatever size the GM gave it.
+		return {
+			texture: want.texture,
+			iconSize: want.iconSize,
+			fontSize: want.fontSize,
+			flags: { [STONETOP_SCOPE]: { [page.type]: true } },
+		};
 	});
 }
 
@@ -79,11 +96,12 @@ export async function refitGmPrepPins({
 export function onPreCreateThreatNote(noteDoc, data, _options, _userId) {
 	const page = _linkedGmPrepPage(data, noteDoc);
 	if (!page) return;
+	const look = gmPrepPinLook(page.type);
 	noteDoc.updateSource({
-		texture: gmPrepPinTexture(page.type),
-		iconSize: 80,
+		texture: look.texture,
+		iconSize: look.iconSize,
 		text: page.name,
-		fontSize: 44,
+		fontSize: look.fontSize,
 		textAnchor: CONST.TEXT_ANCHOR_POINTS?.BOTTOM ?? 1,
 		textColor: GM_PREP_PIN_TEXT_COLOR,
 		global: true,

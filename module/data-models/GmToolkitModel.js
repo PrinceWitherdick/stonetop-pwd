@@ -18,10 +18,9 @@
 //   `expeditions` a trip prepped in advance: the same card, gathering the regional map, the sites
 //                on the way, whatever is waiting at the end. It carries one field the encounter
 //                card has not, `tripId`, which is what ties a prepped expedition to the trip the
-//                "Run an Expedition" walkthrough is recording (see gm-expeditions-tab.js). The
-//                walkthrough's own log stays where it is, in the `expeditionAnswers` world
-//                setting: what it holds is what happened at the table, which is a different thing
-//                from what was gathered beforehand.
+//                expedition window plans and runs (see gm-expeditions-tab.js). The card keeps the
+//                linked documents and the notes; the trip, its structured plan included, stays in
+//                the `expeditionAnswers` world setting with everything recorded at the table.
 //
 // All three sit on the toolkit (a singleton — see gm-toolkit-actor.js) rather than on the User,
 // because all three are world-level prep: a world has one set of open questions, one set of

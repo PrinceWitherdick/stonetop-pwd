@@ -11,6 +11,9 @@ import { wireHazardDamage } from "../hazards/hazard-damage.js";
 import { buildSiteCardVM, wireSiteTableRoll } from "../sites/site-view.js";
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { SYSTEM_ID } from "../system-id.js";
+import {
+	MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, MAP_PIN_TINT, PLACE_MARKER_ICON_SUFFIX,
+} from "../utils/map-pins.js";
 import { ensureChronicleFolder } from "../utils/chronicle-journals.js";
 
 const CARD_PARTIALS = "systems/stonetop-pwd/templates/journal/partials";
@@ -23,21 +26,25 @@ const CARD_PARTIALS = "systems/stonetop-pwd/templates/journal/partials";
 /** Threats and hazards are both things the GM wrote down about the world: one torn note. */
 export const THREAT_PIN_ICON_SUFFIX = "assets/icons/threat-note.svg";
 
-// A SITE IS NOT A TORN NOTE. A site is a PLACE, and a place dropped on a map should look like the
-// place it is. The mound the GM Toolkit's Sites tab wears is already that drawing, and this is the
-// same FILE rather than a copy of it, so the tab and the map can never end up showing two
-// different pictures of one idea. (The rail paints it as a CSS mask; on a Note it is a texture,
-// which is what the tint is for.)
-export const SITE_PIN_ICON_SUFFIX = "assets/icons/tabs/site-mound.svg";
+// A SITE IS NOT A TORN NOTE. A site is a PLACE, so it wears the same pin, at the same size and
+// tint, as the book's own named places on the poster maps: a GM's site and Gordin's Delve are the
+// same kind of thing on the table's map, and two pin designs on one map read as two kinds of thing.
+// The file and the numbers are map-pins.js's own, not copies.
+export const SITE_PIN_ICON_SUFFIX = PLACE_MARKER_ICON_SUFFIX;
+
+// What a site pin wore before it took the place marker: the Sites tab's mound, tinted to ink. Still
+// claimed by the refit (ThreatNotePins.js) and the label styling, so a pin placed back then is
+// brought up to the place marker rather than left behind as nobody's.
+export const SITE_PIN_PAST_ICON_SUFFIX = "assets/icons/tabs/site-mound.svg";
 
 /** The ink a prep pin's own name is written in. */
 export const GM_PREP_PIN_TEXT_COLOR = "#1b1009";
 
-// The tab glyph is authored WHITE on transparent, because a mask only cares about alpha. Dropped
-// on a map untinted it would be an invisible white mound on cream book art. Tinted to the same ink
-// the pin's name is written in, it reads as the solid silhouette the rail paints, and the pin and
-// its label are visibly one mark.
 const DEFAULT_PIN_TINT = "#ffffff";
+
+// The torn note's sizes. A site takes the map pins' sizes instead (see the table).
+const DEFAULT_PIN_ICON_SIZE = 80;
+const DEFAULT_PIN_FONT_SIZE = 44;
 
 /**
  * Everything that varies by GM-prep kind, in ONE table.
@@ -59,6 +66,9 @@ const DEFAULT_PIN_TINT = "#ffffff";
  *   wireCard           card controls only this kind has
  *   pinIcon            the texture this kind's scene pin wears (shared: a hazard is a threat's note)
  *   pinTint            what to tint that texture, when white is wrong for it
+ *   pinIconSize        the pin's size, when the torn note's 80 is wrong for it
+ *   pinFontSize        its label's size, likewise
+ *   pastPinIcons       glyphs this kind's pins used to wear, for the refit to claim and redraw
  *
  * `wireCard` is a DELEGATED wiring: it binds one listener to a root that may hold cards of any
  * kind, and finds nothing when no card of its kind is there. That is what lets every host wire
@@ -86,7 +96,9 @@ const GM_PREP_KINDS = {
 	site: {
 		pageById: sitePageById, entryId: sitesEntryId, noun: "Site",
 		cardTemplate: `${CARD_PARTIALS}/site-card.hbs`, cardVM: buildSiteCardVM,
-		pinIcon: SITE_PIN_ICON_SUFFIX, pinTint: GM_PREP_PIN_TEXT_COLOR,
+		pinIcon: SITE_PIN_ICON_SUFFIX, pinTint: MAP_PIN_TINT,
+		pinIconSize: MAP_PIN_ICON_SIZE, pinFontSize: MAP_PIN_FONT_SIZE,
+		pastPinIcons: [SITE_PIN_PAST_ICON_SUFFIX],
 		// A site write-up is a page long, so the tab reads as a list of titles you expand into;
 		// a threat is a few lines and opens expanded.
 		collapsedByDefault: true,
@@ -124,13 +136,28 @@ export function gmPrepPinTexture(id) {
 }
 
 /**
- * The distinct pin glyphs across every kind, as path suffixes.
+ * What a fresh pin of this kind is drawn at: its texture and both sizes. The writer (preCreate) and
+ * the refit both read this, so a pin brought up to date matches one dropped today.
+ */
+export function gmPrepPinLook(id) {
+	return {
+		texture: gmPrepPinTexture(id),
+		iconSize: kind(id).pinIconSize ?? DEFAULT_PIN_ICON_SIZE,
+		fontSize: kind(id).pinFontSize ?? DEFAULT_PIN_FONT_SIZE,
+	};
+}
+
+/**
+ * Every pin glyph any kind wears or used to wear, as path suffixes: what the refit claims.
  *
- * Derived rather than listed, so the pass that refits old pins and the hook that styles their
- * labels both widen the moment a kind above declares a picture of its own.
+ * Derived rather than listed, so the refit widens the moment a kind above declares a picture of
+ * its own. Includes the place marker, which the book's own markers wear too; the refit tells them
+ * apart with `noteKind` (utils/map-pins.js).
  */
 export const GM_PREP_PIN_ICON_SUFFIXES = Object.freeze([
-	...new Set(Object.values(GM_PREP_KINDS).map(k => k.pinIcon ?? THREAT_PIN_ICON_SUFFIX)),
+	...new Set(Object.values(GM_PREP_KINDS).flatMap(k => [
+		k.pinIcon ?? THREAT_PIN_ICON_SUFFIX, ...(k.pastPinIcons ?? []),
+	])),
 ]);
 
 /**

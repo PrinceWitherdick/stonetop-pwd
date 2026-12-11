@@ -220,17 +220,13 @@
           they are all here. Rubbing the line out is the fifth, and it is the last button on this
           bar. The sixth, what family tie a line is, is gone with the family tree it drew.
 
-          THE WRITING GOES ONTO THE LINE, AND THERE IS NO BOX ON THE BAR ANY MORE. A caption is
-          words drawn along a stroke, and a reader writing one used to be watching a text field on a
-          strip of chrome instead -- reading their sentence in one place while the thing it belonged
-          to sat underneath still saying something else, and finding out how it really looked only
-          once they had stopped. The field below is still a real `input`, because nothing else gives
-          an IME, a caret, a selection, paste or a screen reader anything to work with -- but it is
-          off the bar (`.stonetop-relmap-tiebar-words` clips it to a pixel) and every keystroke is
-          painted straight onto the line by `_sayLine`. It still takes the focus on opening, which
-          is the whole of "click a line and start typing"; everything else on the bar is a press,
-          and the bar's keydown hands a printable key back to this field from whichever press the
-          reader last made.
+          THE WRITING SHOWS IN TWO PLACES: in the box at the top of the bar, and on the line itself.
+          Every keystroke is painted straight onto the line by `_sayLine`, so the reader sees how
+          the caption will really look. The box is there so a reader can tell that clicking a line
+          lets them write on it: with the field hidden, nothing on screen said so. It takes the
+          focus on opening, which is the whole of "click a line and start typing"; everything else
+          on the bar is a press, and the bar's keydown hands a printable key back to this field from
+          whichever press the reader last made.
 
           ⚠ INSIDE THE VIEWPORT AND OUTSIDE THE BOARD, which is the same choice the empty panel above
           makes and matters more here. The board's markup is REPLACED on every live update
@@ -241,13 +237,16 @@
           ⚠ AND IT IS `hidden` RATHER THAN ABSENT, for the reason every panel in this window is:
           `RelmapTieBar` can only write onto markup a render left standing. --}}
     <div class="stonetop-relmap-tiebar" role="group" aria-label="{{tie.label}}" hidden>
-      {{!-- ⚠ FIRST IN THE MARKUP AND INVISIBLE ON THE BAR. First because that is where the focus
-            lands and where a tab reaches it; invisible because what it holds is drawn on the line.
-            No `placeholder` and no `list`: neither could be seen, and what a line with nothing
-            written on it looks like is a bare stretch of stroke, which is the truth. --}}
-      <input type="text" class="stonetop-relmap-tiebar-words" data-relmap-tie="words"
-             maxlength="{{this.maxLength}}" aria-label="{{this.labelField}}"
-             autocomplete="off" spellcheck="false">
+      {{!-- ⚠ FIRST IN THE MARKUP, which is where the focus lands and where a tab reaches it, and on
+            a row of its own above the presses.
+
+            A TEXTAREA AND NOT AN INPUT, though a caption is one line: a textarea is the field that
+            can wrap, so it grows to show every word up to the width of the window instead of
+            scrolling the start of the sentence out of sight. Enter still saves rather than breaking
+            the line (`_key`), and a pasted line break is turned into a space (`_wire`). --}}
+      <textarea class="stonetop-cf-textarea stonetop-relmap-tiebar-words stonetop-hint-stays" data-relmap-tie="words"
+                rows="1" maxlength="{{this.maxLength}}" aria-label="{{this.labelField}}"
+                placeholder="{{this.labelHint}}" autocomplete="off" spellcheck="false"></textarea>
 
       {{!-- THE COLOUR, AS THE ANSWER ON THE BAR AND A PALETTE UNDER IT.
 

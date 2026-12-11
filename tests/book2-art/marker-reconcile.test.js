@@ -73,6 +73,19 @@ describe("laying down what is missing", () => {
 		expect(creates.map(c => c.text)).not.toContain(pins[0].name);
 	});
 
+	it("never adopts a GM's site pin, though it wears the same glyph and the same name", () => {
+		// A site the GM named after a book place, pinned on this map. Adopting it would re-point it
+		// at the gazetteer and drop its page, so the site would stop opening its own write-up.
+		const pins = pinsFor();
+		const site = {
+			...noteFor(pins[0]), id: "site", flags: { "stonetop-pwd": { site: true } },
+			entryId: "sites-entry", pageId: "barrow",
+		};
+		const { creates, updates } = planMarkerWrites({ pins, notes: [site] });
+		expect(updates.map(u => u._id)).not.toContain("site");
+		expect(creates.map(c => c.text)).toContain(pins[0].name);
+	});
+
 	it("hands one unflagged note to ONE pin, however many share its caption", () => {
 		// The village has three signposts all captioned "To the Old Wall", so a fallback that
 		// matches on label text alone gives the same note to all three: two would never be laid

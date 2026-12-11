@@ -74,14 +74,14 @@ describe("a new trip opened from the toolkit", () => {
 	it("starts at the top when the window was closed", async () => {
 		const open = vi.spyOn(ExpeditionDialog, "open").mockImplementation(() => null);
 		await ExpeditionDialog.openOnTrip({ title: "To the Barrier Pass" });
-		expect(open).toHaveBeenCalledWith({ atStart: true });
+		expect(open).toHaveBeenCalledWith({ atStart: true, mode: "run" });
 	});
 
 	it("leaves a trip that already exists on the step it was left on", async () => {
 		store.expeditionAnswers = { currentId: "trip-1", list: [{ id: "trip-1", title: "", createdAt: 0 }] };
 		const open = vi.spyOn(ExpeditionDialog, "open").mockImplementation(() => null);
 		await ExpeditionDialog.openOnTrip({ tripId: "trip-1" });
-		expect(open).toHaveBeenCalledWith({ atStart: false });
+		expect(open).toHaveBeenCalledWith({ atStart: false, mode: "run" });
 	});
 });
 

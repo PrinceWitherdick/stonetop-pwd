@@ -24,7 +24,7 @@ vi.mock("../../module/book2-art/travel-map-art.js", () => ({
 }));
 
 const { ExpeditionDialog } = await import("../../module/dialogs/ExpeditionDialog.js");
-const { FATE_TABLES }      = await import("../../module/data/fate-tables.js");
+const { FATE_TABLES, fateTableList } = await import("../../module/data/fate-tables.js");
 
 const CSS = readCss();
 const DIALOG_CODE = read("module/dialogs/ExpeditionDialog.js")
@@ -38,8 +38,13 @@ function dialog(stepKey = "running") {
 	const d = Object.create(ExpeditionDialog.prototype);
 	d._step  = steps.findIndex(s => s.key === stepKey);
 	d._rolls = {};
+	// A trip with no plan, so the step prints and rolls the book's table (`_stepFateTable`).
+	d._answers = () => ({});
 	return d;
 }
+
+/** The list a fate step prints, as the template gets it (`fateTableHtml`). */
+const printed = async step => fateTableList(await dialog(step.key)._stepFateTable(step));
 
 // The suite runs on `environment: "node"`, so the walk runs against the same five-line element
 // stand-in the flash-highlight suite uses: a class list and a layout property is the whole of
@@ -88,17 +93,21 @@ describe("the printed table, as the walk finds it", () => {
 	// Matched on the index rather than on the printed range: a range is prose ("2&ndash;3") that
 	// the DOM hands back decoded. If the stamp goes, the walk stops finding its row — in silence,
 	// with the card still posting — so it is guarded here as well as in the fate-tables suite.
-	it("stamps every row of every table a step prints", () => {
+	it("stamps every row of every table a step prints", async () => {
 		for (const step of steps.filter(s => s.fate)) {
-			const stamps = step.body.match(/data-fate-row="\d+"/g) ?? [];
+			const stamps = (await printed(step)).match(/data-fate-row="\d+"/g) ?? [];
 			expect(stamps, step.key).toHaveLength(FATE_TABLES[step.fate].rows.length);
 			stamps.forEach((stamp, i) => expect(stamp).toBe(`data-fate-row="${i}"`));
 		}
 	});
 
-	it("prints the table the step's own fate key names", () => {
+	// Printed under the body rather than baked into it, so a planned trip's own table can stand in
+	// for the book's; the wrapper names the list the walk lands on.
+	it("prints the table the step's own fate key names", async () => {
 		expect(fateStep("perilous").key).toBe("running");
-		expect(fateStep("perilous").body).toContain("A danger springs on them, unavoidable.");
+		expect(await printed(fateStep("perilous"))).toContain("A danger springs on them, unavoidable.");
+		expect(fateStep("perilous").body).not.toContain("stonetop-exp-fatetable");
+		expect(read("templates/dialogs/expedition.hbs")).toMatch(/data-fate-table="step"[\s\S]*?\{\{\{this\.fateTableHtml\}\}\}/);
 	});
 });
 
@@ -147,8 +156,19 @@ describe("running the light down it", () => {
 	// its own die, and a scope taking in both would have each draw putting the other's answer out.
 	it("scopes the walk to the table rather than to the window", () => {
 		expect(DIALOG_CODE).toMatch(/landOn\(rows, index, \{ scope: list \}\)/);
-		// Its OWN track, so a draw here and a draw on the rail beside it do not cancel each other.
-		expect(DIALOG_CODE).toMatch(/this\._fateSpin \?\?= new SpinTrack\(\)/);
+		// A track per TABLE, so a draw here, a draw on the run sheet's own tables and a draw on the
+		// rail beside them do not cancel each other.
+		expect(DIALOG_CODE).toMatch(/tracks\.set\(scope, new SpinTrack\(\)\)/);
+		expect(DIALOG_CODE).toMatch(/\[data-fate-table="\$\{quoted\}"\] \.stonetop-exp-fatetable/);
+	});
+
+	// A plan table's id is any non-empty string; a quote in one must not throw out of the selector.
+	it("escapes the table's id in the selector", async () => {
+		const d = dialog();
+		const asked = [];
+		d.element = [{ querySelector: sel => { asked.push(sel); return null; } }];
+		await expect(d._spinFateTo(0, 'a"b\\c')).resolves.toBe(true);
+		expect(asked[0]).toBe('[data-fate-table="a\\"b\\\\c"] .stonetop-exp-fatetable');
 	});
 });
 

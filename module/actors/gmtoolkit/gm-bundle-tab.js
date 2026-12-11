@@ -547,6 +547,52 @@ export async function resolveBundleEntry(entry) {
 }
 
 /**
+ * A dropped payload as a row to gather: `{ entry }`, `{ refusal }` (the i18n key under the tab's
+ * block that says why not), or null for a kind no bundle collects. Shared by the toolkit's tabs
+ * and Plan an Expedition's "Who & what they'll meet" (dialogs/expedition-plan-steps.js), so both
+ * gather a dropped document the same way.
+ *
+ * Resolved through `fromUuid` rather than `fromUuidSync`, and here that IS unconditional: this
+ * runs once per DROP, not once per render, and a name read off the real document beats one read
+ * off an index that may not have loaded. A pack we cannot load still gets a row rather than a
+ * silent refusal: the uuid and the type are enough to draw one, and to resolve it later.
+ */
+export async function bundleEntryFromDrop(data, { unnamed = "" } = {}) {
+	if (!BUNDLE_DOC_TYPES[data?.type]) return null;
+	const uuid = String(data?.uuid ?? "").trim();
+	// Reachable, not defensive: `utils/treasure-drops.js` emits `{type: "Item", data: {…}}` with the
+	// item's data embedded and no uuid at all, and there is nothing stable in that to point at.
+	if (!uuid) return { refusal: "noUuid" };
+	const doc = await fromUuid(uuid).catch(() => null);
+	return {
+		entry: {
+			uuid,
+			type: data.type,
+			name: doc?.name || String(data?.name ?? "").trim() || unnamed,
+			note: "",
+		},
+	};
+}
+
+/**
+ * Open what a gathered row points at. False when it is no longer in the world, for the caller to
+ * say so in its own words.
+ *
+ * Per type, off the ONE table that already says what a bundle collects: a kind added there becomes
+ * droppable, iconed, labelled AND openable in one edit. A page opens its PARENT at that page, a
+ * world Scene is viewed rather than configured, and a type with no `open` (or one whose `open`
+ * declines, a Scene inside a pack) falls through to its sheet.
+ */
+export async function openBundleDoc(uuid) {
+	if (!uuid) return false;
+	const doc = await fromUuid(uuid).catch(() => null);
+	if (!doc) return false;
+	const opened = BUNDLE_DOC_TYPES[doc.documentName]?.open?.(doc);
+	if (opened == null) doc.sheet?.render(true);
+	return true;
+}
+
+/**
  * ONE gathered-bundle tab, bound to the sheet it draws on and to the config that says which tab
  * it is.
  *
@@ -570,6 +616,12 @@ export async function resolveBundleEntry(entry) {
  * @param {Array<{selector: string, run: (tab: GmBundleTab, id: string) => any}>} [cfg.actions]
  *   Extra buttons this tab's card carries, dispatched from the one delegated click handler. Read
  *   AFTER the shared controls, so a tab cannot accidentally shadow the trash.
+ * @param {(tab: GmBundleTab) => any} [cfg.onAdd]  What the bar's add button does in place of adding
+ *   a card named `newName` (the Expeditions tab adds one and opens Plan an Expedition on it). A card
+ *   made by a drop on empty space does not go through it.
+ * @param {(tab: GmBundleTab, id: string, key: string, value: any) => any} [cfg.onFieldSaved]  Called
+ *   after a card field typed on the sheet is saved (the name), for a tab whose card is mirrored
+ *   somewhere else (the Expeditions tab renames the bound trip).
  */
 export class GmBundleTab {
 	constructor(sheet, cfg) {
@@ -688,9 +740,12 @@ export class GmBundleTab {
 	 * The id is minted HERE rather than by the schema, so the caret can be claimed for it
 	 * before the write goes out — see `focusWant`.
 	 *
+	 * `fields` are any of the tab's own card fields to make it with (the Expeditions tab's `tripId`),
+	 * so a card is bound in the same write that makes it.
+	 *
 	 * @returns {Promise<string>} the new encounter's id.
 	 */
-	async add(name, { entries = [] } = {}) {
+	async add(name, { entries = [], fields = {} } = {}) {
 		const id = foundry.utils.randomID();
 		this.openIds.add(id);
 		this.focusWant = { id, select: true };
@@ -699,7 +754,7 @@ export class GmBundleTab {
 			// The STORE's normalizer, not the module-level one: `cfg.normalize` is how a tab
 			// whose card carries a field of its own (the Expeditions tab's `tripId`) states its
 			// default, and reaching past it would mint every new card without that field.
-			this.store.normalize({ id, name: String(name ?? "").trim(), entries }),
+			this.store.normalize({ ...fields, id, name: String(name ?? "").trim(), entries }),
 		]);
 		return id;
 	}
@@ -1034,22 +1089,9 @@ export class GmBundleTab {
 	 * enough to resolve it later once the pack is there.
 	 */
 	async entryFrom(data) {
-		if (!BUNDLE_DOC_TYPES[data?.type]) return null;
-		const uuid = String(data?.uuid ?? "").trim();
-		// Reachable, not defensive: `utils/treasure-drops.js` emits `{type: "Item", data: {…}}`
-		// with the item's data embedded and no uuid at all, and there is nothing stable in
-		// that to point at.
-		if (!uuid) {
-			this.warn("noUuid");
-			return null;
-		}
-		const doc = await fromUuid(uuid).catch(() => null);
-		return {
-			uuid,
-			type: data.type,
-			name: doc?.name || String(data?.name ?? "").trim() || this.t("unnamedEntry"),
-			note: "",
-		};
+		const read = await bundleEntryFromDrop(data, { unnamed: this.t("unnamedEntry") });
+		if (read?.refusal) this.warn(read.refusal);
+		return read?.entry ?? null;
 	}
 
 	/**
@@ -1455,7 +1497,8 @@ export class GmBundleTab {
 					name.value = this.card(id)?.name ?? "";
 					return;
 				}
-				await this.setField(id, "name", name.value);
+				// Two documents (the toolkit, and wherever the tab mirrors the name), neither waiting on the other.
+				await Promise.all([this.setField(id, "name", name.value), this.cfg.onFieldSaved?.(this, id, "name", name.value)]);
 				return;
 			}
 
@@ -1569,19 +1612,12 @@ export class GmBundleTab {
 	 * its sheet like everything else.
 	 */
 	async openEntry(uuid) {
-		if (!uuid) return this.warn("entryGone");
-		const doc = await fromUuid(uuid).catch(() => null);
-		if (!doc) return this.warn("entryGone");
-		// Per-type, off the ONE table that already says what this tab collects: a kind added
-		// there becomes droppable, iconed, labelled AND openable in one edit rather than three.
-		// A type with no `open`, and one whose `open` declines (a Scene inside a pack), both fall
-		// through to the sheet, which is the right answer for everything else.
-		return BUNDLE_DOC_TYPES[doc.documentName]?.open?.(doc) ?? doc.sheet?.render(true);
+		if (!(await openBundleDoc(uuid))) this.warn("entryGone");
 	}
 
 	/** Add an encounter from the bar, with the caret already handed to its name box. */
 	onAdd() {
-		return this.add(this.t("newName"));
+		return this.cfg.onAdd ? this.cfg.onAdd(this) : this.add(this.t("newName"));
 	}
 
 	/**

@@ -6,7 +6,7 @@ import { browseArtDirs, servedPath } from "./browse.js";
 import { loadImage, artImageUrl } from "./rebuild-crops.js";
 import { landmarkIcon, landmarkNoteData } from "../hooks/PlaceOfInterestDrop.js";
 import {
-	isPlaceMarkerNote, mapHasMarkers, placeMarkerNoteData, posterMapPins, publicPinDrift, sameColor,
+	mapHasMarkers, noteKind, placeMarkerNoteData, posterMapPins, publicPinDrift, sameColor,
 } from "../utils/map-pins.js";
 import { placeNoteLink } from "../utils/places-chronicle.js";
 import { isPrimaryGM } from "../utils/primary-gm.js";
@@ -343,10 +343,14 @@ export function planMarkerWrites({ pins, notes = [], placed = [], origin = { x: 
 
 		// Our flag first, then the shape a run before that flag existed would have left. The
 		// fallback is what stops a Scene rebuilt from an older export ending up with two markers
-		// standing on every place; it asks `isPlaceMarkerNote` rather than matching a filename,
-		// so the writer and the reader are the same one predicate.
+		// standing on every place; it asks `noteKind` rather than matching a filename, so the
+		// writer and the reader are the same one predicate.
+		//
+		// ONLY A BOOK MARKER. A GM's site pin wears the same place marker, and one named like a book
+		// place would otherwise be adopted and re-pointed at the gazetteer (marker-reconcile.test.js,
+		// "never adopts a GM's site pin").
 		const note = byKey.get(pin.key)
-			?? notes.find(n => !pinKeyOf(n) && !claimed.has(n.id) && n.text === pin.name && isPlaceMarkerNote(n))
+			?? notes.find(n => !pinKeyOf(n) && !claimed.has(n.id) && n.text === pin.name && noteKind(n) === "book")
 			?? null;
 
 		if (!note) {

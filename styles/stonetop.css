@@ -1511,9 +1511,11 @@ figure.stonetop-map figcaption {
 /* Hide placeholder text the moment a control gains focus (default browser
    behavior keeps it until the user types). Same `.vtt .stonetop` root prefix as
    the font rule above so it applies app-wide without bleeding onto Classic/core
-   controls; the `:focus` bump also outranks per-field placeholder colors. */
-.vtt .stonetop input:focus::placeholder,
-.vtt .stonetop textarea:focus::placeholder {
+   controls; the `:focus` bump also outranks per-field placeholder colors.
+   A field whose hint must stay while it is being typed in wears `.stonetop-hint-stays` and is
+   left out here, rather than winning a specificity contest against this rule. */
+.vtt .stonetop input:not(.stonetop-hint-stays):focus::placeholder,
+.vtt .stonetop textarea:not(.stonetop-hint-stays):focus::placeholder {
 	color: transparent;
 }
 
@@ -38962,8 +38964,11 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 /* ── Create-a-Site walkthrough (create-site.hbs) ─────────────────────────────
    Rides the shared .stonetop-cf-* control styles; only site-specific bits here. The
    steps are long lists, so the reusable pieces are a hint list, a pick-and-roll row,
-   and two bordered blocks (an area, a random table). */
-.stonetop-create-site-dialog .stonetop-cs-note {
+   and two bordered blocks (an area, a random table). Plan an Expedition's steps and the Die of
+   Fate tables window wear the same cards, tables, hints and preview lists, so those rules are
+   scoped to .stonetop-cs-host, which all three windows list in their classes, rather than copied
+   per window. A rule only this wizard has stays on .stonetop-create-site-dialog. */
+.stonetop-cs-host .stonetop-cs-note {
 	margin: 2px 0 0;
 	font-size: var(--st-fs-xs);
 	color: var(--st-text-secondary);
@@ -38989,10 +38994,10 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 }
 .stonetop-create-site-dialog .stonetop-cs-rich .editor-container { min-height: 110px; }
 .stonetop-create-site-dialog .stonetop-cs-rich .editor-content { padding: 4px 6px; }
-.stonetop-create-site-dialog .stonetop-cs-hint { display: flex; flex-direction: column; gap: 3px; }
+.stonetop-cs-host .stonetop-cs-hint { display: flex; flex-direction: column; gap: 3px; }
 /* The wizard's prompt lists ("a site's story should answer…", the area prompts). Another
    tightened-disc list: an 18px indent with no `list-style: none` under it. */
-.stonetop-create-site-dialog .stonetop-cs-hint-list {
+.stonetop-cs-host .stonetop-cs-hint-list {
 	list-style: none;
 	margin: 0;
 	padding-left: 0;
@@ -39000,11 +39005,11 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 	color: var(--st-text-secondary);
 	line-height: 1.45;
 }
-.stonetop-create-site-dialog .stonetop-cs-hint-list li {
+.stonetop-cs-host .stonetop-cs-hint-list li {
 	position: relative;
 	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
 }
-.stonetop-create-site-dialog .stonetop-cs-hint-list li::before {
+.stonetop-cs-host .stonetop-cs-hint-list li::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -39154,25 +39159,25 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
    nothing to see to click. Padding is untouched, so the words don't move when the well comes back.
    box-shadow on the field itself: core's theme-light inset ring is a box of its own, and
    `:not(:focus)` leaves the focus ring alone. A textarea's resize grip goes with its well. */
-.stonetop-create-site-dialog .stonetop-cs-title {
+.stonetop-cs-host .stonetop-cs-title {
 	font-weight: 700;
 	text-overflow: ellipsis;
 }
-.stonetop-create-site-dialog .stonetop-cs-title::placeholder { font-weight: 400; }
-.stonetop-create-site-dialog :is(.stonetop-cs-title, .stonetop-cs-body):not(:focus):not(:placeholder-shown) {
+.stonetop-cs-host .stonetop-cs-title::placeholder { font-weight: 400; }
+.stonetop-cs-host :is(.stonetop-cs-title, .stonetop-cs-body):not(:focus):not(:placeholder-shown) {
 	border-color: transparent;
 	background: transparent;
 	box-shadow: none;
 	resize: none;
 }
-.stonetop-create-site-dialog :is(.stonetop-cs-title, .stonetop-cs-body):hover:not(:focus) {
+.stonetop-cs-host :is(.stonetop-cs-title, .stonetop-cs-body):hover:not(:focus) {
 	border-color: var(--st-on-dark-rule, #999);
 }
 /* The body sits in from the card's edge by the title's border + padding (.stonetop-cf-input: 1px +
    8px), so an empty body's well starts under the title's first letter instead of 9px left of it.
    Its words, indented that much under the title, then stay put whether the well shows or not.
    width:auto, not the base 100%, so the margin narrows it rather than pushing it past the card. */
-.stonetop-create-site-dialog .stonetop-cs-card > .stonetop-cs-body {
+.stonetop-cs-host .stonetop-cs-card > .stonetop-cs-body {
 	width: auto;
 	align-self: stretch;
 	margin-left: 9px;
@@ -39183,7 +39188,7 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
    min-height 0: core floors every textarea at 50px. Behind `@supports`, as the steading
    guidelines are: without `field-sizing` it keeps its rows and its draggable grip. */
 @supports (field-sizing: content) {
-	.stonetop-create-site-dialog textarea.stonetop-cs-body {
+	.stonetop-cs-host textarea.stonetop-cs-body {
 		field-sizing: content;
 		min-height: 0;
 		resize: none;
@@ -39191,14 +39196,14 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 }
 /* Cards rather than rows, so they keep the step's own 12px rhythm instead of the tighter gap
    .stonetop-cf-gear gives a list of plain controls. */
-.stonetop-create-site-dialog .stonetop-cs-card-list { gap: 12px; }
+.stonetop-cs-host .stonetop-cs-card-list { gap: 12px; }
 /* A boxed sub-card, in the tokens every other boxed surface in this file reads rather than the
    same colours spelled out — so a retint of the card palette reaches the wizard's sub-cards along
    with everything else, instead of leaving them behind at a value nothing else uses.
    `--st-card-fill` is a shade deeper than the 0.02 this rule carried on its own (0.03, the fill
    every other card in the system is painted with); the border was already an exact match. */
-.stonetop-create-site-dialog .stonetop-cs-card,
-.stonetop-create-site-dialog .stonetop-cs-rtable {
+.stonetop-cs-host .stonetop-cs-card,
+.stonetop-cs-host .stonetop-cs-rtable {
 	display: flex;
 	flex-direction: column;
 	gap: 5px;
@@ -39215,25 +39220,25 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
    middle at 1x-1.5x (line-height 1.2 and 1.15 came out over 1px high). The delete button follows
    the title's height (.stonetop-field-btns). Textareas (an area's description and contents) keep
    their own sizing. */
-.stonetop-create-site-dialog .stonetop-cs-card { gap: 2px; }
-.stonetop-create-site-dialog .stonetop-cs-card input.stonetop-cf-input {
+.stonetop-cs-host .stonetop-cs-card { gap: 2px; }
+.stonetop-cs-host .stonetop-cs-card input.stonetop-cf-input {
 	height: auto;
 	min-height: 0;
 	padding-block: 1px;
 	line-height: 1.25;
 }
-.stonetop-create-site-dialog .stonetop-cs-die { flex: 0 0 auto; font-size: var(--st-fs-xs); color: var(--st-text-muted); }
-.stonetop-create-site-dialog .stonetop-cs-trow-span-wrap {
+.stonetop-cs-host .stonetop-cs-die { flex: 0 0 auto; font-size: var(--st-fs-xs); color: var(--st-text-muted); }
+.stonetop-cs-host .stonetop-cs-trow-span-wrap {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.2em;
 	flex: 0 0 auto;
 	color: var(--st-text-muted);
 }
-.stonetop-create-site-dialog .stonetop-cs-trow-span-wrap .stonetop-cs-trow-span { width: 3.2em; }
+.stonetop-cs-host .stonetop-cs-trow-span-wrap .stonetop-cs-trow-span { width: 3.2em; }
 /* As wide as the table's longest label (--cs-roll-ch, set per table), so a "1" sits right beside its
    result instead of across a fixed gutter sized for "10-12". Right-aligned so the results line up. */
-.stonetop-create-site-dialog .stonetop-cs-roll-no {
+.stonetop-cs-host .stonetop-cs-roll-no {
 	flex: 0 0 calc(var(--cs-roll-ch, 1) * 1ch);
 	text-align: right;
 	white-space: nowrap;
@@ -39243,14 +39248,14 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 }
 /* The review card shows the site whole: the description in full, then each answer and each area on
    a line of its own, a group at a time with a little air between groups. */
-.stonetop-create-site-dialog .stonetop-cs-preview-group {
+.stonetop-cs-host .stonetop-cs-preview-group {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	margin-top: 4px;
 }
 /* The areas, on the spiral bullet like the wizard's other lists (.stonetop-cs-hint-list). */
-.stonetop-create-site-dialog .stonetop-cs-preview-list {
+.stonetop-cs-host .stonetop-cs-preview-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -39258,12 +39263,12 @@ input.stonetop-cf-input:where([type="text"], [type="number"]) {
 	line-height: 1.4;
 }
 /* Core's list-entry margin would space these unevenly; the list's line-height does it. */
-.stonetop-create-site-dialog .stonetop-cs-preview-list li {
+.stonetop-cs-host .stonetop-cs-preview-list li {
 	position: relative;
 	margin: 0;
 	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
 }
-.stonetop-create-site-dialog .stonetop-cs-preview-list li::before {
+.stonetop-cs-host .stonetop-cs-preview-list li::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -41936,6 +41941,289 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	margin: 0;
 	font-style: italic;
 	color: var(--st-text-secondary);
+}
+
+/* ── Plan an Expedition, and the plan on Running the journey ─────────────────────────────
+   The wizard's steps wear the Create a Site wizard's cards, tables, hints and preview (their
+   rules are on .stonetop-cs-host, above); what is here is only what the plan has that the site
+   wizard does not. The Die of Fate table editor's own rules are on .stonetop-cs-host too, for the
+   world's tables window, which draws the same editor. The run sheet's tick rows are the to-do list's own rows.
+   dialogs/expedition-plan-steps.js; tests/dialogs/expedition-plan-steps.test.js. */
+
+/* A waypoint card holds labelled fields, which the site card's 2px title-to-body gap was not
+   sized for. Same weight as the .stonetop-cs-host rule, declared later, so it wins. */
+.stonetop-expedition-dialog .stonetop-exp-plan-card { gap: 6px; }
+
+/* The waypoint step's three adds, abreast, wrapping on a narrow window. A row of buttons spaced
+   with `gap`, never with margins. */
+.stonetop-expedition-dialog .stonetop-exp-plan-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* "Point of interest" / "Leg": a chip, so it is a block (`inline-block`) whose text is trimmed to
+   its capitals and padded back out by the trim tokens, the way the load pill above is. */
+.stonetop-expedition-dialog .stonetop-exp-plan-kind {
+	display: inline-block;
+	text-box: trim-both cap alphabetic;
+	padding: calc(2px + var(--st-trim-top)) 8px calc(2px + var(--st-trim-bottom));
+	border: 1px solid color-mix(in srgb, var(--st-timeline-kind-expedition) 35%, transparent);
+	border-radius: var(--st-radius-sm);
+	background: color-mix(in srgb, var(--st-timeline-kind-expedition) 8%, transparent);
+	color: var(--st-text-secondary);
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-2xs);
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+/* Flag, never block: a row the plotted route no longer has keeps everything the GM wrote, and
+   says so in a quiet line rather than being removed. */
+.stonetop-expedition-dialog .stonetop-exp-plan-card.is-off-route {
+	border-style: dashed;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-off {
+	margin: 0;
+	font-size: var(--st-fs-xs);
+	font-style: italic;
+	color: var(--st-text-secondary);
+}
+
+/* A hint line with its jump button at the end of it (to The route, to Chart a Course). */
+.stonetop-expedition-dialog .stonetop-exp-plan-jump-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+/* The charted challenges on a waypoint, and on the run sheet: lists of lines, no disc. */
+.stonetop-expedition-dialog :is(.stonetop-exp-plan-checks, .stonetop-exp-plan-wp-challenges) {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	font-weight: 400;
+	color: var(--st-text-body);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-checks .stonetop-camp-check { margin: 0; }
+
+/* "4 of 7 prepared"; past seven it says so in the warning ink, and refuses nothing. */
+.stonetop-expedition-dialog .stonetop-exp-plan-count {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-count.is-over { color: var(--st-red-text); }
+
+.stonetop-cs-host .stonetop-exp-plan-use-label { flex-direction: row; align-items: center; gap: 8px; }
+.stonetop-cs-host .stonetop-exp-plan-use-label select { flex: 1 1 auto; width: auto; }
+
+/* A Die of Fate table's die, in its caption row between the name and the X: as wide as "d20" and
+   no wider, the name taking the rest (dialogs/fate-table-editor.js). */
+.stonetop-cs-host select.stonetop-exp-plan-die { flex: 0 0 auto; width: auto; }
+
+/* A table linked to a Roll Table: the read-only preview of its results, and the buttons that open
+   it or the world's tables, each sized to its label rather than stretched across the column. */
+.stonetop-cs-host .stonetop-exp-plan-linked { margin: 0; }
+.stonetop-cs-host :is(.stonetop-exp-plan-rolltable-open, .stonetop-exp-plan-world-open) { align-self: flex-start; }
+
+/* The world's Die of Fate tables window (dialogs/FateTablesWindow.js): the intro, then the editor
+   the plan's tables step draws, on .stonetop-cs-host like the wizard. Its content is not capped to
+   the viewport (the spring chrome's cap), as the expedition window's is not. */
+.stonetop-fate-tables-window .window-content { max-height: none; }
+.stonetop-fate-tables {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* Step 1's card notes: a label with its pencil, then the enriched notes. */
+.stonetop-expedition-dialog .stonetop-exp-plan-notes {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-notes-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-notes-body { align-self: stretch; }
+
+/* Who & what they'll meet: the card's documents, one row each, the toolkit card's thumbnail. */
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-group {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	--st-bundle-edge: var(--st-quiet-ink);
+}
+/* Laid out by .stonetop-exp-todo-list, which it also wears. */
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-list {
+	--st-bundle-edge: var(--st-quiet-ink);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-row { margin: 0; }
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex: 0 1 auto;
+	width: auto;
+	min-width: 0;
+	max-width: 50%;
+	margin: 0;
+	padding: 2px 6px 2px 2px;
+	border: 1px solid transparent;
+	border-radius: var(--st-radius);
+	background: transparent;
+	box-shadow: none;
+	color: var(--st-text-body);
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-sm);
+	cursor: pointer;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-open:hover {
+	border-color: var(--st-slate-hover-border);
+	background: var(--st-slate-hover-bg);
+	font-weight: 700;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-note { flex: 1 1 auto; min-width: 0; width: auto; }
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-said {
+	font-size: var(--st-fs-sm);
+	font-style: italic;
+	color: var(--st-text-secondary);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-list--sheet .stonetop-exp-plan-cast-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-list--sheet .stonetop-exp-plan-cast-open { max-width: none; }
+
+/* The step's own table came from the plan: said once, quietly, above the table. */
+.stonetop-expedition-dialog .stonetop-exp-plan-own-table {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	font-style: italic;
+	color: var(--st-text-secondary);
+}
+
+/* ── The run sheet ── */
+.stonetop-expedition-dialog .stonetop-exp-plan-sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-sheet-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-sheet-head .stonetop-guide-aside-head { flex: 1 1 auto; margin: 0; }
+.stonetop-expedition-dialog .stonetop-exp-plan-why {
+	margin: 0;
+	font-style: italic;
+	color: var(--st-text-body);
+}
+
+/* The waypoints, in order: a tick, then the head that folds the row's body. Each fold opens and
+   shuts on its own; travel opens the next stretch and closes nothing. The list is laid out by
+   .stonetop-exp-todo-list, which it wears. */
+.stonetop-expedition-dialog .stonetop-exp-plan-wp {
+	margin: 0;
+	border-left: 3px solid transparent;
+	padding-left: 6px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-next { border-left-color: var(--st-timeline-kind-expedition); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-walked { border-left-color: rgb(var(--st-ink-rgb) / 0.15); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-line > .stonetop-check { flex: 0 0 auto; margin: 0; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto;
+	margin: 0;
+	padding: 2px 4px;
+	border: 0;
+	border-radius: var(--st-radius-sm);
+	background: transparent;
+	box-shadow: none;
+	color: var(--st-text-body);
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-base);
+	line-height: 1.3;
+	text-align: left;
+	cursor: pointer;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-head:hover { background: var(--st-slate-hover-bg); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-head:focus-visible { outline: 2px solid var(--st-quiet-ink); outline-offset: 1px; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-icon { flex: 0 0 auto; color: var(--st-text-muted); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-time { font-size: var(--st-fs-sm); color: var(--st-text-secondary); white-space: nowrap; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-state {
+	margin-left: auto;
+	font-size: var(--st-fs-xs);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--st-text-secondary);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-next .stonetop-exp-plan-wp-state { color: var(--st-timeline-kind-expedition); font-weight: 700; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-caret { flex: 0 0 auto; color: var(--st-text-muted); transform: rotate(-90deg); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-open .stonetop-exp-plan-wp-caret { transform: none; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-body {
+	display: none;
+	flex-direction: column;
+	gap: 4px;
+	padding: 2px 0 6px 28px;
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-open .stonetop-exp-plan-wp-body { display: flex; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-done .stonetop-exp-plan-wp-name {
+	text-decoration: line-through;
+	color: var(--st-text-secondary);
+}
+/* The GM's multiline answers keep their line breaks. */
+.stonetop-expedition-dialog .stonetop-exp-plan-text {
+	margin: 0;
+	white-space: pre-line;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-body);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-eyebrow {
+	font-size: var(--st-fs-xs);
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--st-text-secondary);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges { font-size: var(--st-fs-sm); }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges > li { margin: 0; }
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges > li.is-done {
+	text-decoration: line-through;
+	color: var(--st-text-secondary);
+}
+.stonetop-expedition-dialog .stonetop-exp-plan-draw-bar { margin: 0; }
+.stonetop-expedition-dialog .stonetop-exp-plan-sheet-table {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }
 /* Going home's read-back of the note from Other preparations: the GM's own lines, kept as typed. */
 .stonetop-expedition-dialog .stonetop-exp-projects-note {
@@ -50148,6 +50436,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
       then is the system's dashed pane outline let through.
     - Nowhere (a card reordered by its grip, a row of ours over bare pane): no cue.
 
+   Plan an Expedition's "Who & what they'll meet" wears the same strip, and lights it the same way
+   while a document is over the step (`.stonetop-card-drag-over`, utils/card-drop-zone.js).
+
    The pane's outline used to show for every drag at the same time as a ring round the card in
    the card's own accent: two answers in two colours to "where will this go". The colour is the
    system's drop colour rather than the view's accent so that it means the same thing here as on
@@ -50168,7 +50459,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	box-shadow: 0 0 0 2px color-mix(in srgb, var(--stonetop-improvement-accent) 45%, transparent), var(--st-prep-card-shadow-hover);
 }
 
-.stonetop-gm-encounter.is-drop-target .stonetop-gm-encounter-dropzone {
+.stonetop-gm-encounter.is-drop-target .stonetop-gm-encounter-dropzone,
+.stonetop-exp-plan-cast.stonetop-card-drag-over .stonetop-gm-encounter-dropzone {
 	border-style: solid;
 	border-color: var(--stonetop-improvement-accent);
 	background: color-mix(in srgb, var(--stonetop-improvement-accent) 12%, transparent);
@@ -50190,8 +50482,10 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 
 /* THE TWO-STATE BUTTON, quiet: an outline in the card's own line, the words in secondary ink.
-   Green on hover, the tick's colour, because pressing it files the card as done. */
-.stonetop-gm-encounter-used {
+   Green on hover, the tick's colour, because pressing it files the card as done. The expedition
+   card's Plan wears the same outline (it sits between this and Run), with the slate hover below. */
+.stonetop-gm-encounter-used,
+.stonetop-gm-expedition-plan {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -50217,6 +50511,14 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	background: var(--st-green-bg);
 	box-shadow: none;
 	color: var(--st-green-text);
+}
+
+/* Plan files nothing, so it takes the neutral slate hover rather than the tick's green. */
+.stonetop-gm-expedition-plan:hover {
+	border-color: var(--st-slate-hover-border);
+	background: var(--st-slate-hover-bg);
+	box-shadow: none;
+	color: var(--st-heading-ink);
 }
 
 /* RUN THE EXPEDITION — the primary act on an expedition card, and the only control either view
@@ -50292,12 +50594,23 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	color: var(--st-text-secondary);
 }
 
+/* THE WORLD'S DIE OF FATE TABLES, on the same pane: a quiet inline button and its hint, with no band
+   of its own. The struggle call's band marks the pane's act; this is setup done once. Inset to the
+   band's own left padding, so the two buttons line up. */
+.stonetop-gm-fate-bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	padding: 0 6px;
+}
+
 /* Keyboard focus on every button the card and the pane bar draw: the switcher's slate ring, just
    outside the control. Mouse focus draws nothing (`:focus-visible`). */
 :is(.stonetop-gm-pane-add, .stonetop-gm-pane-help, .stonetop-gm-encounter-toggle, .stonetop-gm-encounter-remove,
 	.stonetop-gm-encounter-notes-edit, .stonetop-gm-encounter-deploy, .stonetop-gm-encounter-fight,
 	.stonetop-gm-encounter-entry-open, .stonetop-gm-encounter-entry-remove, .stonetop-gm-encounter-used,
-	.stonetop-gm-expedition-run, .stonetop-gm-struggle-call):focus-visible {
+	.stonetop-gm-expedition-plan, .stonetop-gm-expedition-run, .stonetop-gm-struggle-call):focus-visible {
 	outline: 2px solid var(--st-quiet-ink);
 	outline-offset: 1px;
 }
@@ -50700,13 +51013,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	width: auto; flex: 0 0 auto; margin-top: 8px; padding: 3px 10px; line-height: 1.4;
 	font-size: var(--st-fs-2xs);
 }
-/* Every button in the expedition window and the map windows (`.stonetop-journey` is on the
+/* Every button in the expedition window, the Die of Fate tables window and the map windows (`.stonetop-journey` is on the
    journey step, the travel map and the shared route), off core's `transition: 0.5s` on all
    properties: a button that animates its box flickers under the pointer (STYLEGUIDE section 5,
    Motion). Core's rule sits in a cascade layer, so this bare-`button` weight beats it, while any
    class-named transition of ours (the zoom button's fade) still wins. Guarded by
    expedition-polish.test.js. */
-:where(.stonetop-expedition-dialog, .stonetop-journey) button {
+:where(.stonetop-expedition-dialog, .stonetop-fate-tables-window, .stonetop-journey) button {
 	transition: background-color var(--st-duration), border-color var(--st-duration), color var(--st-duration);
 }
 /* Each new step of a walkthrough slides in from the side it came from (StepperDialog `enterStep`,
@@ -54018,31 +54331,52 @@ button.stonetop-relmap-subtitle:focus-visible {
 	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 
-/* THE WRITING FIELD, CLIPPED OFF THE BAR.
+/* THE WRITING FIELD, a row of its own across the top of the bar. The `.stonetop-cf-textarea` well,
+   resized here.
 
-   ⚠ IT IS STILL A REAL FIELD AND MUST STAY ONE. What a reader is typing is painted on the LINE now
-   (`_sayLine`), and the box that used to stand here showed the sentence somewhere other than the
-   thing it belonged to. But an `input` is what gives an IME, a caret, a selection, paste, the
-   platform's own text keys, and a screen reader something to announce and to be typed into -- none
-   of which a keystroke handler on a div can be made to have. So it is kept, and hidden.
+   ⚠ IT HAS TO BE SEEN. With the field clipped off the bar, nothing told a reader that a clicked line
+   takes typing: the line was the only place the words showed, and a line with nothing on it shows
+   nothing. The words still go onto the line as they are typed (`_sayLine`); this is the box that
+   says "you can write here".
 
-   ⚠ HIDDEN AND NOT `display: none` / `visibility: hidden` / `hidden`, ANY OF WHICH WOULD KILL IT.
-   None of those can hold the focus, and this field is focused the moment a line is clicked; that
-   is the whole of "click a line and start typing". This is the clip-to-a-pixel arrangement, which
-   is the only one that leaves an element focusable and typable while painting nothing.
+   ⚠ IT GROWS TO SHOW THE WHOLE CAPTION, as wide as the bar may get (the viewport, less the bar's
+   `max-width` margin) and then onto more lines. `flex-basis: 100%` puts it on its own row and
+   makes it at least as wide as the presses under it; `field-sizing: content` makes its width the
+   text's, which widens the bar. Firefox has no `field-sizing`: there it keeps the presses' width
+   and `RelmapTieBar#_fitWords` grows its height. The bar re-places itself as it grows, because its
+   box was measured when it opened (`RelmapBoardBar#place`).
 
-   `position: absolute` so the pixel it does occupy is out of the bar's flex flow, and no margin
-   pushing the presses along by a hair. */
+   `max-height` in `vh` because the bar's own height is set by its contents and cannot bound them;
+   a caption is capped at RELMAP_LABEL_MAX characters, so this is a backstop, not a layout. */
 .stonetop-relmap-tiebar-words {
-	position: absolute;
-	width: 1px;
-	height: 1px;
+	flex: 1 1 100%;
+	width: auto;
+	min-width: 0;
+	max-width: 100%;
+	height: auto;
+	min-height: var(--relmap-bar-control);
+	max-height: 60vh;
 	margin: 0;
-	padding: 0;
-	border: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
+	overflow-y: auto;
+	resize: none;
+	line-height: 1.3;
+	field-sizing: content;
+}
+
+/* The presses' row starts under the box, at the bar's edge, where a rule separates it from nothing. */
+.stonetop-relmap-tiebar-words + .stonetop-relmap-tiebar-group {
+	padding-left: 0;
+	border-left: 0;
+}
+
+/* ⚠ THE HINT STAYS WHILE THE FIELD IS FOCUSED, unlike most placeholders in the system: the box
+   wears `.stonetop-hint-stays`, which the global focus rule leaves alone. This field is focused the
+   moment the bar opens, so a hint that went on focus would never be seen, and it is the hint that
+   tells a reader what clicking the line did. */
+.vtt .stonetop .stonetop-relmap-tiebar-words::placeholder {
+	color: var(--st-text-muted);
+	font-style: italic;
+	opacity: 1;
 }
 
 /* Each group of one-of-N presses reads as one control, with a hairline between it and the next.

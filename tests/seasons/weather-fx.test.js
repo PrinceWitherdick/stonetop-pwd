@@ -6,6 +6,8 @@ import {
 	FXMASTER_PLUS_ID,
 	WIND_DIRECTION,
 	fxMasterActive,
+	fxMasterTurnsCounterClockwise,
+	fxMasterStoredOptions,
 	weatherFxPaused,
 	weatherScene,
 	weatherFxUpdate,
@@ -31,7 +33,7 @@ import { warn as logWarn } from "../../module/utils/logger.js";
 // late — that the effect OPTIONS are the shape FXMaster actually reads, and that switching
 // weather takes the last one OFF while leaving alone whatever the GM hung on the scene themselves.
 
-// Every particle effect FXMaster 7.5.2 registers under `CONFIG.fxmaster.particleEffects`, read off
+// Every particle effect FXMaster 8.3.6 (and 7.5.2) registers under `CONFIG.fxmaster.particleEffects`, read off
 // the shipped bundle rather than copied from the table below. That is the whole point: a list of
 // the six types SKY_EFFECTS happens to use can only ever say "the table uses what the table uses",
 // so it would pass unchanged on the day somebody adds a `tornado` FXMaster has never heard of.
@@ -40,7 +42,9 @@ const FX_EFFECTS = [
 	"fog", "hail", "rain", "rats", "snow", "snowstorm", "spiders", "stars",
 ];
 
-// What each effect's own parameter descriptors allow, as `[min, max]`. NOT one table for all of
+// What each effect's own parameter descriptors allow in REAL units, as `[min, max]`, read off
+// FXMaster 8.3.6's sources (8.2+ stores most of these as fractions; see fxMasterStoredOptions,
+// whose converter clamps to exactly these ranges). NOT one table for all of
 // them: several effects narrow the base range hard, and those are exactly the ones this weather
 // uses. `clouds` runs 0.001-0.2 against a base of 0.1-5, so a cloud density that reads sane on the
 // base scale is up to sixty-six times the module's own default. Nothing in FXMaster clamps.
@@ -52,8 +56,8 @@ const FX_RANGES = {
 	clouds:    { ...BASE_RANGES, density: [0.001, 0.2] },
 	fog:       { ...BASE_RANGES, density: [0.01, 0.15] },
 	hail:      { ...BASE_RANGES, density: [0.05, 2], speed: [0.1, 10] },
-	snowstorm: { ...BASE_RANGES, density: [0.05, 1], speed: [0.1, 10] },
-	rain:      { ...BASE_RANGES, lifetime: [2, 5] },
+	snowstorm: { ...BASE_RANGES, density: [0, 2.4], speed: [0.1, 10] },
+	rain:      { ...BASE_RANGES, density: [0.02, 5.8], lifetime: [2, 5] },
 	snow:      BASE_RANGES,
 };
 
@@ -75,7 +79,7 @@ describe("the sky-to-particles table", () => {
 		expect(Object.keys(SKY_EFFECTS).sort()).toEqual(Object.keys(WEATHER_SKIES).sort());
 	});
 
-	// FXMaster 7.5.2 registers sixteen particle effects; naming one it hasn't got draws nothing
+	// FXMaster registers sixteen particle effects; naming one it hasn't got draws nothing
 	// at all, and the scene flag would sit there looking correct.
 	it("names only particle effects FXMaster ships", () => {
 		for (const [sky, effects] of Object.entries(SKY_EFFECTS)) {
@@ -240,6 +244,63 @@ describe("the scene update", () => {
 		expect(weatherFxUpdate("sun", {})).toBeNull();
 		expect(weatherFxUpdate("drizzle", {})).toBeNull();
 		expect(weatherFxUpdate("sun")).toBeNull();
+	});
+});
+
+// FXMaster 8.2 turned `direction` counter-clockwise, and the table was written for the clockwise
+// reading, so on 8.2+ every falling sky went UP the map. The table keeps its old degrees (the
+// tests above read them as "90 is down"); the update converts them for the module that is there.
+describe("headings for FXMaster 8.2 and later", () => {
+	it("knows which versions read direction counter-clockwise", () => {
+		for (const v of ["8.2.0", "8.2.1", "8.3.6", "9.0.0", "8.10.0"]) expect(fxMasterTurnsCounterClockwise(v), v).toBe(true);
+		for (const v of ["7.5.2", "8.1.9", "8.0.0", "", undefined]) expect(fxMasterTurnsCounterClockwise(v), String(v)).toBe(false);
+	});
+
+	const ccw = sky => weatherFxUpdate(sky, {}, null, { counterClockwise: true });
+	const laid = (update, type) => update[`flags.fxmaster.effects.${FX_KEY_PREFIX}${type}`].options;
+
+	// Down on screen is 270 counter-clockwise, and downwind (west, 180) is the same either way, so
+	// everything that falls has to land between the two.
+	it("still drops everything that falls, downwind", () => {
+		for (const [sky, effects] of Object.entries(SKY_EFFECTS)) {
+			for (const fx of effects) {
+				if (!["rain", "hail", "snow", "snowstorm"].includes(fx.type)) continue;
+				const direction = laid(ccw(sky), fx.type).direction;
+				expect(direction, `${sky}.${fx.type}`).toBeGreaterThan(180);
+				expect(direction, `${sky}.${fx.type}`).toBeLessThan(270);
+			}
+		}
+	});
+
+	it("leaves the wind itself, and the headingless haze, as they were", () => {
+		expect(laid(ccw("cloud"), "clouds").direction).toBe(WIND_DIRECTION);
+		expect(laid(ccw("haze"), "fog")).not.toHaveProperty("direction");
+	});
+
+	// FXMaster 8.2 stores most magnitudes as fractions of their range. The conversion is FXMaster's
+	// own, so what is pinned here is the wiring: every option goes through it, and the heading is
+	// turned AFTER, since the converter leaves direction alone.
+	it("passes every effect's options through FXMaster's own converter", () => {
+		const seen = [];
+		const toStored = (type, options) => {
+			seen.push(type);
+			return { ...options, density: `stored ${options.density}` };
+		};
+		const update = weatherFxUpdate("storm", {}, null, { counterClockwise: true, toStored });
+		expect(seen.sort()).toEqual(["clouds", "hail", "rain"]);
+		expect(laid(update, "rain").density).toBe("stored 2.6");
+		expect(laid(update, "rain").direction).toBe(250);
+		expect(SKY_EFFECTS.storm[1].options.density).toBe(2.6);   // the shared table is not touched
+	});
+
+	// The scene the user reported was already holding snow at the OLD heading. A re-post has to see
+	// that as different and write it again, not call it the same sky and skip it.
+	it("rewrites a scene still holding the old heading, and leaves the new one alone", () => {
+		const key = `${FX_KEY_PREFIX}snow`;
+		const old = { [key]: { type: "snow", options: { density: 1, speed: 0.9, direction: 115 } } };
+		expect(laid(weatherFxUpdate("snow", old, null, { counterClockwise: true }), "snow").direction).toBe(245);
+		const fixed = { [key]: { type: "snow", options: { density: 1, speed: 0.9, direction: 245 } } };
+		expect(weatherFxUpdate("snow", fixed, null, { counterClockwise: true })).toBeNull();
 	});
 });
 
@@ -424,10 +485,10 @@ describe("the clearing update", () => {
 });
 
 describe("putting it on the scene", () => {
-	function world({ active = true, sceneFx = true, canModify = true, scene = "active", off = [] } = {}) {
+	function world({ active = true, version, sceneFx = true, canModify = true, scene = "active", off = [] } = {}) {
 		const target = { update: vi.fn(), getFlag: () => ({}), canUserModify: () => canModify };
 		globalThis.game = {
-			modules: { get: (id) => (id === FXMASTER_ID ? { active } : undefined) },
+			modules: { get: (id) => (id === FXMASTER_ID ? { active, version } : undefined) },
 			// `off` names the per-effect switches this world has turned off. Everything else reads
 			// undefined, which is on: only an explicit false counts.
 			settings: { get: (_sys, key) => (key === "weatherSceneFx" ? sceneFx : (off.includes(key) ? false : undefined)) },
@@ -463,6 +524,42 @@ describe("putting it on the scene", () => {
 		const update = scene.update.mock.calls[0][0];
 		expect(update).not.toHaveProperty(`flags.fxmaster.effects.${FX_KEY_PREFIX}hail`);
 		expect(update).toHaveProperty(`flags.fxmaster.effects.${FX_KEY_PREFIX}rain`);
+	});
+
+	// The wire from the installed version to the headings: snow on FXMaster 8.3 fell UP the map
+	// because the table's 115 was written as it stood.
+	it("writes headings the way the installed FXMaster reads them", async () => {
+		const snowKey = `flags.fxmaster.effects.${FX_KEY_PREFIX}snow`;
+		const heading = async version => {
+			const scene = world({ version });
+			await applyWeatherFx("snow");
+			return scene.update.mock.calls[0][0][snowKey].options.direction;
+		};
+		expect(await heading("7.5.2")).toBe(115);
+		expect(await heading("8.3.6")).toBe(245);
+	});
+
+	// Feature-detected: 7.x has no converter, and the table goes on as written.
+	it("finds FXMaster's converter where 8.2+ registers it, and does without it otherwise", () => {
+		const saved = globalThis.CONFIG.fxmaster;
+		try {
+			delete globalThis.CONFIG.fxmaster;
+			expect(fxMasterStoredOptions()).toBeNull();
+
+			const convert = vi.fn((definition, options) => ({ ...options, density: definition.half * options.density }));
+			globalThis.CONFIG.fxmaster = { normalizeEffectOptionsForStorageFromLegacy: convert, particleEffects: { rain: { half: 0.5 } } };
+			const toStored = fxMasterStoredOptions();
+			expect(toStored("rain", { density: 2 })).toEqual({ density: 1 });
+			expect(toStored("tornado", { density: 2 })).toEqual({ density: 2 });   // not one it knows
+
+			convert.mockImplementation(() => { throw new Error("nope"); });
+			logWarn.mockClear();
+			expect(toStored("rain", { density: 2 })).toEqual({ density: 2 });
+			expect(logWarn).toHaveBeenCalled();
+		} finally {
+			if (saved === undefined) delete globalThis.CONFIG.fxmaster;
+			else globalThis.CONFIG.fxmaster = saved;
+		}
 	});
 
 	it("stands down for an unknown sky", async () => {

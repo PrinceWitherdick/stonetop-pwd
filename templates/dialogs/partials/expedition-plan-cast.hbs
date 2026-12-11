@@ -1,0 +1,41 @@
+{{!-- Plan an Expedition: who and what they will meet (dialogs/expedition-plan-steps.js
+      `_planCastContext`). These are the GM Toolkit card's linked documents, read and written
+      THROUGH the card (dialogs/expedition-card.js), grouped as the card groups them. A document
+      dropped anywhere on this block is gathered onto the card, which is made if there is none.
+
+      Context: cast = { hasToolkit, hasCard, cardName, groups } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan stonetop-exp-plan-cast">
+  {{#each this.cast.groups}}
+  <div class="stonetop-exp-plan-cast-group">
+    <div class="stonetop-cf-pick-label"><i class="{{this.icon}}" aria-hidden="true"></i> {{this.title}} <span class="stonetop-cf-pick-hint">{{this.count}}</span></div>
+    <ul class="stonetop-exp-todo-list stonetop-exp-plan-cast-list">
+      {{#each this.entries}}
+      <li class="stonetop-exp-plan-cast-row stonetop-field-btns" data-entry-id="{{this.id}}">
+        <button type="button" class="stonetop-exp-plan-cast-open" data-uuid="{{this.uuid}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.cast.open"}}" data-tooltip-direction="UP">
+          {{> "stonetop.gm-entry-thumb"}}<span class="stonetop-exp-plan-cast-name">{{this.name}}</span>
+        </button>
+        <input type="text" class="stonetop-cf-input stonetop-exp-plan-cast-note" value="{{this.note}}" maxlength="200"
+               placeholder="{{localize "stonetop.expedition.plan.cast.notePlaceholder"}}"
+               aria-label="{{localize "stonetop.expedition.plan.cast.noteLabel"}}">
+        <button type="button" class="stonetop-exp-plan-cast-remove stonetop-cf-mini-btn stonetop-cf-mini-btn--danger"
+                aria-label="{{localize "stonetop.expedition.plan.cast.remove"}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.cast.remove"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+  </div>
+  {{else}}
+    {{#if this.cast.hasCard}}
+    <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.cast.empty"}}</p>
+    {{else if this.cast.hasToolkit}}
+    <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.start.noCard"}}</p>
+    <button type="button" class="stonetop-exp-plan-card-add stonetop-cf-mini-btn"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.start.addCard"}}</button>
+    {{/if}}
+  {{/each}}
+  {{#if this.cast.hasToolkit}}
+  <p class="stonetop-gm-encounter-dropzone"><i class="fas fa-arrow-down" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.cast.drop"}}</p>
+  {{else}}
+  <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.start.noToolkit"}}</p>
+  {{/if}}
+</div>

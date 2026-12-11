@@ -7,10 +7,38 @@
 // up come from the same rows here. A table restated in a step's prose meant the oracle
 // could tell the GM something the page beside it didn't say.
 //
-// A row's `faces` are the d6 results it covers, `tone` is the traffic-light band it reads
+// A row's `faces` are the die results it covers, `tone` is the traffic-light band it reads
 // as (bad / mixed / good), `label` is a short word for it (used in an inline phrase and as
 // the result card's headline), and `text` is the full authored sentence. Both are trusted
 // authored HTML (entities, no tags); consumers render them without escaping.
+//
+// A table may carry a `formula` ("1d12", or a linked Roll Table's own "2d6"); one without is the
+// book's d6. A GM's table is rolled on the die it names rather than squeezed onto a d6, because the
+// supplements that widen these tables do it by widening the die (tests/utils/die-of-fate.test.js).
+
+import { clampRowSpan } from "../sites/site-schema.js";
+import { isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
+
+/** The dice a GM's table can name. */
+export const FATE_DICE = [4, 6, 8, 10, 12, 20];
+export const DEFAULT_FATE_DIE = 6;
+
+/** The table's dice: its own formula, else the book's one d6. */
+export function fateTableFormula(table) {
+	const formula = typeof table?.formula === "string" ? table.formula.trim() : "";
+	return formula || `1d${DEFAULT_FATE_DIE}`;
+}
+
+/**
+ * The bare oracle's band for `face` on a die running `low` to `high`, in thirds: on a d6 that is the
+ * oracle's own 1–2 / 3–4 / 5–6, which is also what the book's perilous and camp tables read as when
+ * taken off each row's first face. A GM's table has no tones of its own, so it borrows these.
+ */
+export function fateToneFor(face, high = DEFAULT_FATE_DIE, low = 1) {
+	const span = Math.max(1, high - low + 1);
+	const at = (face - low + 1) / span;
+	return at <= 1 / 3 ? "bad" : at <= 2 / 3 ? "mixed" : "good";
+}
 
 /** The bare oracle, rolled when nothing names a table: 1–2 bad, 3–4 mixed, 5–6 good. */
 export const DEFAULT_FATE_TABLE = {
@@ -104,4 +132,116 @@ export function fateTableList(table) {
  *  prints one this way since the weather step went; kept as the pair to fateTableList. */
 export function fateInlinePhrase(table) {
 	return table.rows.map(r => `${fateRangeLabel(r)} ${r.label ?? fateRowText(r)}`).join(", ");
+}
+
+// ── A GM's own Die of Fate tables ─────────────────────────────────────────────
+// The tables a GM writes: a trip's own (Plan an Expedition, `trip.plan.fateTables`,
+// dialogs/expedition-plan.js) and the world's (the Die of Fate tables window, which replace the
+// book's on every trip, utils/fate-table-sources.js). Both are lists of this one shape, so one
+// editor (dialogs/fate-table-editor.js) and one normalizer serve both, and neither depends on the
+// plan. Guarded by tests/dialogs/expedition-plan-core.test.js and fate-table-editor.test.js.
+//
+// A DIE OF FATE TABLE names its die (`die`, a d6 unless the GM picks another) and may stand in for a
+// Foundry Roll Table (`rollTable`, its uuid), which then supplies the rows and the formula
+// (utils/fate-table-sources.js). The world's own tables, which replace the book's on every trip,
+// are lists of this same shape, so one editor and one normalizer serve both.
+
+/** What a GM's table can stand in for: a step's table, the weather, or anything else. */
+export const PLAN_TABLE_USES = ["perilous", "camp", "weather", "other"];
+/** The uses a Run step prints and rolls in place of the book's table (`fate` on the step). */
+export const STEP_TABLE_USES = ["perilous", "camp"];
+
+const str = value => (typeof value === "string" ? value : "");
+const asList = value => (Array.isArray(value) ? value : []);
+const rowId = (raw, index) => (typeof raw?.id === "string" && raw.id ? raw.id : `plan-table-${index}`);
+const fateDie = value => {
+	const n = Number(value);
+	return FATE_DICE.includes(n) ? n : DEFAULT_FATE_DIE;
+};
+
+export function normalizeTableRow(raw) {
+	const r = isObject(raw) ? raw : {};
+	// Clamped to the LARGEST die (the site tables' MAX_ROW_SPAN, a d20), not the table's own: a GM
+	// trying a d12 and going back to a d6 keeps the spans they wrote, and the step flags the faces
+	// the smaller die never reaches.
+	return { text: str(r.text), span: clampRowSpan(r.span ?? 1) };
+}
+
+export function normalizeFateTable(raw, index = 0) {
+	const t = isObject(raw) ? raw : {};
+	return {
+		id:    rowId(t, index),
+		use:   PLAN_TABLE_USES.includes(t.use) ? t.use : "other",
+		title: str(t.title),
+		die:   fateDie(t.die),
+		rollTable: str(t.rollTable),
+		rows:  asList(t.rows).map(normalizeTableRow),
+	};
+}
+
+/** A list of tables (a plan's, or the world's) normalized, never throwing. */
+export function normalizeFateTables(raw) {
+	return asList(raw).map(normalizeFateTable);
+}
+
+/** `tables` with one table's field set to `value`. An unknown table, or the id, changes nothing. */
+export function tablesWithField(tables, id, key, value) {
+	const list = normalizeFateTables(tables);
+	if (key === "id") return list;
+	return list.map((table, i) => (table.id === id ? normalizeFateTable({ ...table, [key]: value }, i) : table));
+}
+
+const textRows = table => normalizeFateTable(table).rows.filter(r => !blank(r.text));
+
+/** The faces a table's written rows cover against its die: `short` under it, `over` past it. */
+export function tableCoverage(table) {
+	const t = normalizeFateTable(table);
+	const faces = textRows(t).reduce((sum, r) => sum + r.span, 0);
+	return { faces, die: t.die, short: faces > 0 && faces < t.die, over: faces > t.die };
+}
+
+/**
+ * The GM's table as a data/fate-tables.js table, or null with no written row. Rows take faces from
+ * 1 down; a face past the die is dropped, and a table short of it stretches its last row. Tones
+ * are the bare oracle's band for each row's first face (`fateToneFor`).
+ *
+ * `escape` IS NOT OPTIONAL IN PRACTICE: `fateTableList` and `rollDieOfFate` render title and text as
+ * trusted HTML, and these are the GM's typed words (tests/dialogs/expedition-run-sheet.test.js).
+ */
+export function fateTableFromPlan(table, { escape = v => String(v ?? ""), fallbackTitle = "" } = {}) {
+	const t = normalizeFateTable(table);
+	const rows = [];
+	let face = 1;
+	for (const row of textRows(t)) {
+		if (face > t.die) break;
+		const last = Math.min(t.die, face + row.span - 1);
+		const faces = [];
+		for (let f = face; f <= last; f += 1) faces.push(f);
+		rows.push({ faces, tone: fateToneFor(face, t.die), text: escape(row.text) });
+		face = last + 1;
+	}
+	if (!rows.length) return null;
+	const tail = rows.at(-1);
+	for (let f = face; f <= t.die; f += 1) tail.faces.push(f);
+	return { key: `plan:${t.id}`, title: escape(t.title || fallbackTitle), formula: `1d${t.die}`, rows };
+}
+
+/** Whether a table has anything to roll: a written row, or a linked Roll Table. */
+export function tableIsRollable(table) {
+	const t = normalizeFateTable(table);
+	return !!t.rollTable || textRows(t).length > 0;
+}
+
+/** A copy of `table` to start another from: everything but the id. */
+export function tableCopy(table) {
+	const { id: _id, ...rest } = normalizeFateTable(table);
+	return { ...rest, rows: rest.rows.map(r => ({ ...r })) };
+}
+
+/**
+ * A book table as rows to start a plan table from: one row per printed row, `span` its face count.
+ * `toText` turns the book's trusted HTML (entities) into the plain text a box holds.
+ */
+export function seedRowsFromBook(table, toText = v => String(v ?? "")) {
+	return asList(table?.rows).map(r => ({ text: toText(r.text ?? r.label ?? ""), span: clampRowSpan(r.faces?.length ?? 1) }));
 }

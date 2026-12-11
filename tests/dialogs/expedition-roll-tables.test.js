@@ -31,11 +31,17 @@ const CSS = readCss();
 describe("the Die of Fate button on Player moves on the road", () => {
 	const playermoves = step("playermoves");
 
-	it("has the camp table as the last thing in the body it rolls against", () => {
+	// The table is printed by the template right under the body (`fateTableHtml`, the plan's own or
+	// the book's), and the button straight after it: nothing comes between the table and the roll.
+	it("has the camp table as the last thing before the button it rolls against", async () => {
 		expect(playermoves.fate).toBe("camp");
-		expect(playermoves.body).toContain("stonetop-exp-fatetable");
-		// Nothing after the table: the button renders where the body ends.
-		expect(playermoves.body.trimEnd().endsWith("</ul>")).toBe(true);
+		const d = Object.create(ExpeditionDialog.prototype);
+		d._answers = () => ({});
+		expect(fateTableList(await d._stepFateTable(playermoves))).toBe(fateTableList(FATE_TABLES.camp));
+		const table = HBS.indexOf("{{{this.fateTableHtml}}}");
+		const button = HBS.indexOf("stonetop-exp-fate-btn");
+		expect(table).toBeGreaterThan(HBS.indexOf("{{{step.body}}}"));
+		expect(button).toBeGreaterThan(table);
 	});
 
 	it("keeps every word of the deprivation note, below the button", () => {

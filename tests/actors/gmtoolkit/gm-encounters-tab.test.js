@@ -53,7 +53,11 @@ const FIELDS_JS   = read("module/data-models/fields.js");
 /** Markup with the Handlebars comments stripped, so prose cannot answer for the template. */
 const strip = hbs => hbs.replace(/\{\{!--[\s\S]*?--\}\}/g, "");
 const TAB_MARKUP  = strip(TAB_HBS);
-const CARD_MARKUP = strip(CARD_HBS);
+/** The row's thumbnail is a partial shared with the expedition card and Plan an Expedition. */
+const THUMB_CALL  = '{{> "stonetop.gm-entry-thumb"}}';
+const THUMB_MARKUP = strip(read("templates/actor/partials/gm-entry-thumb.hbs")).trim();
+/** The card as it renders: the thumbnail partial drawn in place. */
+const CARD_MARKUP = strip(CARD_HBS).replace(THUMB_CALL, THUMB_MARKUP);
 /**
  * Both halves of the tab as one string, for the rules that are about what a GM ends up looking at
  * rather than about which file emits it. The card was lifted out of the tab when the Completed
@@ -822,7 +826,8 @@ describe("the Encounters tab: a row's thumbnail", () => {
 	it("draws the picture, the medallion or the broken link inside the name button", () => {
 		const btn = CARD_MARKUP.slice(CARD_MARKUP.indexOf('class="stonetop-gm-encounter-entry-open"'));
 		const inner = btn.slice(0, btn.indexOf("</button>"));
-		expect(inner).toMatch(/\{\{#if unresolved\}\}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph"[^>]*><i class="fas fa-link-slash" aria-hidden="true"><\/i><\/span>\{\{else if img\}\}<img class="stonetop-gm-entry-thumb" src="\{\{this\.img\}\}"/);
+		expect(CARD_HBS).toContain(THUMB_CALL);
+		expect(inner).toMatch(/\{\{#if this\.unresolved\}\}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph"[^>]*><i class="fas fa-link-slash" aria-hidden="true"><\/i><\/span>\{\{else if this\.img\}\}<img class="stonetop-gm-entry-thumb" src="\{\{this\.img\}\}"/);
 		expect(inner).toMatch(/\{\{else\}\}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph"[^>]*><i class="\{\{this\.icon\}\}" aria-hidden="true"><\/i><\/span>\{\{\/if\}\}/);
 		const thumb = declarations(CSS, ".stonetop-gm-entry-thumb");
 		expect(thumb).toMatch(/object-fit:\s*cover/);

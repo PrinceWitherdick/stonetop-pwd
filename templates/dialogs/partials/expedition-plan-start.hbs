@@ -1,0 +1,40 @@
+{{!-- Plan an Expedition, step 1 (dialogs/expedition-plan-steps.js `_planStartContext`). The trip's
+      name is the log bar's, above. `why` saves on change through `_saveField`, like every
+      `.stonetop-exp-field`. The notes are the GM Toolkit card's, edited there or from here; with no
+      card yet, one is offered.
+
+      Context: start = { why, hasToolkit, hasCard, notesHtml, headings } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan">
+  <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.start.why"}}
+    <input type="text" class="stonetop-cf-input stonetop-exp-field" data-answer-path="plan.why"
+           value="{{this.start.why}}" placeholder="{{localize "stonetop.expedition.plan.start.whyPlaceholder"}}">
+  </label>
+
+  <div class="stonetop-exp-plan-notes">
+    <div class="stonetop-exp-plan-notes-head">
+      <span class="stonetop-cf-pick-label">{{localize "stonetop.expedition.plan.start.notes"}}</span>
+      {{#if this.start.hasCard}}
+      <button type="button" class="stonetop-exp-plan-notes-edit stonetop-cf-mini-btn"
+              data-tooltip="{{localize "stonetop.expedition.plan.start.notesEdit"}}" data-tooltip-direction="UP"
+              aria-label="{{localize "stonetop.expedition.plan.start.notesEdit"}}"><i class="fas fa-pencil" aria-hidden="true"></i></button>
+      {{/if}}
+    </div>
+    {{#if this.start.hasCard}}
+      {{#if this.start.notesHtml}}
+      <div class="stonetop-exp-plan-notes-body stonetop-spring-body">{{{this.start.notesHtml}}}</div>
+      {{else}}
+      <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.start.notesEmpty"}}</p>
+      {{/if}}
+    {{else if this.start.hasToolkit}}
+      <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.start.noCard"}}</p>
+      <button type="button" class="stonetop-exp-plan-card-add stonetop-cf-mini-btn"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.start.addCard"}}</button>
+    {{else}}
+      <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.start.noToolkit"}}</p>
+    {{/if}}
+  </div>
+
+  <div class="stonetop-cs-hint">
+    <div class="stonetop-cf-pick-label">{{localize "stonetop.expedition.plan.start.listHead"}}</div>
+    <ul class="stonetop-cs-hint-list">{{#each this.start.headings}}<li>{{this}}</li>{{/each}}</ul>
+  </div>
+</div>

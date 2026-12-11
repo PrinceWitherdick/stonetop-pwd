@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { onDrawStonetopNote } from "../../module/hooks/StonetopNoteLabels.js";
 import { PLACE_MARKER_ICON_SUFFIX } from "../../module/utils/map-pins.js";
-import { SITE_PIN_ICON_SUFFIX } from "../../module/hooks/ThreatNotePins.js";
+import { SITE_PIN_ICON_SUFFIX, SITE_PIN_PAST_ICON_SUFFIX } from "../../module/hooks/ThreatNotePins.js";
 import { applyMapPinLabelMode } from "../../module/settings.js";
 import { POSTER_MAPS } from "../../module/book2-art/poster-map-catalog.js";
 
@@ -13,6 +13,10 @@ import { POSTER_MAPS } from "../../module/book2-art/poster-map-catalog.js";
 const MARKER = `systems/stonetop-pwd/${PLACE_MARKER_ICON_SUFFIX}`;
 const DISC = "systems/stonetop-pwd/assets/icons/landmarks/landmark-c.svg";
 const SITE_PIN = "systems/stonetop-pwd/" + SITE_PIN_ICON_SUFFIX;
+const OLD_SITE_PIN = "systems/stonetop-pwd/" + SITE_PIN_PAST_ICON_SUFFIX;
+// A site wears the same place marker as the book's places; the kind flag the pin writer stamps is
+// what tells it apart.
+const SITE_FLAGS = { "stonetop-pwd": { site: true } };
 const THEIRS = "icons/svg/book.svg";
 
 // Saved and restored rather than assigned: vitest shares a worker across test files, and a
@@ -41,11 +45,11 @@ afterEach(() => { globalThis.PIXI = _pixi; });
  * A stand-in for a drawn Note, with core's own tooltip rule in `_refreshState` (note.mjs:230)
  * so the test is measuring what our wrapper does to core rather than to a convenient fiction.
  */
-function fakeNote(src, { tooltip = true, scene = null } = {}) {
+function fakeNote(src, { tooltip = true, scene = null, flags = {} } = {}) {
 	const note = {
 		// `parent` is the Scene a Note document belongs to, which is what decides whether this
 		// pin's map has an answer of its own about names.
-		document: { texture: { src }, parent: scene },
+		document: { texture: { src }, parent: scene, flags },
 		hover: false,
 		children: [],
 		tooltip: tooltip
@@ -75,14 +79,15 @@ describe("the pill and the cream ink", () => {
 		expect(theirs._stonetopLabelBg).toBeUndefined();
 	});
 
-	it("claims the GM’s own site pins, which wear a glyph of their own", () => {
-		// A site stopped sharing the threat pin’s torn note the day it started wearing the Sites
-		// tab’s mound. That is a whole family of our pins, and a reader that still listed only
-		// the torn note would have quietly dropped every one of them out of the label treatment.
-		const note = fakeNote(SITE_PIN);
-		onDrawStonetopNote(note);
-		expect(note.tooltip.style.fill).toBe("#f7efdc");
-		expect(note._stonetopLabelBg).toBeTruthy();
+	it("claims the GM’s own site pins, in the place marker and in the mound they used to wear", () => {
+		// The mound is what a site wore until the refit redraws it; a reader that dropped it would
+		// leave those pins out of the label treatment for the load in between.
+		for (const [src, flags] of [[SITE_PIN, SITE_FLAGS], [OLD_SITE_PIN, {}]]) {
+			const note = fakeNote(src, { flags });
+			onDrawStonetopNote(note);
+			expect(note.tooltip.style.fill, src).toBe("#f7efdc");
+			expect(note._stonetopLabelBg, src).toBeTruthy();
+		}
 	});
 
 	it("keeps the cream fill across core recomputing the style", () => {
@@ -168,7 +173,10 @@ describe("when the world asks for names on hover only", () => {
 		// The switch is there because a poster map carries dozens of the book's places and a wall
 		// of names is a fair thing to want quieter. A GM places a handful of sites, on their own
 		// prep, and an unnamed one is an anonymous blob on somebody else's artwork.
-		const note = fakeNote(SITE_PIN);
+		//
+		// It wears the very glyph the test above quiets: the kind flag is the whole difference.
+		expect(SITE_PIN).toBe(MARKER);
+		const note = fakeNote(SITE_PIN, { flags: SITE_FLAGS });
 		onDrawStonetopNote(note);
 		expect(note.tooltip.visible).toBe(true);
 		// And it stays named when the cursor leaves, which is the whole of "always".
@@ -258,7 +266,7 @@ describe("when one map has asked for names on hover only", () => {
 	it("names a site even on the map that asked to be quiet", () => {
 		// The per-map override is the narrowest answer there is, and a site pin still outranks it:
 		// the GM put this mark on this map themselves, and it is theirs to read.
-		const note = fakeNote(SITE_PIN, { scene: sceneFor(VILLAGE) });
+		const note = fakeNote(SITE_PIN, { scene: sceneFor(VILLAGE), flags: SITE_FLAGS });
 		onDrawStonetopNote(note);
 		expect(note.tooltip.visible).toBe(true);
 	});

@@ -63,6 +63,67 @@ export const WIND_DIRECTION = 180;
 const DOWN = 90;
 
 /**
+ * The FXMaster release that turned `direction` counter-clockwise (its CHANGELOG, v8.2.0: "0 should
+ * face right on the x-axis for all effects, with the angle increasing counterclockwise").
+ *
+ * SKY_EFFECTS stays in the older screen degrees, where 90 is down, and `weatherFxUpdate` turns each
+ * heading round on the way into the flag when the installed module reads the new way. Written
+ * as it stood against 8.2+, every falling sky went UP the map: snow's 115 became 245, a heading
+ * up and to the left. Clouds at 180 are the one heading both conventions agree on, which is why
+ * the storm looked right while the snow under it did not.
+ */
+export const FXMASTER_CCW_SINCE = Object.freeze([8, 2, 0]);
+
+/**
+ * Does this FXMaster read `direction` counter-clockwise? Compared by hand rather than through
+ * `foundry.utils.isNewerVersion`, so the tests can ask it about any version without a world.
+ * An absent or unreadable version answers no, which is the convention SKY_EFFECTS is written in.
+ *
+ * @param {string} [version]  Defaults to the installed module's.
+ */
+export function fxMasterTurnsCounterClockwise(version = globalThis.game?.modules?.get?.(FXMASTER_ID)?.version) {
+	if (!version) return false;
+	const parts = String(version).split(".").map(n => Number.parseInt(n, 10) || 0);
+	for (const [i, want] of FXMASTER_CCW_SINCE.entries()) {
+		const diff = (parts[i] ?? 0) - want;
+		if (diff) return diff > 0;
+	}
+	return true;
+}
+
+/** A SKY_EFFECTS heading as FXMaster 8.2+ reads it: the same line on screen, measured the other way round. */
+const counterClockwise = heading => (360 - heading) % 360;
+
+/**
+ * Turns SKY_EFFECTS' real magnitudes into what FXMaster 8.2+ stores, or null on an older module.
+ *
+ * 8.2 also put most magnitudes (density, speed, scale, lifetime) on a 0-1 "fraction of the range"
+ * scale in the flag, expanded again at draw time. Its expander reads anything up to 1 as a
+ * fraction and anything above 1 as a real value, so the table written as it stood came out
+ * scrambled: cloud speed 1 became the maximum of 5, faster than the 3.4 of the WIND sky, and
+ * every cloud density about a fifth of what it says. FXMaster's own converter is the one its
+ * presets go through, so ours does too, and the ranges stay its to know. Feature-detected
+ * rather than version-checked, since the converter is the thing we need.
+ *
+ * @returns {((type: string, options: object) => object)|null}
+ */
+export function fxMasterStoredOptions() {
+	const fx = globalThis.CONFIG?.fxmaster;
+	const convert = fx?.normalizeEffectOptionsForStorageFromLegacy;
+	if (typeof convert !== "function") return null;
+	return (type, options) => {
+		const definition = fx.particleEffects?.[type];
+		if (!definition) return options;
+		try {
+			return convert(definition, options) ?? options;
+		} catch (err) {
+			warn(`couldn't convert the ${type} weather for FXMaster`, err);
+			return options;
+		}
+	};
+}
+
+/**
  * The heading of something falling in that wind: `lean` degrees off vertical, tipped downwind.
  * `driven(0)` falls straight; a blizzard is most of the way to sideways.
  *
@@ -88,7 +149,7 @@ const driven = lean => DOWN + Math.sign(WIND_DIRECTION - DOWN) * lean;
  * makes it 0 particles, while `_applySpeedToConfig` and `_applyAlphaToConfig` multiply by an
  * object and get NaN. Nothing draws, silently, under every sky. FXMaster's own shipped presets
  * store bare (`{ scale: 2, density: 1.5, alpha: 1 }`), and so does the form its config dialog
- * writes (`parseFloat`). Verified against FXMaster 7.5.2.
+ * writes (`parseFloat`). Verified against FXMaster 7.5.2 and 8.3.6.
  *
  * `tint` is the exception that proves it: its descriptor's value is itself the object
  * `{ value: "#FFFFFF", apply: false }` and the effect reads `tint.value.apply`, so the bare form
@@ -98,12 +159,15 @@ const driven = lean => DOWN + Math.sign(WIND_DIRECTION - DOWN) * lean;
  * same as the base range (density 0.1-5, speed 0.1-5, alpha 0-1, scale 0.1-5). Nothing in
  * FXMaster clamps, so a number over the max is simply used, and the ones that matter here are
  * far tighter than the base: `clouds` density is 0.001-0.2 (default 0.03), `fog` density is
- * 0.01-0.15 (default 0.08), `snowstorm` density is 0.05-1, `hail` density is 0.05-2. Cloud
+ * 0.01-0.15 (default 0.08), `snowstorm` density is 0-2.4, `hail` density is 0.05-2 (FXMaster 8.3.6).
+ * These are REAL values; on 8.2+ `fxMasterStoredOptions` turns them into the fractions the flag
+ * holds. Cloud
  * density therefore reads on a 0.02-0.2 scale rather than a 0.3-2 one; the ordering across the
  * skies is the thing to preserve when tuning, not the absolute numbers.
  *
  * `direction` is a heading in degrees and FXMaster's zero points EAST: 0 drives particles to the
- * right, 90 straight down, 180 right to left. Left unset, each effect derives its own from the
+ * right, 90 straight down, 180 right to left. That is how FXMaster read it before 8.2; from 8.2 the
+ * angle runs counter-clockwise, and `weatherFxUpdate` converts (see FXMASTER_CCW_SINCE). Left unset, each effect derives its own from the
  * rotation behaviour in its config, and those defaults assume no wind at all. `clouds` comes out
  * at 90, so cloud slid DOWN the map instead of blowing across it, while `rain` comes out at 75,
  * drifting slightly to the right: two winds at right angles to each other, in the same sky.
@@ -143,7 +207,9 @@ export const SKY_EFFECTS = Object.freeze({
 
 	rain: [
 		{ type: "clouds", options: { density: 0.06, speed: 1, alpha: 0.55, direction: WIND_DIRECTION } },
-		{ type: "rain",   options: { density: 0.8, speed: 1.2, scale: 1.6, direction: driven(10) } },
+		// FXMaster 8.3's own `rain` preset runs density 1.5-1.8 at speed 1.5. The 0.8 this used to
+		// take read as a drizzle once rain became a shader, lighter than the module's own default.
+		{ type: "rain",   options: { density: 1.6, speed: 1.5, scale: 1.6, direction: driven(10) } },
 	],
 	downpour: [
 		{ type: "clouds", options: { density: 0.12, speed: 1.6, alpha: 0.7, direction: WIND_DIRECTION } },
@@ -172,8 +238,10 @@ export const SKY_EFFECTS = Object.freeze({
 	// driven(25) is the exact mirror of snow's own default heading of 65: FXMaster already tips
 	// snow a quarter of the way off vertical, it just tips it the other way.
 	snow:     [{ type: "snow",      options: { density: 1, speed: 0.9, direction: driven(25) } }],
-	// Density 1 is snowstorm's own maximum, which is what a blizzard should be.
-	blizzard: [{ type: "snowstorm", options: { density: 1, speed: 2.6, direction: driven(30) } }],
+	// FXMaster 8.3 rebuilt snowstorm as a shader whose own default runs at speed 8, so the old 2.6
+	// was a slow drift. These are its `blizzard` preset in real units (density 1.8 of 2.4, speed
+	// about 8, scale about 1.5).
+	blizzard: [{ type: "snowstorm", options: { density: 1.8, speed: 8, scale: 1.5, direction: driven(30) } }],
 });
 
 /**
@@ -260,9 +328,12 @@ export function weatherScene() {
  * @param   {{types: Set<string>, tint: boolean}} [disabled]  From `weatherFxDisabled`. Omitted,
  *          the whole sky is drawn, which is what keeps this readable as "what this weather looks
  *          like" with no world attached.
+ * @param   {{counterClockwise?: boolean, toStored?: Function|null}} [fxmaster]  How the installed
+ *          FXMaster reads its options: `counterClockwise` from `fxMasterTurnsCounterClockwise`, and
+ *          `toStored` from `fxMasterStoredOptions`. Omitted, the table is written as it stands.
  * @returns {object|null} An update object for `Scene#update`, or null when nothing would change.
  */
-export function weatherFxUpdate(sky, current = {}, disabled = null) {
+export function weatherFxUpdate(sky, current = {}, disabled = null, { counterClockwise: ccw = false, toStored = null } = {}) {
 	const effects = SKY_EFFECTS[sky] ?? null;
 	if (!effects) return null;
 
@@ -273,12 +344,14 @@ export function weatherFxUpdate(sky, current = {}, disabled = null) {
 	const update = {};
 	for (const fx of kept) {
 		const key = `${FX_KEY_PREFIX}${fx.type}`;
-		const options = { ...fx.options };
+		const options = { ...(toStored ? toStored(fx.type, { ...fx.options }) : fx.options) };
+		if (ccw && typeof options.direction === "number") options.direction = counterClockwise(options.direction);
 		// Already exactly this, so writing it again would be a scene update, a broadcast to every
 		// connected client, and a full teardown and rebuild of every emitter on every canvas, all
 		// to arrive back where the sky already was. `refreshWeatherFx` is documented as safe to run
 		// twice and IS run twice, and every part of the config screen reconciles on change.
-		if (sameEffect(current?.[key], fx)) continue;
+		// Compared AFTER the heading is converted, so a scene still holding the old heading is rewritten.
+		if (sameEffect(current?.[key], { type: fx.type, options })) continue;
 		Object.assign(options, staleOptionDeletions(fx));
 		update[`flags.${FXMASTER_ID}.effects.${key}`] = { type: fx.type, options };
 	}
@@ -428,7 +501,8 @@ export async function applyWeatherFx(sky) {
 	if (!scene) return false;
 
 	const current = scene.getFlag?.(FXMASTER_ID, "effects") ?? {};
-	return commitWeatherFx(scene, weatherFxUpdate(sky, current, weatherFxDisabled()));
+	const fxmaster = { counterClockwise: fxMasterTurnsCounterClockwise(), toStored: fxMasterStoredOptions() };
+	return commitWeatherFx(scene, weatherFxUpdate(sky, current, weatherFxDisabled(), fxmaster));
 }
 
 /**

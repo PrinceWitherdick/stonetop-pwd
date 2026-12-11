@@ -1201,6 +1201,32 @@ export function registerSettings() {
 		onChange: (value, _options, userId) => game.stonetop?.onExpeditionLog?.(value, userId),
 	});
 
+	// The world's own Die of Fate tables (dialogs/FateTablesWindow.js): the GM's tables for a perilous
+	// leg and for Make Camp, rolled on every expedition in place of the book's unless the trip's plan
+	// has its own (utils/fate-table-sources.js). Shape: `{ tables: [plan-shaped table] }`, each
+	// `{ id, use, title, die, rollTable, rows: [{ text, span }] }` (dialogs/expedition-plan.js).
+	// World-scoped, so every GM's walkthrough rolls the same tables.
+	game.settings.register(SYSTEM_ID, "worldFateTables", {
+		name: "Die of Fate Tables",
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: (_value, _options, userId) => game.stonetop?.onWorldFateTables?.(userId),
+	});
+
+	// The same window from Configure Settings, beside the system's other GM setups. The class opens
+	// it through `game.stonetop.openFateTables` (Ready.js): settings.js loads before the dialogs, and
+	// the menu cannot be pressed before ready.
+	game.settings.registerMenu(SYSTEM_ID, "worldFateTablesMenu", {
+		name: "stonetop.settings.fateTables.name",
+		label: "stonetop.settings.fateTables.label",
+		hint: "stonetop.settings.fateTables.hint",
+		icon: "fas fa-dice-d6",
+		type: _createOpenFateTablesMenuApp(),
+		restricted: true,
+	});
+
 	// The route the GM has SHOWN THE PLAYERS from the Run an Expedition walkthrough (its "Show
 	// players" button), for the player's own view of it: the chat card and the steading sheet's
 	// "See the route" button (utils/shared-route.js, dialogs/SharedRouteWindow.js). Separate from
@@ -2462,6 +2488,24 @@ export function mapPinNameRecord(formData = {}) {
 		else if (choice === MAP_PIN_NAME_CHOICES.hover) perMap[map.slug] = false;
 	}
 	return perMap;
+}
+
+/**
+ * The settings menu's door to the Die of Fate tables window. Core constructs the menu's `type` and
+ * renders it; this hands over to the window (see the menu's registration).
+ *
+ * A FormApplication subclass, not a plain class: `registerMenu` throws on any type that is not a
+ * FormApplication or ApplicationV2, and that throw stops `registerSettings` partway, leaving every
+ * later setting unregistered (settings-registration.test.js, "every menu type"). Built in a
+ * function because FormApplication does not exist when this module loads under the tests.
+ */
+function _createOpenFateTablesMenuApp() {
+	return class OpenFateTablesWindow extends FormApplication {
+		render() {
+			game.stonetop?.openFateTables?.();
+			return this;
+		}
+	};
 }
 
 /**

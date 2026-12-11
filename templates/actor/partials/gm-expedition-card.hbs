@@ -104,13 +104,13 @@
 					        data-uuid="{{this.uuid}}" data-doc-type="{{this.type}}"
 					        data-tooltip="{{#if unresolved}}{{localize "stonetop.gmToolkit.expeditions.entryGoneTip"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.entryOpenTip"}}{{/if}}"
 					        data-tooltip-direction="UP">
-						{{#if unresolved}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="fas fa-link-slash" aria-hidden="true"></i></span>{{else if img}}<img class="stonetop-gm-entry-thumb" src="{{this.img}}" alt="" draggable="false" loading="lazy">{{else}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="{{this.icon}}" aria-hidden="true"></i></span>{{/if}}<span class="stonetop-gm-encounter-entry-name">{{this.name}}</span>
+						{{> "stonetop.gm-entry-thumb"}}<span class="stonetop-gm-encounter-entry-name">{{this.name}}</span>
 					</button>
 					<button type="button" class="stonetop-gm-encounter-entry-remove"
 					        data-tooltip="{{localize "stonetop.gmToolkit.expeditions.removeEntry"}}" aria-label="{{localize "stonetop.gmToolkit.expeditions.removeEntry"}}" data-tooltip-direction="UP">
 						<i class="fas fa-xmark" aria-hidden="true"></i>
 					</button>
-					<input type="text" class="stonetop-gm-encounter-entry-note" value="{{this.note}}" maxlength="200"
+					<input type="text" class="stonetop-gm-encounter-entry-note stonetop-hint-stays" value="{{this.note}}" maxlength="200"
 					       placeholder="{{localize "stonetop.gmToolkit.expeditions.entryNotePlaceholder"}}"
 					       aria-label="{{localize "stonetop.gmToolkit.expeditions.entryNoteLabel"}}">
 				</li>
@@ -123,29 +123,32 @@
 
 		{{!-- THE FOOT: what to do with the card now, in the order the night goes, right-aligned
 		      under a hairline. The quiet toggle that files the card away once the trip is over,
-		      then Run, which opens the walkthrough on this trip — LAST, at the right-hand end,
-		      where a row of buttons ends and the eye lands.
+		      then Plan, which opens Plan an Expedition on this trip, then Run, which opens the
+		      walkthrough on it — LAST, at the right-hand end, where a row of buttons ends and the
+		      eye lands.
 
-		      RUN IS THE PRIMARY ACT and wears the slate CTA, against the quiet outline the toggle
-		      keeps: they sit side by side, and if both were outlines the pair would read as two
-		      halves of one control.
+		      RUN IS THE PRIMARY ACT and wears the slate CTA, against the quiet outline the other two
+		      keep: if all three were outlines the row would read as one control.
 
-		      IT SAYS "OPEN" ONCE THE CARD IS BOUND. A trip minted by the first press keeps
-		      everything the GM then writes into the walkthrough, and the second press reaches that
-		      same trip — so a button still offering to start one would be lying about what it is
-		      about to do. `tripLogged` is what turns it: a `tripId` set by the run itself
-		      (gm-expeditions-tab.js), never by hand, AND still in the walkthrough's log. A card whose
-		      trip was deleted from that log reads "Run" again, because the next press starts afresh. --}}
+		      IT SAYS "OPEN" ONCE THE TRIP HAS STARTED. Planning binds a card to its trip long before
+		      the night, so being bound is not enough: `tripStarted` is a trip still in the
+		      walkthrough's log that has set out, travelled a leg or come home (gm-expeditions-tab.js
+		      `markTripsOnTheRoad`). Before that, Run still opens the same trip, with whatever was
+		      planned for it, and says Run. --}}
 		<div class="stonetop-gm-card-foot">
 			<button type="button" class="stonetop-gm-encounter-used"
 			        data-tooltip="{{#if used}}{{localize "stonetop.gmToolkit.expeditions.markUnused"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.markUsed"}}{{/if}}"
 			        data-tooltip-direction="UP">
 				<i class="fas {{#if used}}fa-rotate-left{{else}}fa-check{{/if}}" aria-hidden="true"></i> <span class="stonetop-chip-text">{{#if used}}{{localize "stonetop.gmToolkit.expeditions.markUnusedShort"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.markUsedShort"}}{{/if}}</span>
 			</button>
+			<button type="button" class="stonetop-gm-expedition-plan"
+			        data-tooltip="{{localize "stonetop.gmToolkit.expeditions.planTip"}}" data-tooltip-direction="UP">
+				<i class="fas fa-pencil" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.gmToolkit.expeditions.plan"}}</span>
+			</button>
 			<button type="button" class="stonetop-gm-expedition-run"
-			        data-tooltip="{{#if this.tripLogged}}{{localize "stonetop.gmToolkit.expeditions.reopenTip"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.runTip"}}{{/if}}"
+			        data-tooltip="{{#if this.tripStarted}}{{localize "stonetop.gmToolkit.expeditions.reopenTip"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.runTip"}}{{/if}}"
 			        data-tooltip-direction="UP">
-				<i class="fas fa-person-hiking" aria-hidden="true"></i> <span class="stonetop-chip-text">{{#if this.tripLogged}}{{localize "stonetop.gmToolkit.expeditions.reopen"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.run"}}{{/if}}</span>
+				<i class="fas fa-person-hiking" aria-hidden="true"></i> <span class="stonetop-chip-text">{{#if this.tripStarted}}{{localize "stonetop.gmToolkit.expeditions.reopen"}}{{else}}{{localize "stonetop.gmToolkit.expeditions.run"}}{{/if}}</span>
 			</button>
 		</div>
 	</div>

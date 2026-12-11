@@ -30,7 +30,8 @@ beforeEach(() => {
 		// The walkthroughs are the GM's; a player's Introductions follows the cursor instead.
 		user:     { isGM: true },
 		stonetop: {
-			openExpedition:    () => { opened.push("expedition"); },
+			// The reload reopener, which asks for no mode: the macro's `openExpedition` forces Run.
+			reopenExpedition:  () => { opened.push("expedition"); },
 			openIntroductions: () => { opened.push("introductions"); },
 			openSpringBurst:   () => { opened.push("springBurst"); },
 		},

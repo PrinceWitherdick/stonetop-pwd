@@ -1,0 +1,5 @@
+{{!-- A gathered document's thumbnail: a broken link for one that no longer resolves, else its image,
+      else its type's glyph. Printed by the GM Toolkit's encounter and expedition cards and by Plan an
+      Expedition's linked documents and run sheet, all on one entry shape
+      (actors/gmtoolkit/gm-bundle-tab.js `resolveBundleEntry`). Context: an entry { unresolved, img, icon }. --}}
+{{#if this.unresolved}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="fas fa-link-slash" aria-hidden="true"></i></span>{{else if this.img}}<img class="stonetop-gm-entry-thumb" src="{{this.img}}" alt="" draggable="false" loading="lazy">{{else}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="{{this.icon}}" aria-hidden="true"></i></span>{{/if}}

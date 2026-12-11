@@ -169,6 +169,11 @@ export function uniqueSlugs(bases) {
 	});
 }
 
+/** Whether a value holds no words: null, undefined, or only whitespace once stringified. */
+export function isBlankText(value) {
+	return !String(value ?? "").trim();
+}
+
 /**
  * Whether `value` is an object to read keys off: not null and not an array. Loose on purpose: a
  * class instance passes too, as it did in every copy this replaces (a guard over flag data, a stored

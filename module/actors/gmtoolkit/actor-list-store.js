@@ -16,11 +16,16 @@
 // `system.wonders.2.answer` or `system.encounters.2.entries.0.note` write that means what it looks
 // like it means. That is also why a transform is handed the list rather than an index.
 //
+// ONE LINE PER LIST, NOT PER STORE. The queue is keyed by actor and path (`inTurn`), so a second
+// store over the same list (Plan an Expedition writes the toolkit's expedition cards through its
+// own, dialogs/expedition-card.js) waits behind the sheet's writes instead of racing them.
+//
 // THE CHAIN NEVER REJECTS. The failure is absorbed at the tail, so one write that could not land
 // (a lost permission, a closed world) does not wedge every write queued behind it for the rest of
 // the session. It is reported once, to the console and to the GM.
 import { error } from "../../utils/logger.js";
 import { localize } from "../../utils/i18n.js";
+import { inTurn } from "../../utils/turn-queue.js";
 
 export class ActorListStore {
 	/**
@@ -37,8 +42,6 @@ export class ActorListStore {
 		this.path = path;
 		this.normalize = normalize;
 		this.writeFailedKey = writeFailedKey;
-		// The tail of the write chain, so the next mutation reads the list the last one left.
-		this.writes = null;
 	}
 
 	/** Every row, normalized. Read fresh on each call: this is the live document. */
@@ -73,12 +76,12 @@ export class ActorListStore {
 			await this.sheet.actor.update({ [this.path]: next }, render ? {} : { render: false });
 			return true;
 		};
-		this.writes = (this.writes ?? Promise.resolve()).then(run).catch(err => {
+		const actor = this.sheet.actor;
+		return inTurn(`actor-list:${actor?.uuid ?? actor?.id}:${this.path}`, run).catch(err => {
 			error(`failed to write ${this.path}`, err);
 			ui.notifications?.error?.(localize(this.writeFailedKey));
 			return false;
 		});
-		return this.writes;
 	}
 
 	/** Set one field of one row. No write at all when the value is unchanged. */

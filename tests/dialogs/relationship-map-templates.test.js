@@ -436,7 +436,7 @@ describe("the window template", () => {
 		labelsHint: "why anybody would want this",
 		// THE TIE BAR'S SHELL, and only its shell: which swatch is pressed and what the arrows are
 		// called depend on a line nobody has clicked yet, so `RelmapTieBar` writes those on open.
-		maxLength: 60, labelField: "What it says", inkLabel: "Colour",
+		maxLength: 60, labelField: "What it says", labelHint: "Type what this line says", inkLabel: "Colour",
 		dirLabel: "Which way it is read", dashLabel: "The stroke",
 		inks: [{ key: "rose", name: "Rose" }, { key: "slate", name: "Slate" }],
 		// A PATTERN and not a finished phrase: which colour the trigger names changes with every
@@ -512,8 +512,7 @@ describe("the window template", () => {
 	});
 
 	// THE FIELD IS FIRST AND TAKES THE FOCUS, which is the whole of "click a line and start typing".
-	// It is clipped off the bar rather than drawn on it -- the words go on the LINE -- but it is
-	// still first in the markup, because that is where the focus lands and where a tab reaches it.
+	// First in the markup, because that is where the focus lands and where a tab reaches it.
 	it("opens the bar with the writing field", () => {
 		const html = render(context());
 		const bar = html.slice(html.indexOf("stonetop-relmap-tiebar"));
@@ -522,12 +521,16 @@ describe("the window template", () => {
 		expect(bar).toContain('maxlength="60"');
 	});
 
-	// A PROMPT PRINTED IN A BOX NOBODY CAN SEE is a string kept in step with nothing. What a line
-	// with nothing written on it looks like is a bare stretch of stroke, which is the truth.
-	it("prints no placeholder in a field that is not drawn", () => {
+	// THE BOX IS WHAT SAYS A CLICKED LINE TAKES TYPING, and its hint says what to type. A textarea,
+	// because that is the field that can wrap to show a long caption whole.
+	it("draws the writing field as a box with a hint, which can wrap", () => {
 		const html = render(context());
-		const field = html.slice(html.indexOf('data-relmap-tie="words"'));
-		expect(field.slice(0, field.indexOf(">"))).not.toContain("placeholder");
+		const at = html.indexOf('data-relmap-tie="words"');
+		const open = html.lastIndexOf("<", at);
+		const field = html.slice(open, html.indexOf(">", at) + 1);
+		expect(field.startsWith("<textarea")).toBe(true);
+		expect(field).toContain('placeholder="Type what this line says"');
+		expect(field).toContain('rows="1"');
 	});
 
 	// WHAT STANDS ON THE BAR IS THE ANSWER: a disc, a word, and the press that drops the palette.

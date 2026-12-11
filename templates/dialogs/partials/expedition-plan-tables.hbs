@@ -1,0 +1,80 @@
+{{!-- The GM's own Die of Fate tables (dialogs/fate-table-editor.js `fateTableEditorContext`), in the
+      Create a Site wizard's random-table box. Drawn by Plan an Expedition's "Die of Fate tables" step
+      (a trip's own) and by the Die of Fate tables window (the world's, dialogs/FateTablesWindow.js).
+
+      A table names its die and where its results come from: its own rows, each covering `span` faces
+      read from face 1 down, or a Foundry Roll Table (picked here, or dropped on the table), which then
+      supplies its own results and formula and is shown read-only. A table that covers fewer or more
+      faces than its die says so under it and is never refused. Rows have no ids: an edit writes the
+      table's rows whole.
+
+      Context: tables = { tables: [{ id, title, rows, rollCh, uses, dice, sources, linked, linkMissing,
+                                     link: { uuid, line, html }, short, over, replaces }], worldNote } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan" data-plan-list="fateTables">
+  {{#each this.tables.tables}}
+  <div class="stonetop-cs-rtable stonetop-exp-plan-table" data-plan-id="{{this.id}}" style="--cs-roll-ch: {{this.rollCh}}">
+    <div class="stonetop-cf-gear-row stonetop-field-btns">
+      <input type="text" class="stonetop-cf-input stonetop-cs-table-caption stonetop-cs-title stonetop-exp-plan-tfield" data-plan-key="title"
+             value="{{this.title}}" placeholder="{{localize "stonetop.expedition.plan.tables.captionPlaceholder"}}"
+             aria-label="{{localize "stonetop.expedition.plan.tables.caption"}}">
+      {{#unless this.linked}}
+      <select class="stonetop-cf-input stonetop-exp-plan-die" aria-label="{{localize "stonetop.expedition.plan.tables.dieLabel"}}"
+              data-tooltip="{{localize "stonetop.expedition.plan.tables.dieLabel"}}" data-tooltip-direction="UP">
+        {{#each this.dice}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+      {{/unless}}
+      <button type="button" class="stonetop-exp-plan-table-remove stonetop-cf-mini-btn stonetop-cf-mini-btn--danger"
+              aria-label="{{localize "stonetop.expedition.plan.tables.remove"}}"
+              data-tooltip="{{localize "stonetop.expedition.plan.tables.remove"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <label class="stonetop-cf-label stonetop-exp-plan-use-label">{{localize "stonetop.expedition.plan.tables.use"}}
+      <select class="stonetop-cf-input stonetop-exp-plan-use">
+        {{#each this.uses}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="stonetop-cf-label stonetop-exp-plan-use-label">{{localize "stonetop.expedition.plan.tables.source"}}
+      <select class="stonetop-cf-input stonetop-exp-plan-source">
+        <option value="">{{localize "stonetop.expedition.plan.tables.sourceOwn"}}</option>
+        {{#each this.sources}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+    {{#if this.linked}}
+    <p class="stonetop-cs-note">{{this.link.line}}</p>
+    <div class="stonetop-spring-body stonetop-exp-plan-linked">{{{this.link.html}}}</div>
+    <button type="button" class="stonetop-inline-btn stonetop-exp-plan-rolltable-open" data-uuid="{{this.link.uuid}}"><i class="fas fa-table-list" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.tables.openRollTable"}}</button>
+    {{else}}
+    {{#if this.linkMissing}}<p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.tables.linkGone"}}</p>{{/if}}
+    {{#each this.rows}}
+    <div class="stonetop-cf-gear-row stonetop-field-btns stonetop-cs-trow-line">
+      <span class="stonetop-cs-roll-no">{{this.roll}}</span>
+      <input type="text" class="stonetop-cf-input stonetop-cs-trow stonetop-cs-body stonetop-exp-plan-trow" data-plan-key="text" data-index="{{this.index}}"
+             value="{{this.text}}" placeholder="{{localize "stonetop.expedition.plan.tables.resultPlaceholder"}}"
+             aria-label="{{localize "stonetop.expedition.plan.tables.result"}}">
+      <label class="stonetop-cs-trow-span-wrap" data-tooltip="{{localize "stonetop.expedition.plan.tables.spanLabel"}}" data-tooltip-direction="UP">
+        <span aria-hidden="true">&times;</span>
+        <input type="number" class="stonetop-cf-input stonetop-cs-trow-span stonetop-cs-body stonetop-exp-plan-trow" data-plan-key="span" data-index="{{this.index}}"
+               min="1" max="{{this.max}}" step="1" value="{{this.span}}" aria-label="{{localize "stonetop.expedition.plan.tables.spanLabel"}}">
+      </label>
+      <button type="button" class="stonetop-exp-plan-trow-remove stonetop-cf-mini-btn stonetop-cf-mini-btn--danger" data-index="{{this.index}}"
+              aria-label="{{localize "stonetop.expedition.plan.tables.removeRow"}}"
+              data-tooltip="{{localize "stonetop.expedition.plan.tables.removeRow"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    {{/each}}
+    <button type="button" class="stonetop-exp-plan-trow-add stonetop-cf-mini-btn stonetop-cf-mini-btn--add"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.tables.addRow"}}</button>
+    {{#if this.short}}<p class="stonetop-cs-note">{{this.short}}</p>{{/if}}
+    {{#if this.over}}<p class="stonetop-cs-note">{{this.over}}</p>{{/if}}
+    <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.tables.dropHint"}}</p>
+    {{/if}}
+    {{#if this.replaces}}<p class="stonetop-cs-note">{{this.replaces}}</p>{{/if}}
+  </div>
+  {{else}}
+  <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.tables.empty"}}</p>
+  {{/each}}
+  <button type="button" class="stonetop-exp-plan-table-add stonetop-cf-mini-btn stonetop-cf-mini-btn--add" aria-haspopup="menu" aria-expanded="false"><i class="fas fa-table-list" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.tables.add"}}</button>
+  {{!-- On a trip's plan only: which of the world's own tables this trip rolls when it has none, and
+        the way to them (the world's window draws this partial without it). --}}
+  {{#if this.tables.worldNote}}
+  <p class="stonetop-cs-note">{{this.tables.worldNote}}</p>
+  <button type="button" class="stonetop-inline-btn stonetop-exp-plan-world-open"><i class="fas fa-dice-d6" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.tables.worldOpen"}}</button>
+  {{/if}}
+</div>

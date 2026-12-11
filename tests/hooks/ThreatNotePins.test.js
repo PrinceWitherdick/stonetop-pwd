@@ -12,19 +12,27 @@ vi.mock("../../module/journal/gm-prep-page.js", async (importOriginal) => ({
 	gmPrepPageById: (entryId, pageId) => h.pages.get(entryId + ":" + pageId) ?? null,
 }));
 
-const { SITE_PIN_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinTexture, onPreCreateThreatNote, refitGmPrepPins } =
-	await import("../../module/hooks/ThreatNotePins.js");
+const {
+	SITE_PIN_ICON_SUFFIX, SITE_PIN_PAST_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinTexture, onPreCreateThreatNote,
+	refitGmPrepPins,
+} = await import("../../module/hooks/ThreatNotePins.js");
+const { MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, PLACE_MARKER_ICON_SUFFIX } = await import("../../module/utils/map-pins.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 const { asColor } = await import("../fakes/color.js");
 
 const SITE_ICON = "systems/" + SYSTEM_ID + "/" + SITE_PIN_ICON_SUFFIX;
+const MOUND_ICON = "systems/" + SYSTEM_ID + "/" + SITE_PIN_PAST_ICON_SUFFIX;
+const WHITE = "#ffffff";
 const THREAT_ICON = "systems/" + SYSTEM_ID + "/" + THREAT_PIN_ICON_SUFFIX;
 const INK = "#1b1009";
 
-/** File a page under an entry/page id pair, the way a Note links to one. */
+/**
+ * File a page under an entry/page id pair, the way a Note links to one. Answers the note's link and
+ * the kind flag preCreate stamps on every pin dropped today.
+ */
 function filePage(entryId, pageId, page) {
 	h.pages.set(entryId + ":" + pageId, page);
-	return { entryId, pageId };
+	return { entryId, pageId, flags: { [SYSTEM_ID]: { [page.type]: true } } };
 }
 
 /** A pending Note document, with core’s updateSource recording what we stamped on it. */
@@ -39,16 +47,22 @@ describe("GM-prep map pins", () => {
 		globalThis.CONST = { TEXT_ANCHOR_POINTS: { BOTTOM: 1 } };
 	});
 
-	it("draws a dropped site as the Sites tab’s own mound, inked so it reads on cream book art", () => {
+	it("draws a dropped site exactly as the book's own places are drawn on the poster maps", () => {
+		// A GM's site and Gordin's Delve are the same kind of thing on the table's map, so the same
+		// pin, at the same size and tint. Checked against map-pins.js's own numbers, not copies.
 		const link = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
 		const note = pendingNote();
 
 		onPreCreateThreatNote(note, link);
 
+		expect(SITE_PIN_ICON_SUFFIX).toBe(PLACE_MARKER_ICON_SUFFIX);
 		expect(note.updated.texture.src).toBe(SITE_ICON);
-		// The tab glyph is authored white for a CSS mask; untinted it would be invisible on a map.
-		expect(note.updated.texture.tint).toBe(INK);
+		expect(note.updated.texture.tint).toBe(WHITE);
+		expect(note.updated.iconSize).toBe(MAP_PIN_ICON_SIZE);
+		expect(note.updated.fontSize).toBe(MAP_PIN_FONT_SIZE);
 		expect(note.updated.text).toBe("The Barrow");
+		// The label styling tells a site's marker from the book's by this flag.
+		expect(note.updated.flags[SYSTEM_ID].site).toBe(true);
 	});
 
 	it("leaves a threat pin wearing the torn note", () => {
@@ -58,7 +72,8 @@ describe("GM-prep map pins", () => {
 		onPreCreateThreatNote(note, link);
 
 		expect(note.updated.texture.src).toBe(THREAT_ICON);
-		expect(note.updated.texture.tint).toBe("#ffffff");
+		expect(note.updated.texture.tint).toBe(WHITE);
+		expect(note.updated.iconSize).toBe(80);
 	});
 
 	it("ignores a note that links to no prep page at all", () => {
@@ -69,12 +84,14 @@ describe("GM-prep map pins", () => {
 		expect(note.updated).toBeNull();
 	});
 
-	it("re-draws a site pinned before sites had their own glyph, and leaves everything else alone", async () => {
+	it("re-draws a site pinned in an older glyph, with the new glyph's sizes, and leaves everything else alone", async () => {
 		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
 		const threat = filePage("threats-entry", "p2", { name: "The Lichen", type: "threat" });
 		const scene = {
 			notes: [
 				{ id: "old-site", ...site, texture: { src: THREAT_ICON, tint: "#ffffff" } },
+				// What a site wore until it took the place marker.
+				{ id: "mound-site", ...site, iconSize: 80, fontSize: 44, texture: { src: MOUND_ICON, tint: INK } },
 				{ id: "threat", ...threat, texture: { src: THREAT_ICON, tint: "#ffffff" } },
 				// The GM pointed this one at art of their own. A pass that runs every load and
 				// stomps that decision would stomp it forever.
@@ -86,17 +103,61 @@ describe("GM-prep map pins", () => {
 
 		const written = await refitGmPrepPins({ scenes: [scene], isGM: true });
 
-		expect(written).toBe(1);
+		expect(written).toBe(2);
 		expect(scene.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
 		const [type, updates] = scene.updateEmbeddedDocuments.mock.calls[0];
 		expect(type).toBe("Note");
-		expect(updates).toEqual([{ _id: "old-site", texture: gmPrepPinTexture("site") }]);
+		const redrawn = (id) => ({
+			_id: id, texture: gmPrepPinTexture("site"),
+			iconSize: MAP_PIN_ICON_SIZE, fontSize: MAP_PIN_FONT_SIZE,
+			flags: { [SYSTEM_ID]: { site: true } },
+		});
+		expect(updates).toEqual([redrawn("old-site"), redrawn("mound-site")]);
+	});
+
+	it("leaves the book's own place markers alone, though they wear the same glyph as a site", async () => {
+		const scene = {
+			notes: [{ id: "delve", entryId: "gazetteer-delve", pageId: null, texture: { src: SITE_ICON, tint: WHITE } }],
+			updateEmbeddedDocuments: vi.fn(async () => {}),
+		};
+
+		expect(await refitGmPrepPins({ scenes: [scene], isGM: true })).toBe(0);
+		expect(scene.updateEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("backfills the kind flag on a pin that already looks right, and only the flag", async () => {
+		// A pin dropped before preCreate stamped its kind. `noteKind` reads that flag to tell a site's
+		// place marker from the book's, so the refit writes it once; after that the pin agrees.
+		const { flags: _stamped, ...link } = filePage("threats-entry", "p2", { name: "The Lichen", type: "threat" });
+		const scene = {
+			notes: [{ id: "threat", ...link, texture: { src: THREAT_ICON, tint: WHITE } }],
+			updateEmbeddedDocuments: vi.fn(async () => {}),
+		};
+
+		expect(await refitGmPrepPins({ scenes: [scene], isGM: true })).toBe(1);
+		expect(scene.updateEmbeddedDocuments).toHaveBeenCalledWith("Note", [
+			{ _id: "threat", flags: { [SYSTEM_ID]: { threat: true } } },
+		]);
+	});
+
+	it("keeps the size a GM gave a pin already in the current glyph", async () => {
+		// Only a change of glyph brings the sizes with it; a GM who resized their own pin keeps it.
+		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
+		const scene = {
+			notes: [{ id: "site", ...site, iconSize: 120, texture: { src: SITE_ICON, tint: INK } }],
+			updateEmbeddedDocuments: vi.fn(async () => {}),
+		};
+
+		expect(await refitGmPrepPins({ scenes: [scene], isGM: true })).toBe(1);
+		expect(scene.updateEmbeddedDocuments).toHaveBeenCalledWith("Note", [
+			{ _id: "site", texture: gmPrepPinTexture("site") },
+		]);
 	});
 
 	it("writes nothing on a world whose pins already agree", async () => {
 		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
 		const scene = {
-			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: INK } }],
+			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: WHITE } }],
 			updateEmbeddedDocuments: vi.fn(async () => {}),
 		};
 
@@ -112,7 +173,7 @@ describe("GM-prep map pins", () => {
 		// opposite of the "silent once they agree" contract that makes it safe to run at boot.
 		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
 		const scene = {
-			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: asColor(INK) } }],
+			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: asColor(WHITE) } }],
 			updateEmbeddedDocuments: vi.fn(async () => {}),
 		};
 
@@ -124,7 +185,7 @@ describe("GM-prep map pins", () => {
 		// The other half of the same seam: reading a Color must not become "agree with anything".
 		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
 		const scene = {
-			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: asColor("#ffffff") } }],
+			notes: [{ id: "site", ...site, texture: { src: SITE_ICON, tint: asColor(INK) } }],
 			updateEmbeddedDocuments: vi.fn(async () => {}),
 		};
 

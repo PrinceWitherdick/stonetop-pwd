@@ -24,8 +24,35 @@
 // reaches the caller. That close-time save used to exist on ONE of these two dialogs, which meant
 // dismissing the other with Escape or the X silently lost the edit; sharing the shell gives both
 // the better of the two behaviours rather than leaving them to drift.
+//
+// ENTER BELONGS TO THE EDITOR. Core's V1 Dialog listens for Enter on `document` and presses the
+// default button whenever focus is inside the window, exempting only a `<textarea>`. ProseMirror is
+// a contenteditable, so every Enter (Shift and Ctrl too) closed the window instead of breaking the
+// line. `NotesDialog` hands Enter back while focus is anywhere in the editor, its toolbar included;
+// Enter on the Done button still presses it. Guarded by tests/dialogs/prose-notes-dialog.test.js.
 import { enrichHTML } from "../utils/foundry-compat.js";
 import { attachFrontOnOpen } from "../utils/front-on-open.js";
+
+/** Whether an Enter with `active` focused belongs to the editor rather than the Done button. PURE. */
+export function enterBelongsToEditor(root, active) {
+	if (!root?.contains?.(active)) return false;
+	return !!(active.isContentEditable || active.closest?.("prose-mirror"));
+}
+
+// Built on first use, not at import: `Dialog` is Foundry's global, and the unit tests define it
+// per test. Rebuilt if that global has changed since.
+let NotesDialog = null;
+function notesDialogClass() {
+	if (NotesDialog?.base === Dialog) return NotesDialog;
+	NotesDialog = class extends Dialog {
+		_onKeyDown(event) {
+			if (event.key === "Enter" && enterBelongsToEditor(this.element?.[0], document.activeElement)) return;
+			return super._onKeyDown(event);
+		}
+	};
+	NotesDialog.base = Dialog;
+	return NotesDialog;
+}
 
 /**
  * Open a rich-notes editor over one string, and call back with every committed edit.
@@ -100,7 +127,7 @@ export async function openProseNotesDialog({
 			.catch(() => unsay(next, previous));
 	};
 
-	const dialog = new Dialog({
+	const dialog = new (notesDialogClass())({
 		title,
 		content,
 		buttons: { done: { icon: '<i class="fas fa-check" aria-hidden="true"></i>', label: doneLabel } },

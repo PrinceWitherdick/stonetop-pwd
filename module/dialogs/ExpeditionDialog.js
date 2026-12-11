@@ -1,10 +1,13 @@
 import { StepperDialog } from "./StepperDialog.js";
+import { getWalkthroughResume } from "./walkthrough-resume.js";
+import { normalizePlan } from "./expedition-plan.js";
+import { withExpeditionPlan } from "./expedition-plan-steps.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { gazetteerUuid } from "../utils/gazetteer-notes.js";
 import { TIER_LABELS } from "../utils/move-results.js";
 // `openOrFocus` cannot serve `openOnTrip`: it brings an already-open window to the front without
 // running the factory, and that window still has to be told which trip to switch to.
-import { findOpenApp } from "../utils/open-windows.js";
+import { findOpenApp, redrawWhenFree } from "../utils/open-windows.js";
 import { crewExists, customGroupPresent, customGroupSize } from "../utils/crew.js";
 import { followerInParty } from "../actors/character/follower-party.js";
 import { partyFollowersOf } from "../actors/character/follower-roster.js";
@@ -23,7 +26,6 @@ import { CHART_GROUPS, HOME_GROUP, chartPicked, chartEntryText, chartGroupOf } f
 import { pickOrWriteOption } from "./content-picker.js";
 import { contentElement } from "../utils/dialogv2-content.js";
 import { askWithButtons, confirmOutcome } from "../utils/ask-with-buttons.js";
-import { FATE_TABLES, fateTableList } from "../data/fate-tables.js";
 import { saveChronicleFromButton, findExpeditionChroniclePage, deleteExpeditionChroniclePage } from "../utils/chronicle.js";
 import { chartedLines } from "../utils/chronicle-core.js";
 import {
@@ -445,9 +447,13 @@ const _STEPS = [
 					<li><strong>Repeat</strong>, then transition to the next leg or point of interest.</li>
 				</ol>
 				<p>The <strong>exploration moves</strong> step two reaches for are listed down the side of this window, on every step. And keep using your standard GM moves too: ask provocative questions, use up their resources, separate them, show downsides.</p>
-				<p>Save <strong>perilous</strong> travel for truly dangerous legs. On each perilous leg, and each time they <em>Make Camp</em> in a perilous area, point to a looming danger or introduce one already established, then see how they respond. If you like, let the Die of Fate set it:</p>
-				${fateTableList(FATE_TABLES.perilous)}`,
+				<p>Save <strong>perilous</strong> travel for truly dangerous legs. On each perilous leg, and each time they <em>Make Camp</em> in a perilous area, point to a looming danger or introduce one already established, then see how they respond. If you like, let the Die of Fate set it:</p>`,
+		// The table is printed by the template under the body, not baked into it: a trip whose plan
+		// holds its own perilous table prints and rolls that one instead (`_stepFateTable`).
 		fate:  "perilous",
+		// The plan, printed for the night: waypoints, encounters, the GM's own tables, the card's
+		// documents and notes (dialogs/expedition-plan-steps.js `_runSheet`).
+		runSheet: true,
 		// Struggle as One is the move a leg of the journey reaches for most, so the step can call it.
 		// After the Die of Fate, because the die sets how dangerous the leg is and the struggle is
 		// the party meeting that danger. Called from here it starts with "part of a journey" ticked
@@ -505,8 +511,7 @@ const _STEPS = [
 				   they've settled in, before you decide what the night holds, ask if anyone wants
 				   to <strong>Keep Company</strong>.</p>
 				<p>When they <strong>Make Camp</strong> and you're unsure if the night stays quiet, roll the Die of Fate.
-				   Consider advantage or disadvantage on it, depending on how well prepared they are:</p>
-				${fateTableList(FATE_TABLES.camp)}`,
+				   Consider advantage or disadvantage on it, depending on how well prepared they are:</p>`,
 		fate:  "camp",
 		// Deprivation sits BELOW the die, not above it. The prose above the button is the camp
 		// itself and the table the die reads against, so the button belongs at the end of that
@@ -574,7 +579,140 @@ const _STEPS = [
 	},
 ];
 
-export class ExpeditionDialog extends StepperDialog {
+/**
+ * Bring the labels on whatever the log's trips hold out of the steading's stores up to date with
+ * what each trip is now called. Module-level so `renameTrip` can do it with no window open.
+ */
+/** The steading actor plus its wrapper, or null when the world has no steading sheet yet. */
+function steadingWrapper() {
+	const actor = getStonetopSteadingActor();
+	if (!actor) return null;
+	return { actor, steading: actor.typedActor ?? new StonetopSteading(actor) };
+}
+
+async function syncHeldAssets(log) {
+	const steading = steadingWrapper()?.steading;
+	if (!steading) return;
+	try {
+		await steading.reconcileHeldAssets(expeditionNames(log));
+	} catch (err) {
+		warn("Could not bring the steading's requisitioned assets up to date:", err);
+	}
+}
+
+/**
+ * Retitle one trip in `store`'s log, read afresh in the log's turn (timeline-expedition-record.js
+ * `patchTrip`); then the steading's held-asset labels (`sync`), and the trip's timeline rows when it
+ * is on the timeline (a title the GM typed over there stays theirs). Nothing for an unknown trip or
+ * an unchanged title. Module-level so `renameTrip` can do it with no window open.
+ */
+async function renameTripIn(store, tripId, value, sync = syncHeldAssets) {
+	const { patchTrip, recordTrip } = await import("../timeline/timeline-expedition-record.js");
+	let onTimeline = false;
+	const renamed = await patchTrip(store, { id: tripId }, entry => {
+		if (entry.title === value) return false;
+		entry.title = value;
+		onTimeline = !!entry.timelineRecorded;
+	});
+	if (!renamed) return;
+	await sync(store.read());
+	// After the turn, not in it: `recordTrip` writes the trip through that same turn.
+	if (onTimeline) await recordTrip({ store, tripId });
+}
+
+/** A run step by key, for the plan steps that are the SAME step (one implementation, one answer). */
+const runStep = key => _STEPS.find(s => s.key === key);
+
+// Plan an Expedition: Book I p.340 "What to prep", as eight steps on the same window and the same
+// trip as Run an Expedition (`_mode`). Chart a Course and The route ARE the run list's step objects
+// spread with a prep body, so their `qa` and `journey` are shared by identity and there is one
+// stored answer (tests/dialogs/expedition-plan-mode.test.js). The rest are flags the plan mixin's
+// getData reads (dialogs/expedition-plan-steps.js). The facts are the intro step's "What to prep"
+// aside, which this follows rather than restates.
+const _PLAN_STEPS = [
+	{
+		key:       "planStart",
+		title:     "The expedition",
+		icon:      "fa-map-location-dot",
+		body:      `<p>If you know an expedition is in the PCs' future, there's plenty you can prepare in advance (p.340). None of it is required, but prep helps the journey go smoothly in play. Name the trip in the box above and say what is driving it: a threat, an opportunity, or a plan of their own.</p>
+				<p>Everything here saves as you type. Close the window whenever you like: the <strong>Plan</strong> button on the expedition's card in the GM Toolkit brings you back to it.</p>`,
+		planStart: true,
+	},
+	{
+		...runStep("chart"),
+		body: `<p><em>Optional.</em> <strong>Chart the course</strong> first (p.340). Look at where they're going and their likely routes, and make your <em>Chart a Course</em> choices now: the <strong>requirements</strong> and <strong>challenges</strong> the season, the terrain and the threats along the way suggest (p.302).</p>
+				<p>They will be waiting on <strong>Chart a Course</strong> and on <strong>Running the journey</strong> when you run it, with tick boxes to mark off as you present them.</p>`,
+	},
+	{
+		...runStep("journey"),
+		body: `<p><em>Optional.</em> <strong>Draw a map</strong> of the route you expect them to take. Pick where they set out from and where they're bound, or lay the way out by hand on the map; the times are the book's own travel table.</p>
+				<p>The next step turns the route into its points of interest and legs.</p>`,
+	},
+	{
+		key:            "waypoints",
+		title:          "Points of interest & legs",
+		icon:           "fa-signs-post",
+		body:           `<p><em>Optional.</em> <strong>Points of interest</strong> are any landmark not yet seen in play (or changed since their last visit), anywhere you mean to frame a scene and make a GM move, and the destination. <strong>Legs</strong> are the stretches between them, with how long each is likely to take.</p>
+				<p>For each, jot a description no longer than a sentence, 2&ndash;3 impressions (ideally senses other than sight), questions to ask the players, which charted challenges you plan to bring in there, and any other dangers or discoveries you expect.</p>`,
+		planWaypoints:  true,
+	},
+	{
+		key:            "encounters",
+		title:          "Encounters",
+		icon:           "fa-dragon",
+		body:           `<p><em>Optional.</em> Prepare up to <strong>7 encounters</strong>: dangers, discoveries, or events to drop in on a player move or just to break things up. Keep each to 1&ndash;3 sentences, tie it into a larger story, and give any creature a disposition or activity.</p>`,
+		planEncounters: true,
+	},
+	{
+		key:        "fateTables",
+		title:      "Die of Fate tables",
+		icon:       "fa-dice-d6",
+		body:       `<p><em>Optional.</em> Consider a <strong>Die of Fate table</strong> of your own: for the weather (p.324), for events while they <em>Make Camp</em> (p.334), or for encounters while travelling through a perilous area (p.323).</p>
+				<p>A table for a perilous leg or for making camp takes the book's place on the step that rolls it. The rest wait on <strong>Running the journey</strong>, with a button to roll each.</p>`,
+		planTables: true,
+	},
+	{
+		key:      "cast",
+		title:    "Who & what they'll meet",
+		icon:     "fa-users",
+		body:     `<p><em>Optional.</em> Create each <strong>site</strong> (p.355), <strong>danger</strong> (p.379), <strong>discovery</strong> (p.421) and <strong>NPC</strong> (p.453) they're likely to encounter, in as much or as little detail as you find useful, and write up any <strong>followers</strong> (p.474) or other NPCs you expect to join the party.</p>
+				<p>Drag them here to gather them on this expedition's card. For places in <strong>Book II</strong>, note the page or link the journal.</p>`,
+		planCast: true,
+	},
+	{
+		key:        "planReview",
+		title:      "Review",
+		icon:       "fa-clipboard-check",
+		body:       `<p>Here is the plan as it stands. Anything you left blank is simply not there.</p>`,
+		planReview: true,
+		isFinal:    true,
+	},
+];
+
+// What differs between the two step lists, in one place: the window reads these through
+// `_modeSpec` rather than asking `_planning` once per string (tests/dialogs/expedition-plan-mode.test.js).
+// `movesRail`: the exploration moves are for the road, and the plan steps want the width.
+const MODE_I18N = "stonetop.expedition.plan";
+const MODES = {
+	run: {
+		steps:       _STEPS,
+		title:       `${MODE_I18N}.runTitle`,
+		bannerNew:   `${MODE_I18N}.runBannerNew`,
+		banner:      `${MODE_I18N}.runBanner`,
+		placeholder: `${MODE_I18N}.runNamePlaceholder`,
+		movesRail:   true,
+	},
+	plan: {
+		steps:       _PLAN_STEPS,
+		title:       `${MODE_I18N}.title`,
+		bannerNew:   `${MODE_I18N}.bannerNew`,
+		banner:      `${MODE_I18N}.banner`,
+		placeholder: `${MODE_I18N}.namePlaceholder`,
+		movesRail:   false,
+	},
+};
+
+export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	// The rail's die: what it last drew (so the next draw avoids repeating it) and the walk
 	// currently running down the rail, so a second click can abandon the first. The same drawer
 	// the GM Toolkit's three lists hold one of (gm-move-drawer.js) — this rail is one section
@@ -610,7 +748,53 @@ export class ExpeditionDialog extends StepperDialog {
 		return `${this._log().currentId ?? ""}:${stepKey}`;
 	}
 
-	get _steps() { return _STEPS; }
+	// Two step lists on one window and one trip: "run" (the walkthrough) or "plan" (Plan an
+	// Expedition). Read through `_planning` only, never `_mode` bare: every expedition suite builds
+	// the dialog with `Object.create(ExpeditionDialog.prototype)` and no constructor, so an unset
+	// mode has to read as run (tests/dialogs/expedition-plan-mode.test.js).
+	get _planning() { return this._mode === "plan"; }
+
+	get _modeKey() { return this._planning ? "plan" : "run"; }
+
+	get _modeSpec() { return MODES[this._modeKey]; }
+
+	get _steps() { return this._modeSpec.steps; }
+
+	get title() {
+		return localize(this._modeSpec.title);
+	}
+
+	/**
+	 * Change which list the window walks. Into run mode on a trip already under way it lands on
+	 * Running the journey, which is where a GM pressing Run on a trip in progress wants to be.
+	 * `stepKey` lands on that step of the new list (the run sheet's "Edit the plan" goes straight to
+	 * the waypoints).
+	 */
+	async _setMode(mode, { stepKey = null } = {}) {
+		const next = mode === "plan" ? "plan" : "run";
+		if (next === this._modeKey && !stepKey) return;
+		await this._closeMapWindows();
+		this._mode = next;
+		this._step = this._landingStep(stepKey);
+		this._lastVia = "jump";
+		await this.render(false);
+		// AppV1 writes the header only on the outer render, which render(false) skips.
+		const head = this.element?.[0]?.querySelector(".window-title");
+		if (head) head.textContent = this.title;
+	}
+
+	/**
+	 * Where a switch into the current mode lands: `stepKey`'s step, else Running the journey for a
+	 * trip already under way in run mode, else the top. Shared by `_setMode` and a fresh window
+	 * opened in the other mode (`open`), so the hotbar macro lands where the window's own switch does.
+	 */
+	_landingStep(stepKey = null) {
+		const steps = this._steps;
+		const at = stepKey ? steps.findIndex(s => s.key === stepKey) : -1;
+		if (at >= 0) return at;
+		if (this._modeKey === "run" && tripUnderWay(this._currentExpedition())) return Math.max(0, steps.findIndex(s => s.key === "running"));
+		return 0;
+	}
 
 	/** Each new step fades in (StepperDialog#_stepMotion; the keyframes are `stonetop-guide-step-in`). */
 	get _stepMotion() { return true; }
@@ -634,6 +818,13 @@ export class ExpeditionDialog extends StepperDialog {
 				|| !!htmlToPlainText(trip.requisition),
 			running:     () => !!trip.setOut?.season,
 			home:        () => !!trip.timelineRecorded?.season,
+			// The plan's own steps: something written on each.
+			planStart:   () => !!String(trip.title ?? "").trim() || !!String(trip.plan?.why ?? "").trim(),
+			waypoints:   () => normalizePlan(trip.plan).waypoints.length > 0,
+			encounters:  () => normalizePlan(trip.plan).encounters.length > 0,
+			fateTables:  () => normalizePlan(trip.plan).fateTables.length > 0,
+			// Read off the bound card, which getData looks up before this runs (`_castTicked`).
+			cast:        () => !!this._castTicked,
 		};
 		const steps = this._steps;
 		return entries.map(entry => ({ ...entry, isDone: !!done[steps[entry.index]?.key]?.() }));
@@ -660,6 +851,17 @@ export class ExpeditionDialog extends StepperDialog {
 		if (!open?.rendered) return;
 		if (userId && userId === game.user?.id) open._logBase = normalizeLog(value);
 		else open._foldRemoteLog(value);
+	}
+
+	/**
+	 * The world's Die of Fate tables changed (dialogs/FateTablesWindow.js): the step's table and the
+	 * tables step's note may name a different one now. Redrawn when no box is being typed in, and
+	 * only on a step that reads them: the tables window saves as the GM types beside the wizard.
+	 */
+	static onFateTablesChanged() {
+		const open = findOpenApp(w => w.id === "stonetop-expedition");
+		const step = open?.rendered ? open._stepNav().step : null;
+		if (step?.fate || step?.planTables) open._redrawWhenFree();
 	}
 
 	_foldRemoteLog(value) {
@@ -693,33 +895,34 @@ export class ExpeditionDialog extends StepperDialog {
 	 * activateListeners). That also covers a field a render takes away, which fires no blur.
 	 */
 	_redrawWhenFree() {
-		const root = this.element?.[0];
-		const active = globalThis.document?.activeElement;
-		if (root && active && root.contains(active) && /^(TEXTAREA|INPUT|SELECT)$/.test(active.tagName)) {
-			if (this._redrawOnBlur) return;
-			const waiting = this._redrawOnBlur = {};
-			active.addEventListener("blur", () => setTimeout(() => {
-				if (this._redrawOnBlur !== waiting) return;
-				this._redrawOnBlur = null;
-				this._redrawWhenFree();
-			}, 0), { once: true });
-			return;
-		}
-		this.render(false);
+		redrawWhenFree(this);
 	}
 
 	/** @param {{atStart?: boolean}} [options]  Open on the first step rather than the saved one
 	 *  (a trip minted a moment ago has nothing on any later step). */
-	static open({ atStart = false } = {}) {
+	static open({ atStart = false, mode } = {}) {
 		// GM prep, on a world setting only a GM can write: a player's window would take every word
 		// typed into it and save none of them, and show the GM's notes on every trip besides.
 		if (!game.user?.isGM) {
 			ui.notifications?.warn?.(localize("stonetop.expedition.gmOnly"));
 			return null;
 		}
+		// `openOrFocus` only focuses a window already up, so a mode asked of one is switched here.
+		const open = findOpenApp(w => w.id === "stonetop-expedition");
+		if (open?.rendered && mode && mode !== open._modeKey) {
+			open._setMode(mode).catch(err => warn("could not switch the expedition window's mode", err));
+			open.bringToTop();
+			return open;
+		}
 		return openOrFocus("stonetop-expedition", () => {
 			const dialog = new ExpeditionDialog();
-			dialog._restoreStep();   // reopen on the step left off at before a reload
+			dialog._restoreStep();   // reopen on the step and in the mode left off at before a reload
+			// A mode asked for over a record left in the other one lands as the window's own switch
+			// would (`_landingStep`): the saved step was a place in the other list.
+			if (mode && mode !== dialog._modeKey) {
+				dialog._mode = mode;
+				dialog._step = dialog._landingStep();
+			}
 			// After the restore, so the rest of the saved record (the rail's fold) still applies.
 			if (atStart) dialog._step = 0;
 			return dialog.render(true);
@@ -736,7 +939,10 @@ export class ExpeditionDialog extends StepperDialog {
 	 *
 	 * Here and not in the tab, so the tab keeps no second opinion of how a trip is stored.
 	 *
-	 * @returns {{ids: Set<string>, underWay: Set<string>}}
+	 * `started` is the ones that have set out, travelled a leg or come home: planning binds a card to
+	 * its trip long before the night, so Run turns to "Open" on this rather than on `ids`.
+	 *
+	 * @returns {{ids: Set<string>, underWay: Set<string>, started: Set<string>}}
 	 */
 	static loggedTrips() {
 		const open = findOpenApp(w => w.id === "stonetop-expedition");
@@ -744,6 +950,7 @@ export class ExpeditionDialog extends StepperDialog {
 		return {
 			ids:      new Set(log.list.map(entry => entry?.id)),
 			underWay: new Set(log.list.filter(tripUnderWay).map(entry => entry?.id)),
+			started:  new Set(log.list.filter(entry => tripUnderWay(entry) || !!entry?.timelineRecorded?.season).map(entry => entry?.id)),
 		};
 	}
 
@@ -775,15 +982,21 @@ export class ExpeditionDialog extends StepperDialog {
 	 * @param {object} options
 	 * @param {string} [options.tripId]  The trip to open. Ignored when the log has no such trip.
 	 * @param {string} [options.title]   What to call a trip that has to be minted.
+	 * @param {"run"|"plan"} [options.mode]  Which list to walk it in: the card's Run or its Plan.
+	 * @param {string} [options.mintId]  The id to give a trip that has to be minted: New expedition
+	 *   picks it before making its card, so the card is bound in the write that makes it.
 	 * @returns {Promise<string>} the id of the trip now being walked.
 	 */
-	static async openOnTrip({ tripId = "", title = "" } = {}) {
-		const mint = () => ({ id: foundry.utils.randomID(), title: String(title ?? "").trim(), createdAt: serverNow() });
+	static async openOnTrip({ tripId = "", title = "", mode = "run", mintId = "" } = {}) {
+		const mint = () => ({ id: mintId || foundry.utils.randomID(), title: String(title ?? "").trim(), createdAt: serverNow() });
 		const open = findOpenApp(w => w.id === "stonetop-expedition");
 		if (open?.rendered) {
+			const wrongMode = mode !== open._modeKey;
 			const known = !!tripId && open._log().list.some(e => e.id === tripId);
 			if (known) {
-				await open._switchExpedition(tripId);
+				// One render: in the other mode, `_setMode` draws the switched trip.
+				await open._switchExpedition(tripId, { render: !wrongMode });
+				if (wrongMode) await open._setMode(mode);
 				open.bringToTop();
 				return tripId;
 			}
@@ -792,9 +1005,12 @@ export class ExpeditionDialog extends StepperDialog {
 			// were, which is the same courtesy the switcher in the log bar already extends.
 			const entry = mint();
 			await open._persistLog(addExpedition(open._log(), entry));
-			await open._closeMapWindows();
-			open._step = 0;
-			open.render(false);
+			if (wrongMode) await open._setMode(mode);
+			else {
+				await open._closeMapWindows();
+				open._step = 0;
+				open.render(false);
+			}
 			open.bringToTop();
 			return entry.id;
 		}
@@ -807,7 +1023,7 @@ export class ExpeditionDialog extends StepperDialog {
 		});
 		// A new trip starts at the top; the restore would have put it on whatever step the LAST
 		// trip was left on.
-		ExpeditionDialog.open({ atStart: !known });
+		ExpeditionDialog.open({ atStart: !known, mode });
 		return id;
 	}
 
@@ -832,12 +1048,22 @@ export class ExpeditionDialog extends StepperDialog {
 	//
 	// Read back as `!!`, so a record written before it existed — and one from a reader who
 	// never touched the handle — opens the rail, which is the state the moves are worth having.
+	//
+	// `mode` too, while planning, so a reload comes back in Plan (the reopener is `reopenExpedition`,
+	// which asks for no mode; walkthrough-resume.js). A run record keeps its shape, and a record
+	// still saying "plan" once back in Run is cleared with an `undefined`: the record is PATCHED,
+	// never replaced, so leaving the key out would keep the stale one.
 	_resumeExtras() {
-		return { movesRailCollapsed: this._movesRailCollapsed };
+		const extras = { movesRailCollapsed: this._movesRailCollapsed };
+		if (this._planning) extras.mode = "plan";
+		else if (getWalkthroughResume(RESUME_KEY)?.mode) extras.mode = undefined;
+		return extras;
 	}
 
+	// The mode picks `_steps`; the base applies extras before it looks up the saved step's key.
 	_applyResumeExtras(saved) {
 		this._movesRailCollapsed = !!saved?.movesRailCollapsed;
+		this._mode = saved?.mode === "plan" ? "plan" : "run";
 	}
 
 	static get defaultOptions() {
@@ -878,7 +1104,8 @@ export class ExpeditionDialog extends StepperDialog {
 			// scrolls. Changing step scrolls back to the top (see StepperDialog._render).
 			scrollY:   [".stonetop-guide-main", ".stonetop-guide-toc"],
 			// Reuse the spring dialog's window-content reset + body/qa/tier styling.
-			classes:   ["stonetop", "stonetop-spring-dialog", "stonetop-expedition-dialog"],
+			// `stonetop-cs-host`: the Create a Site wizard's cards and tables, which the plan wears.
+			classes:   ["stonetop", "stonetop-spring-dialog", "stonetop-expedition-dialog", "stonetop-cs-host"],
 		});
 	}
 
@@ -937,6 +1164,11 @@ export class ExpeditionDialog extends StepperDialog {
 		html.find(".stonetop-guide-moves-sidebar .stonetop-section-randomize")
 			.on("click", ev => { ev.preventDefault(); this._drawExplorationMove(ev.currentTarget); });
 		html.find(".stonetop-spring-done").on("click", () => this.close());
+		// Plan and Run are one window: these change which list it walks, on the same trip.
+		html.find(".stonetop-exp-plan-run").on("click", () => this._setMode("run"));
+		html.find(".stonetop-exp-plan-open").on("click", () => this._setMode("plan"));
+		// Every plan step's controls, and the run sheet's (dialogs/expedition-plan-steps.js).
+		this._bindPlan(html);
 		// Expedition-log bar: rename the current trip, switch trips, start a fresh one.
 		html.find(".stonetop-exp-title").on("change", ev => this._saveTitle(ev.currentTarget.value));
 		html.find(".stonetop-exp-switch").on("change", ev => this._switchExpedition(ev.currentTarget.value));
@@ -1099,6 +1331,8 @@ export class ExpeditionDialog extends StepperDialog {
 		const label     = current && expeditionLabel(current, currentAt);
 		// Solved once for the rail, the road panel and the chip; no trip has no route.
 		const route     = current ? this._journeyRoute() : null;
+		// Read off the bound GM Toolkit card, for the rail's tick on Who & what they'll meet.
+		this._castTicked = this._planning && current ? await this._planCastTicked(current) : false;
 		const data = {
 			...nav,
 			steps:      this._railTicks(nav.steps, route),
@@ -1109,7 +1343,11 @@ export class ExpeditionDialog extends StepperDialog {
 			// line less between the banner and the step's prose. The opening page leaves it
 			// off — the bar's own field is right below, holding that name and taking your
 			// edits to it, and the heading would only be saying back what you are typing.
-			bannerSub:  this._step === 0 || !label ? "Run an expedition" : `Expedition: ${label}`,
+			bannerSub:  this._bannerSub(label),
+			planning:   this._planning,
+			hideMovesRail: !this._modeSpec.movesRail,
+			// Run's opening page offers the wizard on the trip, under the "What to prep" it walks.
+			planOpen:   !this._planning && step.key === "intro" && !!game.user?.isGM,
 			// The expedition-log bar atop the walkthrough: the current trip's name, a
 			// switcher (only with more than one), a delete (once any exist), and New.
 			// Only the opening step carries the bar itself. Naming a trip, switching to
@@ -1124,6 +1362,9 @@ export class ExpeditionDialog extends StepperDialog {
 				// its key: the key would be a name spelled in two files, and this one already
 				// means "the first page" everywhere else in the stepper.
 				editable:    this._step === 0,
+				// The wizard is on ONE trip, the card's: no switcher, no delete, no New in its bar.
+				planning:    this._planning,
+				placeholder: localize(this._modeSpec.placeholder),
 				hasAny:      list.length > 0,
 				hasMultiple: list.length > 1,
 				options:     list.map((e, i) => ({
@@ -1235,6 +1476,9 @@ export class ExpeditionDialog extends StepperDialog {
 		if (step.journey) {
 			data.journey = await this._buildJourney();
 		}
+		// The plan steps' own contexts, the run sheet, and the table a Die of Fate step prints
+		// (dialogs/expedition-plan-steps.js).
+		await this._addPlanContext(data, step, route);
 		return data;
 	}
 
@@ -1322,18 +1566,61 @@ export class ExpeditionDialog extends StepperDialog {
 		return { id: foundry.utils.randomID(), title: "", createdAt: serverNow() };
 	}
 
-	// Rename the current trip (refreshes the switcher label, and the label on anything it
-	// is holding out of the steading's stores).
+	/** The banner's second line: what the window is, on the opening page or with no trip yet, else the trip's name. */
+	_bannerSub(label) {
+		const spec = this._modeSpec;
+		return this._step === 0 || !label ? localize(spec.bannerNew) : format(spec.banner, { name: label });
+	}
+
+	// Rename the current trip from the bar's title box, and the GM Toolkit card bound to it: the
+	// card's name and the trip's title are one name (the card's side is gm-expeditions-tab.js
+	// `onFieldSaved`, which calls `renameTrip`, which does not write the card back, or they would
+	// loop). A blank title leaves the card's name alone: a card is never left nameless.
 	async _saveTitle(value) {
+		const entry = await this._savedTrip();
+		const title = String(value ?? "").trim();
+		// The log and the toolkit actor: two documents, neither waiting on the other.
+		await Promise.all([this._renameTrip(entry.id, title), title ? this._renameCard(entry.id, title) : null]);
+	}
+
+	/** The GM Toolkit card bound to `tripId`, renamed to match its trip. */
+	async _renameCard(tripId, title) {
+		try {
+			const { cardForTrip, writeCard } = await import("./expedition-card.js");
+			const found = cardForTrip(tripId);
+			if (found && found.card.name !== title) await writeCard(found.actor, found.card.id, card => ({ ...card, name: title }));
+		} catch (err) {
+			warn("could not rename the expedition's card on the GM Toolkit", err);
+		}
+	}
+
+	/** The current trip, minted and saved first when there is none yet (a first edit makes it). */
+	async _savedTrip() {
 		const { log, entry } = ensureCurrent(this._log(), () => this._newExpedition());
-		entry.title = value;
-		// Two documents, neither waiting on the other: the log is a world setting and the labels
-		// are a flag on the steading, and the sync works off the log already renamed above.
-		await Promise.all([this._persistLog(log), this._syncHeldAssets(log)]);
-		// A trip already on the timeline takes its new name there too, on every row still wearing
-		// the old one (a title the GM typed over in the timeline stays theirs).
-		if (entry.timelineRecorded) await this._recordTrip({ tripId: entry.id });
-		this.render(false);
+		if (!this._log().list.some(e => e.id === entry.id)) await this._persistLog(log);
+		return entry;
+	}
+
+	// Rename one trip through this window's own copy of the log (refreshes the switcher label, and
+	// the label on anything it is holding out of the steading's stores).
+	_renameTrip(tripId, value) {
+		return renameTripIn(this.tripLogStore(), tripId, value, log => this._syncHeldAssets(log));
+	}
+
+	/**
+	 * Give a logged trip a new title, from outside the window: the GM Toolkit card it is bound to
+	 * was renamed. Through the open window's own copy of the log when there is one (its draft may
+	 * be ahead of the world, see `openOnTrip`), else the setting. Nothing for an unknown trip or an
+	 * unchanged title. Never writes the card back (see `_saveTitle`).
+	 */
+	static async renameTrip(tripId, title) {
+		if (!tripId) return;
+		// Trimmed as `_saveTitle` trims, so the trip and its card carry one name, spaces and all.
+		const value = String(title ?? "").trim();
+		const open = findOpenApp(w => w.id === "stonetop-expedition");
+		if (open?.rendered) return open._renameTrip(tripId, value);
+		const { tripLogStore } = await import("../timeline/timeline-expedition-record.js");
+		return renameTripIn(tripLogStore(), tripId, value);
 	}
 
 	// Begin a fresh expedition and jump back to the top of the walkthrough; the prior
@@ -1348,10 +1635,10 @@ export class ExpeditionDialog extends StepperDialog {
 
 	// Switch which logged trip the dialog is editing. Any open map window is showing the trip being
 	// switched AWAY from and has no way to notice — see _closeMapWindows.
-	async _switchExpedition(id) {
+	async _switchExpedition(id, { render = true } = {}) {
 		await this._persistLog(selectExpedition(this._log(), id));
 		await this._closeMapWindows();
-		this.render(false);
+		if (render) this.render(false);
 	}
 
 	/**
@@ -1690,7 +1977,8 @@ export class ExpeditionDialog extends StepperDialog {
 	 */
 	async _rollFate() {
 		const step  = this._stepNav().step;
-		const table = FATE_TABLES[step.fate];
+		// The table the step prints: the trip's own for this use, else the world's, else the book's.
+		const table = await this._stepFateTable(step);
 		await game.stonetop?.rollDieOfFate?.(table, {
 			beforePost: ({ index }) => this._spinFateTo(index),
 			rollMode:   this._fateMode(step.key),
@@ -1714,13 +2002,25 @@ export class ExpeditionDialog extends StepperDialog {
 	 * why not by the printed range. Returns true when there is no walk to make (the table not on
 	 * the page, motion turned off): the card still goes out.
 	 */
-	async _spinFateTo(index) {
-		const list = this.element?.[0]?.querySelector(".stonetop-exp-fatetable") ?? null;
+	async _spinFateTo(index, scope = "step") {
+		// Found by its wrapper's `data-fate-table`: "step" for the step's own table, a plan table's id
+		// for one on the run sheet, so two tables on one step are told apart.
+		// Escaped: a plan table's id is any non-empty string, and a quote in one would throw here.
+		// By hand, as a CSS string: `CSS.escape` does not exist in the node test environment.
+		const quoted = String(scope).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
+		const list = this.element?.[0]?.querySelector(`[data-fate-table="${quoted}"] .stonetop-exp-fatetable`) ?? null;
 		const rows = [...(list?.querySelectorAll("li[data-fate-row]") ?? [])];
 		// The cancel/walk/land beat itself lives on SpinTrack, shared with the GM Toolkit's move
-		// die; all this method owns is finding the rows. Its OWN track, separate from the rail's,
-		// so the two dice on this screen do not cancel each other's walks.
-		return (this._fateSpin ??= new SpinTrack()).landOn(rows, index, { scope: list });
+		// die; all this method owns is finding the rows. One track PER TABLE, separate from the
+		// rail's, so no two dice on this screen cancel each other's walks.
+		return this._spinTrackFor(scope).landOn(rows, index, { scope: list });
+	}
+
+	/** The SpinTrack for one list on this window, so no two dice on one screen cancel each other. */
+	_spinTrackFor(scope) {
+		const tracks = (this._fateSpins ??= new Map());
+		if (!tracks.has(scope)) tracks.set(scope, new SpinTrack());
+		return tracks.get(scope);
 	}
 
 	// Persist one field/checkbox at its dotted path within the current trip, without
@@ -1746,9 +2046,7 @@ export class ExpeditionDialog extends StepperDialog {
 
 	/** The steading actor plus its wrapper, or null when the world has no steading sheet yet. */
 	_steadingWrapper() {
-		const actor = getStonetopSteadingActor();
-		if (!actor) return null;
-		return { actor, steading: actor.typedActor ?? new StonetopSteading(actor) };
+		return steadingWrapper();
 	}
 
 	// One row per named steading asset: on hand, out with this trip, or out elsewhere
@@ -2470,13 +2768,7 @@ export class ExpeditionDialog extends StepperDialog {
 	 * log write down with it.
 	 */
 	async _syncHeldAssets(log) {
-		const found = this._steadingWrapper();
-		if (!found) return;
-		try {
-			await found.steading.reconcileHeldAssets(expeditionNames(log));
-		} catch (err) {
-			warn("Could not bring the steading's requisitioned assets up to date:", err);
-		}
+		return syncHeldAssets(log);
 	}
 
 	// The mode the Requisition strip starts on: the steading's own sticky roll modifier, which
@@ -4792,7 +5084,7 @@ export class ExpeditionDialog extends StepperDialog {
 			...row,
 			line:       format(`${key}.legLine`, { from: row.fromName, to: row.toName }),
 			time:       legTimeLabel(row),
-			stateLabel: row.state === "walked" ? localize(`${key}.walked`) : row.state === "next" ? localize(`${key}.next`) : "",
+			stateLabel: this._runSheetStateWord(row.state),
 		}));
 		const where = roadWhere(legs, reached, { setOut: !!trip?.setOut?.season });
 		// The days the leg just travelled took, offered to Days pass on the road.
@@ -4966,6 +5258,8 @@ export class ExpeditionDialog extends StepperDialog {
 			host.replaceChildren(...next.childNodes);
 		}
 		this._watchRoadTrack(root);
+		// The run sheet's rows follow the party: new states, and the next stretch opened.
+		this._refreshRunSheetStates(root, route);
 		const chip = root.querySelector("[data-exp-status]");
 		if (chip) {
 			const status = this._tripStatusChip(route);

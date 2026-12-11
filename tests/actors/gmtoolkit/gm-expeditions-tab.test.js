@@ -45,7 +45,8 @@ const ENC_CARD    = read("templates/actor/partials/gm-encounter-card.hbs");
 /** Markup with the Handlebars comments stripped, so prose cannot answer for the template. */
 const strip = hbs => hbs.replace(/\{\{!--[\s\S]*?--\}\}/g, "");
 const TAB_MARKUP   = strip(TAB_HBS);
-const CARD_MARKUP  = strip(CARD_HBS);
+/** The card as it renders: the shared thumbnail partial drawn in place. */
+const CARD_MARKUP  = strip(CARD_HBS).replace('{{> "stonetop.gm-entry-thumb"}}', strip(read("templates/actor/partials/gm-entry-thumb.hbs")).trim());
 const PANEL_MARKUP = `${TAB_MARKUP}\n${CARD_MARKUP}`;
 
 const makeHost = (rows = [], opts) => makeListHost(withGmExpeditionsTab, "system.expeditions", rows, opts);
@@ -61,6 +62,7 @@ function makeCardEl(panel, row) {
 		li,
 		name:   fakeEl({ cls: ["stonetop-gm-encounter-name"], value: row.name ?? "", parent: li }),
 		remove: fakeEl({ cls: ["stonetop-gm-encounter-remove"], parent: li }),
+		plan:   fakeEl({ cls: ["stonetop-gm-expedition-plan"], parent: li }),
 		run:    fakeEl({ cls: ["stonetop-gm-expedition-run"], parent: li }),
 	};
 }
@@ -407,7 +409,7 @@ describe("the Expeditions tab: running one", () => {
 			[{ id: "x1", name: "To the Barrier Pass", entries: [] }],
 			args => { seen.push(args); return Promise.resolve("trip-1"); });
 
-		expect(seen).toEqual([{ tripId: "", title: "To the Barrier Pass" }]);
+		expect(seen).toEqual([{ tripId: "", title: "To the Barrier Pass", mode: "run" }]);
 		expect(listOf(actor)[0].tripId).toBe("trip-1");
 	});
 
@@ -419,7 +421,7 @@ describe("the Expeditions tab: running one", () => {
 			[{ id: "x1", name: "To the Barrier Pass", tripId: "trip-1", entries: [] }],
 			args => { seen.push(args); return Promise.resolve("trip-1"); });
 
-		expect(seen).toEqual([{ tripId: "trip-1", title: "To the Barrier Pass" }]);
+		expect(seen).toEqual([{ tripId: "trip-1", title: "To the Barrier Pass", mode: "run" }]);
 		expect(listOf(actor)[0].tripId).toBe("trip-1");
 		// `setField` no-ops on an unchanged value, so the common press sends nothing at all.
 		expect(actor.update).not.toHaveBeenCalled();
@@ -436,11 +438,12 @@ describe("the Expeditions tab: running one", () => {
 	});
 
 	// The button is the primary act on the card and says which of the two things it is about to
-	// do, because a card bound to a half-written trip that still offered to start one would be
-	// lying about it.
-	it("turns from starting a trip into reopening one", () => {
+	// do. Planning binds a card to its trip long before the night, so it turns on the trip having
+	// STARTED (set out, a leg travelled, or home), not on the card being bound.
+	it("turns from starting a trip into reopening one once the trip has started", () => {
 		expect(CARD_MARKUP).toMatch(/stonetop-gm-expedition-run/);
-		expect(CARD_MARKUP).toMatch(/\{\{#if this\.tripLogged\}\}[\s\S]*?expeditions\.reopen"[\s\S]*?\{\{else\}\}[\s\S]*?expeditions\.run"/);
+		expect(CARD_MARKUP).toMatch(/\{\{#if this\.tripStarted\}\}[\s\S]*?expeditions\.reopen"[\s\S]*?\{\{else\}\}[\s\S]*?expeditions\.run"/);
+		expect(CARD_MARKUP).not.toMatch(/\{\{#if this\.tripLogged\}\}/);
 		expect(CARD_MARKUP).not.toMatch(/\{\{#if tripId\}\}/);
 		// It shares the foot with the complete toggle, and the body is a flex COLUMN — so the row
 		// is what keeps them side by side rather than stacked.
@@ -495,14 +498,72 @@ describe("the Expeditions tab: running one", () => {
 			completed: [{ id: "d", tripId: "t1" }],
 		};
 		markTripsOnTheRoad(published, { ids: new Set(["t1", "t2"]), underWay: new Set(["t1"]) });
-		expect(published.active.map(c => c.tripLogged)).toEqual([true, true, false, false]);
 		expect(published.active.map(c => c.onTheRoad)).toEqual([true, false, false, false]);
 		expect(published.completed[0].onTheRoad).toBe(true);
 		// A log that cannot be read (no game yet) is an empty one: every card says Run.
 		const unread = { active: [{ id: "a", tripId: "t1" }], completed: [] };
 		markTripsOnTheRoad(unread);
-		expect(unread.active[0].tripLogged).toBe(false);
 		expect(unread.active[0].onTheRoad).toBe(false);
+	});
+
+	it("reads Run for a bound trip not yet set out, and Open once it has set out or come home", () => {
+		const published = { active: [{ id: "a", tripId: "t1" }, { id: "b", tripId: "t2" }, { id: "c", tripId: "t3" }], completed: [] };
+		markTripsOnTheRoad(published, { ids: new Set(["t1", "t2", "t3"]), underWay: new Set(["t2"]), started: new Set(["t2", "t3"]) });
+		expect(published.active.map(c => c.tripStarted)).toEqual([false, true, true]);
+		// A homecoming moves `started` alone, and still relabels the card.
+		const base = { ids: new Set(["t1"]), underWay: new Set() };
+		expect(tripMarksKey({ ...base, started: new Set(["t1"]) })).not.toBe(tripMarksKey({ ...base, started: new Set() }));
+	});
+
+	it("opens Plan an Expedition from the card's Plan button, and remembers the trip", async () => {
+		const { host, actor } = makeHost([{ id: "x1", name: "To the Barrier Pass", entries: [] }]);
+		const seen = [];
+		const spy = vi.spyOn(ExpeditionDialog, "openOnTrip").mockImplementation(args => { seen.push(args); return Promise.resolve("trip-9"); });
+		const root = fakeRoot();
+		const card = makeCardEl(root.panel, listOf(actor)[0]);
+		host._activateGmExpeditionsListeners(root);
+		await root.emit("click", card.plan);
+		spy.mockRestore();
+		expect(seen).toEqual([{ tripId: "", title: "To the Barrier Pass", mode: "plan" }]);
+		expect(listOf(actor)[0].tripId).toBe("trip-9");
+	});
+
+	// The add button's stock name is not a name: the wizard's box shows its own placeholder instead.
+	// The card is made already bound to the trip the wizard mints: one write, not add-then-bind.
+	it("adds a card from the bar and opens the wizard on it, minting the trip unnamed", async () => {
+		const { host, actor } = makeHost([]);
+		const seen = [];
+		const spy = vi.spyOn(ExpeditionDialog, "openOnTrip").mockImplementation(args => { seen.push(args); return Promise.resolve(args.mintId); });
+		const root = fakeRoot();
+		const add = fakeEl({ cls: ["stonetop-gm-encounter-add-btn"], parent: root.panel });
+		host._activateGmExpeditionsListeners(root);
+		await root.emit("click", add);
+		spy.mockRestore();
+		expect(listOf(actor)).toHaveLength(1);
+		const { tripId } = listOf(actor)[0];
+		expect(tripId).toBeTruthy();
+		expect(seen).toEqual([{ mintId: tripId, title: "", mode: "plan" }]);
+		expect(actor.update).toHaveBeenCalledTimes(1);
+	});
+
+	it("renames the bound trip when the card is renamed", async () => {
+		const { host, actor } = makeHost([{ id: "x1", name: "To the Pass", tripId: "t1", entries: [] }]);
+		const spy = vi.spyOn(ExpeditionDialog, "renameTrip").mockImplementation(() => Promise.resolve());
+		const root = fakeRoot();
+		const card = makeCardEl(root.panel, listOf(actor)[0]);
+		host._activateGmExpeditionsListeners(root);
+		card.name.value = "To the Barrier Pass";
+		await root.emit("change", card.name);
+		expect(spy).toHaveBeenCalledWith("t1", "To the Barrier Pass");
+		spy.mockRestore();
+	});
+
+	// The two hooks are the Expeditions tab's own: the Encounters tab adds and renames as it did.
+	it("leaves the Encounters tab's add and rename as they were", () => {
+		expect(ENCOUNTERS_TAB.onAdd).toBeUndefined();
+		expect(ENCOUNTERS_TAB.onFieldSaved).toBeUndefined();
+		expect(typeof EXPEDITIONS_TAB.onAdd).toBe("function");
+		expect(typeof EXPEDITIONS_TAB.onFieldSaved).toBe("function");
 	});
 
 	it("leaves the walkthrough's own log in the world setting", () => {
@@ -513,7 +574,7 @@ describe("the Expeditions tab: running one", () => {
 		// An already-open window is SWITCHED rather than left where it was, through ITS OWN copy of
 		// the log (audit WLK-2): dropping that copy for a re-read of the setting lost whatever the
 		// GM had just typed, whose write was still on its way when Run was pressed.
-		expect(DIALOG_JS).toMatch(/open\._switchExpedition\(tripId\)/);
+		expect(DIALOG_JS).toMatch(/open\._switchExpedition\(tripId\b/);
 		expect(DIALOG_JS).not.toMatch(/open\._logDraft = null/);
 		// And the tab reaches that log ONLY through the dialog (`openOnTrip`, `loggedTrips`): no
 		// settings read of its own, and no second opinion about the shape a trip is stored in.

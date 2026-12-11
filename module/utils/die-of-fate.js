@@ -1,6 +1,6 @@
 import { stonetopCardShell, rollFormulaChip } from "./chat.js";
 import { damageRollFormula } from "./roll-engine.js";
-import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText } from "../data/fate-tables.js";
+import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText, fateTableFormula } from "../data/fate-tables.js";
 
 // Stonetop's d6 oracle (weather, the Vellum Scroll's costs, etc.). Rolled bare, results
 // read like a traffic light: 1–2 bad, 3–4 mixed, 5–6 good.
@@ -11,9 +11,12 @@ import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText } from "../
 // answer the GM pressed the button for. The tables live in data/fate-tables.js so the step
 // printing one and the card resolving it read the same rows.
 
-/** The dice for a mode: one d6, or two with the better (advantage) or worse kept, as any die is. */
-export function fateDiceFormula(rollMode) {
-	return damageRollFormula("1d6", rollMode);
+/**
+ * The dice for a mode: the table's own (one d6 unless it names another), or that rolled twice with
+ * the better (advantage) or worse kept, as any die is.
+ */
+export function fateDiceFormula(rollMode, formula = "1d6") {
+	return damageRollFormula(formula, rollMode);
 }
 
 /**
@@ -46,7 +49,7 @@ export function fateDiceFormula(rollMode) {
  */
 export async function rollDieOfFate(fateTable = DEFAULT_FATE_TABLE, { beforePost = null, rollMode = "normal" } = {}) {
 	const table = Array.isArray(fateTable?.rows) ? fateTable : DEFAULT_FATE_TABLE;
-	const roll = await new Roll(fateDiceFormula(rollMode)).evaluate();
+	const roll = await new Roll(fateDiceFormula(rollMode, fateTableFormula(table))).evaluate();
 	const row  = fateRowFor(table, roll.total);
 	const index = table.rows.indexOf(row);
 

@@ -120,7 +120,7 @@ describe("the lists whose marker was not a spiral", () => {
 			"a threat type's moves drew the same caret that opens them"],
 		[".stonetop .site-list li::before",
 			"the site card's timeline/questions/denizens drew native discs"],
-		[".stonetop-create-site-dialog .stonetop-cs-hint-list li::before",
+		[".stonetop-cs-host .stonetop-cs-hint-list li::before",
 			"the site wizard's prompt lists drew native discs"],
 		[".stonetop-love-letter-read-options li::before",
 			"the love letter's options drew native discs"],

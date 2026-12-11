@@ -141,9 +141,10 @@ export class RelmapBoardBar {
 		/**
 		 * The bar's own box, measured once per opening rather than once per frame.
 		 *
-		 * Its width is a fixed field and fixed rows of presses, so nothing but its CONTENTS changing
-		 * can move it -- and every place that changes them throws this away: `open`, `refresh`, and
-		 * on the group bar the two membership buttons coming and going with the selection.
+		 * Nothing but its CONTENTS changing can move it -- and every place that changes them throws
+		 * this away or re-measures it: `open`, `refresh`, the tie bar's writing box growing with its
+		 * words (`_fitWords`), and on the group bar the two membership buttons coming and going with
+		 * the selection.
 		 */
 		this._box = null;
 		/** What the field said when it was last in step with the document. */

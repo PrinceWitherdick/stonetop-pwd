@@ -23,6 +23,9 @@ const VILLAGE = POSTER_MAPS[0];
 const VICINITY = POSTER_MAPS[1];
 const MARKER = `systems/stonetop-pwd/${PLACE_MARKER_ICON_SUFFIX}`;
 const SITE_PIN = `systems/stonetop-pwd/${SITE_PIN_ICON_SUFFIX}`;
+// A site wears the same place marker as the book's places; the kind flag the pin writer stamps is
+// what tells it apart.
+const SITE_FLAGS = { "stonetop-pwd": { site: true } };
 
 /** A plain scene: not a poster map, so it has only the world default behind it. */
 const scene = (id, map = null) => ({
@@ -221,8 +224,8 @@ describe("a site pin, which the world setting does not govern", () => {
 	// on their own prep and an unnamed one is an anonymous blob. But a reader pressing the button
 	// with that map in front of them is a different act, and if a site ignored that too, the
 	// button would do nothing at all on a scene carrying only site pins.
-	const fakeNote = (src, sceneDoc) => ({
-		document: { texture: { src }, parent: sceneDoc },
+	const fakeNote = (src, sceneDoc, flags = {}) => ({
+		document: { texture: { src }, parent: sceneDoc, flags },
 		hover: false,
 		children: [],
 		tooltip: { visible: false, style: null, width: 120, height: 40, position: { x: 0, y: 52 }, anchor: { x: 0.5, y: 0 } },
@@ -250,14 +253,14 @@ describe("a site pin, which the world setting does not govern", () => {
 
 	it("keeps its name when the WORLD asks for hover only", () => {
 		useWorld({ fallback: false });
-		const note = fakeNote(SITE_PIN, scene("s1"));
+		const note = fakeNote(SITE_PIN, scene("s1"), SITE_FLAGS);
 		onDrawStonetopNote(note);
 		expect(note.tooltip.visible).toBe(true);
 	});
 
 	it("goes quiet when THIS READER asks for hover only on this map", () => {
 		useWorld({ fallback: true, local: { stonetop: { s1: false } } });
-		const note = fakeNote(SITE_PIN, scene("s1"));
+		const note = fakeNote(SITE_PIN, scene("s1"), SITE_FLAGS);
 		onDrawStonetopNote(note);
 		expect(note.tooltip.visible).toBe(false);
 		// And it is core's own hover behaviour underneath, not a name that is gone for good.
@@ -268,7 +271,7 @@ describe("a site pin, which the world setting does not govern", () => {
 
 	it("still wears its name when the reader has asked for names on this map", () => {
 		useWorld({ fallback: false, local: { stonetop: { s1: true } } });
-		const note = fakeNote(SITE_PIN, scene("s1"));
+		const note = fakeNote(SITE_PIN, scene("s1"), SITE_FLAGS);
 		onDrawStonetopNote(note);
 		expect(note.tooltip.visible).toBe(true);
 	});

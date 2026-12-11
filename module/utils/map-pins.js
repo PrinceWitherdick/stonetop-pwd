@@ -22,6 +22,7 @@
 
 import { SYSTEM_ID } from "../system-id.js";
 import { systemAssetVariants } from "../migration/compat.js";
+import { scopedFlag } from "../book2-art/poster-map-catalog.js";
 import {
 	captionsOnMap, exitsOnMap, markedMap, placeMapLabel, placesOnMap,
 	sceneFrame, spotPercent, travelPlace,
@@ -264,6 +265,31 @@ export function isPlaceMarkerNote(noteDoc) {
 	return _MARKER_ICONS.some(path => String(src).includes(path));
 }
 
+/** The GM-prep kinds whose pins carry their kind as a flag (hooks/ThreatNotePins.js stamps it). */
+const PREP_PIN_KINDS = ["site", "threat", "hazard"];
+
+/**
+ * What one of our map pins IS: "site", "threat" or "hazard" (a GM-prep pin), "book" (a place the
+ * book prints: a poster map's marker or a lettered disc), or null when nothing says.
+ *
+ * READ OFF THE IDENTITY FLAGS, NOT THE ICON. A site wears the same place marker as the book's own
+ * places, so the drawing no longer tells the two apart, and every reader that tried to (the label
+ * styling, the poster builder's adoption, the prep refit) grew its own special case. The writers
+ * already stamp what a pin is (`posterPin` in poster-maps.js, the kind in ThreatNotePins.js), and
+ * `scopedFlag` reads them under any scope this package has shipped under.
+ *
+ * THE ICON ONLY FOR A PIN FROM BEFORE THE FLAGS: a marker drawing is the book's unless it links a
+ * page, because the book's markers never set `pageId` (placeMarkerNoteData) and a site pin always
+ * does. Guarded by tests/utils/map-pins.test.js ("noteKind").
+ */
+export function noteKind(noteDoc) {
+	const prep = PREP_PIN_KINDS.find(kind => scopedFlag(noteDoc, kind));
+	if (prep) return prep;
+	if (scopedFlag(noteDoc, "posterPin")) return "book";
+	if (isPlaceMarkerNote(noteDoc)) return noteDoc.pageId ? "site" : "book";
+	return null;
+}
+
 /**
  * The Note payload EVERY map pin this system lays down shares, whichever family it belongs to.
  *
@@ -316,10 +342,10 @@ export function publicPinDrift(note) {
 /**
  * The Note payload for one named-place marker at scene coordinates `x`/`y`.
  *
- * The single writer of this shape, for the same reason `landmarkNoteData` is: a marker has to be
- * recognisable by its icon alone, because that is how both the label styling and the "show these
- * to the players" repair find it, and a second place that builds one slightly differently is a
- * pin that quietly opts out of both.
+ * The single writer of this shape, for the same reason `landmarkNoteData` is: the label styling and
+ * the "show these to the players" repair find a marker by its icon, and a second place that builds
+ * one slightly differently is a pin that quietly opts out of both. The icon says it is OURS, not
+ * what it is: a GM's site wears the same marker, and `noteKind` tells the two apart.
  *
  * `entryId` points the pin at the book's write-up of the place, so clicking it opens what
  * Stonetop knows about there. It is OPTIONAL and defaults to an unlinked pin, because linking is

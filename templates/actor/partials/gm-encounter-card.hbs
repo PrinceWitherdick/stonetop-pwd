@@ -228,7 +228,7 @@
 					        data-uuid="{{this.uuid}}" data-doc-type="{{this.type}}"
 					        data-tooltip="{{#if unresolved}}{{localize "stonetop.gmToolkit.encounters.entryGoneTip"}}{{else}}{{localize "stonetop.gmToolkit.encounters.entryOpenTip"}}{{/if}}"
 					        data-tooltip-direction="UP">
-						{{#if unresolved}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="fas fa-link-slash" aria-hidden="true"></i></span>{{else if img}}<img class="stonetop-gm-entry-thumb" src="{{this.img}}" alt="" draggable="false" loading="lazy">{{else}}<span class="stonetop-gm-entry-thumb stonetop-gm-entry-thumb--glyph" aria-hidden="true"><i class="{{this.icon}}" aria-hidden="true"></i></span>{{/if}}<span class="stonetop-gm-encounter-entry-name">{{this.name}}</span>
+						{{> "stonetop.gm-entry-thumb"}}<span class="stonetop-gm-encounter-entry-name">{{this.name}}</span>
 					</button>
 					<button type="button" class="stonetop-gm-encounter-entry-remove"
 					        data-tooltip="{{localize "stonetop.gmToolkit.encounters.removeEntry"}}" aria-label="{{localize "stonetop.gmToolkit.encounters.removeEntry"}}" data-tooltip-direction="UP">
@@ -243,7 +243,7 @@
 					      the three (stonetop.css), and a button straight after a field would be held to
 					      the field's height by the field-button rule (tests/styles/field-btns.test.js),
 					      which a hover-only cross on a text line has no use for. --}}
-					<input type="text" class="stonetop-gm-encounter-entry-note" value="{{this.note}}" maxlength="200"
+					<input type="text" class="stonetop-gm-encounter-entry-note stonetop-hint-stays" value="{{this.note}}" maxlength="200"
 					       placeholder="{{localize "stonetop.gmToolkit.encounters.entryNotePlaceholder"}}"
 					       aria-label="{{localize "stonetop.gmToolkit.encounters.entryNoteLabel"}}">
 				</li>

@@ -140,7 +140,8 @@ const RELMAP_ZOOM_STEP = FINE_ZOOM_STEP;
 /**
  * The size, ON SCREEN, that the held line's caption is kept at while the board is zoomed out.
  *
- * The tie bar has no text box on it: what a reader is typing shows on the LINE. A board fitted
+ * What a reader is typing shows on the LINE as well as in the tie bar's box, and the line is where
+ * they see how it really looks. A board fitted
  * whole into the window sits under `RELMAP_CAPTION_FLOOR_PX`, which is the zoom the map opens at --
  * so without this, clicking a line on a forty-person map and typing would put the words somewhere
  * three pixels tall. The rest of the board's captions are painted at that zoom too, at whatever
@@ -874,6 +875,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// field.
 			maxLength: RELMAP_LABEL_MAX,
 			labelField: localize("stonetop.relmap.labelField"),
+			// The writing box's prompt. It stays while the box is focused (the stylesheet says why),
+			// because it is what tells a reader that clicking a line lets them write on it.
+			labelHint: localize("stonetop.relmap.labelHint"),
 			inkLabel: localize("stonetop.relmap.inkField"),
 			dirLabel: localize("stonetop.relmap.dirField"),
 			dashLabel: localize("stonetop.relmap.dashField"),
@@ -950,9 +954,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			sizeMax: RELMAP_SIZE_MAX,
 			sizeOwnLabel: localize("stonetop.relmap.sizeOwnLabel"),
 			sizeOwnField: localize("stonetop.relmap.sizeOwnField"),
-			// No placeholder: the writing field is clipped off the bar now and what a reader sees
-			// while they type is the line itself, so a prompt printed in a box nobody can see would
-			// be a string kept in step with nothing.
 			tie: {
 				label: localize("stonetop.relmap.tie.label"),
 				rub: localize("stonetop.relmap.tie.rub"),
@@ -1569,9 +1570,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 					onto: { kind: "edges", id },
 				});
 			},
-			// THE KEYSTROKES THEMSELVES, WHICH ARE NOT A WRITE. The bar has no text box on it any
-			// more: what the reader is typing goes on the line, here, at once -- while the write
-			// above still waits out its delay so the table is not repainted per letter.
+			// THE KEYSTROKES THEMSELVES, WHICH ARE NOT A WRITE. What the reader is typing goes on
+			// the line, here, at once -- while the write above still waits out its delay so the
+			// table is not repainted per letter.
 			onSaying: (id, said) => this._sayLine(id, said),
 			// AND RUBBED OUT FROM THE SAME BAR, which is the one thing the window that used to open
 			// here did that a table does mid-sentence. No confirm: see the button in the template.
@@ -2296,11 +2297,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 	/**
 	 * Put what the reader is typing onto one line, now, without writing anything.
 	 *
-	 * THIS IS WHERE THE TIE BAR'S TEXT BOX WENT. A caption is words drawn along a stroke; a box on
-	 * a strip of chrome showed the sentence somewhere other than the thing it belonged to, and the
-	 * reader only found out how it really looked -- how much of it fitted, how big a hole it opened
-	 * in the line -- once they had stopped typing and the write had come back round. So the letters
-	 * land here instead, on the line, as they are typed.
+	 * A caption is words drawn along a stroke, and the box on the tie bar cannot show how it really
+	 * looks -- how much of it fits, how big a hole it opens in the line. Left to the write, the
+	 * reader would find out only once they had stopped typing and it had come back round. So the
+	 * letters land here as well, on the line, as they are typed.
 	 *
 	 * ⚠ IT WRITES NOTHING AND BROADCASTS NOTHING. One caption in this reader's own window: the
 	 * document still waits out TIE_WRITE_DELAY_MS, because a write is a repaint of every board at
@@ -5270,9 +5270,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * back -- a gap is a length missing from the path data -- and `_paintLineGaps` writes the
 	 * unbroken form that every shape has been carrying all along.
 	 *
-	 * ⚠ EXCEPT THE LINE THE READER IS HOLDING: with no text box on the tie bar, the caption IS where
-	 * typing shows. A reader who turned the words off and then clicked a line to write on it would
-	 * be typing into nothing.
+	 * ⚠ EXCEPT THE LINE THE READER IS HOLDING: the caption is where they see how their typing will
+	 * look. A reader who turned the words off and then clicked a line to write on it would see the
+	 * words in the bar's box and nowhere on the board.
 	 *
 	 * ⚠ AND THIS IS THE ONLY WAY THE WORDS GO. Zooming out does not take them: the board paints its
 	 * captions at every scale (`_paintCaptionZoom`), so a quiet board is one somebody asked for.
@@ -5644,8 +5644,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// not open with one caption blown up over the rest.
 		const tiny = scale > 0 && scale * px < RELMAP_CAPTION_FLOOR_PX;
 		root.classList.toggle("captions-tiny", tiny);
-		// ⚠ AND THE CAPTION THE READER IS HOLDING IS BLOWN UP TO BE READABLE. With the box gone off
-		// the tie bar, the line they are holding is the only place their typing shows -- and a whole
+		// ⚠ AND THE CAPTION THE READER IS HOLDING IS BLOWN UP TO BE READABLE. The line they are
+		// holding is where they see how their typing will look -- and a whole
 		// board fitted into the window is under this threshold, which is the zoom it OPENS at. Every
 		// other caption is painted at the size the board is showing it; this is the size the held
 		// one keeps: board pixels chosen to come out at `CAPTION_READ_PX` on screen, so the words

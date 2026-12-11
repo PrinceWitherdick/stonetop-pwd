@@ -8,7 +8,7 @@ Open it from the **Run an Expedition** macro (hotbar slot 2), or with **Run the 
 
 | Step | What it does |
 |---|---|
-| **An expedition begins** | Name the expedition (or pick a logged one) and read what to prep. |
+| **An expedition begins** | Name the expedition (or pick a logged one) and read what to prep. **Plan this expedition** opens the planning wizard on the same trip. |
 | **Chart a Course** | Record the destination and route, the requirements (days, supplies, guides) and the challenges you plan to bring in. |
 | **The route** | The map, with the way there drawn on it and the travel times from the book's table. |
 | **Outfit** | The whole party's load at a glance: who's carrying what, light, normal or heavy, and who's coming. |
@@ -44,7 +44,8 @@ The **Running the journey** step has the tools for each leg:
 - **The road** panel, under the set-out line at the top, lists the stops, with a marker for the party. **Travel on to (the next stop)** moves the party one leg on, and the marker walks to it; **Back a leg** undoes a click too many. After a leg it offers **Spend (days) of supplies...**, which opens **Days pass on the road** with that leg's days filled in. The panel never stops you: with no route plotted it says so and offers **Plot the route**, and with the trip not marked as set out it says that too.
 - The window's banner shows where the trip stands: **Planning**, **On the road, leg 2 of 3**, **Arrived** or **Home**.
 - **Start a fight...** opens Start a fight with every character on the map already ticked. It is only there while the **Fight** tab is on.
-- **Roll the Die of Fate**, with advantage or disadvantage, and its table for perilous legs.
+- **The plan**, under the road panel, when the trip was planned (see [Preparing expeditions ahead of time](#preparing-expeditions-ahead-of-time)): why they're going, each point of interest and leg in order, the encounters you prepared, your own Die of Fate tables and the documents and notes on the expedition's card. Click a stop to open or close its notes; the next stretch opens by itself when you press **Travel on**, and nothing you opened closes. Tick a stop or an encounter once it's done. **Draw one** lights up a random encounter you haven't used. Each of your tables has its own **Roll** button. The pencil goes back to the plan.
+- **Roll the Die of Fate**, with advantage or disadvantage, and its table for perilous legs. If the plan has its own table for a perilous leg, that one is printed and rolled instead of the book's; if it doesn't but your world has one (see [Your own Die of Fate tables](#your-own-die-of-fate-tables)), the world's is. The same goes for **Making camp** on Player moves on the road. A line above the table says when it isn't the book's.
 - **Call for Struggle as One** when the whole party faces the same danger. The window says it's **Part of a journey**. See [Camp, Journeys and Group Moves](Camp-Journeys-and-Group-Moves).
 - **Days pass on the road...** for days you gloss over: it spends the supplies each traveller eats (1 use a head a day; a mess kit feeds four). You can adjust each person before it's spent. A Ghost or Revenant needs no food, so their **Eats** box starts unticked with a line saying why; their followers still eat. So does someone holding a length of prayer beads whose back is realised, while they hold at least 1 Preparation. Tick the box to count them anyway.
 
@@ -96,7 +97,7 @@ Sites are the places the party explores: a barrow, a ruined tower, a cave. They 
 
 ### Sites on the map
 
-- In the route step, **Put a site on the map** places one of your sites (or a new one) on the poster map: click where it stands.
+- In the route step, **Put a site on the map** places one of your sites (or a new one) on the poster map: click where it stands. Its pin on the scene looks like the pins for the book's own places, with its point on the spot.
 - Drag a site card from the toolkit onto a scene to pin it.
 - Click a site pin to run the way through it; `Shift`-click to add it as another stop; right-click to take the pin off the map (the write-up stays). Dragging a pin on the scene moves the site on the map too.
 
@@ -104,7 +105,34 @@ Sites are the places the party explores: a barrow, a ruined tower, a cave. They 
 
 ## Preparing expeditions ahead of time
 
-The GM Toolkit's **Prep** tab holds prepared expeditions under **Expeditions**: bundles of the actors, journals, scenes and notes you'll want on the road, like its encounters. **Run the expedition** at the foot of a card starts the walkthrough named after the bundle, and the card says **On the road** until the trip is over. See [The GM Toolkit](The-GM-Toolkit#expeditions).
+The GM Toolkit's **Prep** tab holds prepared expeditions under **Expeditions**: bundles of the actors, journals, scenes and notes you'll want on the road, like its encounters. **New expedition** opens **Plan an Expedition**, which walks the book's "What to prep" list (Book I p.340) in eight steps:
+
+| Step | What it does |
+|---|---|
+| **The expedition** | Name the trip, say why they're going, and see the notes on its card. |
+| **Chart a Course** | Your Chart a Course choices, made ahead of time. |
+| **The route** | The map and the route you expect them to take. |
+| **Points of interest & legs** | **Fill in from the route** adds each stop and leg; for each, a description, impressions, questions to ask, the charted challenges you'll bring in there, and other dangers and discoveries. |
+| **Encounters** | Up to 7 prepared encounters. You can write more; it just says so. |
+| **Die of Fate tables** | Your own tables for this trip, for the weather, making camp, a perilous stretch or anything else, on any die or read from a Roll Table. **Add a table** can start from one of the book's or one of your world's. |
+| **Who & what they'll meet** | Drag monsters, sites, maps and journals here; they land on the expedition's card. |
+| **Review** | The plan on one card, and **Run this expedition**. |
+
+Every step is optional, and everything saves as you type: close the window whenever you like, and **Plan** on the card brings you back. **Chart a Course** and **The route** are the same steps Run an Expedition shows, so what you chart and plot is already there when you run it. The rest of the plan waits on **Running the journey** (see [On the road](#on-the-road)). **Run the expedition** at the foot of a card opens the walkthrough on the same trip, and the card says **On the road** until the trip is over. See [The GM Toolkit](The-GM-Toolkit#expeditions).
+
+## Your own Die of Fate tables
+
+The book rolls a d6 for how hard to come down on a perilous leg (Book I p.323) and for whether the night stays quiet when they **Make Camp** (Book I p.334). Several supplements widen those tables, often onto a bigger die. You can roll your own instead, in two places:
+
+- **For every expedition**: **Die of Fate tables** on the GM Toolkit's Expeditions view (or **Configure Settings**, **Die of Fate Tables**). A table set here for a perilous leg or for making camp is rolled on every trip in place of the book's.
+- **For one trip**: the **Die of Fate tables** step of Plan an Expedition. A trip's own table beats the world's, which beats the book's.
+
+Each table has:
+
+- **A die**, from a d4 to a d20. Each result covers as many faces as you give it, counted from 1. The table says when its results cover fewer or more faces than the die; the last result takes any faces left over, and faces past the die are never rolled.
+- **Results from**: its own results, typed in, or a **Roll Table**. Pick one of your world's Roll Tables there, or drag one onto the table from the sidebar or a compendium, such as one a supplement module provides. The Roll Table's own formula is rolled (a 2d6 table stays a 2d6), its results are shown read-only, and it is read fresh each roll, so edits to the Roll Table show up straight away. Switching back to **Its own results** brings back whatever you had typed. If the Roll Table is deleted, the typed results are rolled instead.
+
+Only the first table for a use is rolled; any later one says so. Results are coloured bad, mixed or good by where they fall on the die, in thirds, as the book's oracle reads a d6.
 
 ## See also
 - [Camp, Journeys and Group Moves](Camp-Journeys-and-Group-Moves)

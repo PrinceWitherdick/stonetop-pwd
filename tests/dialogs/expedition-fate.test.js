@@ -20,8 +20,17 @@ vi.mock("../../module/book2-art/travel-map-art.js", () => ({
 const { ExpeditionDialog } = await import("../../module/dialogs/ExpeditionDialog.js");
 const { FATE_TABLES, fateRowText, fateRangeLabel } = await import("../../module/data/fate-tables.js");
 
+const { fateTableList } = await import("../../module/data/fate-tables.js");
+
 const steps     = Object.create(ExpeditionDialog.prototype)._steps;
 const fateSteps = steps.filter(s => s.fate);
+
+/** The list a fate step prints (`fateTableHtml`), for a trip with no plan of its own. */
+async function printedTable(step) {
+	const d = Object.create(ExpeditionDialog.prototype);
+	d._answers = () => ({});
+	return fateTableList(await d._stepFateTable(step));
+}
 
 describe("the walkthrough's Die of Fate steps", () => {
 	it("are the two the rules hang a table off", () => {
@@ -47,13 +56,14 @@ describe("the walkthrough's Die of Fate steps", () => {
 		expect(steps.filter(s => s.weather)).toEqual([]);
 	});
 
-	it("print every row of the table they name, from the table itself", () => {
+	it("print every row of the table they name, from the table itself", async () => {
 		for (const step of fateSteps) {
 			const table = FATE_TABLES[step.fate];
+			const html = await printedTable(step);
 			for (const row of table.rows) {
-				const printed = step.body.includes(fateRowText(row)) || step.body.includes(row.label);
+				const printed = html.includes(fateRowText(row)) || html.includes(row.label);
 				expect(printed, `${step.key} ${fateRangeLabel(row)}`).toBe(true);
-				expect(step.body, step.key).toContain(fateRangeLabel(row));
+				expect(html, step.key).toContain(fateRangeLabel(row));
 			}
 		}
 	});

@@ -806,6 +806,8 @@ Hooks.once("init", () => {
 		// stylesheet block and one engine (actors/gmtoolkit/gm-bundle-tab.js).
 		"stonetop.gm-encounter-card":         "systems/stonetop-pwd/templates/actor/partials/gm-encounter-card.hbs",
 		"stonetop.gm-expedition-card":        "systems/stonetop-pwd/templates/actor/partials/gm-expedition-card.hbs",
+		// A gathered document's thumbnail, on both cards and in Plan an Expedition's linked documents.
+		"stonetop.gm-entry-thumb":            "systems/stonetop-pwd/templates/actor/partials/gm-entry-thumb.hbs",
 		"stonetop.gm-prep-card-tools":        "systems/stonetop-pwd/templates/actor/partials/gm-prep-card-tools.hbs",
 		"stonetop.gm-prep-add-bar":           "systems/stonetop-pwd/templates/actor/partials/gm-prep-add-bar.hbs",
 		// The Prep tab's three views open on the same one-line bar and, with nothing in them, the
@@ -833,6 +835,14 @@ Hooks.once("init", () => {
 		"stonetop.guide-tabs":                "systems/stonetop-pwd/templates/dialogs/partials/guide-tabs.hbs",
 		"stonetop.expedition-load":           "systems/stonetop-pwd/templates/dialogs/partials/expedition-load.hbs",
 		"stonetop.expedition-trail":          "systems/stonetop-pwd/templates/dialogs/partials/expedition-trail.hbs",
+		// Plan an Expedition's steps, and the plan as Running the journey prints it (dialogs/expedition-plan-steps.js).
+		"stonetop.expedition-plan-start":      "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-start.hbs",
+		"stonetop.expedition-plan-waypoints":  "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-waypoints.hbs",
+		"stonetop.expedition-plan-encounters": "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-encounters.hbs",
+		"stonetop.expedition-plan-tables":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-tables.hbs",
+		"stonetop.expedition-plan-cast":       "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-cast.hbs",
+		"stonetop.expedition-plan-review":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-review.hbs",
+		"stonetop.expedition-run-sheet":       "systems/stonetop-pwd/templates/dialogs/partials/expedition-run-sheet.hbs",
 		"stonetop.expedition-home-assets":    "systems/stonetop-pwd/templates/dialogs/partials/expedition-home-assets.hbs",
 		"stonetop.expedition-home-reset":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-home-reset.hbs",
 		"stonetop.expedition-journey":        "systems/stonetop-pwd/templates/dialogs/partials/expedition-journey.hbs",

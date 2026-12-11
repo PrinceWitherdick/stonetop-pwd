@@ -515,14 +515,16 @@
         "deployAndFight": "Put every monster in this encounter on the map and start a fight with them"
       },
       "expeditions": {
-        "intro": "Trips prepped before the night they are run (Book I, p.340): the map of the route, the sites along the way, whatever waits at the end, and the page you mean to read aloud when they get there. Drag anything in from the sidebar or a compendium. Run one to open the expedition walkthrough on it.",
-        "lead": "Trips prepped before the night they are run.",
+        "intro": "Trips prepped before the night they are run (Book I, p.340): the map of the route, the sites along the way, whatever waits at the end, and the page you mean to read aloud when they get there. New expedition opens Plan an Expedition, which walks the book's prep list step by step. Drag anything in from the sidebar or a compendium. Run one to open the expedition walkthrough on it.",
+        "lead": "Trips prepped before the night they are run. New expedition opens the planning wizard.",
         "add": "New expedition",
         "newName": "New expedition",
         "nameLabel": "What you call this expedition",
-        "empty": "Nothing prepped yet. Drag a map, a site or a monster onto this tab and it will start an expedition for you.",
+        "empty": "Nothing prepped yet. New expedition opens the planning wizard, or drag a map, a site or a monster onto this tab and it will start an expedition for you.",
         "emptyTitle": "No expeditions yet",
         "emptyAllDone": "Every trip you prepped has been run. Prep another, or lift one back out of Completed below.",
+        "fateTables": "Die of Fate tables",
+        "fateTablesHint": "Your own perilous-leg and Make Camp tables, on any die or from a Roll Table, for every expedition.",
         "completed": "Completed",
         "dropHere": "Drop anything here: maps, sites, monsters, journals, tables.",
         "reorder": "Drag to reorder, or use alt and the arrow keys",
@@ -531,7 +533,9 @@
         "deploy": "Put every monster in this expedition on the current map",
         "deployShort": "Deploy",
         "run": "Run the expedition",
-        "runTip": "Open the expedition walkthrough on a new trip, named after this one",
+        "plan": "Plan",
+        "planTip": "Open the planning wizard on this expedition: the course, the route, what waits along the way",
+        "runTip": "Open Run an Expedition on this trip, with whatever you planned for it",
         "reopen": "Open the walkthrough",
         "reopenTip": "Open the expedition walkthrough on this trip, with everything already noted in it",
         "onTheRoad": "On the road",
@@ -543,7 +547,7 @@
         "removeEncounter": "Delete this expedition",
         "removeEntry": "Take this out of the expedition",
         "removeTitle": "Delete Expedition",
-        "removeBody": "Delete <strong>{name}</strong> and the {count} things gathered into it? Nothing they point at is touched: the maps, sites and monsters themselves stay exactly where they are, and so does anything the walkthrough has recorded about the trip. To take an expedition off the list but keep what is in it, use Mark complete instead and it moves to Completed.",
+        "removeBody": "Delete <strong>{name}</strong> and the {count} things gathered into it? Nothing they point at is touched: the maps, sites and monsters themselves stay exactly where they are, and so does its plan and anything Run an Expedition has recorded about the trip, both still reachable from that window. To take an expedition off the list but keep what is in it, use Mark complete instead and it moves to Completed.",
         "removeUnnamed": "this expedition",
         "removeYes": "Delete the expedition",
         "removeNo": "Keep it",
@@ -1524,6 +1528,11 @@
       "alwaysShowMapPinNames": {
         "name": "Map Pin Names: Show By Default",
         "hint": "When on (the default), a Stonetop map pin wears its name on the map instead of waiting for the cursor. The poster maps are the unlabelled printing of artwork the books print labelled, and this puts the names back. Covers the lettered places of interest, the regional and village map markers, and your threat, hazard and site pins. This is the default every map follows unless you give it an answer of its own below, and it is the only answer for scenes that are not poster maps."
+      },
+      "fateTables": {
+        "name": "Die of Fate Tables",
+        "label": "Set up the tables",
+        "hint": "Your own tables for a perilous leg and for Make Camp, on any die from a d4 to a d20 or read from a Roll Table, rolled on every expedition in place of the book's."
       },
       "mapPinNameSettings": {
         "name": "Map Pin Names",
@@ -3548,6 +3557,11 @@
       "confirmYes": "This scene is {map}",
       "confirmNo": "It isn't either of these"
     },
+    "fateTables": {
+      "title": "Die of Fate Tables",
+      "intro": "Your own tables for a perilous leg and for the night they Make Camp. Run an Expedition rolls these on every trip in place of the book's (Book I, pp.323, 334), unless a trip's plan has a table of its own. Roll any die from a d4 to a d20, or read a Roll Table from your world or a compendium, such as one a supplement provides.",
+      "gmOnly": "Only a GM can set the world's Die of Fate tables."
+    },
     "expedition": {
       "fateMode": {
         "advTooltip": "Roll 2d6 and keep the higher",
@@ -3793,6 +3807,156 @@
         "roadLeg": "On the road, leg {n} of {total}",
         "arrived": "Arrived",
         "home": "Home"
+      },
+      "plan": {
+        "title": "Plan an Expedition",
+        "runTitle": "Run an Expedition",
+        "runBannerNew": "Run an expedition",
+        "runBanner": "Expedition: {name}",
+        "runNamePlaceholder": "Name this expedition (e.g. The Wandering Tower)",
+        "bannerNew": "Plan an expedition",
+        "banner": "Planning: {name}",
+        "namePlaceholder": "What will you call this trip? (e.g. To the Wandering Tower)",
+        "run": "Run this expedition",
+        "open": "Plan this expedition",
+        "openHint": "Write it all down ahead of the night, step by step, on this same trip.",
+        "edit": "Edit the plan",
+        "done": "Done",
+        "source": {
+          "plan": "This trip's own table, from its plan, in place of the book's.",
+          "world": "Your world's own table, in place of the book's."
+        },
+        "up": "Move up",
+        "down": "Move down",
+        "start": {
+          "why": "Why are they going?",
+          "whyPlaceholder": "The threat, the opportunity or the plan behind it",
+          "notes": "Notes on the card",
+          "notesEdit": "Write the notes on this expedition's card",
+          "notesEmpty": "No notes yet.",
+          "noCard": "This expedition is not on the GM Toolkit yet, so it has nowhere to keep notes or linked documents.",
+          "noToolkit": "There is no GM Toolkit in this world, so there is nowhere to keep notes or linked documents.",
+          "addCard": "Add it to the GM Toolkit",
+          "listHead": "What this wizard walks through"
+        },
+        "waypoints": {
+          "fill": "Fill in from the route",
+          "fillHint": "Plot the route first and this fills in every place and leg on it.",
+          "plot": "Go to The route",
+          "addPoi": "Add a point of interest",
+          "addLeg": "Add a leg",
+          "poi": "Point of interest",
+          "leg": "Leg",
+          "name": "Name",
+          "namePlaceholder": "Marshedge, or Stonetop to Marshedge",
+          "time": "How long it is likely to take",
+          "timePlaceholder": "about two days",
+          "description": "Description",
+          "descriptionPlaceholder": "a sentence, no more",
+          "impressions": "2 or 3 impressions",
+          "impressionsPlaceholder": "Ideally senses other than sight: the smell of peat smoke, the creak of the stilts",
+          "questions": "Questions to ask",
+          "questionsPlaceholder": "What do you remember about the last time you came this way?",
+          "challenges": "Challenges you mean to bring in here",
+          "noChallenges": "No challenges are charted for this trip yet. Add them on Chart a Course and they can be placed here.",
+          "chart": "Go to Chart a Course",
+          "notes": "Other dangers and discoveries",
+          "notesPlaceholder": "Anything else you expect here",
+          "offRoute": "Not on the route as plotted. Kept as you wrote it.",
+          "empty": "No points of interest or legs yet. Fill them in from the route, or add your own.",
+          "remove": "Take this off the plan"
+        },
+        "encounters": {
+          "count": "{n} of {max} prepared",
+          "over": "The book suggests up to {max}. You have {n}.",
+          "title": "Encounter",
+          "titlePlaceholder": "Crinwin on the ridge",
+          "text": "What happens",
+          "textPlaceholder": "1 to 3 sentences: what it is, what it is doing, how it ties to something larger",
+          "add": "Add an encounter",
+          "empty": "No encounters yet. Dangers, discoveries or events to drop in on a player move, or just to break things up.",
+          "remove": "Take this encounter off the plan"
+        },
+        "tables": {
+          "add": "Add a table",
+          "menuTitle": "Start a table",
+          "blank": "A blank table",
+          "fromBook": "Start from the book's: {title}",
+          "use": "Used for",
+          "uses": {
+            "perilous": "A perilous leg",
+            "camp": "Making camp",
+            "weather": "The weather they hoped for",
+            "other": "Something else"
+          },
+          "caption": "Table name",
+          "captionPlaceholder": "Night noises in the Flats",
+          "dieLabel": "The die this table is rolled on",
+          "source": "Results from",
+          "sourceOwn": "Its own results, below",
+          "linked": "Rolled on {formula} from the Roll Table \"{name}\". Change its results in the Roll Table itself.",
+          "linkGone": "The Roll Table this was linked to is no longer in the world, so the results below are rolled instead. Pick another under Results from, or drop one on this table.",
+          "linkGoneOption": "A Roll Table no longer in the world",
+          "openRollTable": "Open the Roll Table",
+          "dropHint": "To roll a Roll Table instead, such as one a supplement provides, pick it under Results from, or drag one onto this table from the sidebar or a compendium.",
+          "fromWorld": "Start from your world's: {title}",
+          "worldSome": "With no table of its own, this trip rolls your world's tables for: {uses}.",
+          "worldNone": "With no table of its own, this trip rolls the book's. Tables you want on every expedition go in the world's Die of Fate tables.",
+          "worldOpen": "Open the world's Die of Fate tables",
+          "notUsed": "Another table above is already rolled for this, so this one is not.",
+          "result": "Result",
+          "resultPlaceholder": "What the die says",
+          "span": "Faces",
+          "spanLabel": "How many faces this result covers",
+          "addRow": "Add result",
+          "removeRow": "Take this result off the table",
+          "remove": "Delete this table",
+          "short": "Covers faces 1 to {n} of the d{die}. The last result takes the rest when rolled.",
+          "over": "Only the first {die} faces are rolled.",
+          "replaces": {
+            "perilous": "Running the journey prints and rolls this table on this trip.",
+            "camp": "Player moves on the road prints and rolls this table on this trip."
+          },
+          "replacesWorld": {
+            "perilous": "Running the journey prints and rolls this table on every expedition, unless a trip's plan has one of its own.",
+            "camp": "Player moves on the road prints and rolls this table on every expedition, unless a trip's plan has one of its own."
+          },
+          "empty": "No tables yet. Consider one for the weather, for events while they Make Camp, or for a perilous stretch."
+        },
+        "cast": {
+          "empty": "Nothing linked yet.",
+          "drop": "Drag a monster, a site, a map, a journal or a table here to add it to this expedition.",
+          "noteLabel": "What this one is for",
+          "notePlaceholder": "Add a note…",
+          "remove": "Take this out of the expedition",
+          "open": "Open it"
+        },
+        "review": {
+          "why": "Why",
+          "route": "Destination & route",
+          "waypoints": "Along the way",
+          "encounters": "Encounters ({n})",
+          "tables": "Die of Fate tables",
+          "cast": "Linked",
+          "empty": "Nothing planned yet. Every step before this one is optional.",
+          "hint": "Run this expedition opens Run an Expedition on this same trip: your course and route are already on their steps, and the rest is on Running the journey."
+        },
+        "sheet": {
+          "heading": "The plan",
+          "empty": "Nothing was planned for this trip.",
+          "waypoints": "Along the way",
+          "encounters": "Encounters",
+          "draw": "Draw one",
+          "left": "{n} left",
+          "roll": "Roll",
+          "cast": "Linked documents",
+          "notes": "Notes",
+          "impressions": "Impressions",
+          "questions": "Ask",
+          "challenges": "Challenges",
+          "otherNotes": "Other dangers and discoveries",
+          "done": "Done with this one"
+        }
       }
     },
     "suggestionMenu": {
@@ -3926,6 +4090,7 @@
       "unlinked": "That line has been deleted.",
       "editLink": "{label}. Click to change or delete this line. Drag it, or use the arrow keys, to move these words along the line.",
       "labelField": "What it says",
+      "labelHint": "Type what this line says",
       "inkField": "Colour",
       "dirField": "Which way it is read",
       "dashField": "The stroke",

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { openProseNotesDialog } from "../../module/dialogs/prose-notes-dialog.js";
+import { openProseNotesDialog, enterBelongsToEditor } from "../../module/dialogs/prose-notes-dialog.js";
 
 // The pop-up rich-text editor shared by the Steading's NPC notes and the GM Toolkit's encounter
 // notes.
@@ -55,6 +55,8 @@ beforeEach(() => {
 		activateListeners() {}
 		async close() {}
 		render() { return this; }
+		/** Core's: Enter anywhere in the window presses the default button. */
+		_onKeyDown(event) { this.submitted = event.key; }
 	};
 	globalThis.foundry = {
 		...(globalThis.foundry ?? {}),
@@ -96,6 +98,51 @@ describe("what reaches the caller", () => {
 		close();
 		await settle();
 		expect(wrote).toEqual(["<p>typed and never blurred</p>"]);
+	});
+});
+
+// Core's V1 Dialog presses its default button on Enter from anywhere in the window except a
+// <textarea>. ProseMirror is a contenteditable, so every Enter, Shift+Enter and Ctrl+Enter in the
+// notes closed the pop-up instead of starting a new line.
+describe("Enter", () => {
+	/** A window holding an editor (with a toolbar button) and a Done button, as plain stand-ins. */
+	function layout() {
+		const editable = { isContentEditable: true, closest: () => ({}) };
+		const toolbarBtn = { isContentEditable: false, closest: sel => (sel === "prose-mirror" ? {} : null) };
+		const done = { isContentEditable: false, closest: () => null };
+		const outside = { isContentEditable: true, closest: () => ({}) };
+		const root = { contains: el => el !== outside };
+		return { root, editable, toolbarBtn, done, outside };
+	}
+
+	it("belongs to the editor while typing in it or using its toolbar", () => {
+		const { root, editable, toolbarBtn } = layout();
+		expect(enterBelongsToEditor(root, editable)).toBe(true);
+		expect(enterBelongsToEditor(root, toolbarBtn)).toBe(true);
+	});
+
+	it("still presses Done when Done is focused, and ignores other windows' editors", () => {
+		const { root, done, outside } = layout();
+		expect(enterBelongsToEditor(root, done)).toBe(false);
+		expect(enterBelongsToEditor(root, outside)).toBe(false);
+	});
+
+	it("does not reach core's default-button handler from inside the editor", async () => {
+		const { root, editable, done } = layout();
+		await openProseNotesDialog({ title: "T", doneLabel: "Done", onSave: () => {} });
+		built.element = [root];
+		const priorDocument = globalThis.document;
+		try {
+			globalThis.document = { activeElement: editable };
+			built._onKeyDown({ key: "Enter" });
+			expect(built.submitted).toBeUndefined();
+
+			globalThis.document = { activeElement: done };
+			built._onKeyDown({ key: "Enter" });
+			expect(built.submitted).toBe("Enter");
+		} finally {
+			globalThis.document = priorDocument;
+		}
 	});
 });
 

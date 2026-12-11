@@ -1,0 +1,30 @@
+{{!-- Plan an Expedition: the prepared encounters (dialogs/expedition-plan-steps.js
+      `_planEncountersContext`). The book's "up to 7" is a guide: past it the count line says so and
+      nothing is refused. Fields save on change with no render; add and remove re-render.
+
+      Context: enc = { rows, over, countLine } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan" data-plan-list="encounters">
+  <p class="stonetop-exp-plan-count{{#if this.enc.over}} is-over{{/if}}">{{this.enc.countLine}}</p>
+  {{#if this.enc.rows.length}}
+  <div class="stonetop-cf-gear stonetop-cs-card-list">
+    {{#each this.enc.rows}}
+    <div class="stonetop-cs-card stonetop-exp-plan-card" data-plan-id="{{this.id}}">
+      <div class="stonetop-cf-gear-row stonetop-field-btns">
+        <input type="text" class="stonetop-cf-input stonetop-cs-title stonetop-exp-plan-field" data-plan-key="title"
+               value="{{this.title}}" placeholder="{{localize "stonetop.expedition.plan.encounters.titlePlaceholder"}}"
+               aria-label="{{localize "stonetop.expedition.plan.encounters.title"}}">
+        <button type="button" class="stonetop-exp-plan-remove stonetop-cf-mini-btn stonetop-cf-mini-btn--danger"
+                aria-label="{{localize "stonetop.expedition.plan.encounters.remove"}}"
+                data-tooltip="{{localize "stonetop.expedition.plan.encounters.remove"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </div>
+      <textarea class="stonetop-cf-textarea stonetop-cs-body stonetop-exp-plan-field" data-plan-key="text" rows="3"
+                placeholder="{{localize "stonetop.expedition.plan.encounters.textPlaceholder"}}"
+                aria-label="{{localize "stonetop.expedition.plan.encounters.text"}}">{{this.text}}</textarea>
+    </div>
+    {{/each}}
+  </div>
+  {{else}}
+  <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.encounters.empty"}}</p>
+  {{/if}}
+  <button type="button" class="stonetop-exp-plan-add stonetop-cf-mini-btn stonetop-cf-mini-btn--add" data-plan-list="encounters"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.encounters.add"}}</button>
+</div>
