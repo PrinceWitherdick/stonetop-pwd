@@ -92,7 +92,9 @@ export function fateTableFromRollTable(doc, { escape = escHtml, title = "", key 
 		return { faces, tone: fateToneFor(r.lo, high, low), text: escape(r.text) };
 	});
 	const formula = String(doc?.formula ?? "").trim() || `1d${high}`;
-	return { key: key || `rolltable:${doc?.uuid ?? doc?.id ?? ""}`, title: escape(title || doc?.name || ""), formula, rows };
+	// `strict`: a total in a gap between the results (or past a range cut at MAX_ROW_FACES) lands on
+	// no row, never on the last one (data/fate-tables.js#fateRowFor).
+	return { key: key || `rolltable:${doc?.uuid ?? doc?.id ?? ""}`, title: escape(title || doc?.name || ""), formula, rows, strict: true };
 }
 
 /** The Roll Table at `uuid`, or null for anything else, a missing one, or a lookup that throws. */

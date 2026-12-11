@@ -272,6 +272,34 @@ describe("a table on a die of its own", () => {
 	});
 });
 
+// A linked Roll Table may leave totals uncovered (`strict`). The card must not pass a gap off as the
+// table's last (best) result: it says nothing answers, in no tone, with no legend row lit.
+describe("a total no row covers", () => {
+	const gappy = {
+		key: "rolltable:x", title: "Half written", formula: "1d20", strict: true,
+		rows: [{ faces: [1, 2, 3, 4, 5, 6], tone: "bad", text: "a" }, { faces: [7, 8, 9, 10, 11, 12], tone: "good", text: "b" }],
+	};
+
+	it("posts a card saying nothing answers, landing the light nowhere", async () => {
+		posted = d6(17);
+		let seen = null;
+		const out = await rollDieOfFate(gappy, { beforePost: hook => { seen = hook; } });
+		expect(out.row).toBeNull();
+		expect(out.index).toBe(-1);
+		expect(seen.index).toBe(-1);
+		expect(result()).toContain("Nothing on this table answers that roll.");
+		expect(result()).not.toMatch(/stonetop-fate--(bad|mixed|good)/);
+		expect(card()).not.toContain("is-active");
+	});
+
+	it("still answers a total a row covers", async () => {
+		posted = d6(9);
+		const out = await rollDieOfFate(gappy);
+		expect(out.index).toBe(1);
+		expect(result()).toContain("stonetop-fate--good");
+	});
+});
+
 describe("fateToneFor", () => {
 	it("is the oracle's own bands on a d6, and thirds on any other range", async () => {
 		const { fateToneFor } = await import("../../module/data/fate-tables.js");

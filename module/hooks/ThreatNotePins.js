@@ -12,7 +12,7 @@ import { systemAssetVariants } from "../migration/compat.js";
 import {
 	GM_PREP_PIN_ICON_SUFFIXES, GM_PREP_PIN_TEXT_COLOR, gmPrepPageById, gmPrepPinLook,
 } from "../journal/gm-prep-page.js";
-import { noteKind, sameColor } from "../utils/map-pins.js";
+import { isPlaceMarkerNote, markerTipLift, noteKind, sameColor } from "../utils/map-pins.js";
 import { scopedFlag } from "../book2-art/poster-map-catalog.js";
 import { sweepSceneNotes } from "./PlaceOfInterestDrop.js";
 
@@ -81,6 +81,15 @@ export async function refitGmPrepPins({
 		// A pin keeping its glyph keeps whatever size the GM gave it.
 		if (String(note.texture?.src ?? "") !== want.texture.src) {
 			Object.assign(update, { texture: want.texture, iconSize: want.iconSize, fontSize: want.fontSize });
+			// AND A POINTER TAKES ITS LIFT. The mound and the torn note were centred on where the GM put
+			// them; the place marker is a teardrop, raised by `markerTipLift` until its point stands on
+			// the spot (site-scene-pins.js#siteScenePoint). Swapped in where it was, the point would sit
+			// below the place. The poster scenes' site pins are put back on their spots by the reconcile
+			// as well; this is what reaches a pin on any other scene
+			// (ThreatNotePins.test.js, "raises a centred site pin onto the teardrop's point").
+			if (Number.isFinite(note.y) && isPlaceMarkerNote({ texture: want.texture }) && !isPlaceMarkerNote(note)) {
+				update.y = note.y - markerTipLift("place");
+			}
 		} else if (!sameColor(note.texture?.tint, want.texture.tint)) {
 			update.texture = want.texture;
 		}

@@ -3563,7 +3563,8 @@
     "fateTables": {
       "title": "Die of Fate Tables",
       "intro": "Your own tables for a perilous leg and for the night they Make Camp. Run an Expedition rolls these on every trip in place of the book's (Book I, pp.323, 334), unless a trip's plan has a table of its own. Roll any die from a d4 to a d20, or read a Roll Table from your world or a compendium, such as one a supplement provides.",
-      "gmOnly": "Only a GM can set the world's Die of Fate tables."
+      "gmOnly": "Only a GM can set the world's Die of Fate tables.",
+      "noRow": "Nothing on this table answers that roll."
     },
     "expedition": {
       "fateMode": {

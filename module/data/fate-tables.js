@@ -102,9 +102,17 @@ export function fateRangeLabel(row) {
 	return faces.length > 1 ? `${faces[0]}&ndash;${faces[faces.length - 1]}` : `${faces[0]}`;
 }
 
-/** The row a d6 result lands on, or the last row if a table somehow leaves a face uncovered. */
+/**
+ * The row a result lands on. The book's tables and a GM's own (whose last row is stretched to the
+ * die) cover every face, so for them a miss is a slip and the last row takes it.
+ *
+ * A `strict` table answers null instead: a linked Roll Table (utils/fate-table-sources.js), whose
+ * results need not cover every total its formula rolls. Its last row is its best result, so a 17 on
+ * a 1d20 table written for 1-12 is not a 12; Foundry's own draw finds nothing there, and so does
+ * this (tests/utils/fate-table-sources.test.js, "a total no result covers").
+ */
 export function fateRowFor(table, total) {
-	return table.rows.find(r => r.faces.includes(total)) ?? table.rows[table.rows.length - 1];
+	return table.rows.find(r => r.faces.includes(total)) ?? (table.strict ? null : table.rows[table.rows.length - 1]);
 }
 
 /** A row's full sentence, falling back to its short label (the bare oracle has only labels). */

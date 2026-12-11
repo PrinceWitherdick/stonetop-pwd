@@ -27,7 +27,7 @@ import {
 	normalizePlan, planHasContent, syncWaypointsFromRoute, offRouteIds, waypointStates,
 	planWithRowField, planWithRow, planWithoutRow, planWithRowMoved, planWithChallenge,
 } from "./expedition-plan.js";
-import { FATE_TABLES, STEP_TABLE_USES, fateTableList, tableCopy } from "../data/fate-tables.js";
+import { FATE_TABLES, fateTableList, tableCopy } from "../data/fate-tables.js";
 import { resolveFateTable, stepFateTable, stepTableIds, worldFateTables } from "../utils/fate-table-sources.js";
 import { bindFateTableEditor, fateTableEditorContext, fateTableTitle, fateUseLabel } from "./fate-table-editor.js";
 import { chartPicked } from "./expedition-data.js";
@@ -241,9 +241,10 @@ export function withExpeditionPlan(Base) {
 		async _planTablesContext() {
 			const context = await fateTableEditorContext(this._plan().fateTables);
 			// The world's tables are edited in their own window; the step says which of them this trip
-			// would otherwise roll, and opens it.
-			const world = worldFateTables();
-			const covered = STEP_TABLE_USES.filter(use => world.some(tb => tb.use === use));
+			// would otherwise roll, and opens it. Decided as the step decides it (`stepTableIds`): a world
+			// table with no written row, or linked to a Roll Table since deleted, is not rolled, so it is
+			// not named here either (expedition-plan-steps.test.js, "names only world tables a step rolls").
+			const covered = [...(await stepTableIds(worldFateTables())).keys()];
 			context.worldNote = covered.length
 				? format(`${K}.tables.worldSome`, { uses: covered.map(fateUseLabel).join(", ") })
 				: t("tables.worldNone");

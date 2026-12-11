@@ -16,7 +16,7 @@ const {
 	SITE_PIN_ICON_SUFFIX, SITE_PIN_PAST_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinTexture, onPreCreateThreatNote,
 	refitGmPrepPins,
 } = await import("../../module/hooks/ThreatNotePins.js");
-const { MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, PLACE_MARKER_ICON_SUFFIX } = await import("../../module/utils/map-pins.js");
+const { MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, PLACE_MARKER_ICON_SUFFIX, markerTipLift } = await import("../../module/utils/map-pins.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 const { asColor } = await import("../fakes/color.js");
 
@@ -113,6 +113,29 @@ describe("GM-prep map pins", () => {
 			iconSize: MAP_PIN_ICON_SIZE, fontSize: MAP_PIN_FONT_SIZE,
 		});
 		expect(updates).toEqual([redrawn("old-site"), redrawn("mound-site")]);
+	});
+
+	// The mound and the torn note were centred on where the GM put them; the teardrop stands on its
+	// point, so swapped in where it was it would point below the place.
+	it("raises a centred site pin onto the teardrop's point, and only one changing glyph", async () => {
+		const site = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
+		const threat = filePage("threats-entry", "p2", { name: "The Lichen", type: "threat" });
+		const scene = {
+			notes: [
+				{ id: "mound-site", ...site, x: 500, y: 400, texture: { src: MOUND_ICON, tint: INK } },
+				{ id: "marker-site", ...site, x: 500, y: 400, texture: { src: SITE_ICON, tint: INK } },
+				{ id: "threat", ...threat, x: 500, y: 400, texture: { src: THREAT_ICON, tint: INK } },
+			],
+			updateEmbeddedDocuments: vi.fn(async () => {}),
+		};
+		await refitGmPrepPins({ scenes: [scene], isGM: true });
+		const updates = scene.updateEmbeddedDocuments.mock.calls[0][1];
+		const of = id => updates.find(u => u._id === id);
+		expect(markerTipLift("place")).toBeGreaterThan(0);
+		expect(of("mound-site").y).toBe(400 - markerTipLift("place"));
+		// A tint fix on a pin already wearing the marker is not a move; nor is a threat's re-ink.
+		expect(of("marker-site")?.y).toBeUndefined();
+		expect(of("threat")?.y).toBeUndefined();
 	});
 
 	it("leaves the book's own place markers alone, though they wear the same glyph as a site", async () => {

@@ -3,7 +3,7 @@ import {
 	rollTableResultText, fateTableFromRollTable, rollTableAt, resolveFateTable, resolvedTableFor, stepFateTable,
 	worldFateTables, writeWorldFateTables,
 } from "../../module/utils/fate-table-sources.js";
-import { FATE_TABLES } from "../../module/data/fate-tables.js";
+import { FATE_TABLES, fateRowFor } from "../../module/data/fate-tables.js";
 
 // Where a step's Die of Fate table comes from (module/utils/fate-table-sources.js): the trip's own,
 // else the world's, else the book's; and a Foundry Roll Table, when a GM's table is linked to one,
@@ -69,6 +69,15 @@ describe("fateTableFromRollTable", () => {
 		expect(t.title).toBe("&lt;i&gt;x&lt;/i&gt;");
 		expect(t.rows[0].text).toBe("&lt;script&gt;");
 		expect(t.rows[1].text).toBe("&lt;img onerror=x&gt;");
+	});
+
+	// A Roll Table need not cover every total its formula rolls, and its last row is its best result:
+	// a total in a gap lands on no row (fateRowFor's `strict`), never on the last one.
+	it("leaves a total no result covers on no row", () => {
+		const t = fateTableFromRollTable(rollTable({ formula: "1d20", results: [{ range: [1, 6], name: "a" }, { range: [7, 12], name: "b" }] }));
+		expect(t.strict).toBe(true);
+		expect(fateRowFor(t, 9).text).toBe("b");
+		expect(fateRowFor(t, 17)).toBeNull();
 	});
 
 	it("keeps a 2d6 table's own range and formula", () => {

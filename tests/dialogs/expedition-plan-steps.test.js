@@ -192,6 +192,16 @@ describe("the tables step", () => {
 		store.worldFateTables = { tables: [{ id: "w", use: "camp", rows: [{ text: "x", span: 6 }] }] };
 		expect((await dialog()._planTablesContext()).worldNote).toBe("With no table of its own, this trip rolls your world's tables for: Making camp.");
 	});
+
+	// The note names what the step rolls (stepTableIds), not every world table of a use: a blank one,
+	// or one linked to a Roll Table since deleted with nothing typed under it, leaves the book's.
+	it("names only world tables a step rolls", async () => {
+		store.worldFateTables = { tables: [
+			{ id: "blank", use: "perilous", rows: [{ text: "", span: 1 }] },
+			{ id: "dead", use: "perilous", rollTable: "RollTable.gone", rows: [] },
+		] };
+		expect((await dialog()._planTablesContext()).worldNote).toContain("rolls the book's");
+	});
 });
 
 describe("the cast step", () => {

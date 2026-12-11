@@ -107,6 +107,44 @@ describe("recruitedNpcStatsPlan", () => {
 		expect(plan["system.attributes.hp.value"]).toBe(9);
 	});
 
+	// The armor clause is part of the armor: left off, the NPC fought at 2 against iron and the damage
+	// card never offered the box that takes it away.
+	describe("the armor clause", () => {
+		const ironShy = () => card({ armor: "2 (0 vs. iron)" });
+
+		it("fills the clause and its source beside the armor", () => {
+			const plan = recruitedNpcStatsPlan(villager(), ironShy());
+			expect(plan["system.attributes.armor.value"]).toBe(2);
+			expect(plan["system.attributes.armor.conditional"]).toBe(2);
+			expect(plan["system.attributes.armor.conditionalSource"]).toBe("vs. iron");
+		});
+
+		it("keeps a clause the GM set, filling only", () => {
+			const npc = villager();
+			npc.system.attributes.armor = { value: 3, source: "", conditional: 1, conditionalSource: "vs. silver" };
+			const plan = recruitedNpcStatsPlan(npc, ironShy());
+			expect(plan?.["system.attributes.armor.conditional"]).toBeUndefined();
+			expect(plan?.["system.attributes.armor.conditionalSource"]).toBeUndefined();
+		});
+
+		it("on the recruitment's write, takes the card's clause, and clears one the card does not have", () => {
+			const npc = villager();
+			npc.system.attributes.armor = { value: 3, source: "", conditional: 1, conditionalSource: "vs. silver" };
+			const plan = recruitedNpcStatsPlan(npc, ironShy(), { overwrite: true });
+			expect(plan["system.attributes.armor.conditional"]).toBe(2);
+			expect(plan["system.attributes.armor.conditionalSource"]).toBe("vs. iron");
+
+			const cleared = recruitedNpcStatsPlan(npc, card({ armor: 3 }), { overwrite: true });
+			expect(cleared["system.attributes.armor.conditional"]).toBe(0);
+			expect(cleared["system.attributes.armor.conditionalSource"]).toBe("");
+		});
+
+		it("writes no clause where neither the card nor the NPC has one", () => {
+			const plan = recruitedNpcStatsPlan(villager(), card(), { overwrite: true });
+			expect(Object.keys(plan).some(k => k.includes("conditional"))).toBe(false);
+		});
+	});
+
 	describe("overwrite (the recruitment's own write)", () => {
 		const statted = () => {
 			const npc = villager();
@@ -224,6 +262,17 @@ describe("filling a recruited NPC", () => {
 		expect(gm.query).toHaveBeenCalledWith(RECRUITED_NPC_STATS_QUERY, {
 			characterUuid: "Actor.pc", npcUuid: "Actor.vil", ftype: "custom", slug: "f1", overwrite: true, userId: "p1",
 		}, { timeout: 10000 });
+	});
+
+	// askGMClient answers null for no GM, a timeout and a refusal alike; only the first is "no GM online".
+	it("a GM who is there but did not write it: the player is told nothing", async () => {
+		docs.set("Actor.vil", villager({ isOwner: false }));
+		for (const query of [vi.fn(async () => null), vi.fn(async () => { throw new Error("timed out"); })]) {
+			globalThis.ui.notifications.warn.mockClear();
+			expect(await fillRecruitedNpc(pc(), snap(), { gm: { query }, user: { id: "p1" } })).toBeNull();
+			expect(query).toHaveBeenCalled();
+			expect(globalThis.ui.notifications.warn).not.toHaveBeenCalled();
+		}
 	});
 
 	it("warns the player and writes nothing with no GM connected", async () => {

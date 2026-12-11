@@ -344,8 +344,13 @@ export function holdsNothing(key, current) {
 }
 
 // The stats a follower needs to fight, and the only fields a card ever writes onto an NPC it was
-// RECRUITED from. Current HP rides with the ceiling (see recruitedNpcStatsPlan).
-const RECRUITED_STAT_KEYS = Object.freeze(["hpMax", "armor", "armorSource", "damage", "damageRoll"]);
+// RECRUITED from. Current HP rides with the ceiling (see recruitedNpcStatsPlan). The armor clause
+// ("2 (0 vs. iron)": how much armor it loses, and to what) is part of the armor: left off, the NPC
+// fought at 2 against iron, and the damage card never offered the box that takes it away
+// (recruited-npc-stats.test.js, "the armor clause"). Its source after its number, which it follows.
+const RECRUITED_STAT_KEYS = Object.freeze([
+	"hpMax", "armor", "armorSource", "armorConditional", "armorConditionalSource", "damage", "damageRoll",
+]);
 
 /**
  * The NPC's flag naming the character whose owners were given it, so ownership is granted once per
@@ -367,7 +372,9 @@ export const RECRUITED_OWNERSHIP_FLAG = "recruitedOwnershipFrom";
  * Fill only, by default: a field the NPC already holds (holdsNothing) is the GM's and is kept. With
  * `overwrite`, which only the recruitment itself passes (the player has just confirmed these numbers
  * in the dialog, seeded from the NPC's own), every stat the card states replaces the NPC's; a blank
- * on the card still erases nothing, and the roll formula moves only with the damage it rolls.
+ * on the card still erases nothing, and the roll formula moves only with the damage it rolls. The
+ * armor and its clause are the exception: 0 armor and no clause are things a card says, so with
+ * `overwrite` they replace the NPC's, the clause's source following its number.
  *
  * Current HP is written only beside a new ceiling: the card's current (the card box mirrors every
  * HP write to this NPC, so it is the latest), else the NPC's own when above 0, else full.
@@ -398,7 +405,12 @@ export function recruitedNpcStatsPlan(npc, follower, { overwrite = false, owners
 		const path = CARD_FIELD_PATHS[key];
 		const want = fields[key];
 		const held = get(path);
-		if (holdsNothing(key, want) && !(key === "armor" && overwrite)) continue;
+		// What a card SAYS by a 0 or a blank, on the recruitment's own write: no armor, and no clause where
+		// the NPC holds one, its source going with its number.
+		const said = overwrite && (key === "armor"
+			|| (key === "armorConditional" && !holdsNothing(key, held))
+			|| (key === "armorConditionalSource" && update[CARD_FIELD_PATHS.armorConditional] !== undefined));
+		if (holdsNothing(key, want) && !said) continue;
 		if (key === "hpMax" && !(want > 0)) continue;
 		if (want === held) continue;
 		if (!holdsNothing(key, held)) {

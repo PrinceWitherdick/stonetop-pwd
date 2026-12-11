@@ -23,6 +23,7 @@ import { readableFlags } from "./StonetopFlags.js";
 import { askGMClient, queryAsker, resolveSync } from "../../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../../utils/primary-gm.js";
 import { format } from "../../utils/i18n.js";
+import { warn } from "../../utils/logger.js";
 
 /** The query a player's client sends the primary GM's to give a recruited NPC their follower's stats. */
 export const RECRUITED_NPC_STATS_QUERY = "stonetop.recruitedNpcStats";
@@ -55,7 +56,9 @@ export function recruitedNpc(character, ftype, slug) {
 /**
  * Give the NPC a custom follower was recruited from the stats on its card: directly when this client owns
  * the NPC, else on the primary GM's client. With no GM connected nothing is written and the player is
- * told; the GM's sheet sync fills it later.
+ * told; the GM's sheet sync fills it later. A GM who is connected but did not write it (a timeout, an
+ * error, or a refusal: their copy of the card not in yet) is logged, never reported to the player as
+ * "no GM online" (recruited-npc-stats.test.js, "a GM who is there but did not write it").
  *
  * @param {Actor} character
  * @param {{ftype: string, slug: string, follower: object}} snapshot  the card's drag snapshot
@@ -86,7 +89,8 @@ export async function fillRecruitedNpc(character, snapshot, options = {}) {
 		ftype: snapshot.ftype, slug: snapshot.slug ?? "", overwrite: !!overwrite, userId: user?.id ?? null,
 	}, { fallback: null, what: "give a recruited follower's NPC their stats" });
 	if (done) return "gm";
-	globalThis.ui?.notifications?.warn?.(format(NO_GM_STATS_KEY, { name: npc.name ?? "" }));
+	if (gm) warn("the GM's client did not give the recruited NPC their stats; their sheet sync fills them later", npc.name);
+	else globalThis.ui?.notifications?.warn?.(format(NO_GM_STATS_KEY, { name: npc.name ?? "" }));
 	return null;
 }
 
