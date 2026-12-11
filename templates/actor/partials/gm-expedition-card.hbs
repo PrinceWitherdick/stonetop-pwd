@@ -38,7 +38,7 @@
 		{{#if notesPeek}}<span class="stonetop-gm-encounter-peek"><span class="stonetop-gm-encounter-peek-text">{{this.notesPeek}}</span></span>{{/if}}
 		{{!-- ON THE ROAD: this card's trip has set out and is not yet home. Said on the shut row,
 		      before the pills, because "which of these is under way" is the question a column of
-		      expeditions is scanned for. Off `onTheRoad`, not `tripLogged`: a trip still being
+		      expeditions is scanned for. Off `onTheRoad`, not merely being logged: a trip still being
 		      charted is in the log but not under way. Not on a filed card, whose trip is over. --}}
 		{{#if this.onTheRoad}}{{#unless used}}
 		<span class="stonetop-gm-expedition-road" data-tooltip="{{localize "stonetop.gmToolkit.expeditions.onTheRoadTip"}}" data-tooltip-direction="UP">

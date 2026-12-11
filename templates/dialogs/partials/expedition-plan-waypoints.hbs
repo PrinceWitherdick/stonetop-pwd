@@ -5,7 +5,7 @@
       the route no longer has is flagged, never pruned. A charted challenge's line is the resolved
       HTML Running the journey prints (chronicle-core.js `chartedLines`), hence the triple-stash.
 
-      Context: wp = { rows, hasRows, hasRoute, hasChallenges, routeStepIndex, chartStepIndex } --}}
+      Context: wp = { rows (each with its challenges and chartStepIndex), hasRows, hasRoute, routeStepIndex } --}}
 <div class="stonetop-cf-controls stonetop-exp-plan" data-plan-list="waypoints">
   <div class="stonetop-exp-plan-bar">
     <button type="button" class="stonetop-exp-plan-fill stonetop-cf-mini-btn"{{#unless this.wp.hasRoute}} disabled{{/unless}}><i class="fas fa-route" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.waypoints.fill"}}</button>
@@ -36,7 +36,7 @@
                 aria-label="{{localize "stonetop.expedition.plan.waypoints.remove"}}"
                 data-tooltip="{{localize "stonetop.expedition.plan.waypoints.remove"}}" data-tooltip-direction="UP"><i class="fas fa-xmark" aria-hidden="true"></i></button>
       </div>
-      {{#if this.offRoute}}<p class="stonetop-exp-plan-off">{{localize "stonetop.expedition.plan.waypoints.offRoute"}}</p>{{/if}}
+      {{#if this.offRoute}}<p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.waypoints.offRoute"}}</p>{{/if}}
       {{#if this.isLeg}}
       <label class="stonetop-cf-label">{{localize "stonetop.expedition.plan.waypoints.time"}}
         <input type="text" class="stonetop-cf-input stonetop-exp-plan-field" data-plan-key="time"

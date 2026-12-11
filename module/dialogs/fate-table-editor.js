@@ -14,7 +14,7 @@ import {
 	FATE_DICE, FATE_TABLES, PLAN_TABLE_USES, STEP_TABLE_USES,
 	fateTableList, normalizeFateTables, tableCoverage, seedRowsFromBook, tablesWithField,
 } from "../data/fate-tables.js";
-import { resolveFateTable, resolvedTableFor, rollTableAt, worldRollTables } from "../utils/fate-table-sources.js";
+import { resolveFateTable, rollTableAt, stepTableIds, worldRollTables } from "../utils/fate-table-sources.js";
 import { numberTableRows } from "../sites/site-schema.js";
 import { openSuggestionMenu } from "../utils/suggestion-menu.js";
 import { wireCardDropZone } from "../utils/card-drop-zone.js";
@@ -56,8 +56,7 @@ export async function fateTableEditorContext(tables, { uses = PLAN_TABLE_USES, r
 	const list = normalizeFateTables(tables);
 	// The table each step would roll from this list: the first of its use that resolves to something
 	// to roll, as the step decides it (a dead Roll Table link with no rows typed is not one).
-	const chosen = new Map((await Promise.all(STEP_TABLE_USES.map(async use => [use, (await resolvedTableFor(list, use))?.entry.id])))
-		.filter(([, id]) => id));
+	const chosen = await stepTableIds(list);
 	const rollTables = worldRollTables();
 	return {
 		tables: await Promise.all(list.map(async table => {
@@ -97,7 +96,6 @@ export async function fateTableEditorContext(tables, { uses = PLAN_TABLE_USES, r
 				} : null,
 				uses:    uses.map(use => ({ value: use, label: fateUseLabel(use), selected: use === table.use })),
 				dice:    FATE_DICE.map(n => ({ value: n, label: `d${n}`, selected: n === table.die })),
-				die:     table.die,
 				sources,
 				short:   !linked && cover.short ? format(`${K}.short`, { n: cover.faces, die: cover.die }) : "",
 				over:    !linked && cover.over ? format(`${K}.over`, { die: cover.die }) : "",

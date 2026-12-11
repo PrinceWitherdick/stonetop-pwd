@@ -159,7 +159,7 @@ describe("running the light down it", () => {
 		// A track per TABLE, so a draw here, a draw on the run sheet's own tables and a draw on the
 		// rail beside them do not cancel each other.
 		expect(DIALOG_CODE).toMatch(/tracks\.set\(scope, new SpinTrack\(\)\)/);
-		expect(DIALOG_CODE).toMatch(/\[data-fate-table="\$\{quoted\}"\] \.stonetop-exp-fatetable/);
+		expect(DIALOG_CODE).toMatch(/\[data-fate-table="\$\{attrValue\(scope\)\}"\] \.stonetop-exp-fatetable/);
 	});
 
 	// A plan table's id is any non-empty string; a quote in one must not throw out of the selector.

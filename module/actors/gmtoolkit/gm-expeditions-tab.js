@@ -70,11 +70,6 @@ async function runExpedition(tab, id, mode = "run") {
 	if (tripId) await tab.setField(id, "tripId", tripId, { render: true });
 }
 
-/** The same join, opening Plan an Expedition instead of the walkthrough. */
-function planExpedition(tab, id) {
-	return runExpedition(tab, id, "plan");
-}
-
 /**
  * Stamp two flags on every card of a published Expeditions context. `tripStarted`: its trip, still
  * in the log, has set out, travelled a leg or come home, so Run says "Open" (planning binds a card
@@ -94,8 +89,8 @@ export function markTripsOnTheRoad(published, { underWay, started = new Set() } 
 }
 
 /** What the cards' "Open" and "On the road" are read from, as one comparable string. */
-export function tripMarksKey({ ids, underWay, started = new Set() } = ExpeditionDialog.loggedTrips()) {
-	return JSON.stringify([[...ids].sort(), [...underWay].sort(), [...started].sort()]);
+export function tripMarksKey({ underWay, started = new Set() } = ExpeditionDialog.loggedTrips()) {
+	return JSON.stringify([[...underWay].sort(), [...started].sort()]);
 }
 
 /**
@@ -138,8 +133,9 @@ export const EXPEDITIONS_TAB = Object.freeze({
 	dragType:   STONETOP_EXPEDITION_DRAG_TYPE,
 	normalize:  normalizeExpedition,
 	actions:    Object.freeze([
-		Object.freeze({ selector: ".stonetop-gm-expedition-plan", run: planExpedition }),
-		Object.freeze({ selector: ".stonetop-gm-expedition-run", run: (tab, id) => runExpedition(tab, id) }),
+		// The same join, opening Plan an Expedition instead of the walkthrough.
+		Object.freeze({ selector: ".stonetop-gm-expedition-plan", run: (tab, id) => runExpedition(tab, id, "plan") }),
+		Object.freeze({ selector: ".stonetop-gm-expedition-run", run: runExpedition }),
 	]),
 	// New expedition opens the wizard on the card it makes. A card made by a drop on empty space
 	// (`createFrom`) does not: the GM was gathering, not planning. The trip's id is chosen FIRST, so

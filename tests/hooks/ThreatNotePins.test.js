@@ -107,10 +107,10 @@ describe("GM-prep map pins", () => {
 		expect(scene.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
 		const [type, updates] = scene.updateEmbeddedDocuments.mock.calls[0];
 		expect(type).toBe("Note");
+		// Both already carry the kind flag (filePage), so only the look is written.
 		const redrawn = (id) => ({
 			_id: id, texture: gmPrepPinTexture("site"),
 			iconSize: MAP_PIN_ICON_SIZE, fontSize: MAP_PIN_FONT_SIZE,
-			flags: { [SYSTEM_ID]: { site: true } },
 		});
 		expect(updates).toEqual([redrawn("old-site"), redrawn("mound-site")]);
 	});

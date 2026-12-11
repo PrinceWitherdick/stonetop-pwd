@@ -18,6 +18,7 @@
 
 import { clampRowSpan } from "../sites/site-schema.js";
 import { isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
+import { asList, rowId, rowsWithField, str } from "../utils/row-lists.js";
 
 /** The dice a GM's table can name. */
 export const FATE_DICE = [4, 6, 8, 10, 12, 20];
@@ -143,17 +144,13 @@ export function fateInlinePhrase(table) {
 //
 // A DIE OF FATE TABLE names its die (`die`, a d6 unless the GM picks another) and may stand in for a
 // Foundry Roll Table (`rollTable`, its uuid), which then supplies the rows and the formula
-// (utils/fate-table-sources.js). The world's own tables, which replace the book's on every trip,
-// are lists of this same shape, so one editor and one normalizer serve both.
+// (utils/fate-table-sources.js).
 
 /** What a GM's table can stand in for: a step's table, the weather, or anything else. */
 export const PLAN_TABLE_USES = ["perilous", "camp", "weather", "other"];
 /** The uses a Run step prints and rolls in place of the book's table (`fate` on the step). */
 export const STEP_TABLE_USES = ["perilous", "camp"];
 
-const str = value => (typeof value === "string" ? value : "");
-const asList = value => (Array.isArray(value) ? value : []);
-const rowId = (raw, index) => (typeof raw?.id === "string" && raw.id ? raw.id : `plan-table-${index}`);
 const fateDie = value => {
 	const n = Number(value);
 	return FATE_DICE.includes(n) ? n : DEFAULT_FATE_DIE;
@@ -170,7 +167,7 @@ export function normalizeTableRow(raw) {
 export function normalizeFateTable(raw, index = 0) {
 	const t = isObject(raw) ? raw : {};
 	return {
-		id:    rowId(t, index),
+		id:    rowId(t, "plan-table", index),
 		use:   PLAN_TABLE_USES.includes(t.use) ? t.use : "other",
 		title: str(t.title),
 		die:   fateDie(t.die),
@@ -186,12 +183,11 @@ export function normalizeFateTables(raw) {
 
 /** `tables` with one table's field set to `value`. An unknown table, or the id, changes nothing. */
 export function tablesWithField(tables, id, key, value) {
-	const list = normalizeFateTables(tables);
-	if (key === "id") return list;
-	return list.map((table, i) => (table.id === id ? normalizeFateTable({ ...table, [key]: value }, i) : table));
+	return rowsWithField(normalizeFateTables(tables), normalizeFateTable, id, key, value);
 }
 
-const textRows = table => normalizeFateTable(table).rows.filter(r => !blank(r.text));
+/** The rows with words in them, off a table its caller has already normalized. */
+const textRows = t => t.rows.filter(r => !blank(r.text));
 
 /** The faces a table's written rows cover against its die: `short` under it, `over` past it. */
 export function tableCoverage(table) {

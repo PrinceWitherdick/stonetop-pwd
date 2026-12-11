@@ -73,6 +73,7 @@ import {
 import { RELMAP_CAPTION_PX, curvePoints } from "./relmap-geometry.js";
 import { RelmapBoardBar, markChosen } from "./relmap-board-bar.js";
 import { clipText, dropLastChar } from "./strings.js";
+import { fitGrowableField } from "./growable-fields.js";
 
 /**
  * How long the caption field sits still before what is in it is written to the shared document.
@@ -1483,7 +1484,6 @@ export class RelmapTieBar extends RelmapBoardBar {
 			this._pin = {
 				dx: seat.left - x,
 				dy: this._under ? seat.top - y : seat.top + h - y,
-				under: this._under,
 			};
 		}
 		return seat;
@@ -1494,7 +1494,8 @@ export class RelmapTieBar extends RelmapBoardBar {
 	 * was, so a bar that grows taller grows away from the line and a wider one grows to the right.
 	 * Held inside the view as `_seats` holds its seats, which is the one way it still moves: a bar
 	 * grown into the view's right edge is pushed back off it. Vertically only on the bound that
-	 * pushes it AWAY from the line, as there: the other would drag it across the stroke.
+	 * pushes it AWAY from the line, as there: the other would drag it across the stroke. Which side
+	 * of the line it keeps is `_under`, set with the pin and left alone while the pin holds.
 	 *
 	 * @returns {{left: number, top: number}}
 	 */
@@ -1502,10 +1503,9 @@ export class RelmapTieBar extends RelmapBoardBar {
 		const pin = this._pin;
 		const maxLeft = Math.max(TIE_BAR_EDGE_PX, (room.width || 0) - w - TIE_BAR_EDGE_PX);
 		const maxTop = Math.max(TIE_BAR_EDGE_PX, (room.height || 0) - h - TIE_BAR_EDGE_PX);
-		this._under = pin.under;
 		return {
 			left: Math.max(TIE_BAR_EDGE_PX, Math.min(x + pin.dx, maxLeft)),
-			top: pin.under ? Math.max(y + pin.dy, TIE_BAR_EDGE_PX) : Math.min(y + pin.dy - h, maxTop),
+			top: this._under ? Math.max(y + pin.dy, TIE_BAR_EDGE_PX) : Math.min(y + pin.dy - h, maxTop),
 		};
 	}
 
@@ -1699,10 +1699,9 @@ export class RelmapTieBar extends RelmapBoardBar {
 	_fitWords() {
 		const field = this.words;
 		if (!field || !this.isOpen || !this.el) return;
-		if (!FIELD_SIZES_ITSELF() && field.style) {
-			field.style.height = "auto";
-			field.style.height = `${field.scrollHeight}px`;
-		}
+		// The shared fit, not a bare scrollHeight: it adds the border a border-box height needs
+		// and keeps to the stylesheet's max-height (growable-fields.test.js).
+		if (!FIELD_SIZES_ITSELF()) fitGrowableField(field);
 		const was = this._box;
 		const now = this.el.getBoundingClientRect?.();
 		if (!now || (was && was.width === now.width && was.height === now.height)) return;

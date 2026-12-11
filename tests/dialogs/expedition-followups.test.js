@@ -238,6 +238,7 @@ describe("another GM writing the log", () => {
 		d.element = [{ contains: el => el === field }];
 		global.document = { activeElement: field };
 		return {
+			field,
 			blur: async () => {
 				global.document = { activeElement: null };
 				onBlur();
@@ -265,7 +266,7 @@ describe("another GM writing the log", () => {
 		const d = openWindow();
 		const typing = typingIn(d);
 		ExpeditionDialog.onLogChanged(theirs({ title: "Renamed by B" }), "gm-b");
-		d._redrawOnBlur = null;        // what activateListeners does on any render
+		typing.field.isConnected = false;   // a render takes the field out of the page
 		await typing.blur();
 		expect(d.render).not.toHaveBeenCalled();
 

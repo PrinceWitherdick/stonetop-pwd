@@ -180,6 +180,8 @@ let _notesGeneration = 0;
 export function bumpBundleNotesGeneration() {
 	_notesGeneration += 1;
 }
+/** The current generation, for another cache of a card's enriched notes (Plan an Expedition's). */
+export const bundleNotesGeneration = () => _notesGeneration;
 
 /** The glyph for a type this build does not know, so an unknown row still draws. */
 const UNKNOWN_KIND = Object.freeze({ icon: "fas fa-circle-question", labelKey: "stonetop.gmToolkit.encounters.kind.unknown" });

@@ -28,8 +28,8 @@ import {
 	planWithRowField, planWithRow, planWithoutRow, planWithRowMoved, planWithChallenge,
 } from "./expedition-plan.js";
 import { FATE_TABLES, STEP_TABLE_USES, fateTableList, tableCopy } from "../data/fate-tables.js";
-import { resolveFateTable, resolvedTableFor, stepFateTable, worldFateTables } from "../utils/fate-table-sources.js";
-import { bindFateTableEditor, fateTableEditorContext, fateTableTitle, fateUseLabel, newFateTable } from "./fate-table-editor.js";
+import { resolveFateTable, stepFateTable, stepTableIds, worldFateTables } from "../utils/fate-table-sources.js";
+import { bindFateTableEditor, fateTableEditorContext, fateTableTitle, fateUseLabel } from "./fate-table-editor.js";
 import { chartPicked } from "./expedition-data.js";
 import { chartedLines } from "../utils/chronicle-core.js";
 import { routeLine } from "../utils/travel-route.js";
@@ -37,7 +37,7 @@ import { tripProgress } from "../utils/trip-progress.js";
 import { wireDocumentDropZone } from "../utils/card-drop-zone.js";
 import { enrichHTML } from "../utils/foundry-compat.js";
 import { pickRandomExcluding } from "../utils/arrays.js";
-import { escHtml, htmlToPlainText, isBlankText as blank } from "../utils/strings.js";
+import { escHtml, htmlToPlainText, isBlankText as blank, looseName } from "../utils/strings.js";
 import { format, localize } from "../utils/i18n.js";
 import { warn } from "../utils/logger.js";
 
@@ -104,11 +104,6 @@ export function withExpeditionPlan(Base) {
 			return this._mutatePlan(p => planWithChallenge(p, waypointId, chartId, on), { render: false });
 		}
 
-		/** A new table: a copy of the book's for `use` ("perilous", "camp", "weather"), or a blank one. */
-		_addPlanTable(use = null) {
-			return this._addPlanRow("fateTables", newFateTable(use));
-		}
-
 		/** The plan's tables rewritten through `transform` (tables -> tables), for the shared editor. */
 		_mutatePlanTables(transform, opts) {
 			return this._mutatePlan(p => ({ ...p, fateTables: transform(p.fateTables) }), opts);
@@ -136,14 +131,17 @@ export function withExpeditionPlan(Base) {
 		}
 
 		/**
-		 * The card's notes enriched, kept against the prose they were built from, as the toolkit's
-		 * own card keeps them (gm-bundle-tab.js `notesCache`): every tick on the run sheet re-renders,
-		 * and each content link in the notes is a lookup.
+		 * The card's notes enriched, kept against the prose they were built from AND the toolkit's
+		 * rename generation, as the toolkit's own card keeps them (gm-bundle-tab.js `notesFor`): every
+		 * tick on the run sheet re-renders, and each content link in the notes is a lookup, but a
+		 * linked document renamed leaves the prose the same and the enriched names stale.
 		 */
-		_enrichedCardNotes(src) {
-			if (this._cardNotes?.src !== src) {
+		async _enrichedCardNotes(src) {
+			const { bundleNotesGeneration } = await import("../actors/gmtoolkit/gm-bundle-tab.js");
+			const gen = bundleNotesGeneration();
+			if (this._cardNotes?.src !== src || this._cardNotes.gen !== gen) {
 				const html = enrichHTML(src, { secrets: true }).catch(err => { this._cardNotes = null; throw err; });
-				this._cardNotes = { src, html };
+				this._cardNotes = { src, gen, html };
 			}
 			return this._cardNotes.html;
 		}
@@ -225,9 +223,7 @@ export function withExpeditionPlan(Base) {
 				})),
 				hasRows:         plan.waypoints.length > 0,
 				hasRoute:        !!route?.legs?.length,
-				hasChallenges:   challenges.length > 0,
 				routeStepIndex:  steps.findIndex(s => s.key === "journey"),
-				chartStepIndex,
 			};
 		}
 
@@ -256,7 +252,7 @@ export function withExpeditionPlan(Base) {
 
 		async _planCastContext() {
 			const { found, hasToolkit, groups } = await this._cardView();
-			return { hasToolkit, hasCard: !!found, cardName: found?.card.name ?? "", groups };
+			return { hasToolkit, hasCard: !!found, groups };
 		}
 
 		/** The card's linked documents, resolved and grouped as the toolkit card draws them. */
@@ -271,10 +267,9 @@ export function withExpeditionPlan(Base) {
 			const plan = this._plan();
 			const { groups } = await this._cardView(trip);
 			// Picking a route writes the same sentence into Chart a Course's "Destination & route" box,
-			// so the two are compared (case and spacing aside) and an identical one printed once.
-			const sameText = s => s.replace(/\s+/g, " ").trim().toLowerCase();
+			// so the two are compared loosely (`looseName`) and an identical one printed once.
 			const routeText = [route?.legs?.length ? routeLine(route) : "", String(trip?.chart?.route ?? "").trim()]
-				.filter((s, i, all) => s && all.findIndex(o => o && sameText(o) === sameText(s)) === i);
+				.filter((s, i, all) => s && all.findIndex(o => o && looseName(o) === looseName(s)) === i);
 			const charted = chartedLines(trip?.chart, route).map(g => ({ label: g.label, lines: g.entries.map(e => e.line) }));
 			const sections = {
 				why:        blank(plan.why) ? "" : plan.why,
@@ -322,7 +317,7 @@ export function withExpeditionPlan(Base) {
 			const canEdit = !!game.user?.isGM;
 			if (!hasPlan) return { hasPlan, canEdit };
 
-			const states = waypointStates(plan.waypoints, route, tripProgress(trip, route).reached, { setOut: !!trip?.setOut?.season });
+			const states = this._waypointStates(trip, plan, route);
 			// The first build for a trip opens what is next and not yet done; after that the GM's own
 			// folds stand, and travel opens the new next rows (`_refreshRunSheetStates`).
 			if (this._runSheetTrip !== trip?.id) {
@@ -334,7 +329,7 @@ export function withExpeditionPlan(Base) {
 			const encountersLeft = leftLine(plan.encounters);
 			// Decided as the step decides it, so a table whose Roll Table is gone (and has no rows) is
 			// listed here rather than counted as the step's and printed nowhere.
-			const onSteps = new Set((await Promise.all(STEP_TABLE_USES.map(async use => (await resolvedTableFor(plan.fateTables, use))?.entry.id))).filter(Boolean));
+			const onSteps = new Set((await stepTableIds(plan.fateTables)).values());
 			const tables = (await Promise.all(plan.fateTables.filter(tb => !onSteps.has(tb.id)).map(async tb => {
 				const table = await this._planFateTable(tb);
 				return table ? { id: tb.id, title: fateTableTitle(tb), html: fateTableList(table) } : null;
@@ -346,10 +341,8 @@ export function withExpeditionPlan(Base) {
 				waypoints: plan.waypoints.map(w => {
 					const state = states.get(w.id) ?? "";
 					return {
-						id: w.id,
+						...w,
 						...waypointKind(w),
-						name: w.name, time: w.time, description: w.description, impressions: w.impressions,
-						questions: w.questions, notes: w.notes, done: w.done,
 						challenges: w.challengeIds.map(id => challenges.get(id)).filter(Boolean).map(c => ({ line: c.line, done: c.done })),
 						state,
 						stateWord: this._runSheetStateWord(state),
@@ -363,6 +356,14 @@ export function withExpeditionPlan(Base) {
 				cast: groups.length ? { groups } : null,
 				notesHtml,
 			};
+		}
+
+		/**
+		 * Each waypoint's place in the trip. One call for the run sheet's first build and its in-place
+		 * refresh after Travel, which must agree on it.
+		 */
+		_waypointStates(trip, plan, route) {
+			return waypointStates(plan.waypoints, route, tripProgress(trip, route).reached, { setOut: !!trip?.setOut?.season });
 		}
 
 		/** "Next" or "Walked" for a waypoint or road leg; nothing for one ahead. Shared with the road panel. */
@@ -387,7 +388,7 @@ export function withExpeditionPlan(Base) {
 			if (!sheet) return;
 			const trip = this._currentExpedition();
 			const plan = this._plan();
-			const states = waypointStates(plan.waypoints, route, tripProgress(trip, route).reached, { setOut: !!trip?.setOut?.season });
+			const states = this._waypointStates(trip, plan, route);
 			for (const row of sheet.querySelectorAll(".stonetop-exp-plan-wp[data-plan-id]")) {
 				const id = row.dataset.planId;
 				const state = states.get(id) ?? "";

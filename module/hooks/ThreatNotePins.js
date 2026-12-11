@@ -76,19 +76,16 @@ export async function refitGmPrepPins({
 		// The kind flag, which `noteKind` reads to tell a site's place marker from the book's: a pin
 		// placed before preCreate stamped it lacks it, whatever glyph it wears. Written once, then
 		// silent ("backfills the kind flag on a pin that already looks right").
-		const flags = scopedFlag(note, page.type) ? null : { [STONETOP_SCOPE]: { [page.type]: true } };
-		const sameGlyph = String(note.texture?.src ?? "") === want.texture.src;
-		const sameLook = sameGlyph && sameColor(note.texture?.tint, want.texture.tint);
-		if (sameLook) return flags ? { flags } : null;
-		if (sameGlyph) return flags ? { texture: want.texture, flags } : { texture: want.texture };
+		const update = {};
 		// A NEW GLYPH TAKES ITS SIZES WITH IT: the mound was drawn at 80 and the place marker at 70.
 		// A pin keeping its glyph keeps whatever size the GM gave it.
-		return {
-			texture: want.texture,
-			iconSize: want.iconSize,
-			fontSize: want.fontSize,
-			flags: { [STONETOP_SCOPE]: { [page.type]: true } },
-		};
+		if (String(note.texture?.src ?? "") !== want.texture.src) {
+			Object.assign(update, { texture: want.texture, iconSize: want.iconSize, fontSize: want.fontSize });
+		} else if (!sameColor(note.texture?.tint, want.texture.tint)) {
+			update.texture = want.texture;
+		}
+		if (!scopedFlag(note, page.type)) update.flags = { [STONETOP_SCOPE]: { [page.type]: true } };
+		return Object.keys(update).length ? update : null;
 	});
 }
 

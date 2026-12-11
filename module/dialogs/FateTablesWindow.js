@@ -56,8 +56,6 @@ export class FateTablesWindow extends StonetopDialog {
 
 	activateListeners(html) {
 		super.activateListeners(html);
-		// This render drew the tables as they stand, so a redraw waiting on a blur is answered.
-		this._redrawOnBlur = null;
 		bindFateTableEditor(html, {
 			mutate: async (transform, { render = true } = {}) => {
 				await writeWorldFateTables(transform);

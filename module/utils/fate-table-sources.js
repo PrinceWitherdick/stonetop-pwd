@@ -15,7 +15,7 @@
 // results' ranges. Guarded by tests/utils/fate-table-sources.test.js.
 
 import { getObjectSetting, setWorldSetting } from "../settings.js";
-import { fateToneFor, normalizeFateTables, fateTableFromPlan, tableIsRollable } from "../data/fate-tables.js";
+import { STEP_TABLE_USES, fateToneFor, normalizeFateTables, fateTableFromPlan, tableIsRollable } from "../data/fate-tables.js";
 import { escHtml, htmlToPlainText } from "./strings.js";
 import { inTurn } from "./turn-queue.js";
 
@@ -137,6 +137,16 @@ export async function resolvedTableFor(tables, use, { escape = escHtml, fallback
 		if (table) return { entry, table };
 	}
 	return null;
+}
+
+/**
+ * Which of `tables` each step would roll: a Map from use ("perilous", "camp") to the table's id,
+ * holding only the uses one resolves for. The editor's "rolled in place of the book's" notes and
+ * the run sheet's "every table the steps do not print" both read this, so they cannot disagree.
+ */
+export async function stepTableIds(tables) {
+	const pairs = await Promise.all(STEP_TABLE_USES.map(async use => [use, (await resolvedTableFor(tables, use))?.entry.id]));
+	return new Map(pairs.filter(([, id]) => id));
 }
 
 /**

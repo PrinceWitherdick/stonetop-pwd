@@ -41981,15 +41981,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 
 /* Flag, never block: a row the plotted route no longer has keeps everything the GM wrote, and
-   says so in a quiet line rather than being removed. */
+   says so in a quiet line (the shared .stonetop-cs-note) rather than being removed. */
 .stonetop-expedition-dialog .stonetop-exp-plan-card.is-off-route {
 	border-style: dashed;
-}
-.stonetop-expedition-dialog .stonetop-exp-plan-off {
-	margin: 0;
-	font-size: var(--st-fs-xs);
-	font-style: italic;
-	color: var(--st-text-secondary);
 }
 
 /* A hint line with its jump button at the end of it (to The route, to Chart a Course). */

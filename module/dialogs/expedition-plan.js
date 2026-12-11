@@ -19,19 +19,21 @@
 // flagged by the step, never refused or pruned.
 
 import { roadLegs } from "../utils/trip-progress.js";
-import { normalizeFateTable } from "../data/fate-tables.js";
+import { normalizeFateTables } from "../data/fate-tables.js";
 import { someText } from "../sites/site-schema.js";
 import { isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
 import { moveWithin } from "../utils/list-reorder.js";
+import { asList, rowId, rowsWithField, str } from "../utils/row-lists.js";
 
 /** The book's "up to 7 encounters" (Book I p.340): a guide the step flags, never a cap. */
 export const PLAN_ENCOUNTER_GUIDE = 7;
-/** The plan's lists, in the order the wizard shows them. */
-export const PLAN_LISTS = ["waypoints", "encounters", "fateTables"];
+/**
+ * The lists the row operations below edit, in the order the wizard shows them. Not `fateTables`:
+ * those are written through the shared table editor (dialogs/fate-table-editor.js), the one path
+ * the world's tables use too, so a rule added to tables cannot miss one of two writers.
+ */
+export const PLAN_LISTS = ["waypoints", "encounters"];
 
-const str = value => (typeof value === "string" ? value : "");
-const asList = value => (Array.isArray(value) ? value : []);
-const rowId = (raw, prefix, index) => (typeof raw?.id === "string" && raw.id ? raw.id : `${prefix}-${index}`);
 export function normalizeWaypoint(raw, index = 0) {
 	const w = isObject(raw) ? raw : {};
 	return {
@@ -54,7 +56,7 @@ export function normalizeEncounter(raw, index = 0) {
 	return { id: rowId(e, "plan-enc", index), title: str(e.title), text: str(e.text), used: e.used === true };
 }
 
-const NORMALIZERS = { waypoints: normalizeWaypoint, encounters: normalizeEncounter, fateTables: normalizeFateTable };
+const NORMALIZERS = { waypoints: normalizeWaypoint, encounters: normalizeEncounter };
 
 /** `{ why, waypoints, encounters, fateTables }` from anything, never throwing. */
 export function normalizePlan(raw) {
@@ -63,7 +65,7 @@ export function normalizePlan(raw) {
 		why:        str(p.why),
 		waypoints:  asList(p.waypoints).map(normalizeWaypoint),
 		encounters: asList(p.encounters).map(normalizeEncounter),
-		fateTables: asList(p.fateTables).map(normalizeFateTable),
+		fateTables: normalizeFateTables(p.fateTables),
 	};
 }
 
@@ -164,9 +166,7 @@ const listOf = (plan, list) => (PLAN_LISTS.includes(list) ? plan[list] : null);
 export function planWithRowField(plan, list, id, key, value) {
 	const p = normalizePlan(plan);
 	const rows = listOf(p, list);
-	if (!rows || key === "id") return p;
-	const normalize = NORMALIZERS[list];
-	return { ...p, [list]: rows.map((row, i) => (row.id === id ? normalize({ ...row, [key]: value }, i) : row)) };
+	return rows ? { ...p, [list]: rowsWithField(rows, NORMALIZERS[list], id, key, value) } : p;
 }
 
 /** `row` appended (normalized, keeping the id it carries). */

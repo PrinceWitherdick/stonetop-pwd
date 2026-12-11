@@ -1,6 +1,7 @@
 import { deletionEntry } from "../utils/foundry-compat.js";
 import { warn } from "../utils/logger.js";
 import { getSetting } from "../settings.js";
+import { versionAtOrBefore } from "../migration/made-under.js";
 import { WEATHER_FX_PARTS, WEATHER_FX_SETTING } from "./weather-fx-parts.js";
 
 // ── The weather on the canvas ─────────────────────────────────────────────────
@@ -72,23 +73,18 @@ const DOWN = 90;
  * up and to the left. Clouds at 180 are the one heading both conventions agree on, which is why
  * the storm looked right while the snow under it did not.
  */
-export const FXMASTER_CCW_SINCE = Object.freeze([8, 2, 0]);
+export const FXMASTER_CCW_SINCE = "8.2.0";
 
 /**
- * Does this FXMaster read `direction` counter-clockwise? Compared by hand rather than through
- * `foundry.utils.isNewerVersion`, so the tests can ask it about any version without a world.
+ * Does this FXMaster read `direction` counter-clockwise? Compared through the pure
+ * `versionAtOrBefore` rather than `foundry.utils.isNewerVersion`, so the tests can ask it about
+ * any version without a world.
  * An absent or unreadable version answers no, which is the convention SKY_EFFECTS is written in.
  *
  * @param {string} [version]  Defaults to the installed module's.
  */
 export function fxMasterTurnsCounterClockwise(version = globalThis.game?.modules?.get?.(FXMASTER_ID)?.version) {
-	if (!version) return false;
-	const parts = String(version).split(".").map(n => Number.parseInt(n, 10) || 0);
-	for (const [i, want] of FXMASTER_CCW_SINCE.entries()) {
-		const diff = (parts[i] ?? 0) - want;
-		if (diff) return diff > 0;
-	}
-	return true;
+	return !!version && versionAtOrBefore(FXMASTER_CCW_SINCE, version);
 }
 
 /** A SKY_EFFECTS heading as FXMaster 8.2+ reads it: the same line on screen, measured the other way round. */

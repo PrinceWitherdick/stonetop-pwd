@@ -15,7 +15,7 @@ import { sign, rollSeasonsCard, pbtaDiceFormula } from "../utils/roll-engine.js"
 import { normalizeRollMode, wireModePicker } from "./RollDialog.js";
 import { getStonetopSteadingActor, isSteadingActor } from "../utils/world.js";
 import { getObjectSetting, getSetting, isFightTabEnabled, setWorldSetting } from "../settings.js";
-import { capitalizeFirst, escHtml, htmlToPlainText, joinNames } from "../utils/strings.js";
+import { attrValue, capitalizeFirst, escHtml, htmlToPlainText, joinNames } from "../utils/strings.js";
 import { portraitOrNone, documentPortraitFrame } from "../utils/portrait-frame.js";
 import { wireAvatarPreview, removeAvatarPreview } from "../utils/avatar-preview.js";
 import { warn } from "../utils/logger.js";
@@ -579,10 +579,6 @@ const _STEPS = [
 	},
 ];
 
-/**
- * Bring the labels on whatever the log's trips hold out of the steading's stores up to date with
- * what each trip is now called. Module-level so `renameTrip` can do it with no window open.
- */
 /** The steading actor plus its wrapper, or null when the world has no steading sheet yet. */
 function steadingWrapper() {
 	const actor = getStonetopSteadingActor();
@@ -590,6 +586,10 @@ function steadingWrapper() {
 	return { actor, steading: actor.typedActor ?? new StonetopSteading(actor) };
 }
 
+/**
+ * Bring the labels on whatever the log's trips hold out of the steading's stores up to date with
+ * what each trip is now called. Module-level so `renameTrip` can do it with no window open.
+ */
 async function syncHeldAssets(log) {
 	const steading = steadingWrapper()?.steading;
 	if (!steading) return;
@@ -932,23 +932,20 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	/**
 	 * The trips `openOnTrip` would find right now, read off an open window's own copy of the log (its
 	 * draft may be ahead of the world, see below), else the setting. For the GM Toolkit's expedition
-	 * cards: `ids` is every logged trip, which turns Run to "Open" (never promise a trip Run would
-	 * mint afresh); `underWay` is the ones set out and not yet home (`tripUnderWay`), which earn the
+	 * cards: `started` is the ones that have set out, travelled a leg or come home, which turns Run
+	 * to "Open" (planning binds a card to its trip long before the night, so being logged is not
+	 * enough); `underWay` is the ones set out and not yet home (`tripUnderWay`), which earn the
 	 * "On the road" chip. Both empty when the log cannot be read at all (no `game` yet, or the
 	 * setting unregistered: getObjectSetting reads either as {}), the answer Run then repairs.
 	 *
 	 * Here and not in the tab, so the tab keeps no second opinion of how a trip is stored.
 	 *
-	 * `started` is the ones that have set out, travelled a leg or come home: planning binds a card to
-	 * its trip long before the night, so Run turns to "Open" on this rather than on `ids`.
-	 *
-	 * @returns {{ids: Set<string>, underWay: Set<string>, started: Set<string>}}
+	 * @returns {{underWay: Set<string>, started: Set<string>}}
 	 */
 	static loggedTrips() {
 		const open = findOpenApp(w => w.id === "stonetop-expedition");
 		const log = open?.rendered ? open._log() : normalizeLog(getObjectSetting(EXPEDITION_LOG_SETTING));
 		return {
-			ids:      new Set(log.list.map(entry => entry?.id)),
 			underWay: new Set(log.list.filter(tripUnderWay).map(entry => entry?.id)),
 			started:  new Set(log.list.filter(entry => tripUnderWay(entry) || !!entry?.timelineRecorded?.season).map(entry => entry?.id)),
 		};
@@ -1111,8 +1108,6 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 
 	activateListeners(html) {
 		super.activateListeners(html);
-		// This render drew the log as it stands, so a redraw waiting on a blur is answered.
-		this._redrawOnBlur = null;
 		this._bindStepNav(html);
 		html.find(".stonetop-exp-roll-btn").on("click", () => this._rollRequisition());
 		// The mode strip flips in place, with the pre-roll window's own wiring: no document write
@@ -2006,9 +2001,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 		// Found by its wrapper's `data-fate-table`: "step" for the step's own table, a plan table's id
 		// for one on the run sheet, so two tables on one step are told apart.
 		// Escaped: a plan table's id is any non-empty string, and a quote in one would throw here.
-		// By hand, as a CSS string: `CSS.escape` does not exist in the node test environment.
-		const quoted = String(scope).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
-		const list = this.element?.[0]?.querySelector(`[data-fate-table="${quoted}"] .stonetop-exp-fatetable`) ?? null;
+		const list = this.element?.[0]?.querySelector(`[data-fate-table="${attrValue(scope)}"] .stonetop-exp-fatetable`) ?? null;
 		const rows = [...(list?.querySelectorAll("li[data-fate-row]") ?? [])];
 		// The cancel/walk/land beat itself lives on SpinTrack, shared with the GM Toolkit's move
 		// die; all this method owns is finding the rows. One track PER TABLE, separate from the

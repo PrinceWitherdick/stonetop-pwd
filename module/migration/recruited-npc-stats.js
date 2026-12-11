@@ -11,9 +11,8 @@
 // Primary GM only (Ready.js), once per version: idempotent, and once a world is filled it finds nothing.
 // Guarded by tests/migration/recruited-npc-stats.test.js.
 
-import { recruitedNpcStatsPlan } from "../data/follower-actor.js";
-import { recruitedOwnershipGrant } from "../actors/character/follower-actors.js";
-import { recruitedNpc } from "../actors/character/recruited-npc-stats.js";
+import { recruitedFill } from "../actors/character/follower-actors.js";
+import { followerSnapshot, recruitedNpc } from "../actors/character/recruited-npc-stats.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 
 export const RECRUITED_NPC_STATS_SWEEP = "recruitedNpcStats";
@@ -28,7 +27,7 @@ export const RECRUITED_NPC_STATS_SWEEP = "recruitedNpcStats";
  */
 export async function fillRecruitedNpcs({
 	actors = globalThis.game?.actors ?? [],
-	snapshotOf = (character, ftype, slug) => character.sheet?.followerDragSnapshot?.(ftype, slug),
+	snapshotOf = followerSnapshot,
 } = {}) {
 	let npcs = 0;
 	for (const character of actors ?? []) {
@@ -40,7 +39,7 @@ export async function fillRecruitedNpcs({
 				if (!npc) continue;
 				const snapshot = await snapshotOf(character, "custom", slug);
 				if (!snapshot?.follower) continue;
-				const plan = recruitedNpcStatsPlan(npc, snapshot.follower, recruitedOwnershipGrant(character));
+				const plan = recruitedFill(npc, snapshot.follower, character);
 				if (!plan) continue;
 				// Quiet in the ledger: the card wrote this, nobody sat down at the NPC's sheet.
 				await npc.update(plan, { stonetopLedger: true });

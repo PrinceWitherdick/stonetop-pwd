@@ -471,10 +471,10 @@ describe("the Expeditions tab: running one", () => {
 			return app;
 		};
 		const spy = vi.spyOn(ExpeditionDialog, "loggedTrips")
-			.mockReturnValue({ ids: new Set(["t1"]), underWay: new Set(["t1"]) });
+			.mockReturnValue({ underWay: new Set(["t1"]) });
 		try {
-			const now = tripMarksKey({ ids: new Set(["t1"]), underWay: new Set(["t1"]) });
-			const before = tripMarksKey({ ids: new Set(["t1"]), underWay: new Set() });
+			const now = tripMarksKey({ underWay: new Set(["t1"]) });
+			const before = tripMarksKey({ underWay: new Set() });
 			const stale = sheet(before), current = sheet(now), closed = sheet(before, false), undrawn = sheet(undefined);
 			redrawStaleTripMarks([stale, current, closed, undrawn, { rendered: true, render: vi.fn() }]);
 			expect(stale.render).toHaveBeenCalledWith(false);
@@ -488,8 +488,8 @@ describe("the Expeditions tab: running one", () => {
 		expect(read("module/hooks/Ready.js"))
 			.toMatch(/ExpeditionDialog\.onLogChanged\(value, userId\);\s*redrawStaleTripMarks\(\);/);
 		// Order of ids does not matter to the key.
-		expect(tripMarksKey({ ids: new Set(["b", "a"]), underWay: new Set() }))
-			.toBe(tripMarksKey({ ids: new Set(["a", "b"]), underWay: new Set() }));
+		expect(tripMarksKey({ underWay: new Set(["b", "a"]) }))
+			.toBe(tripMarksKey({ underWay: new Set(["a", "b"]) }));
 	});
 
 	it("says Open while the log holds a card's trip, and On the road only while that trip is under way", () => {
@@ -497,7 +497,7 @@ describe("the Expeditions tab: running one", () => {
 			active:    [{ id: "a", tripId: "t1" }, { id: "b", tripId: "t2" }, { id: "c", tripId: "gone" }, { id: "e", tripId: "" }],
 			completed: [{ id: "d", tripId: "t1" }],
 		};
-		markTripsOnTheRoad(published, { ids: new Set(["t1", "t2"]), underWay: new Set(["t1"]) });
+		markTripsOnTheRoad(published, { underWay: new Set(["t1"]) });
 		expect(published.active.map(c => c.onTheRoad)).toEqual([true, false, false, false]);
 		expect(published.completed[0].onTheRoad).toBe(true);
 		// A log that cannot be read (no game yet) is an empty one: every card says Run.
@@ -508,10 +508,10 @@ describe("the Expeditions tab: running one", () => {
 
 	it("reads Run for a bound trip not yet set out, and Open once it has set out or come home", () => {
 		const published = { active: [{ id: "a", tripId: "t1" }, { id: "b", tripId: "t2" }, { id: "c", tripId: "t3" }], completed: [] };
-		markTripsOnTheRoad(published, { ids: new Set(["t1", "t2", "t3"]), underWay: new Set(["t2"]), started: new Set(["t2", "t3"]) });
+		markTripsOnTheRoad(published, { underWay: new Set(["t2"]), started: new Set(["t2", "t3"]) });
 		expect(published.active.map(c => c.tripStarted)).toEqual([false, true, true]);
 		// A homecoming moves `started` alone, and still relabels the card.
-		const base = { ids: new Set(["t1"]), underWay: new Set() };
+		const base = { underWay: new Set() };
 		expect(tripMarksKey({ ...base, started: new Set(["t1"]) })).not.toBe(tripMarksKey({ ...base, started: new Set() }));
 	});
 

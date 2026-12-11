@@ -66,10 +66,11 @@ export function escapeRegExp(v) {
 
 /**
  * A value safe inside a double-quoted attribute selector, `[data-x="${attrValue(v)}"]`. The one
- * such escaper: pure, so the node tests (which have no `CSS.escape`) can run it.
+ * such escaper: pure, so the node tests (which have no `CSS.escape`) can run it. A newline cannot
+ * stand in a CSS string, so it goes in as the escape `\a `.
  */
 export function attrValue(v) {
-	return String(v ?? "").replace(/["\\]/g, "\\$&");
+	return String(v ?? "").replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
 }
 
 /**

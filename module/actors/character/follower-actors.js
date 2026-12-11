@@ -330,7 +330,7 @@ export async function ensureFollowerActors(character, snapshots = []) {
  * merely shared one would carry one actor's `parent` into the next actor's call. Every other
  * ledger-silenced call site in this system passes a fresh literal for the same reason.
  */
-const silent = () => ({ stonetopLedger: true });
+export const silent = () => ({ stonetopLedger: true });
 
 /** The stamp: what the card last dictated to this actor, or null for one made before it existed. */
 const cardStamp = (actor) => actor?.flags?.[SYSTEM_ID]?.[STAMP_KEY] ?? null;
@@ -456,10 +456,48 @@ export function recruitedOwnershipGrant(character) {
 	return { owners, ownerFrom: character?.uuid ?? null };
 }
 
-/** What the sync gives a recruited NPC: fill only, with the ownership grant on a GM's client. */
-function recruitedSync(npc, follower, character) {
-	return recruitedNpcStatsPlan(npc, follower, game.user?.isGM ? recruitedOwnershipGrant(character) : {});
+/**
+ * What a recruited NPC is given from its follower's card (recruitedNpcStatsPlan), with the ownership
+ * grant unless `grant` is false. Every writer goes through here, so the grant rule lives in one place.
+ *
+ * @param {object} [o]
+ * @param {boolean} [o.overwrite]  the card's stats replace the NPC's (the recruitment's own write)
+ * @param {boolean} [o.grant]      grant the follower's owners OWNER: only a GM's client may write it
+ */
+export function recruitedFill(npc, follower, character, { overwrite = false, grant = true } = {}) {
+	return recruitedNpcStatsPlan(npc, follower, { overwrite, ...(grant ? recruitedOwnershipGrant(character) : {}) });
 }
+
+/** What the sync gives a recruited NPC: fill only, with the ownership grant on a GM's client. */
+const recruitedSync = (npc, follower, character) => recruitedFill(npc, follower, character, { grant: !!game.user?.isGM });
+
+/**
+ * The two kinds of actor the follower sync keeps in step, each a plan (null when nothing drifted) and
+ * the write that applies it, so the scan and the queued pass run one path for both.
+ */
+const FOLLOWER_SYNCS = {
+	// The actor made FOR the card: follows it whole.
+	made: {
+		plan: (actor, follower) => followerActorPlan(actor, follower),
+		async write(actor, plan) {
+			if (Object.keys(plan.update).length) await actor.update(plan.update, silent());
+			// Removals first: a move renamed on the card is an add and a drop on the same
+			// creature's list, and doing it in this order never leaves the two side by side.
+			if (plan.remove.length) await actor.deleteEmbeddedDocuments?.("Item", plan.remove, silent());
+			if (plan.add.length) {
+				await actor.createEmbeddedDocuments?.("Item",
+					plan.add.map(m => ({ name: m, type: "npcMove" })), silent());
+			}
+		},
+		failure: "Stonetop | Could not bring this follower's actor back in step.",
+	},
+	// The NPC a custom follower was recruited from: the stats a follower fights with, fill only.
+	recruited: {
+		plan: recruitedSync,
+		write: (actor, update) => actor.update(update, silent()),
+		failure: "Stonetop | Could not give this recruited follower's NPC their stats.",
+	},
+};
 
 /**
  * Keep every follower's Actor in step with the card it was made from.
@@ -512,13 +550,13 @@ export async function syncFollowerActors(character, snapshots = []) {
 				// stats a follower fights with, fill only (recruitedSync). Never a query to the GM
 				// from here, since this runs on every render: a client that cannot write it skips.
 				const source = snapshot.ftype === "custom" ? followerActorFromLink({ sourceUuid: follower.sourceUuid }) : null;
-				if (source?.isOwner && recruitedSync(source, follower, character)) {
-					drifted.push({ actor: source, follower, recruited: true });
-				}
+				const sync = FOLLOWER_SYNCS.recruited;
+				if (source?.isOwner && sync.plan(source, follower, character)) drifted.push({ actor: source, follower, sync });
 				continue;
 			}
 			if (!actor.isOwner) continue;
-			if (followerActorPlan(actor, follower)) drifted.push({ actor, follower });
+			const sync = FOLLOWER_SYNCS.made;
+			if (sync.plan(actor, follower, character)) drifted.push({ actor, follower, sync });
 		}
 	} catch (err) {
 		console.error("Stonetop | Could not work out which follower actors need updating.", err);
@@ -536,34 +574,16 @@ export async function syncFollowerActors(character, snapshots = []) {
 	// character about each one's permissions before any single actor is in hand.
 	return sweepOnce(character, "follower-sync", async () => {
 		let moved = 0;
-		for (const { actor, follower, recruited } of drifted) {
+		for (const { actor, follower, sync } of drifted) {
 			// Re-planned after the wait rather than trusting the scan above, because the whole
 			// point of the wait is to let the other client's writes land first.
-			if (recruited) {
-				const update = recruitedSync(actor, follower, character);
-				if (!update) continue;
-				try {
-					await actor.update(update, silent());
-					moved++;
-				} catch (err) {
-					console.warn("Stonetop | Could not give this recruited follower's NPC their stats.", actor?.name, err);
-				}
-				continue;
-			}
-			const plan = followerActorPlan(actor, follower);
+			const plan = sync.plan(actor, follower, character);
 			if (!plan) continue;
 			try {
-				if (Object.keys(plan.update).length) await actor.update(plan.update, silent());
-				// Removals first: a move renamed on the card is an add and a drop on the same
-				// creature's list, and doing it in this order never leaves the two side by side.
-				if (plan.remove.length) await actor.deleteEmbeddedDocuments?.("Item", plan.remove, silent());
-				if (plan.add.length) {
-					await actor.createEmbeddedDocuments?.("Item",
-						plan.add.map(m => ({ name: m, type: "npcMove" })), silent());
-				}
+				await sync.write(actor, plan);
 				moved++;
 			} catch (err) {
-				console.warn("Stonetop | Could not bring this follower's actor back in step.", actor?.name, err);
+				console.warn(sync.failure, actor?.name, err);
 			}
 		}
 		return moved;

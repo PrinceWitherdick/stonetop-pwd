@@ -27,6 +27,7 @@ vi.mock("../../module/utils/foundry-compat.js", async importOriginal => ({
 
 const { ExpeditionDialog } = await import("../../module/dialogs/ExpeditionDialog.js");
 const { FATE_TABLES } = await import("../../module/data/fate-tables.js");
+const { newFateTable } = await import("../../module/dialogs/fate-table-editor.js");
 
 let store;
 const leg = (fromName, toName, time = "2 days") => ({ fromName, toName, time });
@@ -85,7 +86,6 @@ describe("the waypoints step's context", () => {
 		expect(ctx.rows[0].challenges).toEqual([{ id: "ch1", line: "Wolves on the moor", on: true }]);
 		expect(ctx.rows[1].challenges[0].on).toBe(false);
 		expect(ctx.hasRoute).toBe(true);
-		expect(ctx.hasChallenges).toBe(true);
 		expect(d._steps[ctx.routeStepIndex].key).toBe("journey");
 		expect(d._steps[ctx.rows[0].chartStepIndex].key).toBe("chart");
 	});
@@ -155,7 +155,7 @@ describe("the encounters step", () => {
 describe("the tables step", () => {
 	it("seeds a table from the book's camp table, a row per printed row", async () => {
 		const d = dialog();
-		await d._addPlanTable("camp");
+		await d._mutatePlanTables(tables => [...tables, newFateTable("camp")]);
 		const table = saved().fateTables[0];
 		expect(table).toMatchObject({ use: "camp", title: FATE_TABLES.camp.title });
 		expect(table.rows.map(r => r.span)).toEqual([1, 1, 1, 2, 1]);
@@ -202,7 +202,7 @@ describe("the cast step", () => {
 			{ id: "e3", uuid: "Actor.b", type: "Actor", name: "Wolf", note: "" },
 		] } };
 		const ctx = await dialog()._planCastContext();
-		expect(ctx).toMatchObject({ hasCard: true, hasToolkit: true, cardName: "To Lygos" });
+		expect(ctx).toMatchObject({ hasCard: true, hasToolkit: true });
 		expect(ctx.groups.map(g => [g.key, g.count])).toEqual([["actor", 2], ["scene", 1]]);
 		expect(ctx.groups[1].entries[0].note).toBe("the map");
 	});

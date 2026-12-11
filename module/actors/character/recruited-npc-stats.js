@@ -18,8 +18,7 @@
 //
 // Guarded by tests/actors/character/recruited-npc-stats.test.js.
 
-import { recruitedNpcStatsPlan } from "../../data/follower-actor.js";
-import { followerActorFromLink, recruitedOwnershipGrant, worldActorFromUuid } from "./follower-actors.js";
+import { followerActorFromLink, recruitedFill, silent, worldActorFromUuid } from "./follower-actors.js";
 import { readableFlags } from "./StonetopFlags.js";
 import { askGMClient, queryAsker, resolveSync } from "../../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../../utils/primary-gm.js";
@@ -31,9 +30,11 @@ export const RECRUITED_NPC_STATS_QUERY = "stonetop.recruitedNpcStats";
 /** The warning when nobody connected can write the NPC. */
 export const NO_GM_STATS_KEY = "stonetop.character.followers.npcStats.noGm";
 
-// Quiet in the ledgers: the card wrote these, nobody sat down at the NPC's sheet. A fresh object every
-// call, never a shared constant: Foundry writes to the options it is handed (follower-actors.js#silent).
-const silent = () => ({ stonetopLedger: true });
+// Writes are quiet in the ledgers (follower-actors.js#silent): the card wrote these, nobody sat down at
+// the NPC's sheet.
+
+/** A follower card's finished numbers, off the character's sheet (its drag snapshot), or null. */
+export const followerSnapshot = (character, ftype, slug) => character?.sheet?.followerDragSnapshot?.(ftype, slug) ?? null;
 
 /**
  * The world NPC a custom follower was recruited from (its `sourceUuid`), or null: another kind of
@@ -73,13 +74,13 @@ export async function fillRecruitedNpc(character, snapshot, options = {}) {
 	const npc = recruitedNpc(character, snapshot.ftype, snapshot.slug);
 	if (!npc) return null;
 	if (npc.isOwner) {
-		const plan = recruitedNpcStatsPlan(npc, snapshot.follower, { overwrite, ...(user?.isGM ? recruitedOwnershipGrant(character) : {}) });
+		const plan = recruitedFill(npc, snapshot.follower, character, { overwrite, grant: !!user?.isGM });
 		if (!plan) return null;
 		await npc.update(plan, silent());
 		return "npc";
 	}
 	// Asked only when the GM would find something to write: the plan is pure, so it costs nothing here.
-	if (!recruitedNpcStatsPlan(npc, snapshot.follower, { overwrite, ...recruitedOwnershipGrant(character) })) return null;
+	if (!recruitedFill(npc, snapshot.follower, character, { overwrite })) return null;
 	const done = await askGMClient(gm, RECRUITED_NPC_STATS_QUERY, {
 		characterUuid: character.uuid ?? null, npcUuid: npc.uuid ?? null,
 		ftype: snapshot.ftype, slug: snapshot.slug ?? "", overwrite: !!overwrite, userId: user?.id ?? null,
@@ -98,8 +99,7 @@ export async function fillRecruitedNpc(character, snapshot, options = {}) {
  */
 export async function handleRecruitedNpcStatsQuery(data, context = {}, deps = {}) {
 	const {
-		users = globalThis.game?.users, resolve = resolveSync, npcOf = recruitedNpc,
-		snapshotOf = (character, ftype, slug) => character.sheet?.followerDragSnapshot?.(ftype, slug),
+		users = globalThis.game?.users, resolve = resolveSync, npcOf = recruitedNpc, snapshotOf = followerSnapshot,
 	} = deps;
 	if (!isActingPrimaryGM()) return null;
 	const asker = queryAsker(data, context, users);
@@ -110,7 +110,7 @@ export async function handleRecruitedNpcStatsQuery(data, context = {}, deps = {}
 	if (!linked || (linked.uuid ?? linked.id) !== (npc.uuid ?? npc.id)) return null;
 	const snapshot = await snapshotOf(character, data.ftype, data.slug);
 	if (!snapshot?.follower) return null;
-	const plan = recruitedNpcStatsPlan(npc, snapshot.follower, { overwrite: !!data.overwrite, ...recruitedOwnershipGrant(character) });
+	const plan = recruitedFill(npc, snapshot.follower, character, { overwrite: !!data.overwrite });
 	if (plan) await npc.update(plan, silent());
 	return { written: !!plan };
 }
