@@ -73,7 +73,7 @@ const DOWN = 90;
  * up and to the left. Clouds at 180 are the one heading both conventions agree on, which is why
  * the storm looked right while the snow under it did not.
  */
-export const FXMASTER_CCW_SINCE = "8.2.0";
+const FXMASTER_CCW_SINCE = "8.2.0";
 
 /**
  * Does this FXMaster read `direction` counter-clockwise? Compared through the pure
