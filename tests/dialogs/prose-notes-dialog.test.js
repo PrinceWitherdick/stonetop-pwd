@@ -48,6 +48,7 @@ beforeEach(() => {
 	globalThis.Dialog = class {
 		constructor(config, options) {
 			this.config = config;
+			this.data = config;
 			this.options = options;
 			built = this;
 		}
