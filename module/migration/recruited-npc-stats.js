@@ -11,8 +11,7 @@
 // Primary GM only (Ready.js), once per version: idempotent, and once a world is filled it finds nothing.
 // Guarded by tests/migration/recruited-npc-stats.test.js.
 
-import { recruitedFill } from "../actors/character/follower-actors.js";
-import { followerSnapshot, recruitedNpc } from "../actors/character/recruited-npc-stats.js";
+import { fillRecruitedNpc, followerSnapshots, recruitedNpc } from "../actors/character/recruited-npc-stats.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 
 export const RECRUITED_NPC_STATS_SWEEP = "recruitedNpcStats";
@@ -22,28 +21,29 @@ export const RECRUITED_NPC_STATS_SWEEP = "recruitedNpcStats";
  *
  * @param {object} [o]
  * @param {Iterable<Actor>} [o.actors]  the world's actors
- * @param {Function} [o.snapshotOf]    (character, ftype, slug) => the card's drag snapshot, for the tests
+ * @param {Function} [o.snapshotsOf]   (character) => its cards' drag snapshots by `${ftype}:${slug}`, for the tests
  * @returns {Promise<{npcs: number}>}  how many NPCs were written
  */
 export async function fillRecruitedNpcs({
 	actors = globalThis.game?.actors ?? [],
-	snapshotOf = followerSnapshot,
+	snapshotsOf = followerSnapshots,
 } = {}) {
 	let npcs = 0;
 	for (const character of actors ?? []) {
 		if (character?.type !== "character") continue;
 		// One character whose cards cannot be built (a broken playbook link) must not stop the rest.
 		try {
-			for (const slug of Object.keys(readableFlags(character)?.customFollowers ?? {})) {
-				const npc = recruitedNpc(character, "custom", slug);
-				if (!npc) continue;
-				const snapshot = await snapshotOf(character, "custom", slug);
-				if (!snapshot?.follower) continue;
-				const plan = recruitedFill(npc, snapshot.follower, character);
-				if (!plan) continue;
-				// Quiet in the ledger: the card wrote this, nobody sat down at the NPC's sheet.
-				await npc.update(plan, { stonetopLedger: true });
-				npcs += 1;
+			// Checked before the cards are built: most custom followers were never an NPC.
+			const slugs = Object.keys(readableFlags(character)?.customFollowers ?? {})
+				.filter(slug => recruitedNpc(character, "custom", slug));
+			if (!slugs.length) continue;
+			// Every card from one build, however many of them were recruited.
+			const snapshots = await snapshotsOf(character);
+			for (const slug of slugs) {
+				const snapshot = snapshots?.get?.(`custom:${slug}`);
+				// The recruit's own write path, so the ledger option and the grant rule live in one place.
+				// On the primary GM the NPC is owned and the grant allowed, so it is written here ("npc").
+				if (await fillRecruitedNpc(character, { ...snapshot, ftype: "custom", slug }) === "npc") npcs += 1;
 			}
 		} catch (err) {
 			console.error(`Stonetop | could not give ${character.name}'s recruited followers' NPCs their stats`, err);

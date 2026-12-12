@@ -1185,6 +1185,12 @@ function _followerDragSnapshot(card, actor) {
 	};
 }
 
+/** Each card's drag snapshot, keyed by its `${ftype}:${slug}` (the pair a card wrapper carries). */
+function _followerDragSnapshots(cards, actor) {
+	return new Map(cards.filter(card => card?.ftype)
+		.map(card => [`${card.ftype}:${card.slug ?? ""}`, _followerDragSnapshot(card, actor)]));
+}
+
 // Effective crew headcount: the stored size, else the rulebook's default
 // half-dozen (Crew insert, p.144), but never fewer than the named individuals.
 // Only a genuinely unset (null/undefined/non-numeric) size defaults to 6 — an
@@ -3975,9 +3981,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// (ftype, slug) pair the card wrapper carries in its dataset. Built here for the
 			// same reason the portrait index is: this is where a card is finished, and the
 			// dragstart handler must be able to answer synchronously.
-			this._followerDragData = new Map(Object.values(groups).flat()
-				.filter(card => card?.ftype)
-				.map(card => [`${card.ftype}:${card.slug ?? ""}`, _followerDragSnapshot(card, this.actor)]));
+			this._followerDragData = _followerDragSnapshots(Object.values(groups).flat(), this.actor);
 			// A crew the character is owed but has never been given: Crew learned through another
 			// playbook's move (which onboarding never asks about), or a Marshal whose onboarding
 			// stopped short of its crew step. The add bar offers "Create your crew" (_onCreateCrew).
@@ -14551,6 +14555,15 @@ export function createStonetopCharacterSheetClass(Base) {
 		async followerDragSnapshot(ftype, slug = "") {
 			const card = (await this._followerCards()).find(c => c?.ftype === ftype && (c.slug ?? "") === (slug ?? ""));
 			return card ? _followerDragSnapshot(card, this.actor) : null;
+		}
+
+		/**
+		 * Every follower card's drag snapshot, keyed `${ftype}:${slug}`, from ONE build of the cards: for
+		 * a reader that wants several (the recruited-NPC sweep), which would otherwise rebuild every card
+		 * once per follower it asks about.
+		 */
+		async followerDragSnapshots() {
+			return _followerDragSnapshots(await this._followerCards(), this.actor);
 		}
 
 		/**

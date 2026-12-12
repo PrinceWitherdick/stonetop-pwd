@@ -18,13 +18,22 @@ const leader = (name, customFollowers) => ({
 	type: "character", name, uuid: `Actor.${name}`, ownership: { default: 2, p1: 3 }, flags: { [S]: { customFollowers } },
 });
 const follower = (over = {}) => ({ hp: { value: 3, max: 6 }, armor: 1, damage: "d6", damageRoll: "d6", ...over });
+// Every custom card of a character, as one build gives them.
+const cards = character => new Map(Object.keys(character.flags[S].customFollowers).map(slug => [`custom:${slug}`, { follower: follower() }]));
 
 let docs;
+let user;
 beforeEach(() => {
 	docs = new Map();
 	globalThis.fromUuidSync = vi.fn(uuid => docs.get(uuid) ?? null);
+	// The sweep runs on the primary GM's client (Ready.js), which may grant ownership.
+	user = game.user;
+	game.user = { id: "gm", isGM: true };
 });
-afterEach(() => { delete globalThis.fromUuidSync; });
+afterEach(() => {
+	delete globalThis.fromUuidSync;
+	game.user = user;
+});
 
 describe("giving recruited followers' NPCs their stats", () => {
 	it("has a stable sweep key", () => {
@@ -40,7 +49,7 @@ describe("giving recruited followers' NPCs their stats", () => {
 		docs.set(statted.uuid, statted);
 		const aeliana = leader("Aeliana", { a: { sourceUuid: "Actor.plain" }, b: { sourceUuid: "Actor.statted" } });
 
-		const result = await fillRecruitedNpcs({ actors: [aeliana], snapshotOf: async () => ({ follower: follower() }) });
+		const result = await fillRecruitedNpcs({ actors: [aeliana], snapshotsOf: async c => cards(c) });
 		expect(result).toEqual({ npcs: 1 });
 		const [[update, options]] = plain.update.mock.calls;
 		expect(update).toMatchObject({
@@ -55,11 +64,11 @@ describe("giving recruited followers' NPCs their stats", () => {
 		const plain = npc("Actor.plain", bare());
 		docs.set(plain.uuid, plain);
 		docs.set("Actor.own", { documentName: "Actor", type: "npc", uuid: "Actor.own" });
-		const snapshotOf = vi.fn(async () => ({ follower: follower() }));
+		const snapshotsOf = vi.fn(async c => cards(c));
 		const owned = leader("Cadi", { a: { sourceUuid: "Actor.plain", actorUuid: "Actor.own" } });
 
-		expect(await fillRecruitedNpcs({ actors: [owned, { type: "npc" }], snapshotOf })).toEqual({ npcs: 0 });
-		expect(snapshotOf).not.toHaveBeenCalled();
+		expect(await fillRecruitedNpcs({ actors: [owned, { type: "npc" }], snapshotsOf })).toEqual({ npcs: 0 });
+		expect(snapshotsOf).not.toHaveBeenCalled();
 		expect(plain.update).not.toHaveBeenCalled();
 	});
 
@@ -69,12 +78,12 @@ describe("giving recruited followers' NPCs their stats", () => {
 		const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
 		const broken = leader("Broken", { a: { sourceUuid: "Actor.plain" } });
 		const fine = leader("Fine", { b: { sourceUuid: "Actor.plain" } });
-		const snapshotOf = vi.fn(async (character) => {
+		const snapshotsOf = vi.fn(async (character) => {
 			if (character === broken) throw new Error("no playbook");
-			return { follower: follower() };
+			return cards(character);
 		});
 
-		expect(await fillRecruitedNpcs({ actors: [broken, fine], snapshotOf })).toEqual({ npcs: 1 });
+		expect(await fillRecruitedNpcs({ actors: [broken, fine], snapshotsOf })).toEqual({ npcs: 1 });
 		expect(quiet).toHaveBeenCalled();
 		quiet.mockRestore();
 	});

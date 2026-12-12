@@ -18,7 +18,7 @@
 //
 // Guarded by tests/actors/character/recruited-npc-stats.test.js.
 
-import { followerActorFromLink, recruitedFill, silent, worldActorFromUuid } from "./follower-actors.js";
+import { recruitedFill, recruitedNpcOf, silent } from "./follower-actors.js";
 import { readableFlags } from "./StonetopFlags.js";
 import { askGMClient, queryAsker, resolveSync } from "../../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../../utils/primary-gm.js";
@@ -37,20 +37,19 @@ export const NO_GM_STATS_KEY = "stonetop.character.followers.npcStats.noGm";
 /** A follower card's finished numbers, off the character's sheet (its drag snapshot), or null. */
 export const followerSnapshot = (character, ftype, slug) => character?.sheet?.followerDragSnapshot?.(ftype, slug) ?? null;
 
+/** Every follower card's finished numbers, keyed `${ftype}:${slug}`, from one build of the cards. */
+export const followerSnapshots = character => character?.sheet?.followerDragSnapshots?.() ?? new Map();
+
 /**
- * The world NPC a custom follower was recruited from (its `sourceUuid`), or null: another kind of
- * follower, a card with an actor made for it (`actorUuid`, which is then the follower and not this NPC),
- * or a source that is no world NPC (a monster, a compendium entry).
+ * The world NPC the character's follower `{ftype, slug}` was recruited from, read off the stored flags
+ * (follower-actors.js#recruitedNpcOf), or null.
  *
  * @param {Actor} character
  * @param {string} ftype
  * @param {string} slug
  */
 export function recruitedNpc(character, ftype, slug) {
-	if (ftype !== "custom" || !slug) return null;
-	const details = readableFlags(character)?.customFollowers?.[slug];
-	if (!details?.sourceUuid || worldActorFromUuid(details.actorUuid)) return null;
-	return followerActorFromLink({ sourceUuid: details.sourceUuid });
+	return slug ? recruitedNpcOf(ftype, readableFlags(character)?.customFollowers?.[slug]) : null;
 }
 
 /**

@@ -444,16 +444,29 @@ function _npcMoves(actor) {
 }
 
 /**
- * The ownership a recruited NPC is granted, as recruitedNpcStatsPlan takes it: the character's own,
- * less its default level (a villager is not opened to the whole table because a PC's sheet is), and
- * the character it is for. Only a GM's client may write it (the user's ruling of 2026-12-11).
+ * The ownership a recruited NPC is granted, as recruitedNpcStatsPlan takes it: the character's own
+ * (the plan skips its default level: a villager is not opened to the whole table because a PC's
+ * sheet is), and the character it is for. Only a GM's client may write it (the user's ruling of
+ * 2026-12-11).
  *
  * @param {Actor} character
  */
-export function recruitedOwnershipGrant(character) {
-	const owners = followerOwnershipFrom(character);
-	delete owners.default;
-	return { owners, ownerFrom: character?.uuid ?? null };
+function recruitedOwnershipGrant(character) {
+	return { owners: followerOwnershipFrom(character), ownerFrom: character?.uuid ?? null };
+}
+
+/**
+ * The world NPC a custom follower was recruited from (its `sourceUuid`), or null: another kind of
+ * follower, a card with an actor made for it (`actorUuid`, which is then the follower and not this NPC),
+ * or a source that is no world NPC (a monster, a compendium entry). The one rule for "which NPC": the
+ * sheet sync reads it off a card's snapshot, recruited-npc-stats.js#recruitedNpc off the stored flags.
+ *
+ * @param {string} ftype
+ * @param {{sourceUuid?: string, actorUuid?: string}} details  the follower's card or stored flags
+ */
+export function recruitedNpcOf(ftype, details) {
+	if (ftype !== "custom" || !details?.sourceUuid || worldActorFromUuid(details.actorUuid)) return null;
+	return followerActorFromLink({ sourceUuid: details.sourceUuid });
 }
 
 /**
@@ -549,7 +562,7 @@ export async function syncFollowerActors(character, snapshots = []) {
 				// A custom follower recruited from an NPC: that NPC holds their HP, so it takes the
 				// stats a follower fights with, fill only (recruitedSync). Never a query to the GM
 				// from here, since this runs on every render: a client that cannot write it skips.
-				const source = snapshot.ftype === "custom" ? followerActorFromLink({ sourceUuid: follower.sourceUuid }) : null;
+				const source = recruitedNpcOf(snapshot.ftype, follower);
 				const sync = FOLLOWER_SYNCS.recruited;
 				if (source?.isOwner && sync.plan(source, follower, character)) drifted.push({ actor: source, follower, sync });
 				continue;
