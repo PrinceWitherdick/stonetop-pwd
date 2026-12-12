@@ -546,6 +546,21 @@ describe("the Expeditions tab: running one", () => {
 		expect(actor.update).toHaveBeenCalledTimes(1);
 	});
 
+	// No card, no trip: a refused write already said so, and a trip minted anyway would be one the
+	// card list never shows.
+	it("opens nothing when the new card could not be saved", async () => {
+		const { host, actor } = makeHost([]);
+		actor.update.mockRejectedValueOnce(new Error("refused"));
+		const spy = vi.spyOn(ExpeditionDialog, "openOnTrip").mockImplementation(() => Promise.resolve("t"));
+		const root = fakeRoot();
+		const add = fakeEl({ cls: ["stonetop-gm-encounter-add-btn"], parent: root.panel });
+		host._activateGmExpeditionsListeners(root);
+		await root.emit("click", add);
+		expect(spy).not.toHaveBeenCalled();
+		spy.mockRestore();
+		expect(listOf(actor)).toHaveLength(0);
+	});
+
 	it("renames the bound trip when the card is renamed", async () => {
 		const { host, actor } = makeHost([{ id: "x1", name: "To the Pass", tripId: "t1", entries: [] }]);
 		const spy = vi.spyOn(ExpeditionDialog, "renameTrip").mockImplementation(() => Promise.resolve());

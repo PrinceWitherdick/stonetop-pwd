@@ -333,6 +333,7 @@ describe("chips with an icon or a count trim their label element", () => {
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-road", "span", 1],
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-encounter-used", "button", 1],
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-run", "button", 1],
+		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-plan", "button", 1],
 		["templates/actor/partials/gm-prep-pane-bar.hbs", "stonetop-gm-pane-add", "button", 1],
 		["templates/actor/partials/gm-prep-empty.hbs", "stonetop-gm-pane-add", "button", 1],
 		["templates/actor/partials/gm-toolkit-tab-expeditions.hbs", "stonetop-gm-struggle-call", "button", 1],

@@ -43,6 +43,15 @@ export function writeWorldFateTables(transform) {
 	});
 }
 
+/**
+ * The world's tables once every write this client has queued has landed. A window redrawn while its
+ * own save is still on the way (a blur right after a change) would otherwise print the tables from
+ * before it, and the setting's onChange skips the writer's own window, so nothing would put it right.
+ */
+export function settledWorldFateTables() {
+	return inTurn(WORLD_FATE_TABLES_SETTING, async () => worldFateTables());
+}
+
 // ── Roll Tables ──────────────────────────────────────────────────────────────────────────────
 
 /**

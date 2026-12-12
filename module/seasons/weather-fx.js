@@ -348,7 +348,9 @@ export function weatherFxUpdate(sky, current = {}, disabled = null, { counterClo
 		// twice and IS run twice, and every part of the config screen reconciles on change.
 		// Compared AFTER the heading is converted, so a scene still holding the old heading is rewritten.
 		if (sameEffect(current?.[key], { type: fx.type, options })) continue;
-		Object.assign(options, staleOptionDeletions(fx));
+		// From the options WRITTEN, not the table's: a key FXMaster's converter adds would otherwise be
+		// set and deleted in one update, and the scene rewritten on every refresh after.
+		Object.assign(options, staleOptionDeletions({ type: fx.type, options }));
 		update[`flags.${FXMASTER_ID}.effects.${key}`] = { type: fx.type, options };
 	}
 	Object.assign(update, dropOurs(current, new Set(kept.map(fx => `${FX_KEY_PREFIX}${fx.type}`))));

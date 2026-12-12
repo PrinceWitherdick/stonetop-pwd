@@ -353,10 +353,19 @@ const RECRUITED_STAT_KEYS = Object.freeze([
 ]);
 
 /**
- * The NPC's flag naming the character whose owners were given it, so ownership is granted once per
- * recruitment and a GM who takes it back later is not overruled by the next sweep.
+ * The NPC's flag listing the characters whose owners were given it, so ownership is granted once per
+ * recruitment and a GM who takes it back later is not overruled by the next sweep. A LIST, because
+ * one villager can follow two characters: a single uuid made each character's sync see the other's
+ * stamp as new, grant again and overwrite it, writing the NPC on every sheet render.
+ * (recruited-npc-stats.test.js, "two characters")
  */
 export const RECRUITED_OWNERSHIP_FLAG = "recruitedOwnershipFrom";
+
+/** The characters stamped on an NPC. A string is a stamp written before the flag was a list. */
+function recruitedOwnersStamped(value) {
+	if (Array.isArray(value)) return value.filter(v => typeof v === "string" && v);
+	return typeof value === "string" && value ? [value] : [];
+}
 
 /**
  * The update that gives an NPC recruited as a follower the stats the follower has, or null when
@@ -379,9 +388,9 @@ export const RECRUITED_OWNERSHIP_FLAG = "recruitedOwnershipFrom";
  * Current HP is written only beside a new ceiling: the card's current (the card box mirrors every
  * HP write to this NPC, so it is the latest), else the NPC's own when above 0, else full.
  *
- * `owners` (userId to level, the character's own, `default` ignored) is granted add-only, with the
- * RECRUITED_OWNERSHIP_FLAG stamp, and only when `ownerFrom` (the character's uuid) is not already
- * stamped. Only a GM's client may pass it.
+ * `owners` (userId to level, the character's own, `default` ignored) is granted add-only, and
+ * `ownerFrom` (the character's uuid) added to the RECRUITED_OWNERSHIP_FLAG list, only when that
+ * character is not already on it. Only a GM's client may pass it.
  *
  * Guarded by tests/actors/character/recruited-npc-stats.test.js.
  *
@@ -432,14 +441,15 @@ export function recruitedNpcStatsPlan(npc, follower, { overwrite = false, owners
 		update["system.attributes.hp.value"] = Math.min(max, Math.max(0, Math.trunc(value)));
 	}
 
-	if (owners && ownerFrom && get(`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`) !== ownerFrom) {
+	const stamped = recruitedOwnersStamped(get(`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`));
+	if (owners && ownerFrom && !stamped.includes(ownerFrom)) {
 		const held = get("ownership") ?? {};
 		for (const [userId, level] of Object.entries(owners)) {
 			if (userId === "default" || !Number.isFinite(Number(level))) continue;
 			const has = Number(held[userId] ?? held.default ?? 0);
 			if (Number(level) > has) update[`ownership.${userId}`] = Number(level);
 		}
-		update[`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`] = ownerFrom;
+		update[`flags.${SYSTEM_ID}.${RECRUITED_OWNERSHIP_FLAG}`] = [...stamped, ownerFrom];
 	}
 
 	return Object.keys(update).length ? update : null;

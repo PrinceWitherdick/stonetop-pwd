@@ -128,9 +128,10 @@ export const EXPEDITIONS_TAB = Object.freeze({
 	// (`createFrom`) does not: the GM was gathering, not planning. The trip's id is chosen FIRST, so
 	// the card is made already bound (one write, one render, not add-then-bind), and the trip is
 	// minted UNNAMED: the button's stock name is not a name, so the wizard's box shows its placeholder.
+	// No card, no trip: one minted for a refused write would be a trip the card list never shows.
 	onAdd: async tab => {
 		const tripId = foundry.utils.randomID();
-		await tab.add(tab.t("newName"), { fields: { tripId } });
+		if (!(await tab.add(tab.t("newName"), { fields: { tripId } }))) return;
 		await ExpeditionDialog.openOnTrip({ mintId: tripId, title: "", mode: "plan" });
 	},
 	// The card's name and its trip's title are one name: a rename typed here reaches the trip. The

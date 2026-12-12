@@ -18,7 +18,7 @@ import { openOrFocus } from "../utils/open-or-focus.js";
 import { findOpenApp, redrawWhenFree } from "../utils/open-windows.js";
 import { STEP_TABLE_USES } from "../data/fate-tables.js";
 import { bindFateTableEditor, fateTableEditorContext } from "./fate-table-editor.js";
-import { worldFateTables, writeWorldFateTables } from "../utils/fate-table-sources.js";
+import { settledWorldFateTables, writeWorldFateTables } from "../utils/fate-table-sources.js";
 import { localize } from "../utils/i18n.js";
 
 const TEMPLATE = "systems/stonetop-pwd/templates/dialogs/fate-tables.hbs";
@@ -50,7 +50,8 @@ export class FateTablesWindow extends StonetopDialog {
 
 	async getData() {
 		return {
-			tables: await fateTableEditorContext(worldFateTables(), { uses: STEP_TABLE_USES, replacesKey: "replacesWorld" }),
+			// Settled: a redraw waiting on a blur can run while this window's own save is in flight.
+			tables: await fateTableEditorContext(await settledWorldFateTables(), { uses: STEP_TABLE_USES, replacesKey: "replacesWorld" }),
 		};
 	}
 

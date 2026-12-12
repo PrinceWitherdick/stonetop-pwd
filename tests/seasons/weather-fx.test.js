@@ -293,6 +293,22 @@ describe("headings for FXMaster 8.2 and later", () => {
 		expect(SKY_EFFECTS.storm[1].options.density).toBe(2.6);   // the shared table is not touched
 	});
 
+	// A key the converter adds is written, not deleted in the same update by the stale-option pass
+	// (which knew only the table's keys): else the scene never matches and is rewritten every refresh.
+	it("keeps a key FXMaster's converter adds, and then leaves the scene alone", () => {
+		const toStored = (type, options) => (type === "clouds" ? { ...options, tint: { value: "#ffffff", apply: false } } : options);
+		const update = weatherFxUpdate("rain", {}, null, { toStored });
+		expect(laid(update, "clouds").tint).toEqual({ value: "#ffffff", apply: false });
+		expect(laid(update, "clouds")).not.toHaveProperty("-=tint");
+		const stored = {};
+		for (const [path, fx] of Object.entries(update)) {
+			const key = path.split(".").pop();
+			const options = Object.fromEntries(Object.entries(fx.options).filter(([k]) => !k.startsWith("-=")));
+			stored[key] = { type: fx.type, options };
+		}
+		expect(weatherFxUpdate("rain", stored, null, { toStored })).toBeNull();
+	});
+
 	// The scene the user reported was already holding snow at the OLD heading. A re-post has to see
 	// that as different and write it again, not call it the same sky and skip it.
 	it("rewrites a scene still holding the old heading, and leaves the new one alone", () => {

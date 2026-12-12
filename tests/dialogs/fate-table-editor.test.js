@@ -11,6 +11,7 @@ import { systemHandlebars } from "../fakes/hbs.js";
 const { fateTableEditorContext, bindFateTableEditor, newFateTable } = await import("../../module/dialogs/fate-table-editor.js");
 const { tablesWithField } = await import("../../module/data/fate-tables.js");
 const { FateTablesWindow, openFateTablesWindow, redrawOnRollTableChanges, ROLL_TABLE_HOOKS } = await import("../../module/dialogs/FateTablesWindow.js");
+const { writeWorldFateTables } = await import("../../module/utils/fate-table-sources.js");
 
 let store;
 let docs;
@@ -178,6 +179,22 @@ describe("the world's window", () => {
 		await fire("change", ".stonetop-exp-plan-die", el("w", { value: "20" }));
 		expect(store.worldFateTables.tables[0].die).toBe(20);
 		expect(win.render).toHaveBeenCalledTimes(1);
+	});
+
+	// A redraw that waited on a blur runs right after the field's own save went out, and the
+	// setting's onChange skips the writer's window: so the redraw has to read the saved tables.
+	it("draws the tables a save still on its way will leave, not the ones before it", async () => {
+		store.worldFateTables = { tables: [{ id: "w", use: "camp", rows: [{ text: "old", span: 6 }] }] };
+		let land;
+		game.settings.set = (_ns, key, value) => new Promise(resolve => { land = () => { store[key] = value; resolve(value); }; });
+		const saving = writeWorldFateTables(tables => tables.map(t => ({ ...t, rows: [{ text: "new", span: 6 }] })));
+		const drawing = Object.create(FateTablesWindow.prototype).getData();
+		await new Promise(r => setTimeout(r, 0));
+		land();
+		await saving;
+		const data = await drawing;
+		expect(JSON.stringify(data.tables)).toContain("new");
+		expect(JSON.stringify(data.tables)).not.toContain("old");
 	});
 
 	it("is a GM's", () => {

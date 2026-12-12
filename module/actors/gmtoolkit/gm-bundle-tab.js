@@ -791,20 +791,24 @@ export class GmBundleTab {
 	 * `fields` are any of the tab's own card fields to make it with (the Expeditions tab's `tripId`),
 	 * so a card is bound in the same write that makes it.
 	 *
-	 * @returns {Promise<string>} the new encounter's id.
+	 * @returns {Promise<string|null>} the new encounter's id, or null when the write was refused (the
+	 *          store has already said so), so a caller does not go on to use a card that is not there.
 	 */
 	async add(name, { entries = [], fields = {} } = {}) {
 		const id = foundry.utils.randomID();
 		this.openIds.add(id);
 		this.focusWant = { id, select: true };
-		await this.mutate(list => [
+		const saved = await this.mutate(list => [
 			...list,
 			// The STORE's normalizer, not the module-level one: `cfg.normalize` is how a tab
 			// whose card carries a field of its own (the Expeditions tab's `tripId`) states its
 			// default, and reaching past it would mint every new card without that field.
 			this.store.normalize({ ...fields, id, name: String(name ?? "").trim(), entries }),
 		]);
-		return id;
+		if (saved !== false) return id;
+		this.openIds.delete(id);
+		if (this.focusWant?.id === id) this.focusWant = null;
+		return null;
 	}
 
 	/**

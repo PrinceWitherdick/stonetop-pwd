@@ -184,7 +184,7 @@ describe("recruitedNpcStatsPlan", () => {
 			expect(plan["ownership.p2"]).toBeUndefined();
 			expect(plan["ownership.default"]).toBeUndefined();
 			expect(plan["ownership.gm"]).toBeUndefined();
-			expect(plan[OWNER_FLAG]).toBe("Actor.pc");
+			expect(plan[OWNER_FLAG]).toEqual(["Actor.pc"]);
 		});
 
 		it("is given once per recruitment: a GM who takes it back later is not overruled", () => {
@@ -194,8 +194,21 @@ describe("recruitedNpcStatsPlan", () => {
 			expect(recruitedNpcStatsPlan(npc, card(), grant)).toBeNull();
 			// Recruited again by another character: theirs is a new recruitment.
 			expect(recruitedNpcStatsPlan(npc, card(), { ...grant, ownerFrom: "Actor.other" })).toEqual({
-				"ownership.p1": 3, [OWNER_FLAG]: "Actor.other",
+				"ownership.p1": 3, [OWNER_FLAG]: ["Actor.pc", "Actor.other"],
 			});
+		});
+
+		it("settles when two characters follow the one NPC: each is stamped once, and then nothing is written", () => {
+			const npc = villager();
+			npc.system.hasStats = true;
+			npc.system.attributes = { hp: { value: 6, max: 6 }, armor: { value: 1, source: "" }, damage: { value: "d6", rollFormula: "d6" } };
+			const apply = plan => { for (const [k, v] of Object.entries(plan ?? {})) foundry.utils.setProperty(npc, k, v); };
+			apply(recruitedNpcStatsPlan(npc, card(), grant));
+			apply(recruitedNpcStatsPlan(npc, card(), { owners: { p2: 3 }, ownerFrom: "Actor.b" }));
+			expect(foundry.utils.getProperty(npc, OWNER_FLAG)).toEqual(["Actor.pc", "Actor.b"]);
+			// Each character's sync again, in either order: nothing left to write.
+			expect(recruitedNpcStatsPlan(npc, card(), grant)).toBeNull();
+			expect(recruitedNpcStatsPlan(npc, card(), { owners: { p2: 3 }, ownerFrom: "Actor.b" })).toBeNull();
 		});
 	});
 });
@@ -252,7 +265,7 @@ describe("filling a recruited NPC", () => {
 		const [[update]] = npc.update.mock.calls;
 		expect(update["ownership.p1"]).toBe(3);
 		expect(update["ownership.default"]).toBeUndefined();
-		expect(update[OWNER_FLAG]).toBe("Actor.pc");
+		expect(update[OWNER_FLAG]).toEqual(["Actor.pc"]);
 	});
 
 	it("asks the GM's client when this one cannot write the NPC, with nothing but where to look", async () => {
