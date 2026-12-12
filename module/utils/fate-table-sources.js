@@ -15,12 +15,12 @@
 // results' ranges. Guarded by tests/utils/fate-table-sources.test.js.
 
 import { getObjectSetting, setWorldSetting } from "../settings.js";
-import { STEP_TABLE_USES, fateToneFor, normalizeFateTables, fateTableFromPlan, tableIsRollable } from "../data/fate-tables.js";
+import { STEP_TABLE_USES, faceRange, fateToneFor, normalizeFateTables, fateTableFromPlan } from "../data/fate-tables.js";
 import { escHtml, htmlToPlainText } from "./strings.js";
 import { inTurn } from "./turn-queue.js";
 
 /** The world setting holding the world's own tables: `{ tables: [plan-shaped table] }`. */
-export const WORLD_FATE_TABLES_SETTING = "worldFateTables";
+const WORLD_FATE_TABLES_SETTING = "worldFateTables";
 
 /** The world's own tables, normalized; none when the setting is missing or unreadable. */
 export function worldFateTables() {
@@ -68,12 +68,13 @@ const MAX_ROW_FACES = 1000;
  * face across the table's whole range (`fateToneFor`), as a GM's own table borrows them.
  *
  * @param {object} doc  A RollTable (or anything with `formula` and iterable `results`).
+ * The title and every row's text are escaped (see the head of this file).
+ *
  * @param {object} [o]
- * @param {(v: string) => string} [o.escape]  applied to the title and every row's text.
  * @param {string} [o.title]  the title printed above it; the Roll Table's name when blank.
  * @param {string} [o.key]
  */
-export function fateTableFromRollTable(doc, { escape = escHtml, title = "", key = "" } = {}) {
+export function fateTableFromRollTable(doc, { title = "", key = "" } = {}) {
 	const results = [...(doc?.results ?? [])]
 		.map(r => {
 			const range = Array.isArray(r?.range) ? r.range.map(Number) : [];
@@ -86,15 +87,15 @@ export function fateTableFromRollTable(doc, { escape = escHtml, title = "", key 
 	if (!results.length) return null;
 	const low = results[0].lo;
 	const high = Math.max(...results.map(r => r.hi));
-	const rows = results.map(r => {
-		const faces = [];
-		for (let f = r.lo; f <= r.hi && faces.length < MAX_ROW_FACES; f += 1) faces.push(f);
-		return { faces, tone: fateToneFor(r.lo, high, low), text: escape(r.text) };
-	});
+	const rows = results.map(r => ({
+		faces: faceRange(r.lo, Math.min(r.hi, r.lo + MAX_ROW_FACES - 1)),
+		tone:  fateToneFor(r.lo, high, low),
+		text:  escHtml(r.text),
+	}));
 	const formula = String(doc?.formula ?? "").trim() || `1d${high}`;
 	// `strict`: a total in a gap between the results (or past a range cut at MAX_ROW_FACES) lands on
 	// no row, never on the last one (data/fate-tables.js#fateRowFor).
-	return { key: key || `rolltable:${doc?.uuid ?? doc?.id ?? ""}`, title: escape(title || doc?.name || ""), formula, rows, strict: true };
+	return { key: key || `rolltable:${doc?.uuid ?? doc?.id ?? ""}`, title: escHtml(title || doc?.name || ""), formula, rows, strict: true };
 }
 
 /** The Roll Table at `uuid`, or null for anything else, a missing one, or a lookup that throws. */
@@ -113,55 +114,60 @@ export async function rollTableAt(uuid) {
  * still there, else its own typed rows. Returns `{ table, link }`, `table` null when there is
  * nothing to roll, `link` `{ uuid, name, missing }` for a linked table and null otherwise.
  */
-export async function resolveFateTable(entry, { escape = escHtml, fallbackTitle = "" } = {}) {
+export async function resolveFateTable(entry, { fallbackTitle = "" } = {}) {
 	if (!entry) return { table: null, link: null };
 	if (entry.rollTable) {
 		const doc = await rollTableAt(entry.rollTable);
 		if (doc) {
-			const table = fateTableFromRollTable(doc, { escape, title: entry.title || doc.name || fallbackTitle, key: `plan:${entry.id}` });
+			const table = fateTableFromRollTable(doc, { title: entry.title || doc.name || fallbackTitle, key: `plan:${entry.id}` });
 			return { table, link: { uuid: entry.rollTable, name: doc.name ?? "", missing: false } };
 		}
-		return { table: fateTableFromPlan(entry, { escape, fallbackTitle }), link: { uuid: entry.rollTable, name: "", missing: true } };
+		return { table: fateTableFromPlan(entry, { fallbackTitle }), link: { uuid: entry.rollTable, name: "", missing: true } };
 	}
-	return { table: fateTableFromPlan(entry, { escape, fallbackTitle }), link: null };
+	return { table: fateTableFromPlan(entry, { fallbackTitle }), link: null };
 }
 
 /**
- * The first of `tables` for `use` that RESOLVES to something to roll: `{ entry, table }`, or null.
- * A link to a Roll Table since deleted, with no rows typed under it, counts as nothing, so the
- * editor's "rolled in place of the book's" note, the run sheet and the roll itself all agree on
- * which table a step uses (`tableIsRollable` alone counts the dead link as rollable).
+ * Every one of `tables` resolved (`resolveFateTable`), in order: `[{ entry, table, link }]`. ONE
+ * lookup per linked Roll Table, so a caller that both chooses a step's table (`resolvedFor`) and
+ * prints the rest reads the same answers rather than fetching each link two or three times.
  */
-export async function resolvedTableFor(tables, use, { escape = escHtml, fallbackTitle = "" } = {}) {
-	for (const entry of normalizeFateTables(tables)) {
-		if (entry.use !== use || !tableIsRollable(entry)) continue;
-		const { table } = await resolveFateTable(entry, { escape, fallbackTitle });
-		if (table) return { entry, table };
-	}
-	return null;
+export function resolveFateTables(tables) {
+	return Promise.all(normalizeFateTables(tables).map(async entry => ({ entry, ...(await resolveFateTable(entry)) })));
 }
 
 /**
- * Which of `tables` each step would roll: a Map from use ("perilous", "camp") to the table's id,
- * holding only the uses one resolves for. The editor's "rolled in place of the book's" notes and
+ * The first of a resolved list for `use` that has something to roll: `{ entry, table, link }`, or
+ * null. A link to a Roll Table since deleted, with no rows typed under it, resolves to no table and
+ * counts as nothing, so the editor's "rolled in place of the book's" note, the run sheet and the roll
+ * itself all agree on which table a step uses (`tableIsRollable` alone counts the dead link).
+ */
+export function resolvedFor(resolved, use) {
+	return resolved.find(r => r.entry.use === use && r.table) ?? null;
+}
+
+/**
+ * Which of a resolved list each step would roll: a Map from use ("perilous", "camp") to the table's
+ * id, holding only the uses one resolves for. The editor's "rolled in place of the book's" notes and
  * the run sheet's "every table the steps do not print" both read this, so they cannot disagree.
  */
-export async function stepTableIds(tables) {
-	const pairs = await Promise.all(STEP_TABLE_USES.map(async use => [use, (await resolvedTableFor(tables, use))?.entry.id]));
-	return new Map(pairs.filter(([, id]) => id));
+export function stepTableIds(resolved) {
+	return new Map(STEP_TABLE_USES.map(use => [use, resolvedFor(resolved, use)?.entry.id]).filter(([, id]) => id));
 }
 
 /**
  * The table a step rolls for `use`, and where it came from: `{ table, source }`, `source` "plan",
- * "world" or "book". The first source with anything to roll wins (`resolvedTableFor`).
+ * "world" or "book". The first source with anything to roll wins (`resolvedFor`). `planResolved` is
+ * the plan's tables already resolved, for a caller that has them.
  */
-export async function stepFateTable(plan, use, { book = null, world = worldFateTables(), escape = escHtml } = {}) {
-	const fallbackTitle = book?.title ?? "";
-	for (const [tables, source] of [[plan?.fateTables, "plan"], [world, "world"]]) {
-		const found = await resolvedTableFor(tables, use, { escape, fallbackTitle });
-		if (found) return { table: found.table, source };
-	}
-	return { table: book, source: "book" };
+export async function stepFateTable(plan, use, { book = null, world = worldFateTables(), planResolved = null } = {}) {
+	// Only this use's tables are looked up: the others' links are nothing to this step.
+	const ofUse = tables => resolveFateTables(normalizeFateTables(tables).filter(e => e.use === use));
+	const fromPlan = resolvedFor(planResolved ?? await ofUse(plan?.fateTables), use);
+	const [table, source] = fromPlan ? [fromPlan.table, "plan"] : [resolvedFor(await ofUse(world), use)?.table, "world"];
+	if (!table) return { table: book, source: "book" };
+	// Resolved without a fallback title (it is the caller's): the book's, when the table has none.
+	return { table: table.title ? table : { ...table, title: escHtml(book?.title ?? "") }, source };
 }
 
 /** The world's Roll Tables, by name, for a picker. */

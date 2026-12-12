@@ -15,10 +15,11 @@ import { sign, rollSeasonsCard, pbtaDiceFormula } from "../utils/roll-engine.js"
 import { normalizeRollMode, wireModePicker } from "./RollDialog.js";
 import { getStonetopSteadingActor, isSteadingActor } from "../utils/world.js";
 import { getObjectSetting, getSetting, isFightTabEnabled, setWorldSetting } from "../settings.js";
-import { attrValue, capitalizeFirst, escHtml, htmlToPlainText, joinNames } from "../utils/strings.js";
+import { attrValue, capitalizeFirst, escHtml, htmlToPlainText, isBlankText, joinNames } from "../utils/strings.js";
 import { portraitOrNone, documentPortraitFrame } from "../utils/portrait-frame.js";
 import { wireAvatarPreview, removeAvatarPreview } from "../utils/avatar-preview.js";
 import { warn } from "../utils/logger.js";
+import { cardForTrip, writeCard } from "./expedition-card.js";
 import { inTurn } from "../utils/turn-queue.js";
 import { countOf } from "../utils/plural.js";
 import { onePress } from "../utils/one-press.js";
@@ -615,9 +616,9 @@ async function renameTripIn(store, tripId, value, sync = syncHeldAssets) {
 		onTimeline = !!entry.timelineRecorded;
 	});
 	if (!renamed) return;
-	await sync(store.read());
-	// After the turn, not in it: `recordTrip` writes the trip through that same turn.
-	if (onTimeline) await recordTrip({ store, tripId });
+	// After the turn, not in it: `recordTrip` writes the trip through that same turn. The two writes
+	// are independent (an actor and the timeline), so they go together.
+	await Promise.all([sync(store.read()), onTimeline ? recordTrip({ store, tripId }) : null]);
 }
 
 /** A run step by key, for the plan steps that are the SAME step (one implementation, one answer). */
@@ -803,11 +804,13 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	 * The rail's entries with a done tick on each step the current trip has already settled
 	 * (guide-toc.hbs `isDone`). Applied in getData, not in `_stepNav`, whose other callers only ask
 	 * which step is showing and should not read the log or solve the route to learn it. `route` is
-	 * the trip's `_journeyRoute()`, solved once by getData.
+	 * the trip's `_journeyRoute()`, solved once by getData; `castTicked` whether the bound GM Toolkit
+	 * card holds anything, which only getData looks up (it is async).
 	 */
-	_railTicks(entries, route = this._journeyRoute()) {
+	_railTicks(entries, route = this._journeyRoute(), { castTicked = false } = {}) {
 		const trip = this._currentExpedition();
 		if (!trip) return entries;
+		const plan = normalizePlan(trip.plan);
 		const done = {
 			chart:       () => chartPicked(trip.chart).length > 0 || !!String(trip.chart?.route ?? "").trim(),
 			journey:     () => route?.legs?.length > 0,
@@ -819,12 +822,11 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			running:     () => !!trip.setOut?.season,
 			home:        () => !!trip.timelineRecorded?.season,
 			// The plan's own steps: something written on each.
-			planStart:   () => !!String(trip.title ?? "").trim() || !!String(trip.plan?.why ?? "").trim(),
-			waypoints:   () => normalizePlan(trip.plan).waypoints.length > 0,
-			encounters:  () => normalizePlan(trip.plan).encounters.length > 0,
-			fateTables:  () => normalizePlan(trip.plan).fateTables.length > 0,
-			// Read off the bound card, which getData looks up before this runs (`_castTicked`).
-			cast:        () => !!this._castTicked,
+			planStart:   () => !isBlankText(trip.title) || !isBlankText(plan.why),
+			waypoints:   () => plan.waypoints.length > 0,
+			encounters:  () => plan.encounters.length > 0,
+			fateTables:  () => plan.fateTables.length > 0,
+			cast:        () => castTicked,
 		};
 		const steps = this._steps;
 		return entries.map(entry => ({ ...entry, isDone: !!done[steps[entry.index]?.key]?.() }));
@@ -1327,10 +1329,10 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 		// Solved once for the rail, the road panel and the chip; no trip has no route.
 		const route     = current ? this._journeyRoute() : null;
 		// Read off the bound GM Toolkit card, for the rail's tick on Who & what they'll meet.
-		this._castTicked = this._planning && current ? await this._planCastTicked(current) : false;
+		const castTicked = this._planning && current ? this._planCastTicked(current) : false;
 		const data = {
 			...nav,
-			steps:      this._railTicks(nav.steps, route),
+			steps:      this._railTicks(nav.steps, route, { castTicked }),
 			isGM:       game.user?.isGM ?? false,
 			// The banner's second line. Past the opening page it carries the trip's name,
 			// where a read-only nameplate under the log bar used to say it: kept short, as
@@ -1581,7 +1583,6 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	/** The GM Toolkit card bound to `tripId`, renamed to match its trip. */
 	async _renameCard(tripId, title) {
 		try {
-			const { cardForTrip, writeCard } = await import("./expedition-card.js");
 			const found = cardForTrip(tripId);
 			if (found && found.card.name !== title) await writeCard(found.actor, found.card.id, card => ({ ...card, name: title }));
 		} catch (err) {
@@ -2710,12 +2711,6 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	async _retitleRenumbered() {
 		const { retitleRenumberedTrips } = await import("../timeline/timeline-expedition-record.js");
 		return retitleRenumberedTrips({ store: this.tripLogStore() });
-	}
-
-	/** Write (or rewrite) a trip's row on the timeline, keeping its date. GM-only; see the writer. */
-	async _recordTrip({ tripId = null } = {}) {
-		const { recordTrip } = await import("../timeline/timeline-expedition-record.js");
-		return recordTrip({ store: this.tripLogStore(), tripId });
 	}
 
 	/**

@@ -41,13 +41,13 @@ describe("the editor's context", () => {
 		const [table] = (await fateTableEditorContext([{ id: "t", use: "camp", rows: [{ text: "x", span: 6 }] }])).tables;
 		expect(table.sources.map(s => s.label)).toEqual(["Ash Wastes", "Bog Wights"]);
 		expect(table.sources.some(s => s.selected)).toBe(false);
-		expect(table.linked).toBe(false);
+		expect(table.link).toBeNull();
 	});
 
 	it("shows a linked compendium table read-only, with its formula, keeping its own option", async () => {
 		docs[wilds.uuid] = wilds;
 		const [table] = (await fateTableEditorContext([{ id: "t", use: "camp", rollTable: wilds.uuid, rows: [{ text: "typed", span: 6 }] }])).tables;
-		expect(table.linked).toBe(true);
+		expect(table.link).toBeTruthy();
 		expect(table.link.line).toBe('Rolled on 1d12 from the Roll Table "Wilds (d12)". Change its results in the Roll Table itself.');
 		expect(table.link.html).toContain("Wolves");
 		expect(table.link.html).toContain('data-fate-row="1"');
@@ -58,7 +58,7 @@ describe("the editor's context", () => {
 
 	it("says when the linked table is gone, and edits the typed rows again", async () => {
 		const [table] = (await fateTableEditorContext([{ id: "t", use: "camp", rollTable: "RollTable.gone", rows: [{ text: "typed", span: 6 }] }])).tables;
-		expect(table.linked).toBe(false);
+		expect(table.link).toBeNull();
 		expect(table.linkMissing).toBe(true);
 		expect(table.sources[0]).toMatchObject({ value: "RollTable.gone", label: "A Roll Table no longer in the world", selected: true });
 	});
@@ -212,6 +212,10 @@ describe("the world's window", () => {
 			// With no user id: the GM's own delete has to redraw their own window too.
 			expect(redraw).toHaveBeenCalledWith();
 			for (let i = 0; i < 5; i++) on.get("updateTableResult")();
+			vi.advanceTimersByTime(100);
+			expect(redraw).toHaveBeenCalledTimes(2);
+			// A draw without replacement only marks the result drawn: no printed row moved.
+			on.get("updateTableResult")({}, { _id: "r1", drawn: true });
 			vi.advanceTimersByTime(100);
 			expect(redraw).toHaveBeenCalledTimes(2);
 		} finally {

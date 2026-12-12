@@ -19,7 +19,7 @@
 // flagged by the step, never refused or pruned.
 
 import { roadLegs } from "../utils/trip-progress.js";
-import { normalizeFateTables } from "../data/fate-tables.js";
+import { normalizeFateTables, tableIsRollable } from "../data/fate-tables.js";
 import { someText } from "../sites/site-schema.js";
 import { isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
 import { moveWithin } from "../utils/list-reorder.js";
@@ -32,7 +32,7 @@ export const PLAN_ENCOUNTER_GUIDE = 7;
  * those are written through the shared table editor (dialogs/fate-table-editor.js), the one path
  * the world's tables use too, so a rule added to tables cannot miss one of two writers.
  */
-export const PLAN_LISTS = ["waypoints", "encounters"];
+const PLAN_LISTS = ["waypoints", "encounters"];
 
 export function normalizeWaypoint(raw, index = 0) {
 	const w = isObject(raw) ? raw : {};
@@ -77,7 +77,7 @@ export function planHasContent(plan) {
 	if (!blank(p.why)) return true;
 	if (p.waypoints.some(w => someText(w, WAYPOINT_TEXT) || w.challengeIds.length)) return true;
 	if (p.encounters.some(e => !blank(e.title) || !blank(e.text))) return true;
-	return p.fateTables.some(t => !blank(t.title) || !!t.rollTable || t.rows.some(r => !blank(r.text)));
+	return p.fateTables.some(t => !blank(t.title) || tableIsRollable(t));
 }
 
 const legKey = leg => `leg:${leg.fromName}>${leg.toName}`;

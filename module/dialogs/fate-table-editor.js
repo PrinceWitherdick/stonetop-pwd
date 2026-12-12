@@ -12,9 +12,9 @@
 
 import {
 	FATE_DICE, FATE_TABLES, PLAN_TABLE_USES, STEP_TABLE_USES,
-	fateTableList, normalizeFateTables, tableCoverage, seedRowsFromBook, tablesWithField,
+	fateTableList, tableCoverage, seedRowsFromBook, tablesWithField,
 } from "../data/fate-tables.js";
-import { resolveFateTable, rollTableAt, stepTableIds, worldRollTables } from "../utils/fate-table-sources.js";
+import { resolveFateTables, rollTableAt, stepTableIds, worldRollTables } from "../utils/fate-table-sources.js";
 import { numberTableRows } from "../sites/site-schema.js";
 import { openSuggestionMenu } from "../utils/suggestion-menu.js";
 import { wireCardDropZone } from "../utils/card-drop-zone.js";
@@ -53,14 +53,13 @@ export function newFateTable(use = null, { uses = PLAN_TABLE_USES } = {}) {
  * @param {string} [o.replacesKey]  where the "rolled in place of the book's" notes live, per use
  */
 export async function fateTableEditorContext(tables, { uses = PLAN_TABLE_USES, replacesKey = "replaces" } = {}) {
-	const list = normalizeFateTables(tables);
-	// The table each step would roll from this list: the first of its use that resolves to something
-	// to roll, as the step decides it (a dead Roll Table link with no rows typed is not one).
-	const chosen = await stepTableIds(list);
+	// Each table looked up once: what it rolls, and the table each step would roll from this list (the
+	// first of its use that resolves to something to roll, as the step decides it).
+	const resolved = await resolveFateTables(tables);
+	const chosen = stepTableIds(resolved);
 	const rollTables = worldRollTables();
 	return {
-		tables: await Promise.all(list.map(async table => {
-			const { table: rolled, link } = table.rollTable ? await resolveFateTable(table) : { table: null, link: null };
+		tables: resolved.map(({ entry: table, table: rolled, link }) => {
 			const linked = !!link && !link.missing;
 			// Labels for the rows the die reads (written ones); a blank row is skipped when rolled.
 			const numbered = numberTableRows(table.rows.filter(r => !blank(r.text)));
@@ -86,8 +85,8 @@ export async function fateTableEditorContext(tables, { uses = PLAN_TABLE_USES, r
 				title:   table.title,
 				rows,
 				rollCh,
-				linked,
 				linkMissing: !!link?.missing,
+				// Null unless linked to a Roll Table that is there: the template reads it as "linked".
 				link: linked ? {
 					uuid:    link.uuid,
 					// Printed escaped by the template, so the name goes in as typed.
@@ -102,7 +101,7 @@ export async function fateTableEditorContext(tables, { uses = PLAN_TABLE_USES, r
 				replaces: isStep && chosen.get(table.use) === table.id ? t(`${replacesKey}.${table.use}`)
 					: isStep && chosen.has(table.use) ? t("notUsed") : "",
 			};
-		})),
+		}),
 	};
 }
 

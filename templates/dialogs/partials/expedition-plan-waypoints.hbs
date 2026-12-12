@@ -22,7 +22,7 @@
     {{#each this.wp.rows}}
     <div class="stonetop-cs-card stonetop-exp-plan-card{{#if this.offRoute}} is-off-route{{/if}}" data-plan-id="{{this.id}}">
       <div class="stonetop-exp-plan-card-head">
-        <span class="stonetop-exp-plan-kind"><i class="fas {{this.icon}}" aria-hidden="true"></i> {{this.kindLabel}}</span>
+        <span class="stonetop-exp-plan-kind"><i class="fas {{this.icon}}" aria-hidden="true"></i><span class="stonetop-chip-text">{{this.kindLabel}}</span></span>
       </div>
       <div class="stonetop-cf-gear-row stonetop-field-btns">
         <input type="text" class="stonetop-cf-input stonetop-cs-title stonetop-exp-plan-field" data-plan-key="name"

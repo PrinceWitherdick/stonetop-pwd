@@ -8,8 +8,8 @@
 // caret stays; a structural edit (add, remove, reorder, fill) re-renders. Nothing is ever unsaved.
 //
 // THE CARD'S HALF IS THE CARD'S. Linked documents and the rich notes stay on the GM Toolkit card
-// (dialogs/expedition-card.js), imported at call time: gm-expeditions-tab.js imports the dialog, so a
-// static import would be a load cycle. gm-bundle-tab.js is reached the same way, for the same reason.
+// (dialogs/expedition-card.js), which takes the card's shape from gm-bundle-tab.js and never imports
+// gm-expeditions-tab.js (that imports the dialog), so both are plain static imports.
 //
 // GM TEXT IS DATA. Templates print it escaped (`{{this.x}}`); a table handed to `fateTableList` or
 // `rollDieOfFate`, which render it as trusted HTML, goes through `escHtml` first.
@@ -28,7 +28,7 @@ import {
 	planWithRowField, planWithRow, planWithoutRow, planWithRowMoved, planWithChallenge,
 } from "./expedition-plan.js";
 import { FATE_TABLES, fateTableList, tableCopy } from "../data/fate-tables.js";
-import { resolveFateTable, stepFateTable, stepTableIds, worldFateTables } from "../utils/fate-table-sources.js";
+import { resolveFateTable, resolveFateTables, stepFateTable, stepTableIds, worldFateTables } from "../utils/fate-table-sources.js";
 import { bindFateTableEditor, fateTableEditorContext, fateTableTitle, fateUseLabel } from "./fate-table-editor.js";
 import { chartPicked } from "./expedition-data.js";
 import { chartedLines } from "../utils/chronicle-core.js";
@@ -40,6 +40,13 @@ import { pickRandomExcluding } from "../utils/arrays.js";
 import { escHtml, htmlToPlainText, isBlankText as blank, looseName } from "../utils/strings.js";
 import { format, localize } from "../utils/i18n.js";
 import { warn } from "../utils/logger.js";
+import {
+	addCardEntry, cardForTrip, ensureCardForTrip, hasToolkit, removeCardEntry, setCardEntryNote, writeCard,
+} from "./expedition-card.js";
+import {
+	bundleEntryFromDrop, bundleNotesGeneration, groupBundleEntries, openBundleDoc, resolveBundleEntry,
+} from "../actors/gmtoolkit/gm-bundle-tab.js";
+import { openBundleNotesDialog } from "../actors/gmtoolkit/bundle-notes-dialog.js";
 
 const K = "stonetop.expedition.plan";
 const t = key => localize(`${K}.${key}`);
@@ -110,21 +117,20 @@ export function withExpeditionPlan(Base) {
 		}
 
 		/** The GM Toolkit card bound to the current trip: `{ actor, card }` or null. */
-		async _boundCard(trip = this._currentExpedition()) {
-			const { cardForTrip } = await import("./expedition-card.js");
+		_boundCard(trip = this._currentExpedition()) {
 			return cardForTrip(trip?.id);
 		}
 
 		/**
 		 * The bound card as the steps print it: `{ found, hasToolkit, groups, notesHtml }`. `notes`
-		 * enriches the card's notes too (secrets shown: the window is the GM's).
+		 * enriches the card's notes too (secrets shown: the window is the GM's); `groups: false` skips
+		 * resolving the gathered documents, for a step that prints none of them.
 		 */
-		async _cardView(trip = this._currentExpedition(), { notes = false } = {}) {
-			const { cardForTrip, hasToolkit } = await import("./expedition-card.js");
+		async _cardView(trip = this._currentExpedition(), { notes = false, groups: withGroups = true } = {}) {
 			const found = cardForTrip(trip?.id);
 			const card = found?.card;
 			const [groups, notesHtml] = await Promise.all([
-				card ? this._castGroups(card) : [],
+				card && withGroups ? this._castGroups(card) : [],
 				notes && card && !blank(htmlToPlainText(card.notes)) ? this._enrichedCardNotes(card.notes) : "",
 			]);
 			return { found, hasToolkit: hasToolkit(), groups, notesHtml };
@@ -137,7 +143,6 @@ export function withExpeditionPlan(Base) {
 		 * linked document renamed leaves the prose the same and the enriched names stale.
 		 */
 		async _enrichedCardNotes(src) {
-			const { bundleNotesGeneration } = await import("../actors/gmtoolkit/gm-bundle-tab.js");
 			const gen = bundleNotesGeneration();
 			if (this._cardNotes?.src !== src || this._cardNotes.gen !== gen) {
 				const html = enrichHTML(src, { secrets: true }).catch(err => { this._cardNotes = null; throw err; });
@@ -147,8 +152,8 @@ export function withExpeditionPlan(Base) {
 		}
 
 		/** For the rail's tick on Who & what they'll meet. */
-		async _planCastTicked(trip) {
-			return ((await this._boundCard(trip))?.card?.entries?.length ?? 0) > 0;
+		_planCastTicked(trip) {
+			return (this._boundCard(trip)?.card?.entries?.length ?? 0) > 0;
 		}
 
 		/** The label the trip goes by, as the banner and switcher say it. */
@@ -170,10 +175,11 @@ export function withExpeditionPlan(Base) {
 			if (step.planTables) data.planTables = await this._planTablesContext();
 			if (step.planCast) data.planCast = await this._planCastContext();
 			if (step.planReview) data.planReview = await this._planReviewContext(route);
-			// Running the journey has both: looked up side by side.
+			// Running the journey has both: looked up side by side, the plan's tables resolved once for the two.
+			const planResolved = step.runSheet && step.fate ? resolveFateTables(this._plan().fateTables) : null;
 			const [runSheet, fate] = await Promise.all([
-				step.runSheet ? this._runSheet(route) : null,
-				step.fate ? this._stepFateTableAndSource(step) : null,
+				step.runSheet ? this._runSheet(route, planResolved) : null,
+				step.fate ? this._stepFateTableAndSource(step, planResolved) : null,
 			]);
 			if (runSheet) data.runSheet = runSheet;
 			if (fate) {
@@ -185,7 +191,7 @@ export function withExpeditionPlan(Base) {
 
 		async _planStartContext() {
 			const plan = this._plan();
-			const { found, hasToolkit, notesHtml } = await this._cardView(undefined, { notes: true });
+			const { found, hasToolkit, notesHtml } = await this._cardView(undefined, { notes: true, groups: false });
 			return {
 				why:        plan.why,
 				hasToolkit,
@@ -244,7 +250,7 @@ export function withExpeditionPlan(Base) {
 			// would otherwise roll, and opens it. Decided as the step decides it (`stepTableIds`): a world
 			// table with no written row, or linked to a Roll Table since deleted, is not rolled, so it is
 			// not named here either (expedition-plan-steps.test.js, "names only world tables a step rolls").
-			const covered = [...(await stepTableIds(worldFateTables())).keys()];
+			const covered = [...stepTableIds(await resolveFateTables(worldFateTables())).keys()];
 			context.worldNote = covered.length
 				? format(`${K}.tables.worldSome`, { uses: covered.map(fateUseLabel).join(", ") })
 				: t("tables.worldNone");
@@ -258,7 +264,6 @@ export function withExpeditionPlan(Base) {
 
 		/** The card's linked documents, resolved and grouped as the toolkit card draws them. */
 		async _castGroups(card) {
-			const { resolveBundleEntry, groupBundleEntries } = await import("../actors/gmtoolkit/gm-bundle-tab.js");
 			const resolved = await Promise.all((card?.entries ?? []).map(entry => resolveBundleEntry(entry)));
 			return groupBundleEntries(resolved);
 		}
@@ -294,9 +299,10 @@ export function withExpeditionPlan(Base) {
 		/**
 		 * The table a `fate` step prints and rolls, and where it came from: `{ table, source }`,
 		 * `source` "plan", "world" or "book". Async: a linked Roll Table is looked up by uuid.
+		 * `planResolved`, a promise of the plan's tables resolved, when the caller has one.
 		 */
-		_stepFateTableAndSource(step) {
-			return stepFateTable(this._plan(), step.fate, { book: FATE_TABLES[step.fate] });
+		async _stepFateTableAndSource(step, planResolved = null) {
+			return stepFateTable(this._plan(), step.fate, { book: FATE_TABLES[step.fate], planResolved: await planResolved });
 		}
 
 		async _stepFateTable(step) {
@@ -310,7 +316,8 @@ export function withExpeditionPlan(Base) {
 			return (this._runSheetOpenSet ??= new Set());
 		}
 
-		async _runSheet(route) {
+		/** `planResolved`, a promise of the plan's tables resolved, when the caller has one. */
+		async _runSheet(route, planResolved = null) {
 			const trip = this._currentExpedition();
 			const plan = this._plan();
 			const { groups, notesHtml } = await this._cardView(trip, { notes: true });
@@ -330,11 +337,11 @@ export function withExpeditionPlan(Base) {
 			const encountersLeft = leftLine(plan.encounters);
 			// Decided as the step decides it, so a table whose Roll Table is gone (and has no rows) is
 			// listed here rather than counted as the step's and printed nowhere.
-			const onSteps = new Set((await stepTableIds(plan.fateTables)).values());
-			const tables = (await Promise.all(plan.fateTables.filter(tb => !onSteps.has(tb.id)).map(async tb => {
-				const table = await this._planFateTable(tb);
-				return table ? { id: tb.id, title: fateTableTitle(tb), html: fateTableList(table) } : null;
-			}))).filter(Boolean);
+			const resolved = await (planResolved ?? resolveFateTables(plan.fateTables));
+			const onSteps = new Set(stepTableIds(resolved).values());
+			const tables = resolved
+				.filter(r => r.table && !onSteps.has(r.entry.id))
+				.map(({ entry, table }) => ({ id: entry.id, title: fateTableTitle(entry), html: fateTableList(table) }));
 			return {
 				hasPlan,
 				canEdit,
@@ -376,7 +383,7 @@ export function withExpeditionPlan(Base) {
 
 		/** One plan table as a rollable data/fate-tables.js table, escaped; its Roll Table's when linked. */
 		async _planFateTable(table) {
-			return (await resolveFateTable(table, { escape: escHtml, fallbackTitle: fateUseLabel(table?.use) })).table;
+			return (await resolveFateTable(table, { fallbackTitle: fateUseLabel(table?.use) })).table;
 		}
 
 		/**
@@ -484,13 +491,13 @@ export function withExpeditionPlan(Base) {
 			html.on("click", ".stonetop-exp-plan-cast-open", ev => this._openCastDoc(ev.currentTarget.dataset.uuid));
 			html.on("click", ".stonetop-exp-plan-cast-remove", ev => {
 				const id = ev.currentTarget.closest("[data-entry-id]")?.dataset.entryId;
-				this._castWrite(async (mod, found) => { await mod.removeCardEntry(found.actor, found.card.id, id); this.render(false); })
+				this._castWrite(async found => { await removeCardEntry(found.actor, found.card.id, id); this.render(false); })
 					.catch(fail("take that out of the expedition"));
 			});
 			html.on("change", ".stonetop-exp-plan-cast-note", ev => {
 				const el = ev.currentTarget;
 				const id = el.closest("[data-entry-id]")?.dataset.entryId;
-				this._castWrite((mod, found) => mod.setCardEntryNote(found.actor, found.card.id, id, el.value)).catch(fail("save the note"));
+				this._castWrite(found => setCardEntryNote(found.actor, found.card.id, id, el.value)).catch(fail("save the note"));
 			});
 			const zone = root?.querySelector?.(".stonetop-exp-plan-cast");
 			if (zone) wireDocumentDropZone(zone, data => this._dropOnCast(data));
@@ -526,18 +533,13 @@ export function withExpeditionPlan(Base) {
 		/** Bind this trip to a new GM Toolkit card, named as the trip is. */
 		async _addTripToToolkit() {
 			const entry = await this._savedTrip();
-			const { ensureCardForTrip } = await import("./expedition-card.js");
 			await ensureCardForTrip(entry, this._tripLabel(entry));
 			this.render(false);
 		}
 
 		async _editCardNotes() {
-			const found = await this._boundCard();
+			const found = this._boundCard();
 			if (!found) return;
-			const [{ openBundleNotesDialog }, { writeCard }] = await Promise.all([
-				import("../actors/gmtoolkit/bundle-notes-dialog.js"),
-				import("./expedition-card.js"),
-			]);
 			// The shell needs to hear whether the write landed (bundle-notes-dialog.js), so it is returned.
 			return openBundleNotesDialog(found.card, "stonetop.gmToolkit.expeditions", async html => {
 				// Resolves whether it landed; a failure is reported by the card's store.
@@ -548,15 +550,14 @@ export function withExpeditionPlan(Base) {
 		}
 
 		async _openCastDoc(uuid) {
-			const { openBundleDoc } = await import("../actors/gmtoolkit/gm-bundle-tab.js");
 			if (!(await openBundleDoc(uuid))) ui.notifications?.warn?.(localize("stonetop.gmToolkit.expeditions.entryGone"));
 		}
 
-		/** Run `work(cardModule, { actor, card })` against the bound card, when there is one. */
+		/** Run `work({ actor, card })` against the bound card, when there is one. */
 		async _castWrite(work) {
-			const found = await this._boundCard();
+			const found = this._boundCard();
 			if (!found) return;
-			return work(await import("./expedition-card.js"), found);
+			return work(found);
 		}
 
 		/**
@@ -564,12 +565,10 @@ export function withExpeditionPlan(Base) {
 		 * when there is none. Read through the toolkit's own reader, so both gather the same way.
 		 */
 		async _dropOnCast(data) {
-			const { bundleEntryFromDrop } = await import("../actors/gmtoolkit/gm-bundle-tab.js");
 			const read = await bundleEntryFromDrop(data, { unnamed: localize("stonetop.gmToolkit.expeditions.unnamedEntry") });
 			if (read?.refusal) ui.notifications?.warn?.(localize(`stonetop.gmToolkit.expeditions.${read.refusal}`));
 			if (!read?.entry) return;
 			const entry = await this._savedTrip();
-			const { ensureCardForTrip, addCardEntry } = await import("./expedition-card.js");
 			const found = await ensureCardForTrip(entry, this._tripLabel(entry));
 			if (!found) return;
 			await addCardEntry(found.actor, found.card.id, read.entry);

@@ -10,19 +10,20 @@
 // every other card), and the same per-list queue as the sheet's store, so a drop here and a note
 // committed on the sheet in one tick both land.
 //
-// IMPORTED AT CALL TIME by the dialog side (`await import(...)`): gm-expeditions-tab.js imports
-// ExpeditionDialog, so a static import from the dialog would be a load cycle.
+// NEVER IMPORTS gm-expeditions-tab.js, which imports ExpeditionDialog: the card's shape comes from
+// gm-bundle-tab.js, so the dialog side imports this file statically.
 // Guarded by tests/dialogs/expedition-card.test.js.
 
 import { theGmToolkit } from "../actors/gmtoolkit/gm-toolkit-actor.js";
-import { EXPEDITIONS_TAB, normalizeExpedition } from "../actors/gmtoolkit/gm-expeditions-tab.js";
-import { normalizeEntry } from "../actors/gmtoolkit/gm-bundle-tab.js";
+import {
+	EXPEDITION_CARDS, entriesWith, entriesWithNote, entriesWithout, normalizeExpedition,
+} from "../actors/gmtoolkit/gm-bundle-tab.js";
 import { ActorListStore } from "../actors/gmtoolkit/actor-list-store.js";
 
 const storeFor = actor => new ActorListStore({ actor }, {
-	path:           EXPEDITIONS_TAB.path,
+	path:           EXPEDITION_CARDS.path,
 	normalize:      normalizeExpedition,
-	writeFailedKey: `${EXPEDITIONS_TAB.i18n}.writeFailed`,
+	writeFailedKey: `${EXPEDITION_CARDS.i18n}.writeFailed`,
 });
 
 /** Whether the world has a GM Toolkit to keep a card on. */
@@ -43,8 +44,9 @@ export function cardForTrip(tripId) {
 /**
  * Apply `change` to one card and write the list. `change(card)` returns the new card, or null for
  * no write. Resolves whether the write landed (true for no write), as ActorListStore#mutate does.
+ * `options` are ActorListStore#mutate's (`render: false` for a text edit).
  */
-export function writeCard(actor, cardId, change) {
+export function writeCard(actor, cardId, change, options) {
 	if (!actor || !cardId) return Promise.resolve(true);
 	return storeFor(actor).mutate(list => {
 		const at = list.findIndex(row => row.id === cardId);
@@ -52,8 +54,15 @@ export function writeCard(actor, cardId, change) {
 		if (!next) return null;
 		list[at] = normalizeExpedition(next);
 		return list;
-	});
+	}, options);
 }
+
+// One card's gathered rows through a bundle-tab row edit (gm-bundle-tab.js#entriesWith and its
+// siblings), which returns null for no write.
+const writeEntries = (actor, cardId, edit, options) => writeCard(actor, cardId, card => {
+	const entries = edit(card.entries);
+	return entries ? { ...card, entries } : null;
+}, options);
 
 /**
  * The card bound to this trip, created (named `label`, bound by `tripId`) when there is none. Null
@@ -78,24 +87,15 @@ export async function ensureCardForTrip(trip, label) {
 
 /** Gather a document onto the card, at the end. */
 export function addCardEntry(actor, cardId, entry) {
-	return writeCard(actor, cardId, card => ({ ...card, entries: [...card.entries, normalizeEntry(entry, { keepId: false })] }));
+	return writeEntries(actor, cardId, rows => entriesWith(rows, entry));
 }
 
 /** Take one gathered document off the card. */
 export function removeCardEntry(actor, cardId, entryId) {
-	return writeCard(actor, cardId, card => {
-		const entries = card.entries.filter(e => e.id !== entryId);
-		return entries.length === card.entries.length ? null : { ...card, entries };
-	});
+	return writeEntries(actor, cardId, rows => entriesWithout(rows, entryId));
 }
 
-/** One gathered document's note. No write when unchanged. */
+/** One gathered document's note. No write when unchanged, and no render: it saves on blur, as the toolkit's does. */
 export function setCardEntryNote(actor, cardId, entryId, note) {
-	return writeCard(actor, cardId, card => {
-		const at = card.entries.findIndex(e => e.id === entryId);
-		if (at < 0 || card.entries[at].note === note) return null;
-		const entries = [...card.entries];
-		entries[at] = { ...entries[at], note };
-		return { ...card, entries };
-	});
+	return writeEntries(actor, cardId, rows => entriesWithNote(rows, entryId, note), { render: false });
 }

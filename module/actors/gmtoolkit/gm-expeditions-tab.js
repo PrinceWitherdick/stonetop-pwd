@@ -26,26 +26,14 @@
 // the log, never a bare non-empty `tripId`. Those two words are the one thing here that does watch
 // the log (`redrawStaleTripMarks`), because setting out and coming home happen in the walkthrough,
 // where nothing else redraws this sheet.
-import { GmBundleTab, STONETOP_EXPEDITION_DRAG_TYPE, normalizeBundle } from "./gm-bundle-tab.js";
+import { EXPEDITION_CARDS, GmBundleTab, STONETOP_EXPEDITION_DRAG_TYPE, normalizeExpedition } from "./gm-bundle-tab.js";
 import { ExpeditionDialog } from "../../dialogs/ExpeditionDialog.js";
 import { openApplications } from "../../utils/open-windows.js";
 
-/**
- * One prepped expedition, in the shape the schema and the sheet agree on.
- *
- * `normalizeBundle` and then the one field it does not know about. Written this way round rather
- * than as a second copy of the shared shape, so a field added to the card reaches both tabs.
- *
- * NORMALIZING IS NOT OPTIONAL HERE. Foundry diffs an ArrayField by REPLACEMENT, so every write is
- * the whole list — a normalizer that dropped `tripId` would unbind every OTHER card on the tab the
- * moment any one of them was renamed.
- */
-export function normalizeExpedition(row = {}) {
-	return {
-		...normalizeBundle(row),
-		tripId: typeof row?.tripId === "string" ? row.tripId : "",
-	};
-}
+// The card's shape lives in gm-bundle-tab.js (`normalizeExpedition`, `EXPEDITION_CARDS`), beside the
+// shared one, so the expedition window can write cards (dialogs/expedition-card.js) without importing
+// this file, which imports the window.
+export { normalizeExpedition };
 
 /**
  * Open the walkthrough on this card's trip, and remember which trip that was.
@@ -125,11 +113,10 @@ export function redrawStaleTripMarks(apps = openApplications()) {
  * are different arrays, and such a drop would name an id the receiving list has never heard of.
  */
 export const EXPEDITIONS_TAB = Object.freeze({
-	path:       "system.expeditions",
+	...EXPEDITION_CARDS,
 	section:    "expeditions",
 	contextKey: "expeditions",
 	panel:      ".tab.expeditions",
-	i18n:       "stonetop.gmToolkit.expeditions",
 	dragType:   STONETOP_EXPEDITION_DRAG_TYPE,
 	normalize:  normalizeExpedition,
 	actions:    Object.freeze([

@@ -8,8 +8,8 @@
       faces than its die says so under it and is never refused. Rows have no ids: an edit writes the
       table's rows whole.
 
-      Context: tables = { tables: [{ id, title, rows, rollCh, uses, dice, sources, linked, linkMissing,
-                                     link: { uuid, line, html }, short, over, replaces }], worldNote } --}}
+      Context: tables = { tables: [{ id, title, rows, rollCh, uses, dice, sources, linkMissing,
+                                     link: { uuid, line, html } or null when not linked, short, over, replaces }], worldNote } --}}
 <div class="stonetop-cf-controls stonetop-exp-plan">
   {{#each this.tables.tables}}
   <div class="stonetop-cs-rtable stonetop-exp-plan-table" data-plan-id="{{this.id}}" style="--cs-roll-ch: {{this.rollCh}}">
@@ -17,7 +17,7 @@
       <input type="text" class="stonetop-cf-input stonetop-cs-table-caption stonetop-cs-title stonetop-exp-plan-tfield" data-plan-key="title"
              value="{{this.title}}" placeholder="{{localize "stonetop.expedition.plan.tables.captionPlaceholder"}}"
              aria-label="{{localize "stonetop.expedition.plan.tables.caption"}}">
-      {{#unless this.linked}}
+      {{#unless this.link}}
       <select class="stonetop-cf-input stonetop-exp-plan-die" aria-label="{{localize "stonetop.expedition.plan.tables.dieLabel"}}"
               data-tooltip="{{localize "stonetop.expedition.plan.tables.dieLabel"}}" data-tooltip-direction="UP">
         {{#each this.dice}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
@@ -38,7 +38,7 @@
         {{#each this.sources}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
       </select>
     </label>
-    {{#if this.linked}}
+    {{#if this.link}}
     <p class="stonetop-cs-note">{{this.link.line}}</p>
     <div class="stonetop-spring-body stonetop-exp-plan-linked">{{{this.link.html}}}</div>
     <button type="button" class="stonetop-inline-btn stonetop-exp-plan-rolltable-open" data-uuid="{{this.link.uuid}}"><i class="fas fa-table-list" aria-hidden="true"></i> {{localize "stonetop.expedition.plan.tables.openRollTable"}}</button>

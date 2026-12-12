@@ -14774,7 +14774,8 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 .stonetop-timeline-card-kind > i,
 .stonetop-timeline-colours-chip > i,
 .stonetop-journey .stonetop-journey-place-site > i,
-.stonetop-journey .stonetop-journey-to-scene > i.fa-eraser {
+.stonetop-journey .stonetop-journey-to-scene > i.fa-eraser,
+.stonetop-expedition-dialog .stonetop-exp-plan-kind > i {
 	font-size: round(1em, 1px);
 }
 
@@ -41913,7 +41914,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-expedition-dialog .stonetop-exp-mode .stonetop-roll-mode-picker .stonetop-roll-mode-btn {
 	padding: 4px 10px;
 }
-.stonetop-expedition-dialog .stonetop-exp-req-held {
+/* A quiet line said once: the held advantage Requisition spends, and a step's table taken from the plan. */
+.stonetop-expedition-dialog .stonetop-exp-req-held,
+.stonetop-expedition-dialog .stonetop-exp-plan-own-table {
 	margin: 0;
 	font-size: var(--st-fs-sm);
 	font-style: italic;
@@ -41932,8 +41935,12 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 /* Each line is the shared first-line checkbox row (.stonetop-camp-check), spaced by the list's gap. */
 .stonetop-expedition-dialog .stonetop-exp-todo-item .stonetop-camp-check { margin: 0; }
-.stonetop-expedition-dialog .stonetop-exp-todo-said { color: var(--st-text-secondary); font-style: italic; }
-.stonetop-expedition-dialog .stonetop-exp-todo-item.is-done .stonetop-exp-todo-text {
+.stonetop-expedition-dialog .stonetop-exp-todo-said,
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-said { color: var(--st-text-secondary); font-style: italic; }
+/* Struck and quieted, never removed: the to-do lines, and the run sheet's walked waypoints and challenges. */
+.stonetop-expedition-dialog .stonetop-exp-todo-item.is-done .stonetop-exp-todo-text,
+.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-done .stonetop-exp-plan-wp-name,
+.stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges > li.is-done {
 	text-decoration: line-through;
 	color: var(--st-text-secondary);
 }
@@ -41964,10 +41971,12 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 
 /* "Point of interest" / "Leg": a chip, so it is a block (`inline-block`) whose text is trimmed to
    its capitals and padded back out by the trim tokens, the way the load pill above is. */
+/* An icon chip (STYLEGUIDE section 7): its label's own span takes the trim, its icon a whole-pixel size. */
 .stonetop-expedition-dialog .stonetop-exp-plan-kind {
-	display: inline-block;
-	text-box: trim-both cap alphabetic;
-	padding: calc(2px + var(--st-trim-top)) 8px calc(2px + var(--st-trim-bottom));
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
 	border: 1px solid color-mix(in srgb, var(--st-timeline-kind-expedition) 35%, transparent);
 	border-radius: var(--st-radius-sm);
 	background: color-mix(in srgb, var(--st-timeline-kind-expedition) 8%, transparent);
@@ -42056,7 +42065,6 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	--st-bundle-edge: var(--st-quiet-ink);
 }
 /* Laid out by .stonetop-exp-todo-list, which it also wears. */
 .stonetop-expedition-dialog .stonetop-exp-plan-cast-list {
@@ -42093,25 +42101,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	white-space: nowrap;
 }
 .stonetop-expedition-dialog .stonetop-exp-plan-cast-note { flex: 1 1 auto; min-width: 0; width: auto; }
-.stonetop-expedition-dialog .stonetop-exp-plan-cast-said {
-	font-size: var(--st-fs-sm);
-	font-style: italic;
-	color: var(--st-text-secondary);
-}
+.stonetop-expedition-dialog .stonetop-exp-plan-cast-said { font-size: var(--st-fs-sm); }
 .stonetop-expedition-dialog .stonetop-exp-plan-cast-list--sheet .stonetop-exp-plan-cast-row {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
 .stonetop-expedition-dialog .stonetop-exp-plan-cast-list--sheet .stonetop-exp-plan-cast-open { max-width: none; }
-
-/* The step's own table came from the plan: said once, quietly, above the table. */
-.stonetop-expedition-dialog .stonetop-exp-plan-own-table {
-	margin: 0;
-	font-size: var(--st-fs-sm);
-	font-style: italic;
-	color: var(--st-text-secondary);
-}
 
 /* ── The run sheet ── */
 .stonetop-expedition-dialog .stonetop-exp-plan-sheet {
@@ -42189,10 +42185,6 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 2px 0 6px 28px;
 }
 .stonetop-expedition-dialog .stonetop-exp-plan-wp.is-open .stonetop-exp-plan-wp-body { display: flex; }
-.stonetop-expedition-dialog .stonetop-exp-plan-wp.is-done .stonetop-exp-plan-wp-name {
-	text-decoration: line-through;
-	color: var(--st-text-secondary);
-}
 /* The GM's multiline answers keep their line breaks. */
 .stonetop-expedition-dialog .stonetop-exp-plan-text {
 	margin: 0;
@@ -42209,10 +42201,6 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 .stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges { font-size: var(--st-fs-sm); }
 .stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges > li { margin: 0; }
-.stonetop-expedition-dialog .stonetop-exp-plan-wp-challenges > li.is-done {
-	text-decoration: line-through;
-	color: var(--st-text-secondary);
-}
 .stonetop-expedition-dialog .stonetop-exp-plan-draw-bar { margin: 0; }
 .stonetop-expedition-dialog .stonetop-exp-plan-sheet-table {
 	display: flex;

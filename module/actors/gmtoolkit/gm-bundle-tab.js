@@ -387,6 +387,32 @@ export function normalizeEntry(e = {}, { keepId = true } = {}) {
 	};
 }
 
+// The collected-row edits, as pure rows -> rows (or null for no write), so the toolkit's own cards
+// (GmBundleTab#addEntry and its siblings) and the trip's card written from Plan an Expedition
+// (dialogs/expedition-card.js) apply one rule for "where it goes" and "what is a no-op".
+
+/** `rows` with a document collected before `beforeEntryId`, or at the end. */
+export function entriesWith(rows, entry, beforeEntryId = null) {
+	const entries = [...rows];
+	entries.splice(insertionIndexIn(entries, beforeEntryId, entries.length), 0, normalizeEntry(entry, { keepId: false }));
+	return entries;
+}
+
+/** `rows` with one row's GM note set, or null when there is no such row or the note is unchanged. */
+export function entriesWithNote(rows, entryId, note) {
+	const n = rows.findIndex(x => x.id === entryId);
+	if (n < 0 || rows[n].note === note) return null;
+	const entries = [...rows];
+	entries[n] = { ...entries[n], note };
+	return entries;
+}
+
+/** `rows` without one row, or null when it is not there. */
+export function entriesWithout(rows, entryId) {
+	const entries = rows.filter(x => x.id !== entryId);
+	return entries.length === rows.length ? null : entries;
+}
+
 /**
  * One encounter, ditto, entries and all.
  *
@@ -403,6 +429,26 @@ export function normalizeBundle(enc = {}) {
 		entries: Array.isArray(enc?.entries) ? enc.entries.map(e => normalizeEntry(e)) : [],
 	};
 }
+
+/**
+ * One prepped expedition (the Expeditions tab, gm-expeditions-tab.js), in the shape the schema and
+ * the sheet agree on: `normalizeBundle` and then the one field it does not know about, so a field
+ * added to the card reaches both tabs. Here and not in the tab's file because the expedition window
+ * writes these cards too (dialogs/expedition-card.js), and the tab's file imports that window.
+ *
+ * NORMALIZING IS NOT OPTIONAL HERE. Foundry diffs an ArrayField by REPLACEMENT, so every write is
+ * the whole list — a normalizer that dropped `tripId` would unbind every OTHER card on the tab the
+ * moment any one of them was renamed.
+ */
+export function normalizeExpedition(row = {}) {
+	return {
+		...normalizeBundle(row),
+		tripId: typeof row?.tripId === "string" ? row.tripId : "",
+	};
+}
+
+/** Where the expedition cards are stored on the toolkit actor, and their strings. */
+export const EXPEDITION_CARDS = Object.freeze({ path: "system.expeditions", i18n: "stonetop.gmToolkit.expeditions" });
 
 // The two reorder primitives now live in utils/list-reorder.js, so the relationship map's board
 // strip aims its drops with the same pair rather than a third copy of the splice. Re-exported
@@ -910,11 +956,7 @@ export class GmBundleTab {
 
 	/** Collect a document into an encounter, before `beforeEntryId` or at the end. */
 	addEntry(encId, entry, beforeEntryId = null) {
-		return this.mutateEntries(encId, rows => {
-			const entries = [...rows];
-			entries.splice(insertionIndexIn(entries, beforeEntryId, entries.length), 0, normalizeEntry(entry, { keepId: false }));
-			return entries;
-		});
+		return this.mutateEntries(encId, rows => entriesWith(rows, entry, beforeEntryId));
 	}
 
 	/**
@@ -973,21 +1015,12 @@ export class GmBundleTab {
 
 	/** Write a collected row's GM note. No render — it saves on blur. */
 	setEntryNote(encId, entryId, note) {
-		return this.mutateEntries(encId, rows => {
-			const n = rows.findIndex(x => x.id === entryId);
-			if (n < 0 || rows[n].note === note) return null;
-			const entries = [...rows];
-			entries[n] = { ...entries[n], note };
-			return entries;
-		}, { render: false });
+		return this.mutateEntries(encId, rows => entriesWithNote(rows, entryId, note), { render: false });
 	}
 
 	/** Take one collected row out. */
 	removeEntry(encId, entryId) {
-		return this.mutateEntries(encId, rows => {
-			const entries = rows.filter(x => x.id !== entryId);
-			return entries.length === rows.length ? null : entries;
-		});
+		return this.mutateEntries(encId, rows => entriesWithout(rows, entryId));
 	}
 
 	/* ── context ─────────────────────────────────────────────────────────────── */

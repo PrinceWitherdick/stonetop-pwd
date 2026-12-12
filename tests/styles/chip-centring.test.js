@@ -285,6 +285,8 @@ describe("chips with an icon or a count trim their label element", () => {
 		["templates/dialogs/npc-to-follower.hbs", "stonetop-cf-chosen-tag", "button", 1],
 		["templates/dialogs/monster-to-follower.hbs", "stonetop-cf-chosen-tag", "button", 1],
 		["templates/dialogs/partials/expedition-load.hbs", "stonetop-exp-load-chip", "button", 1],
+		// Plan an Expedition's waypoint kind (Place / Road), a glyph beside the word.
+		["templates/dialogs/partials/expedition-plan-waypoints.hbs", "stonetop-exp-plan-kind", "span", 1],
 		["templates/dialogs/people-gallery.hbs", "stonetop-people-chip", "button", 10],
 		// The fallen card's, and a custom group's roster row marked fallen at the group's floor.
 		["templates/actor/partials/tab-followers.hbs", "stonetop-follower-dead-badge", "span", 2],
@@ -643,6 +645,7 @@ describe("chip icons sit at a whole-pixel size", () => {
 		".stonetop-companion-unique-owed > i",
 		".stonetop-relmap-chip > i",
 		".stonetop-relmap-personbar-add > i",
+		".stonetop-expedition-dialog .stonetop-exp-plan-kind > i",
 	];
 
 	it.each(ICONS)("%s rounds its font-size to 1px", sel => {

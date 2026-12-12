@@ -559,8 +559,9 @@ export async function onReady() {
 		FateTablesWindow.onChanged(userId);
 		ExpeditionDialog.onFateTablesChanged();
 	};
-	// And when a Roll Table one of them may link changes or goes: those are read at roll time.
-	redrawOnRollTableChanges();
+	// And when a Roll Table one of them may link changes or goes: those are read at roll time. GM-only:
+	// both windows are, so a player's client has nothing to redraw.
+	if (game.user?.isGM) redrawOnRollTableChanges();
 	// GM-only, here and again in WeatherDialog.open for any caller that reaches the class itself.
 	game.stonetop.openWeather       = () => (game.user?.isGM ? WeatherDialog.open() : null);
 	// Put the canvas weather back in step with the weather-effect settings. Registered here

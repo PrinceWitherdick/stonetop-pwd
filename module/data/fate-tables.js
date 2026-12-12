@@ -16,13 +16,13 @@
 // book's d6. A GM's table is rolled on the die it names rather than squeezed onto a d6, because the
 // supplements that widen these tables do it by widening the die (tests/utils/die-of-fate.test.js).
 
-import { clampRowSpan } from "../sites/site-schema.js";
-import { isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
+import { clampRowSpan, numberTableRows } from "../sites/site-schema.js";
+import { escHtml, isBlankText as blank, isPlainObject as isObject } from "../utils/strings.js";
 import { asList, rowId, rowsWithField, str } from "../utils/row-lists.js";
 
 /** The dice a GM's table can name. */
 export const FATE_DICE = [4, 6, 8, 10, 12, 20];
-export const DEFAULT_FATE_DIE = 6;
+const DEFAULT_FATE_DIE = 6;
 
 /** The table's dice: its own formula, else the book's one d6. */
 export function fateTableFormula(table) {
@@ -164,7 +164,7 @@ const fateDie = value => {
 	return FATE_DICE.includes(n) ? n : DEFAULT_FATE_DIE;
 };
 
-export function normalizeTableRow(raw) {
+function normalizeTableRow(raw) {
 	const r = isObject(raw) ? raw : {};
 	// Clamped to the LARGEST die (the site tables' MAX_ROW_SPAN, a d20), not the table's own: a GM
 	// trying a d12 and going back to a d6 keeps the spans they wrote, and the step flags the faces
@@ -194,6 +194,11 @@ export function tablesWithField(tables, id, key, value) {
 	return rowsWithField(normalizeFateTables(tables), normalizeFateTable, id, key, value);
 }
 
+/** The faces `from` to `to`, both included. */
+export function faceRange(from, to) {
+	return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+}
+
 /** The rows with words in them, off a table its caller has already normalized. */
 const textRows = t => t.rows.filter(r => !blank(r.text));
 
@@ -209,25 +214,19 @@ export function tableCoverage(table) {
  * 1 down; a face past the die is dropped, and a table short of it stretches its last row. Tones
  * are the bare oracle's band for each row's first face (`fateToneFor`).
  *
- * `escape` IS NOT OPTIONAL IN PRACTICE: `fateTableList` and `rollDieOfFate` render title and text as
- * trusted HTML, and these are the GM's typed words (tests/dialogs/expedition-run-sheet.test.js).
+ * Title and text are ESCAPED here, never by an option: `fateTableList` and `rollDieOfFate` render them
+ * as trusted HTML, and these are the GM's typed words (tests/dialogs/expedition-run-sheet.test.js).
  */
-export function fateTableFromPlan(table, { escape = v => String(v ?? ""), fallbackTitle = "" } = {}) {
+export function fateTableFromPlan(table, { fallbackTitle = "" } = {}) {
 	const t = normalizeFateTable(table);
-	const rows = [];
-	let face = 1;
-	for (const row of textRows(t)) {
-		if (face > t.die) break;
-		const last = Math.min(t.die, face + row.span - 1);
-		const faces = [];
-		for (let f = face; f <= last; f += 1) faces.push(f);
-		rows.push({ faces, tone: fateToneFor(face, t.die), text: escape(row.text) });
-		face = last + 1;
-	}
+	// Numbered as the editor labels them (numberTableRows), clipped to the die; the last row reaches it.
+	const numbered = numberTableRows(textRows(t)).filter(r => r.from <= t.die);
+	const rows = numbered.map((r, i) => {
+		const last = i === numbered.length - 1 ? t.die : Math.min(t.die, r.to);
+		return { faces: faceRange(r.from, last), tone: fateToneFor(r.from, t.die), text: escHtml(r.text) };
+	});
 	if (!rows.length) return null;
-	const tail = rows.at(-1);
-	for (let f = face; f <= t.die; f += 1) tail.faces.push(f);
-	return { key: `plan:${t.id}`, title: escape(t.title || fallbackTitle), formula: `1d${t.die}`, rows };
+	return { key: `plan:${t.id}`, title: escHtml(t.title || fallbackTitle), formula: `1d${t.die}`, rows };
 }
 
 /** Whether a table has anything to roll: a written row, or a linked Roll Table. */

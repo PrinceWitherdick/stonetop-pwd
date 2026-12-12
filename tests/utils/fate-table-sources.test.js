@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
-	rollTableResultText, fateTableFromRollTable, rollTableAt, resolveFateTable, resolvedTableFor, stepFateTable,
+	rollTableResultText, fateTableFromRollTable, rollTableAt, resolveFateTable, resolveFateTables, resolvedFor, stepTableIds, stepFateTable,
 	worldFateTables, writeWorldFateTables,
 } from "../../module/utils/fate-table-sources.js";
 import { FATE_TABLES, fateRowFor } from "../../module/data/fate-tables.js";
@@ -121,7 +121,7 @@ describe("resolveFateTable", () => {
 	});
 });
 
-describe("resolvedTableFor", () => {
+describe("resolvedFor", () => {
 	it("skips a table with nothing written and a link to a deleted Roll Table with no rows", async () => {
 		docs["RollTable.r"] = rollTable();
 		const tables = [
@@ -130,9 +130,11 @@ describe("resolvedTableFor", () => {
 			{ id: "c", use: "perilous", rows: [{ text: "y" }] },
 			{ id: "d", use: "camp", rollTable: "RollTable.r", rows: [] },
 		];
-		expect((await resolvedTableFor(tables, "camp")).entry.id).toBe("d");
-		expect((await resolvedTableFor(tables, "perilous")).entry.id).toBe("c");
-		expect(await resolvedTableFor(tables, "weather")).toBeNull();
+		const resolved = await resolveFateTables(tables);
+		expect(resolvedFor(resolved, "camp").entry.id).toBe("d");
+		expect(resolvedFor(resolved, "perilous").entry.id).toBe("c");
+		expect(resolvedFor(resolved, "weather")).toBeNull();
+		expect(stepTableIds(resolved)).toEqual(new Map([["perilous", "c"], ["camp", "d"]]));
 	});
 });
 
