@@ -123,6 +123,17 @@ export function groupFollowerStanding(flags, { ftype, slug = "" } = {}) {
 }
 
 /**
+ * A group's tally (groupFollowerStanding) without the members in `apart`, roster keys of those fought on their own
+ * (actors/character/group-member-rows.js#membersApartOn): they leave both the standing and the size. PURE.
+ */
+export function withoutMembersApart(tally, flags, card, apart) {
+	if (!tally || !apart?.size) return tally;
+	const standing = groupFollowerMembers(flags, card).filter(m => apart.has(m.key)).length;
+	const all = groupFollowerMembers(flags, card, { down: true }).filter(m => apart.has(m.key)).length;
+	return { ...tally, standing: Math.max(0, tally.standing - standing), size: Math.max(0, tally.size - all) };
+}
+
+/**
  * Whether a custom GROUP's member at `index` is marked dead: the fate dialog's "Dead" for a group at its
  * two-member floor, which cannot strike them off the roster (customGroupSize), so they keep their slot
  * at 0 HP with this mark, `customFollowers.<id>.memberDead`, an array parallel to `memberHp` (true for

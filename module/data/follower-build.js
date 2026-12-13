@@ -628,9 +628,14 @@ export function casualtyNote({ hpMax = 0, hpCurrent = 0, count = 0 } = {}) {
  * not one of the side's numbers. `size` is the recorded headcount, which the casualty line divides.
  * It is never the swarm's fallback: a crew with everyone down offering "+5 damage" beside a
  * group-vs-group row offering nothing is two answers to one headcount.
+ *
+ * `fightAlive` and `fightSize` are the same two counts without the members fighting on their own
+ * (actors/character/group-member-rows.js#groupsApartHere, Book I p.416): the Group Fight fold's
+ * casualty line and both rows read them, the Roster fold still counts everyone.
  */
 export function groupFightCardSummaries({
 	roster = [], aliveCount = 0, size = 0, groupHpCurrent = 0, groupHpMax = 0, damageRoll = "",
+	fightAlive = aliveCount, fightSize = size,
 } = {}) {
 	let hp = 0, max = 0;
 	for (const m of roster) {
@@ -638,15 +643,16 @@ export function groupFightCardSummaries({
 		max += Number(m?.hpMax)     || 0;
 	}
 	const down = roster.length - aliveCount;
-	const note = casualtyNote({ hpMax: groupHpMax, hpCurrent: groupHpCurrent, count: size });
+	const apart = Math.max(0, size - fightSize);
+	const note = casualtyNote({ hpMax: groupHpMax, hpCurrent: groupHpCurrent, count: fightSize });
 	// Floored at the input's own minimum of one attacker, which is what the group-vs-group row's
 	// `outnumberBonus` reads a zero as too.
-	const swarmCount = Math.max(1, aliveCount);
+	const swarmCount = Math.max(1, fightAlive);
 	const swarm = pileOnBonus(swarmCount);
 	// The group-vs-group row opens at the members on their feet against one foe, and is answered here
 	// for the reason the monster sheet answers its own: "6 vs 1" beside "no bonus" and the bare die is
 	// a state the card does not mean.
-	const exchange = outnumberBonus(aliveCount, 1);
+	const exchange = outnumberBonus(fightAlive, 1);
 	return {
 		rosterSummary: countOf(roster.length, "member")
 			+ (max ? ` · ${hp}/${max} HP` : "")
@@ -655,7 +661,7 @@ export function groupFightCardSummaries({
 		// six-strong roster. The casualty line is what makes it legible: that pool is the
 		// whole crew's staying power in an abstracted exchange, and what it has left is a
 		// count of bodies still on their feet.
-		groupFightSummary: `${groupHpCurrent}/${groupHpMax} HP` + (note ? ` · ${note}` : ""),
+		groupFightSummary: `${groupHpCurrent}/${groupHpMax} HP` + (note ? ` · ${note}` : "") + (apart ? ` · ${apart} on their own` : ""),
 		swarmCount,
 		swarmLabel: swarm.label,
 		swarmRoll:  swarm.rollFor(damageRoll),

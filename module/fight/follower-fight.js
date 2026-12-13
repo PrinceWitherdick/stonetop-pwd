@@ -33,7 +33,8 @@ import { each } from "./in-battle.js";
 import { rollerEngagement } from "./damage-seed.js";
 import { opponentsOf } from "./engagements.js";
 import { groupTokenInfo, rosterGroupFor } from "./group-hits.js";
-import { groupFollowerStanding } from "../utils/crew.js";
+import { groupFollowerStanding, withoutMembersApart } from "../utils/crew.js";
+import { membersApartOn } from "../actors/character/group-member-rows.js";
 import { normalizeTags, pileOnBonus } from "../data/follower-build.js";
 import { BEAST_CATALOG } from "../data/beasts.js";
 import { damageBlows, sameDie } from "../utils/damage.js";
@@ -146,7 +147,8 @@ export async function openFollowerOrder(info, moveKey = null) {
 /**
  * The swarm die a group follower's token earns, or null for a follower who is one body.
  *
- * It opens at the members still STANDING, exactly as the card's own Swarm row does — the roster is
+ * It opens at the members still STANDING and not fighting apart as their own tokens, exactly as the card's own
+ * Swarm row does — the roster is
  * the only count either of them can know. Send in fewer than all of them and the damage window, which
  * opens on every roll, is where that comes back off.
  *
@@ -154,11 +156,16 @@ export async function openFollowerOrder(info, moveKey = null) {
  * @param {{character: Actor, ftype: string, slug: string}|null} card  followerCardFor's answer
  * @returns {null|{formula: string, standing: number, bonus: number}}
  */
-export function followerSwarm(actor, card, { engagement = rollerEngagement, targets } = {}) {
+export function followerSwarm(actor, card, {
+	engagement = rollerEngagement, targets,
+	scene = actor?.token?.parent ?? globalThis.canvas?.scene ?? null, apartOn = membersApartOn,
+} = {}) {
 	if (!card) return null;
 	const base = String(actor?.system?.attributes?.damage?.rollFormula ?? "").trim();
 	if (!base) return null;
-	const roster = groupFollowerStanding(readableFlags(card.character), card);
+	// Less the members fighting as their own tokens on the group's scene (p.416), as the Swarm row counts them.
+	const flags = readableFlags(card.character);
+	const roster = withoutMembersApart(groupFollowerStanding(flags, card), flags, card, apartOn(scene, card.character, card));
 	// Nobody to pile on with: a follower who is one person, or a group with one left standing.
 	if (!(Number(roster?.standing) > 1)) return null;
 	if (!atSingleFoe(actor, { engagement, targets })) return null;
@@ -192,7 +199,7 @@ export function foeBodiesAt(actor, { targets = globalThis.game?.user?.targets ??
 	const aimedBodies = token => {
 		const id = idByToken.get(token?.document?.uuid ?? token?.uuid);
 		if (id) return bodiesOfId(id);
-		return groupTokenInfo(token.actor) || rosterGroupFor(token.actor) ? 2 : 1;
+		return groupTokenInfo(token.actor) || (rosterGroupFor(token.actor)?.size ?? 0) > 1 ? 2 : 1;
 	};
 	const aimed = [...(targets ?? [])].filter(token => token?.actor);
 	let bodies = 1;

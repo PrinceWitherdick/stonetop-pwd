@@ -194,6 +194,20 @@ describe("a group with nobody left on their feet", () => {
 	});
 });
 
+describe("a group with members fighting on their own (p.416)", () => {
+	it("leaves them out of the Group Fight counts and says so, the Roster still counting everyone", () => {
+		const up = { hpCurrent: 6, hpMax: 6 };
+		const s = groupFightCardSummaries({
+			roster: Array(6).fill(up), aliveCount: 6, size: 6, groupHpCurrent: 3, groupHpMax: 6, damageRoll: "d6",
+			fightAlive: 4, fightSize: 4,
+		});
+		expect(s.rosterSummary).toBe("6 members · 36/36 HP");
+		expect(s.groupFightSummary).toBe("3/6 HP · 2 of 4 still standing · 2 on their own");
+		expect(s.swarmCount).toBe(4);
+		expect(s.swarmRoll).toBe("d6+3");
+	});
+});
+
 describe("addDamageBonus keeps a damage line to ONE modifier", () => {
 	it("folds into an existing modifier rather than appending a term", () => {
 		expect(addDamageBonus("d8+1", 2)).toBe("d8+3");

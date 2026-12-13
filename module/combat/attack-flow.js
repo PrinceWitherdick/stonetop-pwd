@@ -43,7 +43,7 @@ import {rollTargets, withoutDowned} from "../fight/fight-targets.js";
 // used are let go once it is (fight/fight-shots.js).
 import {recordShots, releaseSpentTargets, shotOnRecordAt} from "../fight/fight-shots.js";
 // A lone attacker's blow on a token standing for a group hits one member of it (fight/group-hits.js).
-import {isLoneBlowOnGroup, attackerIsGroup, applyMemberHit, applyRosterHit, killsFromHit, moveRosterHit, rosterGroupFor, rosterHitHolder} from "../fight/group-hits.js";
+import {isLoneBlowOnGroup, attackerIsGroup, applyMemberHit, applyRosterHit, killsFromHit, moveRosterHit, rosterGroupFor, rosterHitHolder, rosterOfOne} from "../fight/group-hits.js";
 import {halveDamage, spentOn, strikeBackAim} from "../fight/defend-spend.js";
 import { cardSettled } from "../utils/applying-mark.js";
 // Playbook moves the fight turns on: Undaunted's +1 armor and +1d6, Big Damn Hero's locked eyes
@@ -4007,7 +4007,8 @@ async function applyOwedRows(message, damage, record) {
 		const detail = mitigationDetail({ armor, piercing, unpierceable, ignoresArmor: current.weapon?.ignoresArmor });
 		const mitigated = soaked !== raw ? ` <span class="stonetop-damage-mitigated">(${raw}${detail})</span>` : "";
 		// ONE MEMBER OF A GROUP, for one attacker's blow: see fight/group-hits.js.
-		if (!current.selfHarm && !current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, td?.parent ?? null, { attackerGroup: current.attackerGroup ?? null })) {
+		// A group follower down to one member in its token (the rest apart) takes any blow on that member.
+		if (!current.selfHarm && (rosterOfOne(targetActor) || (!current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, td?.parent ?? null, { attackerGroup: current.attackerGroup ?? null })))) {
 			// A group follower's: the first member standing on its character's roster, which the card then
 			// offers to hand to another (wireRosterHitMove).
 			// An ordered member's own counter-blow lands on THAT member, named on the card (`memberKey`, round-2 audit
@@ -4540,7 +4541,10 @@ export function wireRosterHitMove(message, html, gateFor = applyGateOnce(message
 
 	for (const entry of onRoster) {
 		const token = damageRowActor(resolveSync(entry.uuid));
-		const group = rosterGroupFor(token);
+		// Counted on the scene the blow landed on (applyRosterHit's `sceneId`), as moveRosterHit counts it, not the one
+		// this viewer has open; a card from before it was recorded falls back to rosterGroupFor's own default.
+		const blowScene = entry.roster.sceneId ? globalThis.game?.scenes?.get?.(entry.roster.sceneId) : null;
+		const group = rosterGroupFor(token, blowScene ? { scene: blowScene } : {});
 		// Rows may have moved since the blow (a member struck off): select whoever has it now, not the old row.
 		const holder = rosterHitHolder(entry.roster, group);
 		const others = (group?.members ?? []).filter(m => m.key !== holder.key);

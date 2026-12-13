@@ -89,7 +89,7 @@ import {withSheetSizeMemory} from "../../utils/sheet-size.js";
 import { personalSymbolAction, displayPersonalSymbol } from "./personal-symbol.js";
 import { sacredPouchPanel, storeInPouch, takeFromPouch, replenishPouch } from "./sacred-pouch.js";
 import { attachPossessionChoicesOwed, possessionChoicesOwedView } from "./possession-choices-owed.js";
-import { crewExists, crewBackgroundTag, crewTagsOwed, effectiveCrewSize, customGroupSize, crewAnonymousCount, crewAnonMemberLabel, crewIndividualLabel, customGroupMemberLabel, customGroupPresent, groupFollowerMembers, groupFollowerStanding, CREW_SIZE_MAX } from "../../utils/crew.js";
+import { crewExists, crewBackgroundTag, crewTagsOwed, effectiveCrewSize, customGroupSize, crewAnonymousCount, crewAnonMemberLabel, crewIndividualLabel, customGroupMemberLabel, customGroupPresent, groupFollowerMembers, groupFollowerStanding, withoutMembersApart, CREW_SIZE_MAX } from "../../utils/crew.js";
 import {resolvedFlags, readableFlags, resolvedFlagProperty, STONETOP_SCOPE, ITEM_FLAG_SCOPE, HP_CEILING_OPTION} from "./StonetopFlags.js";
 import { askFollowerBalk } from "../../gm-toolkit/follower-balk.js";
 import { USE_UP_RESOURCES, useUpChoices, useUpUpdate } from "./follower-use-up.js";
@@ -227,6 +227,8 @@ import {joinNames} from "../../utils/strings.js";
 import {availablePossessionFollowers} from "../../data/possession-followers.js";
 import {FOLLOWER_MOVES} from "../../data/follower-moves.js";
 import {FOLLOWER_DRAG_TYPE, splitFollowerName} from "../../data/follower-actor.js";
+import { groupMemberDragPayload, syncGroupMemberActors } from "./group-member-actors.js";
+import { apartSignature, groupsApartHere } from "./group-member-rows.js";
 import {CREW_INDIVIDUAL_NAMES, CREW_INDIVIDUAL_TAGS, CREW_INDIVIDUAL_TRAITS} from "../../data/steading-members.js";
 import {resolvePortrait, portraitActionLabel} from "../../utils/portrait-frame.js";
 import {displayPortraitSrc} from "../../book2-art/people-portraits.js";
@@ -2165,6 +2167,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const companionDef            = context.stonetop.companionDef ?? null;
 			// 4+Prosperity lives on the snapshot's OUTFIT (InventorySnapshot is { outfit, possessions, ... }).
 			context.stonetop.followers    = this._buildFollowersData(playbookDoc, context.stonetop.inventory?.outfit?.prosperity ?? null, crewStats, companionBonuses, crewDef, companionDef, this._learnedMoveNames());
+			// Who stood apart from their group when this was drawn (group-member-actors.js#onTokenGroupMember).
+			this._groupApartSignature = context.stonetop.followers?.apartSignature ?? "";
 			context.stonetop.hasFollowers = !!(
 				context.stonetop.followers.animalCompanion ||
 				context.stonetop.followers.crew ||
@@ -2889,6 +2893,11 @@ export function createStonetopCharacterSheetClass(Base) {
 		_buildFollowersData(playbookDoc, prosperity = null, crewStats = { memberHp: 6, armor: 0, damageDie: "d6", rollMod: 1 }, companionBonuses = { hp: 0, armor: 0, traitPicks: 0 }, crewDef = playbookDoc?.crew ?? null, companionDef = playbookDoc?.animalCompanion ?? null, learned = null) {
 			const ownsLearned = learned ? name => learned.has(name) : name => ownsLearnedMoveNamed(this.actor, name);
 			const sf = resolvedFlags(this.actor);
+			// Members on their own on the scene their group is on leave its Group Fight counts, as they leave the
+			// fight's (group-member-rows.js#groupsApartHere, Book I p.416). The signature lets a token placed or
+			// removed redraw the sheet only when it changes these (onTokenGroupMember).
+			const apartHere = groupsApartHere(this.actor);
+			const fightTally = (card, standing, size) => withoutMembersApart({ standing, size }, sf, card, apartHere.get(`${card.ftype}:${card.slug}`));
 			// Which collapsible crew sections are expanded. Seeded from the persisted
 			// per-actor setting in the constructor (so it survives a sheet reopen);
 			// the ??= is just a defensive fallback.
@@ -3212,6 +3221,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				});
 				const crewAliveCount = crewIndividuals.filter(m => m.hpCurrent > 0).length
 				                     + crewAnonMembers.filter(m => m.hpCurrent > 0).length;
+				const crewFight = fightTally({ ftype: "crew", slug: "" }, crewAliveCount, crewSize);
 				// Abstracted "treat the whole group as one combatant" pool, tracked
 				// independently of per-member HP (Followers in Fights, p.409/473).
 				//
@@ -3379,7 +3389,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					namedCount:        crewNamedCount,
 					size:              crewSize,
 					anonMembers:       crewAnonMembers,
-					memberCount:       crewAliveCount,
+					memberCount:       crewFight.standing,
 					groupHpCurrent:    crewGroupHpCurrent,
 					groupHpMax:        crewGroupHpMax,
 					readinessPips:     crewReadinessPips,
@@ -3416,6 +3426,8 @@ export function createStonetopCharacterSheetClass(Base) {
 					roster:         [...crewIndividuals, ...crewAnonMembers],
 					aliveCount:     crewAliveCount,
 					size:           crewSize,
+					fightAlive:     crewFight.standing,
+					fightSize:      crewFight.size,
 					groupHpCurrent: crewGroupHpCurrent,
 					groupHpMax:     crewGroupHpMax,
 				});
@@ -3647,7 +3659,9 @@ export function createStonetopCharacterSheetClass(Base) {
 						card.groupHpCurrent = groupHpCurrent;
 						card.groupHpMax     = groupHpMax;
 						card.groupMemberHp  = memberHpMax;
-						card.memberCount    = anonMembers.filter(m => m.hpCurrent > 0 && !m.dead).length;
+						const groupAlive    = anonMembers.filter(m => m.hpCurrent > 0 && !m.dead).length;
+						const groupFight    = fightTally({ ftype: "custom", slug: id }, groupAlive, size);
+						card.memberCount    = groupFight.standing;
 						card.groupSectionsOpen = {
 							roster:     this._openCrewSections.has(`roster:custom:${id}`),
 							groupFight: this._openCrewSections.has(`groupFight:custom:${id}`),
@@ -3657,8 +3671,10 @@ export function createStonetopCharacterSheetClass(Base) {
 						// in finalize (withGroupFight), after any hand-edited Damage.
 						groupFightInputs.set(card, {
 							roster:     anonMembers,
-							aliveCount: card.memberCount,
+							aliveCount: groupAlive,
 							size,
+							fightAlive: groupFight.standing,
+							fightSize:  groupFight.size,
 							groupHpCurrent,
 							groupHpMax,
 						});
@@ -4012,7 +4028,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// They start with loyalty 2"), until one made from it is on the sheet (homebrew-roll-bends.js).
 			const backgroundFollower = backgroundFollowerOffer(playbookDoc, this._stonetopCharacter?.background?.selectedSlug, customMap);
 			this._backgroundFollower = backgroundFollower;
-			return { ...groups, possessionFollowerOffers, crewSetupOffer, companionSetupOffer, backgroundFollower };
+			return { ...groups, possessionFollowerOffers, crewSetupOffer, companionSetupOffer, backgroundFollower, apartSignature: apartSignature(apartHere) };
 		}
 
 		// `borrowed`: the list is the Lightbearer's, drawn on through Invoke the Sun God by someone
@@ -5203,6 +5219,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				.catch(err => console.error("Stonetop | follower actor creation failed", err));
 			syncFollowerActors(this.actor, followerSnapshots)
 				.catch(err => console.error("Stonetop | follower actor sync failed", err));
+			// A group member placed on their own keeps the group's max HP, armor and damage (group-member-actors.js).
+			syncGroupMemberActors(this.actor, followerSnapshots)
+				.catch(err => console.error("Stonetop | group member sync failed", err));
 			// The crew's NAMED members are people of their own, beside the crew's group actor: each
 			// gets a Person in Followers, kept in step both ways (crew-people.js). In that order, so a
 			// member named this render is linked before anything tries to sync them.
@@ -5233,6 +5252,18 @@ export function createStonetopCharacterSheetClass(Base) {
 				// of a number field, or selected text out of a textarea, must not be hijacked into
 				// dropping a token. The grip and the rest of the card body still start the drag.
 				if (ev.target.closest?.("input, textarea, select, button, a, [contenteditable]")) return;
+				// A roster row places that ONE member, as an NPC of their own (group-member-actors.js); the rest of
+				// a group's card places the group.
+				const member = ev.target.closest?.("[data-member-follower]");
+				// A fallen member stays on the roster only to keep the group's floor: nobody to put on the map.
+				if (member?.classList.contains("is-dead")) { ev.preventDefault(); ev.stopPropagation(); return; }
+				const memberPayload = member ? this._groupMemberDragPayload(member, card) : null;
+				if (memberPayload) {
+					ev.stopPropagation();
+					ev.dataTransfer.setData("text/plain", JSON.stringify(memberPayload));
+					ev.dataTransfer.effectAllowed = "copy";
+					return;
+				}
 				const payload = this._followerDragData?.get(`${card.dataset.ftype}:${card.dataset.slug ?? ""}`);
 				if (!payload) { ev.preventDefault(); return; }
 				ev.stopPropagation();
@@ -13304,7 +13335,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			};
 			// A whole group at ONE foe "effectively Aid themselves" (p.414; p.473 "likely with advantage"): its
 			// Clash or Let Fly opens with that advantage ticked, removable (audit FOE-10).
-			const standing = groupFollowerStanding(resolvedFlags(this.actor), { ftype, slug })?.standing ?? 0;
+			const standing = this._groupStandingHere({ ftype, slug });
 			if (standing > 1 && !follower.member) {
 				follower = { ...follower, groupAid: orderedFoeBodies({ character: this.actor, fighter: followerInFight(this.actor, { ftype, slug }) }) <= 1 };
 			}
@@ -13367,6 +13398,17 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
+		 * How many of a group follower's members are standing and fighting as the group, as its card's Group Fight
+		 * counts them: less those with a token of their own on the scene the group is on (group-member-rows.js
+		 * #groupsApartHere, Book I p.416), so an order's pile-on and Aid match the Swarm row and the token's die.
+		 */
+		_groupStandingHere(which) {
+			const sf = resolvedFlags(this.actor);
+			const apart = groupsApartHere(this.actor).get(`${which.ftype}:${which.slug ?? ""}`);
+			return withoutMembersApart(groupFollowerStanding(sf, which), sf, which, apart)?.standing ?? 0;
+		}
+
+		/**
 		 * A follower's blow, off their card: aimed like every other damage roll, as the follower's own token
 		 * when they have one in the fight, else by this character's fight (combat/attack-flow.js
 		 * #rollFollowerDamageAt). The tags and armor clause come off the card's own damage line, read as an
@@ -13395,7 +13437,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				fighter: lone ? null : followerInFight(this.actor, which),
 				formula: roll, label: blowLabel, attacker,
 				keywords, weapon, rollMode, seeded,
-				group: !lone && (groupFollowerStanding(resolvedFlags(this.actor), which)?.standing ?? 0) > 1,
+				group: !lone && this._groupStandingHere(which) > 1,
 				shiftKey,
 				// Which follower strikes, so a Focus Fire order is answered once by them (the crew as one).
 				which: { ftype: which.ftype, slug: which.slug },
@@ -13422,7 +13464,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			const lone = !!member;
 			const attacker = (lone && memberName) || card.name || `${this.actor.name}'s follower`;
-			const standing = lone ? 1 : (groupFollowerStanding(resolvedFlags(this.actor), which)?.standing ?? 0);
+			const standing = lone ? 1 : this._groupStandingHere(which);
 			const foes = standing > 1 ? orderedFoeBodies({ character: this.actor, fighter: followerInFight(this.actor, which) }) : 1;
 			const roll = orderedBlowFormula(die, { standing, foes, member: lone, extraDice });
 			const piled = standing > 1 && foes <= 1;
@@ -13520,6 +13562,40 @@ export function createStonetopCharacterSheetClass(Base) {
 		/** Forget a crew card still being built: the character changed, so the next ask builds anew. */
 		forgetCrewCard() {
 			this._crewCardBuild = null;
+		}
+
+		/**
+		 * A roster row's drag payload (group-member-actors.js#groupMemberDragPayload), read off the row as drawn
+		 * (its name, face and HP box) and the group's card (armor, damage), with the roster's number now, so the
+		 * drop finds the same member if someone above them is struck off meanwhile. Null when the row is not
+		 * one this sheet drew.
+		 *
+		 * @param {HTMLElement} el    the row, carrying data-member-follower / -slug / -index / -name
+		 * @param {HTMLElement} card  its card, carrying data-ftype / data-slug
+		 */
+		_groupMemberDragPayload(el, card) {
+			const { memberFollower: follower, memberSlug: slug = "", memberIndex, memberName = "" } = el.dataset;
+			const index = Number(memberIndex);
+			if (!follower || !Number.isInteger(index)) return null;
+			const group = this._followerDragData?.get(`${card.dataset.ftype}:${card.dataset.slug ?? ""}`)?.follower ?? {};
+			const box = el.querySelector(".stonetop-follower-hp-input");
+			// The STORED face and its frame, not the drawn <img>: a member with no face is drawn with the roster's
+			// placeholder (roster-portraits.js#rosterAvatar, never stored), and a framed one draws its crop by style.
+			const avatarRef = this._rosterAvatarRef(el.querySelector(".stonetop-roster-avatar"));
+			const face = avatarRef ? readRosterPortrait(this.actor, avatarRef.kind, avatarRef.slug, avatarRef.index) : { img: "", portraitFrame: null };
+			const groupName = card.dataset.ftype === "crew"
+				? String(this.actor.getFlag(STONETOP_SCOPE, "crew.name") ?? "").trim()
+				: String(group.name ?? "").trim();
+			return groupMemberDragPayload({
+				characterUuid: this.actor.uuid,
+				ref: rosterRef(readableFlags(this.actor), { follower, slug, index }),
+				name: memberName,
+				groupName,
+				img: face.img,
+				portraitFrame: face.portraitFrame,
+				hp: { value: Number(box?.value), max: Number(box?.max) },
+				group,
+			});
 		}
 
 		/**

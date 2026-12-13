@@ -43,6 +43,7 @@ import { onRenderActorSheet } from "./module/hooks/RenderActorSheet.js";
 import { onHotbarDrop } from "./module/hooks/HotbarDrop.js";
 import { onDropPlaceOfInterest } from "./module/hooks/PlaceOfInterestDrop.js";
 import { onDropFollower, linkFollowerTokenOnCreate } from "./module/hooks/FollowerDrop.js";
+import { onDropGroupMember, onTokenGroupMember, onUpdateActorGroupMember } from "./module/actors/character/group-member-actors.js";
 import { onPreUpdateActorDeathsDoor, onUpdateActorDeathsDoorAutoOpen, onUpdateActorDeathsDoorCard, onUpdateActorDeathsDoorRaised, wireDyingPrompt } from "./module/hooks/DeathsDoorPrompt.js";
 import { onUpdateActorUnstoppable } from "./module/actors/character/unstoppable.js";
 import { installBattleJoyOnHurt, installBattleJoyEnd, wireBattleJoyResult } from "./module/combat/battle-joy-offer.js";
@@ -1054,6 +1055,11 @@ Hooks.on("dropCanvasData", onDropPlaceOfInterest);
 // follower on the map: the card becomes (or re-uses) an `npc` Actor, and core places
 // its token.
 Hooks.on("dropCanvasData", onDropFollower);
+// One roster row of a group follower, placed as that member with HP tied to the row (group-member-actors.js).
+Hooks.on("dropCanvasData", onDropGroupMember);
+Hooks.on("updateActor", onUpdateActorGroupMember);
+// A member placed apart from their group, or back, on the scene being viewed: the card's Group Fight counts move.
+for (const hook of ["createToken", "deleteToken", "canvasReady"]) Hooks.on(hook, doc => onTokenGroupMember(hook === "canvasReady" ? null : doc));
 // A one-body follower's token is made linked however it is placed (FollowerDrop.js, audit FOE-2).
 Hooks.on("preCreateToken", linkFollowerTokenOnCreate);
 

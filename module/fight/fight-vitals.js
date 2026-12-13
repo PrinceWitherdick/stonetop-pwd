@@ -12,7 +12,8 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { readinessHeldBy } from "./follower-readiness.js";
 import { followerCardMemo } from "../actors/character/follower-masters.js";
-import { groupFollowerStanding } from "../utils/crew.js";
+import { groupFollowerStanding, withoutMembersApart } from "../utils/crew.js";
+import { membersApartOn } from "../actors/character/group-member-rows.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 import { reminderChips, chipLine } from "../actors/character/gear-reminders.js";
 
@@ -38,18 +39,25 @@ export function combatantVitals(combatant, { cardFor } = {}) {
 /**
  * How many of a group follower (the crew, a custom group) are still standing, from the roster on the
  * character they follow. The token's own HP is the group's abstracted pool, one member's worth; the
- * roster is who is actually still up. Null for anyone else, or when the character cannot be found.
+ * roster is who is actually still up. A member with a token of their own on the combatant's scene is fought
+ * as themselves and left out (group-member-rows.js#membersApartOn, Book I p.416). Null for anyone else, or
+ * when the character cannot be found.
  *
  * @returns {{standing: number, size: number}|null}
  */
-export function followerRoster(combatant, { resolve = globalThis.fromUuidSync } = {}) {
+export function followerRoster(combatant, { resolve = globalThis.fromUuidSync, apartOn = membersApartOn } = {}) {
 	const origin = combatant?.actor?.flags?.[SYSTEM_ID]?.followerOrigin;
 	if (!origin?.characterUuid || !origin.ftype || typeof resolve !== "function") return null;
 	let character = null;
 	// Not strict: a character in a compendium or a deleted one must read as missing, not throw.
 	try { character = resolve(origin.characterUuid, { strict: false }); } catch { return null; }
 	if (!character) return null;
-	return groupFollowerStanding(readableFlags(character), origin);
+	const flags = readableFlags(character);
+	const tally = groupFollowerStanding(flags, origin);
+	// Only a group has members to stand apart: anyone else skips the scene's token walk, which runs per combatant.
+	if (!tally) return null;
+	const scene = combatant?.token?.parent ?? combatant?.scene ?? null;
+	return withoutMembersApart(tally, flags, origin, apartOn(scene, character, origin));
 }
 
 /**
