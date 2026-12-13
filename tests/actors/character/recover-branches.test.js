@@ -444,7 +444,7 @@ describe("Recover on the road (audit ROAD-3, ROAD-4, ROAD-6, ROAD-7, ROAD-8)", (
 		]);
 		followers.restFollowers.mockImplementation(async () => [{ id: "crew::anon:0", name: "Hari", from: 1, to: 5 }]);
 		const { sheet, patient } = makeSheet({ hp: 20, supplies: 0 });
-		withFlags(patient, { crew: { size: 2, supplies: [4, 4] } });
+		withFlags(patient, { crew: { name: "The Wolves", size: 2, supplies: [4, 4] } });
 		await sheet._applyRecover({ purse: null, base: 4, self: false, followers: ["crew::anon:0"] });
 		expect(patient.update).toHaveBeenCalledWith(
 			expect.objectContaining({ "flags.stonetop-pwd.crew.supplies": expect.any(Array) }), { stonetopMove: "Recover" });

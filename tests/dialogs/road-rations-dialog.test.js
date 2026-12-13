@@ -26,8 +26,8 @@ vi.mock("../../module/camp/camp-store.js", async () => ({
 	isUnliving:          (await vi.importActual("../../module/actors/character/deaths-door-actor.js")).isUnliving,
 	packResources:       actor => ({ ...actor.pack }),
 	partyFollowerMouths: actor => actor.fed ?? 0,
-	partyCrewMouths:     actor => actor.crewFed ?? 0,
-	crewSuppliesOf:      actor => ({ held: actor.crewHeld ?? 0 }),
+	followerNameMap:     (await vi.importActual("../../module/camp/camp-store.js")).followerNameMap,
+	followersOwnSuppliesOf: actor => ({ held: actor.crewHeld ?? 0, mouths: actor.crewFed ?? 0, label: actor.foodLabel }),
 	// The pack, and the crew's supplies beside it written to one stand-in path.
 	mealSpendTarget:     actor => ({
 		resources:    { ...actor.pack, "crew-supplies": actor.crewHeld ?? 0 },
@@ -168,6 +168,13 @@ describe("the days-on-the-road window", () => {
 		const html = await renderTemplate("systems/stonetop-pwd/templates/dialogs/road-rations.hbs", data);
 		expect(html).toContain("Crew supplies (8 left): Feeds the crew first: 2 uses, all the crew eats.");
 		expect(html.match(/class="road-pays/g)).toHaveLength(1);
+	});
+
+	it("names the purse for the followers once anyone beside the crew eats from it or adds to it", async () => {
+		const rook = pc("Rook", { supplies: 4 }, { fed: 3, crewFed: 3, crewHeld: 9, foodLabel: "Followers' supplies" });
+		const data = await new RoadRationsDialog([rook], { days: 1 }).getData();
+		const html = await renderTemplate("systems/stonetop-pwd/templates/dialogs/road-rations.hbs", data);
+		expect(html).toContain("Followers&#x27; supplies (9 left): Feeds the followers first: 3 uses, all the followers eat.");
 	});
 
 	// Unliving (Ghost and Revenant inserts): "You need not eat nor drink nor sleep." Their box starts

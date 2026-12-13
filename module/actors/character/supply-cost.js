@@ -56,6 +56,9 @@ const PURSES = [
  */
 export const SUPPLY_SLUGS = PURSES.filter(p => p.purposes === null).map(p => p.slug);
 
+/** The printed supplies rows' names, which a follower's gear line carries when it is one of them (follower-supplies.js). */
+export const SUPPLY_LABELS = PURSES.filter(p => p.purposes === null).map(p => p.label);
+
 /**
  * Every purse that can pay for `purpose`, empty or not, in the order a spend drains them.
  *
@@ -302,6 +305,28 @@ export const CREW_SUPPLIES_SLUG = "crew-supplies";
 
 /** What the camp window and the settled card call the crew's purse. */
 export const CREW_SUPPLIES_LABEL = "Crew supplies";
+
+/** What the followers' food is called once anyone beside the crew eats from it or adds to it (camp-store.js#followerFoodOf). */
+export const FOLLOWERS_SUPPLIES_LABEL = "Followers' supplies";
+
+/**
+ * Whose food a followers' purse is, `"crew"` or `"followers"`, read off the label a camp plan or road ledger
+ * stored with it: the one place the wording decides, so a label renamed cannot leave a caller on the old one. PURE.
+ */
+export function followerFoodWhose(label) {
+	return label === FOLLOWERS_SUPPLIES_LABEL ? "followers" : "crew";
+}
+
+/**
+ * Whose food the followers' purse paid with, "1 from Enfys, 2 from The Posse", for the settled camp card and the
+ * road's (camp-store.js#followerFoodOf `eaten`), or "" when nobody is named. PURE.
+ */
+export function followersFoodFromText(from) {
+	return (Array.isArray(from) ? from : [])
+		.filter(f => Number(f?.n) > 0 && String(f?.name ?? "").trim())
+		.map(f => `${Math.trunc(Number(f.n))} from ${String(f.name).trim()}`)
+		.join(", ");
+}
 
 /** One member's set, as the sheet draws it: what is stored, capped at the size of a ◇ now. */
 function _crewSet(stored, at, perSet) {

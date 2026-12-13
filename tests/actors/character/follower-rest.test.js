@@ -154,33 +154,35 @@ describe("the Recover plan", () => {
 	const hurt = [body("ash"), body("bryn"), body("cole", { npcHeld: true, healable: false }), crew("anon:0"), crew("anon:1")];
 
 	it("leaves out a body whose Recover is spent, and keeps the one waiting on a GM to offer but not heal", () => {
-		const plan = recoverFollowerPlan(pc(), hurt, { crewHeld: () => 1 });
+		const plan = recoverFollowerPlan(pc(), hurt, { foodHeld: () => 1 });
 		expect(plan.locked.map(b => b.id)).toEqual(["ash"]);
 		expect(plan.bodies.map(b => b.id)).toEqual(["bryn", "cole", "crew::anon:0", "crew::anon:1"]);
 		expect(plan.waiting.map(b => b.id)).toEqual(["cole"]);
 		expect(plan.healing.map(b => b.id)).toEqual(["bryn", "crew::anon:0", "crew::anon:1"]);
-		// One use in the crew's Supplies pays for one of its two members.
-		expect(plan).toMatchObject({ crewHeld: 1, crewPays: 1 });
+		// One use of the followers' own food pays for one of the three healed.
+		expect(plan).toMatchObject({ foodHeld: 1, foodPays: 1 });
 	});
 
-	it("reads only the ticked bodies at the press, and the crew's Supplies only for a crew member", () => {
+	it("reads only the ticked bodies at the press, and the followers' food only when someone is to be healed", () => {
 		const held = vi.fn(() => 3);
-		const plan = recoverFollowerPlan(pc(), hurt, { ids: ["bryn"], crewHeld: held });
+		const plan = recoverFollowerPlan(pc(), hurt, { ids: ["bryn"], foodHeld: held });
 		expect(plan.hurt.map(b => b.id)).toEqual(["bryn"]);
-		expect(plan).toMatchObject({ crewHeld: 0, crewPays: 0 });
-		expect(held).not.toHaveBeenCalled();
+		expect(plan).toMatchObject({ foodHeld: 3, foodPays: 1 });
+		const none = vi.fn(() => 3);
+		expect(recoverFollowerPlan(pc(), hurt, { ids: ["ash"], foodHeld: none })).toMatchObject({ foodHeld: 0, foodPays: 0 });
+		expect(none).not.toHaveBeenCalled();
 	});
 
-	it("offers only the crew's members when nothing else can pay, and none once the crew's Supplies are empty", () => {
-		expect(recoverFollowerPlan(pc(), hurt, { canPay: false, crewHeld: () => 2 }).bodies.map(b => b.id)).toEqual(["crew::anon:0", "crew::anon:1"]);
-		const broke = recoverFollowerPlan(pc(), hurt, { canPay: false, crewHeld: () => 0 });
+	it("offers everyone the followers' food can feed when nothing else can pay, and none once it is gone", () => {
+		expect(recoverFollowerPlan(pc(), hurt, { canPay: false, foodHeld: () => 2 }).bodies.map(b => b.id)).toEqual(["bryn", "cole", "crew::anon:0", "crew::anon:1"]);
+		const broke = recoverFollowerPlan(pc(), hurt, { canPay: false, foodHeld: () => 0 });
 		expect(broke.bodies).toEqual([]);
 		// Still hurt, so a window can say it is the supplies that are missing.
 		expect(broke.hurt).toHaveLength(5);
 	});
 
-	it("reads the crew's own Supplies off the character by default", () => {
-		const plan = recoverFollowerPlan(pc({ crew: { size: 2, supplies: [4, 4] } }), [crew("anon:0")]);
-		expect(plan).toMatchObject({ crewHeld: 8, crewPays: 1 });
+	it("reads the followers' food off the character by default", () => {
+		const plan = recoverFollowerPlan(pc({ crew: { name: "The Wolves", size: 2, supplies: [4, 4] } }), [crew("anon:0")]);
+		expect(plan).toMatchObject({ foodHeld: 8, foodPays: 1 });
 	});
 });

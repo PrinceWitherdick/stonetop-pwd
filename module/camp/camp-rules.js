@@ -225,7 +225,7 @@ export function readCampRecord(raw) {
 		joinedAt:  count(raw.joinedAt),
 		offer,
 		followers: count(raw.followers),
-		// How many of `followers` are the crew's, counted on sitting down (camp-store.js#partyCrewMouths):
+		// How many of `followers` eat their own food, counted on sitting down (camp-store.js#partyOwnSupplyMouths):
 		// the mouths its own supplies pay for first (crewBill). 0 for a record from before the crew paid.
 		crewMouths: count(raw.crewMouths),
 		eats:      raw.eats !== false,
@@ -413,7 +413,7 @@ function crewPurse(member, messKit) {
 	const bill = crewBill(member, messKit);
 	if (!bill) return null;
 	const held = count(member.crew?.held);
-	return { slug: CREW_SUPPLIES_SLUG, label: CREW_SUPPLIES_LABEL, remaining: held, n: Math.min(held, bill), auto: true };
+	return { slug: CREW_SUPPLIES_SLUG, label: member.crew?.label || CREW_SUPPLIES_LABEL, remaining: held, n: Math.min(held, bill), auto: true };
 }
 
 /**

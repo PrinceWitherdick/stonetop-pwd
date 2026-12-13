@@ -31576,6 +31576,29 @@ details.stonetop-follower-details-fold.stonetop-crew-collapsible {
 	display: contents;
 }
 
+/* A ticked supplies line carries a pip per use of its ◇ (4+Prosperity, follower-supplies.js), more than a
+   150px gear column holds beside the name, so that line takes the whole row. The pips are the crew's
+   Supplies pips (.stonetop-crew-supplies-pip), one control family on every follower card.
+   Guarded by tests/styles/follower-supply-pips.test.js. */
+.stonetop-follower-gear-item:has(.stonetop-follower-supply-pips) {
+	grid-column: 1 / -1;
+}
+
+/* A group's line holds a ◇ per member: each ◇ is one unbroken run, and the runs wrap as wholes
+   (tests/styles/follower-supply-pips.test.js). */
+.stonetop-follower-supply-pips {
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 9px;
+}
+
+.stonetop-follower-supply-pips > .stonetop-crew-supply-set {
+	flex: none;
+}
+
 .stonetop-follower-gear-toggle .stonetop-follower-gear-name {
 	cursor: pointer;
 }

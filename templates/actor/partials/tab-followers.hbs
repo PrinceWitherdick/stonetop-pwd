@@ -668,6 +668,14 @@
 								<input type="checkbox" class="stonetop-follower-gear-check" data-ftype="{{../ftype}}" data-slug="{{../slug}}" data-index="{{this.index}}" {{#if checked}}checked{{/if}}>
 								<span class="stonetop-follower-gear-name">{{this.label}}</span>
 							</label>
+							{{!-- A ticked supplies line's uses, a pip each (follower-supplies.js). Outside the label, so a
+							      pip clicked does not untick the line. --}}
+							{{#if supplyPips}}
+							<span class="stonetop-follower-supply-pips" role="group" aria-label="Uses of {{this.label}} left">{{#each supplyPips}}<span class="stonetop-crew-supply-set">{{#each this}}<input type="checkbox"
+							       class="stonetop-follower-supply-pip stonetop-crew-supplies-pip stonetop-crew-pip"
+							       data-ftype="{{../../../ftype}}" data-slug="{{../../../slug}}" data-index="{{../../index}}" data-pip="{{this.index}}"
+							       {{#if filled}}checked{{/if}}>{{/each}}</span>{{/each}}</span>
+							{{/if}}
 							{{/if}}
 						</div>
 						{{/each}}

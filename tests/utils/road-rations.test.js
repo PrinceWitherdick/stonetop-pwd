@@ -162,6 +162,11 @@ describe("the crew pays its own mouths (the Crew insert, Book I p.144)", () => {
 		expect(rows).toContainEqual({ label: "Rook", value: "6 uses from the crew's own supplies; 4 uses (4 supplies) from the pack" });
 		const crewOnly = roadSummaryRows(roadLedger([marshal("Rook", {}, { crew: 1, held: 4, eats: false })]));
 		expect(crewOnly).toContainEqual({ label: "Rook", value: "1 use from the crew's own supplies" });
+		// The followers' purse names whose food went (RoadRationsDialog#_apply's `crewFrom`).
+		const ledger = roadLedger([marshal("Rook", {}, { crew: 3, held: 4, eats: false })]);
+		const shared = roadSummaryRows({ ...ledger, rows: [{ ...ledger.rows[0], crew: { ...ledger.rows[0].crew, label: "Followers' supplies" },
+			crewFrom: [{ name: "Enfys", n: 1 }, { name: "The Posse", n: 2 }] }] });
+		expect(shared).toContainEqual({ label: "Rook", value: "3 uses from the followers' own supplies (1 from Enfys, 2 from The Posse)" });
 	});
 });
 

@@ -112,12 +112,12 @@ import {moveBodyHtml, moveCardBody} from "../../utils/move-tiers.js";
 import {statApproaches} from "../../utils/stat-approaches.js";
 import {wirePickTally} from "../../utils/pick-tally.js";
 import {canPayStock, defaultStockSource, payableStockSources, mustAskStockSource, stockSourceChoiceLabel, stockReceipt, vesselHpFormula, stockCostFromDescription, purseLeftNote, RITES_OF_THE_LAND} from "./stock-cost.js";
-import {defaultSupplyPurse, SUPPLY_PURPOSE, SUPPLY_SLUGS, spreadSupplySpend} from "./supply-cost.js";
+import {defaultSupplyPurse, followerFoodWhose, followersFoodFromText, SUPPLY_PURPOSE, SUPPLY_SLUGS, spreadSupplySpend} from "./supply-cost.js";
 import {supplyPayersFor, payOthersSupplies, spendPayerSupplies, ownSupplySpend, behalfSpendRow} from "./supply-payer.js";
 import {canRetire, openRetireDialog} from "../../campaign/retire-pc.js";
-import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan} from "./follower-rest.js";
+import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan, recoverFoodEaters, recoverFoodOf} from "./follower-rest.js";
 import {openMakeCamp} from "../../camp/camp-flow.js";
-import {magpieReminderRows, crewSuppliesOf} from "../../camp/camp-store.js";
+import {magpieReminderRows} from "../../camp/camp-store.js";
 import {EXPEDITION_LOG_SETTING} from "../../campaign/level-up-at-home.js";
 import {openStruggleAsOne} from "../../struggle/struggle-flow.js";
 import {beginAid} from "../../pc-asks/pc-ask-flow.js";
@@ -227,6 +227,7 @@ import {joinNames} from "../../utils/strings.js";
 import {availablePossessionFollowers} from "../../data/possession-followers.js";
 import {FOLLOWER_MOVES} from "../../data/follower-moves.js";
 import {FOLLOWER_DRAG_TYPE, splitFollowerName} from "../../data/follower-actor.js";
+import { followerSupplySets, gearLineTicked, supplyLinePips } from "./follower-supplies.js";
 import { groupMemberDragPayload, syncGroupMemberActors } from "./group-member-actors.js";
 import { apartSignature, groupsApartHere } from "./group-member-rows.js";
 import {CREW_INDIVIDUAL_NAMES, CREW_INDIVIDUAL_TAGS, CREW_INDIVIDUAL_TRAITS} from "../../data/steading-members.js";
@@ -774,10 +775,13 @@ function _chosenPayWith(html, purses, payers = []) {
 }
 
 /** The followers a Recover or Convalesce can take along: one unticked box per body below max (follower-rest.js). */
-function _restFollowersHtml(bodies, { legend, gain }) {
+export function restFollowersHtml(bodies, { legend, gain, limit = null }) {
 	if (!bodies?.length) return "";
-	return `<div class="stonetop-rest-followers">
+	// Fewer to pay with than bodies to heal: said, and wireRestFollowerLimit keeps the ticks within it.
+	const capped = limit != null && limit < bodies.filter(b => b.healable !== false).length;
+	return `<div class="stonetop-rest-followers"${capped ? ` data-rest-limit="${Math.max(0, Math.trunc(limit))}"` : ""}>
 		<p class="stonetop-homestead-subhead">${_esc(legend)}</p>
+		${capped ? `<p class="stonetop-homestead-note">${_esc(game.i18n.format("stonetop.specialMoves.recover.followersFoodLimit", { count: limit }))}</p>` : ""}
 		<ul class="stonetop-rest-follower-list">
 			${bodies.map(b => `<li><label class="stonetop-rest-follower"${b.healable === false ? ` data-tooltip="${_esc(game.i18n.localize("stonetop.specialMoves.recover.followerNeedsGm"))}"` : ""}>
 				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${b.healable === false ? " disabled" : ""}>
@@ -785,6 +789,24 @@ function _restFollowersHtml(bodies, { legend, gain }) {
 			</label></li>`).join("")}
 		</ul>
 	</div>`;
+}
+
+/**
+ * A list with a `data-rest-limit` (restFollowersHtml) never takes more ticks than that: once it is reached the
+ * unticked boxes are disabled, and untick one to free them. A box disabled from the start (a body only the GM can
+ * heal) stays so.
+ */
+export function wireRestFollowerLimit(html) {
+	const box = (html?.[0] ?? html)?.querySelector?.(".stonetop-rest-followers[data-rest-limit]");
+	if (!box) return;
+	const limit = Number(box.dataset.restLimit) || 0;
+	const checks = [...box.querySelectorAll('input[name="restFollower"]')].filter(el => !el.disabled);
+	const sync = () => {
+		const ticked = checks.filter(el => el.checked).length;
+		for (const el of checks) el.disabled = !el.checked && ticked >= limit;
+	};
+	box.addEventListener("change", sync);
+	sync();
 }
 
 /** The follower bodies ticked in that list. */
@@ -1086,7 +1108,8 @@ function _followerExtras(d = {}) {
 		dead:        !!d?.dead,
 		moves,
 		movesLines:  moves.split("\n").map(s => s.trim()).filter(Boolean),
-		gear:        gearArr.map((g, i) => ({ index: i, label: g?.label ?? "", checked: !!g?.checked })),
+		// `uses`: what a supplies line has left (follower-supplies.js); withOrderData draws its pips.
+		gear:        gearArr.map((g, i) => ({ index: i, label: g?.label ?? "", checked: !!g?.checked, uses: g?.uses ?? null })),
 		notes:       String(d?.notes ?? ""),
 		// The card's portrait, chosen from the People of Stonetop gallery (or carried over
 		// from the actor a follower was recruited from — see buildCustomFollower). It rides
@@ -2429,12 +2452,12 @@ export function createStonetopCharacterSheetClass(Base) {
 				: [];
 			const hurtFollowers = hurtBodies.length;
 			// Recover leaves out a body whose Recover is spent until it takes more damage (audit ROAD-4); the
-			// crew's own Supplies can pay for its members (ROAD-3): follower-rest.js#recoverFollowerPlan, as the
+			// followers' own food can pay for them (ROAD-3): follower-rest.js#recoverFollowerPlan, as the
 			// window and the press read them. Convalesce counts every hurt body.
 			const recoverPlan = recoverFollowerPlan(this.actor, hurtBodies);
 			context.stonetop.recover = this._buildRecoverData(context.stonetop, {
 				hurtFollowers: recoverPlan.bodies.length,
-				crewSuppliesHeld: recoverPlan.crewHeld,
+				followerFoodHeld: recoverPlan.foodHeld,
 			});
 			context.stonetop.convalesce = this._buildConvalesceData(context.stonetop, { hurtFollowers });
 			// Bolster's card says what Preparation is held now, and for what (bolster.js holds it).
@@ -2678,7 +2701,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		// supplies stand in the way of, and heals followers who are hurt (p.240, p.473), so the card opens
 		// for either even when this character's own HP can't be recovered. `hurtFollowers` counts the
 		// follower bodies below max (follower-rest.js#hurtFollowerBodies).
-		_buildRecoverData(snapshot, { hurtFollowers = 0, crewSuppliesHeld = 0 } = {}) {
+		_buildRecoverData(snapshot, { hurtFollowers = 0, followerFoodHeld = 0 } = {}) {
 			const locked      = !!this.actor.getFlag(STONETOP_SCOPE, "recover.spent");
 			// Only what may actually pay for a Recover is counted: a pack full of provisions is
 			// not an answer to "can you Recover?" (supply-cost.js, Book I p.89), and counting it
@@ -2711,8 +2734,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const canPay      = suppliesLeft > 0 || othersPay;
 			const canRecover  = able && !locked && canPay && !atFullHp;
 			const canTend     = able && (snapshot.debilities ?? []).some(d => d.active);
-			// The crew pays its own members' Recover from its own Supplies first (Book I p.472-473, audit ROAD-3).
-			const followersCanRecover = followersAble && hurtFollowers > 0 && (canPay || crewSuppliesHeld > 0);
+			// Followers pay for their Recover from their own food first (Book I p.472-473, audit ROAD-3).
+			const followersCanRecover = followersAble && hurtFollowers > 0 && (canPay || followerFoodHeld > 0);
 
 			let hint = null;
 			if (unliving)               hint = { icon: "fa-ghost",               text: game.i18n.localize(`stonetop.specialMoves.recover.${followersCanRecover ? "unlivingFollowersHint" : "unlivingHint"}`) };
@@ -2893,6 +2916,9 @@ export function createStonetopCharacterSheetClass(Base) {
 		_buildFollowersData(playbookDoc, prosperity = null, crewStats = { memberHp: 6, armor: 0, damageDie: "d6", rollMod: 1 }, companionBonuses = { hp: 0, armor: 0, traitPicks: 0 }, crewDef = playbookDoc?.crew ?? null, companionDef = playbookDoc?.animalCompanion ?? null, learned = null) {
 			const ownsLearned = learned ? name => learned.has(name) : name => ownsLearnedMoveNamed(this.actor, name);
 			const sf = resolvedFlags(this.actor);
+			// A ◇ of supplies, for the crew's grid and the pips under a follower's ticked supplies line. Read once: it reads the steading.
+			let usesPerSupply = 4;
+			try { usesPerSupply = this._stonetopCharacter.getUsesPerSupply() || 4; } catch { /* a character with no steading reader: the book's 4 */ }
 			// Members on their own on the scene their group is on leave its Group Fight counts, as they leave the
 			// fight's (group-member-rows.js#groupsApartHere, Book I p.416). The signature lets a token placed or
 			// removed redraw the sheet only when it changes these (onTokenGroupMember).
@@ -3171,7 +3197,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				// agree, so keep both citations: errata to either one stops them agreeing. The
 				// steading's Mill is where they already part: it adds 1 use to each ◇ of supplies, and
 				// nothing to the small items (StonetopCharacter#getUsesPerSupply, 4+0 unread).
-				const pipsPerSet      = this._stonetopCharacter.getUsesPerSupply();
+				const pipsPerSet      = usesPerSupply;
 				const suppliesRaw     = sf.crew?.supplies;
 				// A short (or absent) stored array just reads as unfilled sets — every lookup below
 				// defaults to 0 — so it never needs padding out to the roster's length here.
@@ -3744,6 +3770,13 @@ export function createStonetopCharacterSheetClass(Base) {
 			// carries them pipe-joined (orderCsv), the one place they become a string.
 			const withOrderData = (card) => {
 				if (!card) return card;
+				// The crew's gear is its pip map and its Supplies its own grid; everyone else's supplies are gear lines,
+				// a ◇ per member on a custom group's (follower-supplies.js#followerSupplySets). Use up reads the two numbers.
+				if (card.ftype !== "crew" && Array.isArray(card.gear)) {
+					card.ownSupplyPerSet = usesPerSupply;
+					card.ownSupplySets   = followerSupplySets(sf, card.ftype, card.slug ?? "");
+					for (const line of card.gear) line.supplyPips = supplyLinePips(line, usesPerSupply, card.ownSupplySets);
+				}
 				const tags = cleanList((card.tags ?? []).map(t => (typeof t === "string" ? t : t?.label)));
 				card.orderTags    = tags;
 				card.orderTagsCsv = orderCsv(tags);
@@ -5721,7 +5754,19 @@ export function createStonetopCharacterSheetClass(Base) {
 				const { path, list } = readFollowerGear(el.dataset.ftype, el.dataset.slug);
 				const i = Number(el.dataset.index);
 				if (!path || !list[i]) return;
-				list[i].checked = el.checked;
+				// A supplies line ticked empty is a fresh ◇ (follower-supplies.js#gearLineTicked).
+				list[i] = gearLineTicked(list[i], el.checked);
+				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+			});
+			// A follower's own supplies, one pip per use on the ticked supplies line (follower-supplies.js): a pip
+			// ticked fills to it, unticked empties down to it, as the crew's grid does.
+			html.find(".stonetop-follower-supply-pip").on("change", async ev => {
+				const el = ev.currentTarget;
+				const { path, list } = readFollowerGear(el.dataset.ftype, el.dataset.slug);
+				const i = Number(el.dataset.index);
+				const pip = Number(el.dataset.pip);
+				if (!path || !list[i] || !Number.isInteger(pip)) return;
+				list[i] = { ...list[i], uses: el.checked ? pip + 1 : pip };
 				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 			html.find(".stonetop-follower-gear-label").on("change", async ev => {
@@ -5972,8 +6017,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 			// Crew supplies pip circles — one set (one ◇ of supplies) per member, stored as an
 			// array of use counts. The array grows to reach whichever set was clicked rather than
-			// to a fixed length, so it tracks the roster the way the rendered grid does.
-			html.find(".stonetop-crew-supplies-pip").on("change", async ev => {
+			// to a fixed length, so it tracks the roster the way the rendered grid does. Only the crew's grid: a
+			// follower's supplies pips wear the same skin and write their own gear line (.stonetop-follower-supply-pip).
+			html.find(".stonetop-crew-supplies-grid .stonetop-crew-supplies-pip").on("change", async ev => {
 				const setIdx = Number(ev.currentTarget.dataset.set);
 				const pipIdx = Number(ev.currentTarget.dataset.pip);
 				const newVal = ev.currentTarget.checked ? pipIdx + 1 : pipIdx;
@@ -13986,8 +14032,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const payers    = supplyPayersFor(this.actor, SUPPLY_PURPOSE.RECOVER);
 			const canPay    = purses.total > 0 || payers.length > 0;
 			// Followers who are hurt Recover too, a use each (p.240, p.473), whatever the PC's own HP; not one whose
-			// Recover is spent until they take more damage (audit ROAD-4), and only a crew member when the crew's
-			// own Supplies (Book I p.472-473, audit ROAD-3) are all there is to pay with (recoverFollowerPlan).
+			// Recover is spent until they take more damage (audit ROAD-4), and none when the followers' own food
+			// (Book I p.472-473, audit ROAD-3) is all there is to pay with and it is gone (recoverFollowerPlan).
 			const plan      = recoverFollowerPlan(this.actor, await hurtFollowerBodies(this.actor), { canPay });
 			const bodies    = plan.bodies;
 			// The Unliving with no follower to Recover for: said before the snapshot is built, since only
@@ -14056,9 +14102,11 @@ export function createStonetopCharacterSheetClass(Base) {
 					</div>
 					${_payWithFieldHtml(purses, payers, "Pay with")}
 					${carers.length ? _recoverCareHtml(carers) : ""}
-					${_restFollowersHtml(bodies, {
+					${restFollowersHtml(bodies, {
 						legend: game.i18n.format("stonetop.specialMoves.recover.followersLegend", { heal: healAmount }),
 						gain:   b => Math.min(b.max, b.from + healAmount),
+						// With no pack to pay from, the followers' own food is all there is (recoverFollowerPlan).
+						limit:  canPay ? null : plan.foodHeld,
 					})}
 					<p class="stonetop-homestead-note">${_esc(guide.note)} You can't gain this benefit again until you take more damage.</p>
 				</form>`,
@@ -14066,6 +14114,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				default: "recover",
 				render: html => {
 					bringDialogToFront(html);
+					wireRestFollowerLimit(html);
 					if (carers.length) _wireRecoverCare(html, { hp, base: healAmount, carers, slow, selfPart: self });
 				},
 			}, { width: 480, classes: this._pastDeathWindowClasses(["dialog", "stonetop", "stonetop-recover-dialog"]) }).render(true);
@@ -14160,10 +14209,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			const followerIds = plan.healing.map(b => b.id);
 			if (!self && !followerIds.length) return void ui.notifications?.warn(game.i18n.localize("stonetop.specialMoves.recover.nothingPicked"));
-			// The crew's members pay out of the crew's own Supplies first (plan.crewPays); only what those can't
-			// cover falls to a pack.
-			const crewPays = plan.crewPays;
-			const uses = (self ? 1 : 0) + followerIds.length - crewPays;
+			// Followers pay out of their own food first (plan.foodPays); only what it can't cover falls to a pack.
+			const foodPays = plan.foodPays;
+			const uses = (self ? 1 : 0) + followerIds.length - foodPays;
 			// Whose purse: this character's, or the payer's, read live either way.
 			const payerActor = payer && uses > 0 ? (game.actors?.get?.(payer.id) ?? null) : null;
 			if (payer && uses > 0 && !payerActor) return void ui.notifications?.warn(game.i18n.localize("stonetop.specialMoves.recover.noSuppliesHint"));
@@ -14228,9 +14276,21 @@ export function createStonetopCharacterSheetClass(Base) {
 				: null;
 			const spentRow = payerActor ? paidBy?.row : own?.row ?? null;
 			if (uses > 0 && !spentRow) return;
-			// The crew's share, out of its own Supplies, read live at the write (camp-store.js#crewSuppliesOf).
-			const crewNow = crewPays > 0 ? crewSuppliesOf(this.actor) : null;
-			const crewLeft = crewNow ? Math.max(0, crewNow.held - crewPays) : 0;
+			// The followers' share, out of their own food, read live at the write; each eats their own first
+			// (follower-rest.js#recoverFoodOf: those travelling and those healed, never one who stayed home unhurt).
+			const foodNow = foodPays > 0 ? recoverFoodOf(this.actor, plan.healing) : null;
+			const foodLeft = foodNow ? Math.max(0, foodNow.held - foodPays) : 0;
+			// Eaten meanwhile (a camp, another Recover): the pack has paid already, so the uses the food no longer
+			// holds are heals nobody paid for, and that many followers go without, the last ticked first.
+			const foodShort = foodNow ? Math.max(0, foodPays - foodNow.held) : 0;
+			const healIds = foodShort ? followerIds.slice(0, Math.max(0, followerIds.length - foodShort)) : followerIds;
+			const fed = plan.healing.filter(b => healIds.includes(b.id));
+			if (foodShort) {
+				const unfed = plan.healing.filter(b => !healIds.includes(b.id));
+				ui.notifications?.warn(game.i18n.format("stonetop.specialMoves.recover.followersFoodShort", {
+					names: joinNames(unfed.map(b => b.name)), count: unfed.length === 1 ? "was" : "were",
+				}));
+			}
 			if (paidBy?.refused) {
 				ui.notifications?.warn(stockGone(paidBy.refused));
 				self = false;
@@ -14241,7 +14301,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const why = recoverRefusal(this.actor, { self: true });
 				if (why) {
 					ui.notifications?.warn(stockGone(`${why} ${payerActor.name}'s supplies were already spent.`));
-					if (!followerIds.length) return;
+					if (!healIds.length) return;
 					self = false;
 				}
 			}
@@ -14255,7 +14315,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// A payer's uses were their own write; a Recover for followers alone leaves this character's HP be.
 			const update = {
 				...(own?.update ?? {}),
-				...(crewNow ? crewNow.leaving(crewLeft) : {}),
+				...(foodNow ? foodNow.leaving(foodLeft, recoverFoodEaters(fed)) : {}),
 				...(self ? {
 					"system.attributes.hp.value": newHp,
 					"flags.stonetop-pwd.recover.spent": true,
@@ -14268,15 +14328,23 @@ export function createStonetopCharacterSheetClass(Base) {
 			const followerWis = care ? Math.max(0, Math.trunc(Number(care.carer.wis) || 0)) : 0;
 			// Each body healed has had its Recover until it takes more damage (audit ROAD-4, E10): `lock` writes that
 			// in the same update as their boxes.
-			const healed = followerIds.length
-				? await restFollowers(this.actor, followerIds, { heal: base + followerWis, moveName: "Recover", lock: true })
+			const healed = healIds.length
+				? await restFollowers(this.actor, healIds, { heal: base + followerWis, moveName: "Recover", lock: true })
 				: [];
 
 			const rows = spentRow ? [spentRow] : [];
-			if (crewNow) {
+			if (foodNow) {
+				const whose = followerFoodWhose(foodNow.label);
+				// Whose food went, named as the window named the bodies (camp-store.js#followerFoodOf `eaten`).
+				const names = new Map(plan.healing.filter(b => !b.card).map(b => [b.id, b.name]));
+				const from = whose === "followers"
+					? followersFoodFromText(foodNow.eaten(foodLeft, recoverFoodEaters(fed), names))
+					: "";
 				rows.push({
-					label: game.i18n.localize("stonetop.specialMoves.recover.crewSuppliesRow"),
-					value: game.i18n.format("stonetop.specialMoves.recover.crewSuppliesSpent", { uses: countOf(crewPays, "use"), left: crewLeft }),
+					label: game.i18n.localize(`stonetop.specialMoves.recover.${whose}SuppliesRow`),
+					value: game.i18n.format(`stonetop.specialMoves.recover.${whose}SuppliesSpent`, {
+						uses: countOf(Math.min(foodPays, foodNow.held), "use"), left: foodLeft, from: from ? `: ${from}` : "",
+					}),
 				});
 			}
 			if (self) rows.push({ label: "HP", value: `${oldHp} → ${newHp} (+${newHp - oldHp})` });
@@ -14504,7 +14572,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					${unliving ? "" : `<p class="stonetop-homestead-note"><em>When you rest for a few weeks under the care of a healer,</em> heal any problematic wounds that can heal. If you have suffered a permanent injury or impairment, either retire or Make a Plan to adapt to it.</p>`}
 					${healSection}
 					${permSection}
-					${_restFollowersHtml(bodies, { legend: game.i18n.localize("stonetop.specialMoves.convalesce.followersLegend"), gain: b => b.max })}
+					${restFollowersHtml(bodies, { legend: game.i18n.localize("stonetop.specialMoves.convalesce.followersLegend"), gain: b => b.max })}
 				</form>`,
 				buttons: {
 					convalesce: {

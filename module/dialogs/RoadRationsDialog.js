@@ -1,6 +1,6 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import {
-	campVitalsFor, crewSuppliesOf, fastsTonight, isUnliving, mealSpendTarget, packResources, partyCrewMouths,
+	campVitalsFor, followerNameMap, followersOwnSuppliesOf, fastsTonight, isUnliving, mealSpendTarget, packResources,
 	partyFollowerMouths,
 } from "../camp/camp-store.js";
 import { FASTING_NEEDS, UNLIVING_NEEDS, count, purseSpendUpdate } from "../camp/camp-rules.js";
@@ -12,6 +12,7 @@ import { postMoveToChat } from "../utils/chat.js";
 import { crewRoadText, ledgerAsPaid, roadLedger, roadSummaryRows, spendWords } from "../utils/road-rations.js";
 import { countOf, plural } from "../utils/plural.js";
 import { joinNames } from "../utils/strings.js";
+import { CREW_SUPPLIES_LABEL, followerFoodWhose } from "../actors/character/supply-cost.js";
 
 /** The ledger's name for the write, so the character's history says where the food went. */
 const ON_THE_ROAD = "On the road";
@@ -49,7 +50,7 @@ function unlivingRoadText(row) {
  */
 export function landedLedger(ledger, results = []) {
 	const rows = ledger.rows.map((row, i) => (results[i]?.status === "rejected"
-		? { ...row, spend: [], crewSpend: [], pays: 0, crewPays: 0 }
+		? { ...row, spend: [], crewSpend: [], crewFrom: [], pays: 0, crewPays: 0 }
 		: row));
 	const crewPaid = rows.reduce((sum, r) => sum + (r.crewPays ?? 0), 0);
 	const paid = crewPaid + rows.reduce((sum, r) => sum + (r.pays ?? 0), 0);
@@ -81,6 +82,7 @@ export class RoadRationsDialog extends StonetopDialog {
 		this._eats = {};           // actorId -> false for a mouth the GM sends without
 		this._followers = {};      // actorId -> followers fed, as the GM set it
 		this._members = null;      // read once, on the first render
+		this._rosters = new Map(); // each member's party followers as read then, so the write pays the purse the window showed
 	}
 
 	static get defaultOptions() {
@@ -109,6 +111,8 @@ export class RoadRationsDialog extends StonetopDialog {
 				campVitalsFor(actor),
 				partyFollowersOf(actor).catch(() => null),
 			]);
+			this._rosters.set(actor.id, party);
+			const food = followersOwnSuppliesOf(actor, undefined, party);
 			return {
 				actorId:   actor.id,
 				name:      actor.name,
@@ -118,8 +122,10 @@ export class RoadRationsDialog extends StonetopDialog {
 				fasting:   fastsTonight(actor, vitals),
 				messKit:   !!vitals?.messKit,
 				followers: partyFollowerMouths(actor, party),
-				crewMouths: partyCrewMouths(actor, party),
-				crew:      { held: crewSuppliesOf(actor).held },
+				crewMouths: food.mouths,
+				crew:      { held: food.held, label: food.label },
+				// The followers by name, for the card saying whose food went (_apply).
+				followerNames: followerNameMap(party),
 				resources: packResources(actor),
 			};
 		}));
@@ -158,6 +164,7 @@ export class RoadRationsDialog extends StonetopDialog {
 				spend:   r.pays ? spendWords(r.spend) : "",
 				// The crew's own supplies pay the crew by themselves: a sentence, never a figure to set.
 				crewText: crewRoadText(r),
+				crewLabel: r.crew?.label || CREW_SUPPLIES_LABEL,
 				unlivingText: unlivingRoadText(r),
 			})),
 			bill:      ledger.bill,
@@ -196,8 +203,15 @@ export class RoadRationsDialog extends StonetopDialog {
 		const byId = new Map(this._actors.map(a => [a.id, a]));
 		// The packs were read when the window opened: each purse pays what it holds NOW (ledgerAsPaid), so the
 		// card names only what was eaten, and what a pack no longer had is the party's shortfall.
-		const targets = new Map(this._actors.filter(a => a?.typedActor).map(a => [a.id, mealSpendTarget(a)]));
-		const planned = ledgerAsPaid(this._ledger(), actorId => targets.get(actorId)?.resources ?? {});
+		const targets = new Map(this._actors.filter(a => a?.typedActor).map(a => [a.id, mealSpendTarget(a, this._rosters.get(a.id) ?? null)]));
+		const asPaid = ledgerAsPaid(this._ledger(), actorId => targets.get(actorId)?.resources ?? {});
+		// Whose food the followers' purse pays with, as the write below eats it (camp-store.js#followerFoodOf).
+		const planned = { ...asPaid, rows: asPaid.rows.map(row => {
+			const food = row.crewPays > 0 && followerFoodWhose(row.crew?.label) === "followers" ? targets.get(row.actorId)?.food : null;
+			if (!food) return row;
+			const crewFrom = food.eaten(food.held - row.crewPays, null, row.followerNames).map(({ name, n }) => ({ name, n }));
+			return { ...row, crewFrom };
+		}) };
 		// Each pack is its own actor, so the writes go out together, and SETTLED rather than all-or-
 		// nothing: one refused write (a sheet deleted while the window was open) used to reject the lot
 		// after the others had landed, post no card, and leave the button live, so a second press

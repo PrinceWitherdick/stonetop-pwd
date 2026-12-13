@@ -3,7 +3,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { CREW_SUPPLIES_SLUG } from "../../module/actors/character/supply-cost.js";
 import { campLedger, coverTheRest, crewBill, freezeCampPlan, newCampRecord, spareUses } from "../../module/camp/camp-rules.js";
 import { campSummaryRows, campWindowView } from "../../module/camp/camp-view.js";
-import { applyCampShares, campMembers, hostCamp, partyCrewMouths, setCampChoices, settleCamp } from "../../module/camp/camp-store.js";
+import { applyCampShares, campMembers, hostCamp, partyOwnSupplyMouths, setCampChoices, settleCamp } from "../../module/camp/camp-store.js";
 import { CAMP_STATE } from "../../module/camp/camp-rules.js";
 import { campParty, restoreCampWorld, seat } from "../fakes/camp.js";
 import { partyFollowersOf } from "../../module/actors/character/follower-roster.js";
@@ -136,19 +136,19 @@ describe("the crew's supplies, read and paid", () => {
 		const { rookActor } = marshal([4, 4, 4, 4, 4, 4]);
 		// The crew is on the roster only while there is a Crew insert to draw it from (crewSource): the
 		// Marshal's own, or a borrowed one (a learned Crew).
-		expect(partyCrewMouths(rookActor, [crewCard])).toBe(6);
-		expect(partyCrewMouths(rookActor, [])).toBe(0);
+		expect(partyOwnSupplyMouths(rookActor, [crewCard])).toBe(6);
+		expect(partyOwnSupplyMouths(rookActor, [])).toBe(0);
 		// Nobody left on the roster: no mouths.
 		rookActor.flags[SYSTEM_ID].crew.size = 0;
-		expect(partyCrewMouths(rookActor, [crewCard])).toBe(0);
-		expect(partyCrewMouths(rookActor)).toBe(0);
+		expect(partyOwnSupplyMouths(rookActor, [crewCard])).toBe(0);
+		expect(partyOwnSupplyMouths(rookActor)).toBe(0);
 	});
 
 	it("reads what the crew's supplies hold live, set by set as the sheet draws them", async () => {
 		const { rookActor } = marshal([4, 4, 9, 0, 0, 0, 4]);
 		const camp = await hostCamp(rookActor);
 		// A set holds no more than a ◇ (4 here), and a set past the roster is not drawn.
-		expect(campMembers(camp.campId, camp.hostId)[0].crew).toEqual({ held: 12 });
+		expect(campMembers(camp.campId, camp.hostId)[0].crew).toEqual({ held: 12, label: "Crew supplies" });
 		expect(rookActor.flags[SYSTEM_ID].camp).toMatchObject({ followers: 6, crewMouths: 6 });
 	});
 
@@ -163,6 +163,22 @@ describe("the crew's supplies, read and paid", () => {
 		expect(rookActor.flags[SYSTEM_ID].crew.supplies).toEqual([2, 0, 0, 0, 0, 0]);
 		expect(rookActor.flags[SYSTEM_ID].inventory.resources.supplies).toBe(3);
 		expect(bramActor.update).not.toHaveBeenCalled();
+	});
+
+	it("names whose food fed the followers on the settled card, and eats it that way", async () => {
+		const { rookActor } = marshal([4, 4, 0, 0, 0, 0]);
+		rookActor.flags[SYSTEM_ID].customFollowers = { andras: { name: "Andras", party: true, gear: [{ label: "Supplies", checked: true, uses: 3 }] } };
+		const andrasCard = { ftype: "custom", slug: "andras", party: true, name: "Andras" };
+		partyFollowersOf.mockImplementation(async actor => (actor === rookActor ? [crewCard, andrasCard] : []));
+		const camp = await hostCamp(rookActor);
+		await setCampChoices(rookActor, { "offer.supplies": 1 });
+		expect((await settleCamp(camp)).ok).toBe(true);
+		const card = ChatMessage.create.mock.calls.map(c => c[0].content).join("");
+		// Seven mouths fed from 11: the crew's six from its grid, Andras his own one.
+		expect(card).toContain("Followers&#x27; supplies: 7 uses (1 from Andras, 6 from The Wolves)");
+		await applyCampShares(rookActor);
+		expect(rookActor.flags[SYSTEM_ID].crew.supplies).toEqual([2, 0, 0, 0, 0, 0]);
+		expect(rookActor.flags[SYSTEM_ID].customFollowers.andras.gear[0].uses).toBe(2);
 	});
 
 	it("has the pack pay for the crew when the crew's supplies run short", async () => {

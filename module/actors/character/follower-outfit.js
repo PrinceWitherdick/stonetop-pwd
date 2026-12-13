@@ -13,6 +13,7 @@
 
 import { STONETOP_SCOPE, readableFlags } from "./StonetopFlags.js";
 import { followerDetailBase, followerDetailFlags } from "./follower-roster.js";
+import { gearLineRepacked } from "./follower-supplies.js";
 import { LOAD_LEVEL_LIMITS, deriveLoadLevel, loadBandLabels } from "../../utils/load.js";
 import { clampInt } from "../../utils/clamp-int.js";
 
@@ -63,7 +64,9 @@ export function followerOutfitSnapshot(pcOutfit, gear = [], reserved = {}) {
 export function gearAfterOutfit(gear = [], catalogItems = [], checked = {}) {
 	const out = (gear ?? []).map(g => {
 		const item = catalogItems.find(i => sameName(i.name, g?.label));
-		return item ? { label: g.label, checked: !!checked[item.slug] } : { label: g?.label ?? "", checked: !!g?.checked };
+		if (!item) return { ...g, label: g?.label ?? "", checked: !!g?.checked };
+		// A supplies line carried before and after keeps its `uses`; one newly packed reads a full ◇.
+		return gearLineRepacked(g, !!checked[item.slug]);
 	});
 	for (const item of catalogItems) {
 		if (checked[item.slug] && !out.some(g => sameName(g.label, item.name))) out.push({ label: item.name, checked: true });
