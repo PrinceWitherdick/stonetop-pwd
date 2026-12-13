@@ -53,7 +53,7 @@ import {FollowerFateDialog} from "./dialogs/FollowerFateDialog.js";
 import {openFollowerFate, postFollowerOutOfAction} from "./follower-fate-pick.js";
 import {withRosterShift, rosterRef, resolveRosterRef} from "./follower-roster-shifts.js";
 import {CrewSetupDialog, crewSetupLimit, crewSetupUpdate} from "./dialogs/CrewSetupDialog.js";
-import {FOLLOWER_FATE_TYPES, followerDeadPath, SIR_PERMISSION_TO_DIE, isCrewMemberRow, isCustomMemberRow, followerFateHpPath, followerFateLoyaltyType, wasStanding, crewMemberFateName, customMemberFateName, sirPermissionOffer, crewIndividualRemovalUpdate, crewMemberDeathUpdate, customMemberDeathUpdate, customMemberStruckOff, postLetGoReceipt} from "./follower-fate.js";
+import {FOLLOWER_FATE_TYPES, linkedFollowerNpc, linkedNpcHp, followerDeadPath, SIR_PERMISSION_TO_DIE, isCrewMemberRow, isCustomMemberRow, followerFateHpPath, followerFateLoyaltyType, wasStanding, crewMemberFateName, customMemberFateName, sirPermissionOffer, crewIndividualRemovalUpdate, crewMemberDeathUpdate, customMemberDeathUpdate, customMemberStruckOff, postLetGoReceipt} from "./follower-fate.js";
 import {setFollowerHp} from "./follower-hp.js";
 import {CallUpDeepOnesDialog} from "./dialogs/CallUpDeepOnesDialog.js";
 import {BackgroundNeighborsDialog, storedNeighborPicks, storedNeighborTraits, traitedNeighbors} from "./dialogs/BackgroundNeighborsDialog.js";
@@ -1139,9 +1139,12 @@ function _followerDragSnapshot(card, actor) {
 	// The crew and a custom group both fight as one combatant with a pooled HP track
 	// (p.470), so that pool — not one member's HP — is what their token carries.
 	const isGroup = !!card.isGroup || card.groupHpMax != null;
+	// The CARD's own max (`hpCardMax`, set when withNpcHp shows the linked NPC's max instead): this
+	// snapshot is what syncs the NPC, and sending the NPC's own max back would compare it with itself,
+	// so a pencil edit or a level-up never reached the token.
 	const hp = isGroup
 		? { value: card.groupHpCurrent, max: card.groupHpMax }
-		: { value: card.hpCurrent, max: card.hpMax ?? (Number(card.hpStaticValue) || 0) };
+		: { value: card.hpCurrent, max: card.hpCardMax ?? card.hpMax ?? (Number(card.hpStaticValue) || 0) };
 	return {
 		type:          FOLLOWER_DRAG_TYPE,
 		characterUuid: actor?.uuid ?? null,
@@ -3948,7 +3951,22 @@ export function createStonetopCharacterSheetClass(Base) {
 				card.canReset = this.isEditable && !card.dead && followerHasInventoryToClear(sf, card.ftype, card.slug ?? "");
 				return card;
 			};
-			const finalize = (card) => withParty(withFolds(withOrderData(withExceptional(withOutfit(withConditions(withTagEdits(withSectionEdits(withBarkskin(withGroupFight(withStatOverrides(card)))))))))));
+			// A one-body follower whose HP is their NPC's (follower-fate.js#linkedFollowerNpc) shows the NPC's max as
+			// well as its value: Recover, Make Camp and the token all heal to the NPC's max, so the box must count to it.
+			// The card's own max stays for the pencil's field (`hpCardMax`), and the tooltip says where the number comes from.
+			const withNpcHp = (card) => {
+				if (!card || card.isGroup || !card.hpFollower || typeof card.hpMax !== "number") return card;
+				const npc = linkedFollowerNpc(sf, card.ftype, card.slug ?? "", followerActorFromLink);
+				const hp = linkedNpcHp(npc);
+				const max = hp?.max;
+				if (!hp || max === card.hpMax) return card;
+				card.hpCardMax = card.hpMax;
+				card.hpMax = max;
+				card.hpCurrent = hp.value;
+				card.hpNpcNote = game.i18n.format("stonetop.character.followers.npcHp.maxFromNpc", { name: npc.name ?? "", max, card: card.hpCardMax });
+				return card;
+			};
+			const finalize = (card) => withParty(withFolds(withOrderData(withExceptional(withOutfit(withConditions(withTagEdits(withSectionEdits(withBarkskin(withNpcHp(withGroupFight(withStatOverrides(card))))))))))));
 			// Playbook possession-followers (the Would-be Hero's dog, the Ranger's Hounds,
 			// the Blessed's Mastiffs) ship as gear text; offer to materialize any the PC
 			// holds but hasn't added yet as a follower card (deduped by sourceUuid, like

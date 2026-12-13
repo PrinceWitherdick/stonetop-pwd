@@ -14,7 +14,7 @@
 // it: those go through follower-hp.js#setFollowerHp, the one writer of an NPC-held follower's HP.
 
 import { followerRoster, followerRosterOf } from "./follower-roster.js";
-import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc, rosterMemberRow } from "./follower-fate.js";
+import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc, linkedNpcHp, rosterMemberRow } from "./follower-fate.js";
 import { followerActorFromLink } from "./follower-actors.js";
 import { readableFlags } from "./StonetopFlags.js";
 import { npcHpWritable, setFollowerHp } from "./follower-hp.js";
@@ -53,10 +53,9 @@ export function followerRestBodies(flags, followers = [], { npcFor = null, gm = 
 		if (!group) {
 			if (typeof fol.hpMax !== "number" || !followerFateHpPath(fol.ftype, slug)) continue;
 			const npc = typeof npcFor === "function" ? npcFor(fol) : null;
-			const npcHp = npc?.system?.attributes?.hp ?? null;
-			const linked = !!(npc && count(npcHp?.max));
-			const max = linked ? count(npcHp.max) : count(fol.hpMax);
-			const from = Math.min(max, count(linked ? npcHp.value : fol.hpCurrent));
+			const npcHp = linkedNpcHp(npc);
+			const max = npcHp ? npcHp.max : count(fol.hpMax);
+			const from = npcHp ? npcHp.value : Math.min(max, count(fol.hpCurrent));
 			if (!max || from >= max) continue;
 			out.push({
 				id: `${fol.ftype}:${slug}`, name, from, max, row: { follower: fol.ftype, slug }, npcHeld: !!npc,

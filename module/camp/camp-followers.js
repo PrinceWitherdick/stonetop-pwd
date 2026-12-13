@@ -17,7 +17,7 @@
 
 import { groupFollowerMembers } from "../utils/crew.js";
 import { rosterHpUpdate, rosterMemberHp } from "../fight/group-hits.js";
-import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc } from "../actors/character/follower-fate.js";
+import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc, linkedNpcHp } from "../actors/character/follower-fate.js";
 import { followerActorFromLink } from "../actors/character/follower-actors.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 import { followerFeedsItself, partyFollowers } from "../actors/character/follower-party.js";
@@ -70,16 +70,14 @@ export function campFollowerHeals(flags, followers = [], { npcFor = null, breads
 			if (!path || !max || typeof fol.hpMax !== "number") continue;
 			const from = Math.min(max, count(fol.hpCurrent));
 			const npc = typeof npcFor === "function" ? npcFor(fol) : null;
-			const npcHp = npc?.system?.attributes?.hp ?? null;
-			const npcMax = count(npcHp?.max);
-			const npcFrom = Math.min(npcMax, count(npcHp?.value));
+			const npcHp = linkedNpcHp(npc);
 			// An animal that feeds itself was no mouth at the meal (Book I p.304), so it takes no die of it.
 			const bread = followerFeedsItself(flags, fol) ? 0 : nextBread();
 			// While there is an NPC, its HP is theirs: one down there is down, whatever the box says.
-			if (from <= 0 || (npc && npcMax && npcFrom <= 0)) { down.push(name); continue; }
+			if (from <= 0 || (npcHp && npcHp.value <= 0)) { down.push(name); continue; }
 			// And it is the NPC that heals, the box following it (fight/roster-fate.js).
-			const linked = !!(npc && npcMax);
-			const [at, top] = linked ? [npcFrom, npcMax] : [from, max];
+			const linked = !!npcHp;
+			const [at, top] = linked ? [npcHp.value, npcHp.max] : [from, max];
 			const { to, shares } = nightHeal(at, top, { bread, hearth });
 			if (to > at) {
 				if (linked) npcHeals.push({ npc, ftype: fol.ftype, slug, from: at, to });

@@ -2386,7 +2386,8 @@
           "npcWaits": "The follower's NPC keeps its old owners until a GM is online to change them."
         },
         "npcHp": {
-          "noGm": "{name}'s HP is kept on their actor, which you don't own, and no GM is online to change it. Ask the GM to set it by hand."
+          "noGm": "{name}'s HP is kept on their actor, which you don't own, and no GM is online to change it. Ask the GM to set it by hand.",
+          "maxFromNpc": "Max HP {max} is {name}'s own, from their actor, which holds this follower's HP. The card says {card}."
         },
         "npcStats": {
           "noGm": "{name} follows you now, but no GM is online to give their actor your follower's HP, armor and damage. A GM's client fills them in the next time it opens this sheet."

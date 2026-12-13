@@ -137,6 +137,17 @@ export function linkedFollowerNpc(flags, follower, slug, link) {
 }
 
 /**
+ * The HP a linked NPC (linkedFollowerNpc) gives its follower, `{value, max}` with the value held to the max, or null
+ * for no NPC or one with no max, whose follower keeps the card's box. One reading, for the card, Recover and rest.
+ * PURE.
+ */
+export function linkedNpcHp(npc) {
+	const hp = npc?.system?.attributes?.hp;
+	const max = Math.max(0, Math.trunc(Number(hp?.max) || 0));
+	return max ? { max, value: Math.min(max, Math.max(0, Math.trunc(Number(hp.value) || 0))) } : null;
+}
+
+/**
  * The HP row a roster member sits on, `{follower, index}` in this file's row types, or null: the one
  * translation between a roster's member keys (utils/crew.js#groupFollowerMembers: `named:i` and `anon:i`
  * on the crew, `member:i` on a custom group) and the rows the Followers tab draws.

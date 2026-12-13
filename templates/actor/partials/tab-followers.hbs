@@ -238,9 +238,9 @@
 					<input class="stonetop-follower-hp-input stonetop-follower-hp-octagon-input" type="number" data-follower="{{this.hpFollower}}" {{#if hpSlug}}data-slug="{{this.hpSlug}}"{{/if}} value="{{this.hpCurrent}}" min="0" max="{{this.hpMax}}">
 					{{#if edit.stats}}
 					<span class="stonetop-follower-hp-octagon-max">/</span>
-					<input class="stonetop-follower-stat-input stonetop-follower-hp-octagon-max-input" type="number" min="1" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-field="hpMax" value="{{this.hpMax}}">
+					<input class="stonetop-follower-stat-input stonetop-follower-hp-octagon-max-input" type="number" min="1" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-field="hpMax" value="{{#if hpCardMax}}{{this.hpCardMax}}{{else}}{{this.hpMax}}{{/if}}">
 					{{else}}
-					{{#if hpMax}}<span class="stonetop-follower-hp-octagon-max">/ {{this.hpMax}}</span>{{/if}}
+					{{#if hpMax}}<span class="stonetop-follower-hp-octagon-max"{{#if hpNpcNote}} data-tooltip-text="{{this.hpNpcNote}}"{{/if}}>/ {{this.hpMax}}</span>{{/if}}
 					{{/if}}
 					{{else}}
 					{{#if edit.stats}}
