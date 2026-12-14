@@ -204,17 +204,39 @@ export function recoverFoodOf(character, bodies, usesPerSupply = undefined) {
 	return followerFoodOf(character, usesPerSupply, { eating: Object.keys(recoverFoodEaters(bodies)) });
 }
 
+/** The food source a body eats from first: their group's card for a group's member, their own for anyone else. PURE. */
+export function recoverFoodKey(body) {
+	return body?.card ? `${body.card.ftype}:${body.card.slug ?? ""}` : String(body?.id ?? "");
+}
+
 /**
- * Whose food each healed body eats first, for followerFoodOf's `leaving(left, own)`: a count per source key, a
- * group's member under their group's card and anyone else under their own. PURE.
+ * Whose food each healed body eats first, for followerFoodOf's `leaving(left, own)`: a count per source key
+ * (recoverFoodKey). PURE.
  */
 export function recoverFoodEaters(bodies) {
 	const own = {};
 	for (const b of Array.isArray(bodies) ? bodies : []) {
-		const key = b?.card ? `${b.card.ftype}:${b.card.slug ?? ""}` : String(b?.id ?? "");
+		const key = recoverFoodKey(b);
 		own[key] = (own[key] ?? 0) + 1;
 	}
 	return own;
+}
+
+/**
+ * What recoverFoodOf would hold for any pick out of `bodies`, for a window whose ticks decide it: `party`, the
+ * uses carried by those travelling with the party, there whoever is picked; and `home`, each follower who stayed
+ * home with food of their own, which counts only while they (or one of their group) are picked. One total for
+ * everybody would let the window offer a heal the press then refuses.
+ *
+ * @returns {{party: number, home: Array<{key: string, name: string, held: number}>}}
+ */
+export function recoverFoodLimit(character, bodies, usesPerSupply = undefined) {
+	const party = recoverFoodOf(character, [], usesPerSupply);
+	const along = new Set(party.sources.map(s => s.key));
+	const home = recoverFoodOf(character, bodies, usesPerSupply).sources
+		.filter(s => s.held > 0 && !along.has(s.key))
+		.map(({ key, name, held }) => ({ key, name, held }));
+	return { party: party.held, home };
 }
 
 // ── A follower's Recover, once until they take more damage (audit ROAD-4, the user's ruling E10) ─────────

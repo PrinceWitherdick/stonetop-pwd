@@ -143,10 +143,12 @@ export function attackerIsGroup(attacker, scene) {
  *
  * `attackerGroup` is that last answer as it stood when the blow was ROLLED (a damage card stamps it), which
  * wins over the fight as it stands now: a group's blow applied after its fight ended is still a group's.
+ *
+ * `scene` is the struck token's, for who stands apart from the group there as well as for the attacker's fight.
  */
 export function isLoneBlowOnGroup(targetActor, attacker, scene, { resolve, attackerGroup = null } = {}) {
 	if (!isFightTabEnabled()) return false;
-	const group = !!groupTokenInfo(targetActor) || (rosterGroupFor(targetActor, { resolve })?.size ?? 0) > 1;
+	const group = !!groupTokenInfo(targetActor) || (rosterGroupFor(targetActor, { resolve, scene: scene ?? undefined })?.size ?? 0) > 1;
 	if (!group) return false;
 	return !(typeof attackerGroup === "boolean" ? attackerGroup : attackerIsGroup(attacker, scene));
 }
@@ -154,10 +156,11 @@ export function isLoneBlowOnGroup(targetActor, attacker, scene, { resolve, attac
 /**
  * Whether the token is a group follower with ONE member left in it, the rest standing apart as their own tokens on
  * its scene (rosterGroupFor's `size` 1): every blow on it, a lone one or a group's, is that member's, on the roster.
+ * `scene` as for applyRosterHit.
  */
-export function rosterOfOne(targetActor, { resolve } = {}) {
+export function rosterOfOne(targetActor, { resolve, scene = null } = {}) {
 	// The Fight tab's, as isLoneBlowOnGroup is: with it off, a blow lands on the token as it always has.
-	return isFightTabEnabled() && rosterGroupFor(targetActor, resolve ? { resolve } : {})?.size === 1;
+	return isFightTabEnabled() && rosterGroupFor(targetActor, { resolve, scene: scene ?? undefined })?.size === 1;
 }
 
 // ── A GROUP FOLLOWER'S ROSTER ───────────────────────────────────────────────────────────────────
@@ -311,14 +314,15 @@ function writeRoster(character, update, options) {
  *
  * @param {Actor} targetActor  the token's actor
  * @param {number} damage  after armor
- * @param {{memberKey?: string, resolve?: Function, stonetopMove?: string}} [options]  `stonetopMove` names
- *   the blow's move on the character's ledger
+ * @param {{memberKey?: string, resolve?: Function, stonetopMove?: string, scene?: Scene|null}} [options]
+ *   `stonetopMove` names the blow's move on the character's ledger; `scene` is the struck token's, which a
+ *   LINKED token's actor cannot say (it has no `.token`), so without it the scene this client has open is read
  * @returns {Promise<null|{roster: object, down: boolean, harmed: boolean, before: number, after: number}>}
  *   `roster` is what the card records: whose roster, which member, and their HP before and after
  */
-export async function applyRosterHit(targetActor, damage, { memberKey = null, resolve, stonetopMove = "" } = {}) {
+export async function applyRosterHit(targetActor, damage, { memberKey = null, resolve, stonetopMove = "", scene: struckOn = null } = {}) {
 	// The scene the group was counted on, recorded so a blow moved later counts the same members apart (moveRosterHit).
-	const scene = targetActor?.token?.parent ?? globalThis.canvas?.scene ?? null;
+	const scene = struckOn ?? targetActor?.token?.parent ?? globalThis.canvas?.scene ?? null;
 	const group = rosterGroupFor(targetActor, { resolve, scene });
 	if (!group) return null;
 	const member = (memberKey && group.members.find(m => m.key === memberKey)) || group.members[0];

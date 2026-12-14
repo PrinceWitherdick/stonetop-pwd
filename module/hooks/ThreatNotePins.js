@@ -12,7 +12,7 @@ import { systemAssetVariants } from "../migration/compat.js";
 import {
 	GM_PREP_PIN_ICON_SUFFIXES, GM_PREP_PIN_TEXT_COLOR, gmPrepPageById, gmPrepPinLook,
 } from "../journal/gm-prep-page.js";
-import { isPlaceMarkerNote, markerTipLift, noteKind, sameColor } from "../utils/map-pins.js";
+import { isPlaceMarkerNote, markerTipLift, noteKind, PIN_LIFTED_OPTION, sameColor } from "../utils/map-pins.js";
 import { scopedFlag } from "../book2-art/poster-map-catalog.js";
 import { sweepSceneNotes } from "./PlaceOfInterestDrop.js";
 
@@ -98,12 +98,23 @@ export async function refitGmPrepPins({
 	});
 }
 
-/** preCreateNote hook: give GM-prep-linked pins the book-note look + global visibility. */
-export function onPreCreateThreatNote(noteDoc, data, _options, _userId) {
+/**
+ * preCreateNote hook: give GM-prep-linked pins the book-note look + global visibility.
+ *
+ * A dropped site is also raised by `markerTipLift`, so the teardrop's POINT stands where the GM let go and
+ * not its middle, as the refit above and site-scene-pins.js#siteScenePoint do. Two notes arrive raised
+ * already and are left where they are: one laid by syncSitePin (PIN_LIFTED_OPTION), and a finished pin made
+ * again by a paste or an undo, which comes wearing the marker and its kind flag.
+ */
+export function onPreCreateThreatNote(noteDoc, data, options, _userId) {
 	const page = _linkedGmPrepPage(data, noteDoc);
 	if (!page) return;
 	const look = gmPrepPinLook(page.type);
+	const y = noteDoc.y ?? data?.y;
+	const lifted = !!options?.[PIN_LIFTED_OPTION] || (isPlaceMarkerNote(data) && !!scopedFlag(data, page.type));
+	const raise = !lifted && Number.isFinite(y) && isPlaceMarkerNote({ texture: look.texture });
 	noteDoc.updateSource({
+		...(raise ? { y: y - markerTipLift("place") } : {}),
 		texture: look.texture,
 		iconSize: look.iconSize,
 		text: page.name,

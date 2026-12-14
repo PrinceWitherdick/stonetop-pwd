@@ -4,7 +4,7 @@ import {
 	followerSuppliesHeld, followerSuppliesLeaving, followerSupplySets, gearLineTicked, isSupplyLine, supplyLinePips, supplyLineUses,
 } from "../../../module/actors/character/follower-supplies.js";
 import { followerFoodOf, followersOwnSuppliesOf, partyOwnSupplyMouths } from "../../../module/camp/camp-store.js";
-import { recoverFollowerPlan, recoverFoodEaters, recoverFoodOf } from "../../../module/actors/character/follower-rest.js";
+import { recoverFollowerPlan, recoverFoodEaters, recoverFoodLimit, recoverFoodOf } from "../../../module/actors/character/follower-rest.js";
 import { gearAfterOutfit } from "../../../module/actors/character/follower-outfit.js";
 import { followerResetData } from "../../../module/actors/character/homecoming-reset.js";
 import { useUpChoices, useUpUpdate } from "../../../module/actors/character/follower-use-up.js";
@@ -288,6 +288,18 @@ describe("when they Recover", () => {
 		// Healing one of the crew, though, opens the crew's own grid.
 		const member = { id: "crew::anon:0", name: "Wolf", from: 1, max: 6, row: { follower: "crew", slug: "" }, card: { ftype: "crew", slug: "" } };
 		expect(recoverFoodOf(actor, [member], 4).held).toBe(4);
+	});
+
+	it("keeps food left at home apart from the party's, so a window can count it by who is ticked", () => {
+		const actor = pc({ customFollowers: {
+			andras: { name: "Andras", party: false, gear: [supplies({ uses: 2 })] },
+			bryn: { party: false, gear: [] },
+			cole: { party: true, gear: [supplies({ uses: 1 })] },
+		} });
+		const hurt = [body("custom:andras"), body("custom:bryn"), body("custom:cole")];
+		expect(recoverFoodLimit(actor, hurt, 4)).toEqual({ party: 1, home: [{ key: "custom:andras", name: "Andras", held: 2 }] });
+		// The press agrees: Bryn alone has only Cole's use to eat.
+		expect(recoverFoodOf(actor, [hurt[1]], 4).held).toBe(1);
 	});
 
 	it("files a group's member under their group's card", () => {

@@ -3949,8 +3949,12 @@ async function applyOwedRows(message, damage, record) {
 		if (doneUuids.has(r.uuid)) continue;
 		const td = await fromUuid(r.uuid);
 		const standIn = standIns.get(r.uuid);
-		const defender = standIn ? damageRowActor(await fromUuid(standIn.by).catch(() => null)) : null;
+		const standInDoc = standIn ? await fromUuid(standIn.by).catch(() => null) : null;
+		const defender = damageRowActor(standInDoc);
 		const targetActor = defender ?? damageRowActor(td);
+		// The scene the struck token stands on, for who stands apart from a group there: a linked token's actor
+		// cannot say, and whoever presses Apply may have another scene open. Null for a row that names an actor.
+		const struckScene = [standInDoc, td].map(doc => doc?.parent).find(parent => parent?.tokens) ?? null;
 		const rowName = defender ? format("stonetop.fight.defend.rowFor", { defender: defender.name, ward: r.name }) : r.name;
 		const struck = defender ? standIn.by : r.uuid;
 		if (!targetActor) { lines.push(`<li><strong>${escHtml(r.name)}</strong>: no longer on the map</li>`); continue; }
@@ -4010,13 +4014,13 @@ async function applyOwedRows(message, damage, record) {
 		const mitigated = soaked !== raw ? ` <span class="stonetop-damage-mitigated">(${raw}${detail})</span>` : "";
 		// ONE MEMBER OF A GROUP, for one attacker's blow: see fight/group-hits.js.
 		// A group follower down to one member in its token (the rest apart) takes any blow on that member.
-		if (!current.selfHarm && (rosterOfOne(targetActor) || (!current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, td?.parent ?? null, { attackerGroup: current.attackerGroup ?? null })))) {
+		if (!current.selfHarm && (rosterOfOne(targetActor, { scene: struckScene }) || (!current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, struckScene, { attackerGroup: current.attackerGroup ?? null })))) {
 			// A group follower's: the first member standing on its character's roster, which the card then
 			// offers to hand to another (wireRosterHitMove).
 			// An ordered member's own counter-blow lands on THAT member, named on the card (`memberKey`, round-2 audit
 			// FOE-1). A card posted before it carried the name reads the order card it answers.
 			const memberKey = current.memberKey || orderedMemberOf(current.counterOf) || null;
-			const onRoster = await applyRosterHit(targetActor, effective, { stonetopMove: current.move, memberKey });
+			const onRoster = await applyRosterHit(targetActor, effective, { stonetopMove: current.move, memberKey, scene: struckScene });
 			if (onRoster) {
 				reactions.push({ uuid: struck, reaction: hitReaction({ raw, effective, lowered: onRoster.harmed }) });
 				nextApplied.push({ uuid: r.uuid, effective, member: true, down: onRoster.down, before: onRoster.before, after: onRoster.after, roster: onRoster.roster });

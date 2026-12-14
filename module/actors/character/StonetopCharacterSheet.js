@@ -115,7 +115,7 @@ import {canPayStock, defaultStockSource, payableStockSources, mustAskStockSource
 import {defaultSupplyPurse, followerFoodWhose, followersFoodFromText, SUPPLY_PURPOSE, SUPPLY_SLUGS, spreadSupplySpend} from "./supply-cost.js";
 import {supplyPayersFor, payOthersSupplies, spendPayerSupplies, ownSupplySpend, behalfSpendRow} from "./supply-payer.js";
 import {canRetire, openRetireDialog} from "../../campaign/retire-pc.js";
-import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan, recoverFoodEaters, recoverFoodOf} from "./follower-rest.js";
+import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan, recoverFoodEaters, recoverFoodKey, recoverFoodLimit, recoverFoodOf} from "./follower-rest.js";
 import {openMakeCamp} from "../../camp/camp-flow.js";
 import {magpieReminderRows} from "../../camp/camp-store.js";
 import {EXPEDITION_LOG_SETTING} from "../../campaign/level-up-at-home.js";
@@ -775,17 +775,34 @@ function _chosenPayWith(html, purses, payers = []) {
 	return first ? { purse: first.purses.eligible[0], payer: first } : { purse: null, payer: null };
 }
 
-/** The followers a Recover or Convalesce can take along: one unticked box per body below max (follower-rest.js). */
-export function restFollowersHtml(bodies, { legend, gain, limit = null }) {
+/**
+ * The followers a Recover or Convalesce can take along: one unticked box per body below max (follower-rest.js).
+ * `food` (follower-rest.js#recoverFoodLimit) when the followers' own food is all there is to pay with.
+ */
+export function restFollowersHtml(bodies, { legend, gain, food = null }) {
 	if (!bodies?.length) return "";
-	// Fewer to pay with than bodies to heal: said, and wireRestFollowerLimit keeps the ticks within it.
-	const capped = limit != null && limit < bodies.filter(b => b.healable !== false).length;
-	return `<div class="stonetop-rest-followers"${capped ? ` data-rest-limit="${Math.max(0, Math.trunc(limit))}"` : ""}>
+	// Some set of ticks the food can't pay for: said, and wireRestFollowerLimit keeps the ticks within it. The
+	// worst set is everyone their own food at home does not cover.
+	const home = new Map((food?.home ?? []).map(s => [s.key, s]));
+	const healable = bodies.filter(b => b.healable !== false);
+	const unfed = Object.entries(recoverFoodEaters(healable)).reduce((n, [key, count]) => n + Math.max(0, count - (home.get(key)?.held ?? 0)), 0);
+	const capped = !!food && unfed > food.party;
+	const total = capped ? food.party + [...home.values()].reduce((n, s) => n + s.held, 0) : 0;
+	const notes = [];
+	if (capped && total < healable.length) notes.push(game.i18n.format("stonetop.specialMoves.recover.followersFoodLimit", { count: total }));
+	if (capped && home.size && healable.some(b => !home.has(recoverFoodKey(b)))) {
+		notes.push(game.i18n.format("stonetop.specialMoves.recover.followersFoodHome", { names: joinNames([...home.values()].map(s => s.name)) }));
+	}
+	const foodData = b => {
+		const own = capped ? home.get(recoverFoodKey(b)) : null;
+		return own ? ` data-rest-food-key="${_esc(own.key)}" data-rest-food="${own.held}"` : "";
+	};
+	return `<div class="stonetop-rest-followers"${capped ? ` data-rest-limit="${food.party}"` : ""}>
 		<p class="stonetop-homestead-subhead">${_esc(legend)}</p>
-		${capped ? `<p class="stonetop-homestead-note">${_esc(game.i18n.format("stonetop.specialMoves.recover.followersFoodLimit", { count: limit }))}</p>` : ""}
+		${notes.map(note => `<p class="stonetop-homestead-note">${_esc(note)}</p>`).join("")}
 		<ul class="stonetop-rest-follower-list">
 			${bodies.map(b => `<li><label class="stonetop-rest-follower"${b.healable === false ? ` data-tooltip="${_esc(game.i18n.localize("stonetop.specialMoves.recover.followerNeedsGm"))}"` : ""}>
-				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${b.healable === false ? " disabled" : ""}>
+				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${foodData(b)}${b.healable === false ? " disabled" : ""}>
 				<span>${_esc(b.name)} <span class="stonetop-supply-purse-left">(${b.from}/${b.max} HP &rarr; ${gain(b)})</span></span>
 			</label></li>`).join("")}
 		</ul>
@@ -793,18 +810,31 @@ export function restFollowersHtml(bodies, { legend, gain, limit = null }) {
 }
 
 /**
- * A list with a `data-rest-limit` (restFollowersHtml) never takes more ticks than that: once it is reached the
- * unticked boxes are disabled, and untick one to free them. A box disabled from the start (a body only the GM can
- * heal) stays so.
+ * A list with a `data-rest-limit` (restFollowersHtml) never takes more ticks than the food pays for: that many,
+ * and what each follower who stayed home carries (`data-rest-food`) while they are ticked themselves. A box the
+ * food could not pay for as things stand is disabled, and unticking a carrier takes off the ticks their food was
+ * paying for. A box disabled from the start (a body only the GM can heal) stays so.
+ * Guarded by tests/actors/character/recover-food-limit.test.js.
  */
 export function wireRestFollowerLimit(html) {
 	const box = (html?.[0] ?? html)?.querySelector?.(".stonetop-rest-followers[data-rest-limit]");
 	if (!box) return;
-	const limit = Number(box.dataset.restLimit) || 0;
+	const party = Number(box.dataset.restLimit) || 0;
 	const checks = [...box.querySelectorAll('input[name="restFollower"]')].filter(el => !el.disabled);
+	// A group's members share their group's food, so it is counted once however many of them are ticked.
+	const heldFor = on => {
+		const home = new Map(on.filter(el => el.dataset.restFoodKey).map(el => [el.dataset.restFoodKey, Number(el.dataset.restFood) || 0]));
+		return [...home.values()].reduce((n, held) => n + held, party);
+	};
 	const sync = () => {
-		const ticked = checks.filter(el => el.checked).length;
-		for (const el of checks) el.disabled = !el.checked && ticked >= limit;
+		const on = checks.filter(el => el.checked);
+		while (on.length > heldFor(on)) {
+			// Someone carrying nothing first: taking a carrier off would take their food as well.
+			const i = on.findLastIndex(el => !el.dataset.restFoodKey);
+			const [off] = on.splice(i < 0 ? on.length - 1 : i, 1);
+			off.checked = false;
+		}
+		for (const el of checks) el.disabled = !el.checked && on.length + 1 > heldFor([...on, el]);
 	};
 	box.addEventListener("change", sync);
 	sync();
@@ -14109,7 +14139,7 @@ export function createStonetopCharacterSheetClass(Base) {
 						legend: game.i18n.format("stonetop.specialMoves.recover.followersLegend", { heal: healAmount }),
 						gain:   b => Math.min(b.max, b.from + healAmount),
 						// With no pack to pay from, the followers' own food is all there is (recoverFollowerPlan).
-						limit:  canPay ? null : plan.foodHeld,
+						food:   canPay ? null : recoverFoodLimit(this.actor, plan.healing),
 					})}
 					<p class="stonetop-homestead-note">${_esc(guide.note)} You can't gain this benefit again until you take more damage.</p>
 				</form>`,

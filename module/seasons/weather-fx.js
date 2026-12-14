@@ -87,6 +87,18 @@ export function fxMasterTurnsCounterClockwise(version = globalThis.game?.modules
 	return !!version && versionAtOrBefore(FXMASTER_CCW_SINCE, version);
 }
 
+/**
+ * The FXMaster release that redrew rain and snowstorm as shaders (its CHANGELOG, v8.3.0). The same numbers do
+ * not look the same on the two: a row that was retuned for the shader keeps what the sprites want in
+ * `spriteOptions`, which `weatherFxUpdate` writes on anything older.
+ */
+const FXMASTER_SHADERS_SINCE = "8.3.0";
+
+/** Does this FXMaster draw rain and snowstorm as shaders? Asked as `fxMasterTurnsCounterClockwise` is. */
+export function fxMasterDrawsShaders(version = globalThis.game?.modules?.get?.(FXMASTER_ID)?.version) {
+	return !!version && versionAtOrBefore(FXMASTER_SHADERS_SINCE, version);
+}
+
 /** A SKY_EFFECTS heading as FXMaster 8.2+ reads it: the same line on screen, measured the other way round. */
 const counterClockwise = heading => (360 - heading) % 360;
 
@@ -205,7 +217,8 @@ export const SKY_EFFECTS = Object.freeze({
 		{ type: "clouds", options: { density: 0.06, speed: 1, alpha: 0.55, direction: WIND_DIRECTION } },
 		// FXMaster 8.3's own `rain` preset runs density 1.5-1.8 at speed 1.5. The 0.8 this used to
 		// take read as a drizzle once rain became a shader, lighter than the module's own default.
-		{ type: "rain",   options: { density: 1.6, speed: 1.5, scale: 1.6, direction: driven(10) } },
+		{ type: "rain",   options: { density: 1.6, speed: 1.5, scale: 1.6, direction: driven(10) },
+			spriteOptions: { density: 0.8, speed: 1.2, scale: 1.6, direction: driven(10) } },
 	],
 	downpour: [
 		{ type: "clouds", options: { density: 0.12, speed: 1.6, alpha: 0.7, direction: WIND_DIRECTION } },
@@ -236,8 +249,9 @@ export const SKY_EFFECTS = Object.freeze({
 	snow:     [{ type: "snow",      options: { density: 1, speed: 0.9, direction: driven(25) } }],
 	// FXMaster 8.3 rebuilt snowstorm as a shader whose own default runs at speed 8, so the old 2.6
 	// was a slow drift. These are its `blizzard` preset in real units (density 1.8 of 2.4, speed
-	// about 8, scale about 1.5).
-	blizzard: [{ type: "snowstorm", options: { density: 1.8, speed: 8, scale: 1.5, direction: driven(30) } }],
+	// about 8, scale about 1.5). As sprites its density stopped at 1 and its speed at 5.
+	blizzard: [{ type: "snowstorm", options: { density: 1.8, speed: 8, scale: 1.5, direction: driven(30) },
+		spriteOptions: { density: 1, speed: 2.6, direction: driven(30) } }],
 });
 
 /**
@@ -324,12 +338,13 @@ export function weatherScene() {
  * @param   {{types: Set<string>, tint: boolean}} [disabled]  From `weatherFxDisabled`. Omitted,
  *          the whole sky is drawn, which is what keeps this readable as "what this weather looks
  *          like" with no world attached.
- * @param   {{counterClockwise?: boolean, toStored?: Function|null}} [fxmaster]  How the installed
- *          FXMaster reads its options: `counterClockwise` from `fxMasterTurnsCounterClockwise`, and
- *          `toStored` from `fxMasterStoredOptions`. Omitted, the table is written as it stands.
+ * @param   {{counterClockwise?: boolean, toStored?: Function|null, shaders?: boolean}} [fxmaster]  How the
+ *          installed FXMaster reads its options: `counterClockwise` from `fxMasterTurnsCounterClockwise`,
+ *          `toStored` from `fxMasterStoredOptions`, and `shaders` from `fxMasterDrawsShaders` (false takes a
+ *          row's `spriteOptions`, where it has them). Omitted, the table is written as it stands.
  * @returns {object|null} An update object for `Scene#update`, or null when nothing would change.
  */
-export function weatherFxUpdate(sky, current = {}, disabled = null, { counterClockwise: ccw = false, toStored = null } = {}) {
+export function weatherFxUpdate(sky, current = {}, disabled = null, { counterClockwise: ccw = false, toStored = null, shaders = true } = {}) {
 	const effects = SKY_EFFECTS[sky] ?? null;
 	if (!effects) return null;
 
@@ -340,7 +355,8 @@ export function weatherFxUpdate(sky, current = {}, disabled = null, { counterClo
 	const update = {};
 	for (const fx of kept) {
 		const key = `${FX_KEY_PREFIX}${fx.type}`;
-		const options = { ...(toStored ? toStored(fx.type, { ...fx.options }) : fx.options) };
+		const tuned = (!shaders && fx.spriteOptions) || fx.options;
+		const options = { ...(toStored ? toStored(fx.type, { ...tuned }) : tuned) };
 		if (ccw && typeof options.direction === "number") options.direction = counterClockwise(options.direction);
 		// Already exactly this, so writing it again would be a scene update, a broadcast to every
 		// connected client, and a full teardown and rebuild of every emitter on every canvas, all
@@ -499,7 +515,7 @@ export async function applyWeatherFx(sky) {
 	if (!scene) return false;
 
 	const current = scene.getFlag?.(FXMASTER_ID, "effects") ?? {};
-	const fxmaster = { counterClockwise: fxMasterTurnsCounterClockwise(), toStored: fxMasterStoredOptions() };
+	const fxmaster = { counterClockwise: fxMasterTurnsCounterClockwise(), toStored: fxMasterStoredOptions(), shaders: fxMasterDrawsShaders() };
 	return commitWeatherFx(scene, weatherFxUpdate(sky, current, weatherFxDisabled(), fxmaster));
 }
 

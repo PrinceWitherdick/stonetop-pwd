@@ -215,6 +215,12 @@ export function markerTipLift(kind = "place") {
 }
 
 /**
+ * The create option saying a Note's position already has `markerTipLift` taken off it, so the preCreate
+ * hook (hooks/ThreatNotePins.js#onPreCreateThreatNote) does not raise it a second time.
+ */
+export const PIN_LIFTED_OPTION = "stonetopPinLifted";
+
+/**
  * Where a pin's name sits relative to the pin, as core's own anchor-point number.
  *
  * Hung BELOW anything with a drawing, so the drawing keeps the spot and the name reads under it
