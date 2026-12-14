@@ -1,5 +1,7 @@
 import { GEAR_TERMS, PIERCING_STEADING_NOTE } from "../data/gear-terms.js";
-import { isInJournalEditor } from "./journal-editor-guard.js";
+import { getHoverDescriptionSetting } from "../settings.js";
+import { isInJournalEditor, JOURNAL_EDITOR_SELECTOR } from "./journal-editor-guard.js";
+import { replaceTextMatches } from "./text-nodes.js";
 
 /**
  * Given a single raw tag string (e.g. "+1 damage", "x piercing", "○ low ammo", "forceful"),
@@ -86,11 +88,36 @@ function processEm(em) {
 	em.replaceChildren(fragment);
 }
 
+// The terms the book leaves upright in a tag list, so no <em> marks them: what is counted ("+1 damage",
+// "2 piercing", "5 hours") and "ignores armor".
+const UPRIGHT = String.raw`\+?\d+\s+(?:armor|damage)|[x\d]+\s+piercing|\d+\s+(?:hours?|uses?)|ignores armor`;
+
+// In running text, only as a whole item of a list, between its commas and brackets: "take 2 damage and
+// flee" is a sentence, not a tag.
+const UPRIGHT_TERM = new RegExp(String.raw`(?<=(?:^|[(,;])\s*)(?:${UPRIGHT})(?=\s*(?:$|[),;]))`, "gi");
+const WHOLE_UPRIGHT_TERM = new RegExp(`^(?:${UPRIGHT})$`, "i");
+
+/** Whether `tag`, one whole item of a tag list, is a term the book sets upright. */
+export const isUprightTerm = tag => WHOLE_UPRIGHT_TERM.test(tag);
+
+// The editor fragment is the shared JOURNAL_EDITOR_SELECTOR, so it can't drift from the guard.
+const SKIP_UPRIGHT = `.stonetop-gear-term, em, a, button, input, select, textarea, code, pre, ${JOURNAL_EDITOR_SELECTOR}`;
+
 /**
- * Walk every <em> inside rootElement and apply gear-term tooltips.
+ * Walk every <em> inside `target`, and the upright terms between them, and apply gear-term tooltips.
  * Safe to call multiple times; already-processed elements are skipped.
+ *
+ * Gated by the `hoverDescriptionsGearTags` setting (and the hover-descriptions master toggle), so every
+ * caller honours the one switch. Pass a list to do several elements on one read of it: core builds a
+ * document for each read of a client setting, and a character sheet has a tag line per gear row.
+ * @param {Element|Iterable<Element>} target
  */
-export function applyGearTermTooltips(rootElement) {
+export function applyGearTermTooltips(target) {
+	if (!getHoverDescriptionSetting("hoverDescriptionsGearTags")) return;
+	for (const el of target.nodeType ? [target] : target) explainTerms(el);
+}
+
+function explainTerms(rootElement) {
 	rootElement.querySelectorAll("em").forEach(em => {
 		if (em.dataset.gearProcessed) return;
 		// Leave <em>s inside a live editor untouched — wrapping the term there bakes the
@@ -98,5 +125,16 @@ export function applyGearTermTooltips(rootElement) {
 		if (isInJournalEditor(em)) return;
 		em.dataset.gearProcessed = "1";
 		processEm(em);
+	});
+	replaceTextMatches(rootElement, {
+		skip: SKIP_UPRIGHT,
+		regex: UPRIGHT_TERM,
+		render: ([text]) => {
+			const span = document.createElement("span");
+			span.className       = "stonetop-gear-term stonetop-gear-term--no-italic";
+			span.dataset.tooltip = findGearTerm(text);
+			span.textContent     = text;
+			return span;
+		},
 	});
 }

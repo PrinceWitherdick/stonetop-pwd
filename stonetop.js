@@ -1224,7 +1224,7 @@ const _onJournalRender = (app, html) => {
 	// SettingOverviewDialog does when it renders the same pages outside a journal.
 	if (resolveEntry(app)?.name === SETTING_OVERVIEW_JOURNAL) {
 		const root = html?.jquery ? html[0] : html;
-		root?.querySelectorAll?.(".journal-page-content").forEach(applyGearTermTooltips);
+		applyGearTermTooltips(root?.querySelectorAll?.(".journal-page-content") ?? []);
 	}
 	// Tick-off the requirement check-lists in view mode (state stored on the page).
 	applyJournalCheckboxes(app, html);

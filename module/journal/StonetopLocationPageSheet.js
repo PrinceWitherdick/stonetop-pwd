@@ -10,6 +10,7 @@ import { adoptInlineViewRoot, holdRenderWhileTyping, keepTypingAcrossRedraw } fr
 import { patchChangesSection, queuePageWrite } from "./page-writes.js";
 import { sameProse } from "../utils/same-prose.js";
 import { anchorSubHeadings } from "./section-anchors.js";
+import { applyGearTermTooltips } from "../utils/gear-term-tooltips.js";
 
 // Edit affordances on the location page; clicking any of these in a compendium gets
 // the immutable-journal dialog instead of mutating the read-only document.
@@ -266,6 +267,9 @@ export function createStonetopLocationPageSheetClass(Base) {
 			// draggable inventory items, and stamp their recovered ◇ weight / ○ uses.
 			// Before the owner gate: players drag treasures onto their own sheets.
 			applyTreasureDrops(root, this.document.parent?.name ?? this.document.name);
+			// The tag hovers, in the sections that print treasures alone: elsewhere on a page an italic
+			// "close" or "near" is emphasis, not a range.
+			applyGearTermTooltips(new Set([...root.querySelectorAll(".st-treasure-line")].map(line => line.closest("[data-section-index]")).filter(Boolean)));
 			if (!root || !this.document.isOwner) return;
 
 			root.addEventListener("click", async ev => {
