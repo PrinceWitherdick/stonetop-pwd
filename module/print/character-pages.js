@@ -10,7 +10,7 @@
 // this character chose comes from the snapshot.
 
 import { markHtml, markRow, printHtml, printText } from "./print-text.js";
-import { capitalizeFirst, escHtml, parseInstinct, sign, stripHtmlToText } from "../utils/strings.js";
+import { capitalizeFirst, escHtml, lowercaseFirst, parseInstinct, sign, stripHtmlToText } from "../utils/strings.js";
 import { requirementLabel } from "../actors/character/move-requirement.js";
 import { STAT_NAMES } from "../actors/character/stat-requirement.js";
 import { parseStatArray } from "../actors/character/stat-rules.js";
@@ -143,7 +143,7 @@ function originNames(option, def) {
 	const names = (option.names ?? []).map(n => n.name).filter(Boolean);
 	if (!names.length) return option.question || def?.writeIn ? "" : "Pick a name from any list";
 	const note = String(def?.note ?? "").trim().replace(/\.$/, "");
-	if (note) return `${note.charAt(0).toLowerCase()}${note.slice(1)}: ${names.join(", ")}`;
+	if (note) return `${lowercaseFirst(note)}: ${names.join(", ")}`;
 	return names.length > 1 ? `${names.slice(0, -1).join(", ")}, or ${names.at(-1)}` : names[0];
 }
 
@@ -603,7 +603,7 @@ function moveBody(move) {
 	const body = printHtml(move.description).replace(/on the Details tab/g, "on back of playbook");
 	const results = move.moveResults;
 	if (!results || /\b(?:10\+|7\s*-\s*9)/.test(body)) return body;
-	const lower = s => { const t = String(s ?? "").trim().replace(/\.$/, ""); return t.charAt(0).toLowerCase() + t.slice(1); };
+	const lower = s => lowercaseFirst(String(s ?? "").trim().replace(/\.$/, ""));
 	const said = [
 		results.success?.value ? `<strong>on a 10+</strong>, ${escHtml(lower(results.success.value))}` : "",
 		results.partial?.value ? `<strong>on a 7-9</strong>, ${escHtml(lower(results.partial.value))}` : "",

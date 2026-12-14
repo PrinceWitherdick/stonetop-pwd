@@ -5,6 +5,11 @@ export function capitalizeFirst(str) {
 	return str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
 }
 
+/** Lowercase the first character of a string, to run it on inside a sentence. */
+export function lowercaseFirst(str) {
+	return str ? str.charAt(0).toLowerCase() + str.slice(1) : str;
+}
+
 /**
  * Lowercase kebab-case slug: NFKD-decomposes accented letters and drops the combining
  * diacritical marks (U+0300–U+036F), so "Café" → "cafe"; then any remaining run of
@@ -203,6 +208,11 @@ export function joinNames(names) {
 // names were stored as a list (StonetopCharacter.js#heldSources).
 export function splitNames(text) {
 	return String(text ?? "").trim().split(/, | & /).map(part => part.trim()).filter(Boolean);
+}
+
+/** Rich text with each content link (`@UUID[…]{Label}`) as its label, or as nothing where it has none. */
+export function linksToLabels(html) {
+	return String(html ?? "").replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, (_m, label) => label ?? "");
 }
 
 // Collapse rich text (an HTML / ProseMirror field) to a single plain-text line for a tooltip or

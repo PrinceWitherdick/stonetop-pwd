@@ -21,7 +21,7 @@
 // PURE: plain values in, plain values out.
 
 import { VERSUS_ARMOR_PREFIX } from "../actors/character/move-armor.js";
-import { stripHtmlToText } from "../utils/strings.js";
+import { linksToLabels, stripHtmlToText } from "../utils/strings.js";
 
 /** "Armor 0 vs. bronze", "Armor 2 vs. bronze or fire (mail)", "Armor 0 against bare hands". */
 const VERSUS_CLAUSE_RE = /\bArmor\s+(\d+)\s+(?:vs\.?|versus|against)\s+([^.;()\p{Pd}]+?)\s*(?:\(([^)]*)\))?\s*(?=[.;\p{Pd}]|$)/giu;
@@ -45,7 +45,7 @@ const DAMAGE_NOTE_RE = new RegExp([
 
 /** A stat block's qualities as plain text, enricher labels kept ("@UUID[...]{Fae nature}" reads "Fae nature"). */
 function qualitiesText(system) {
-	return stripHtmlToText(String(system?.qualities ?? "").replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1"));
+	return stripHtmlToText(linksToLabels(system?.qualities));
 }
 
 /** Every "Armor N vs. X" a stat block prints, in order: its armor source first, then its qualities. */

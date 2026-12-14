@@ -6,7 +6,7 @@
 // leaves as words. Everything below is string work on purpose: the page builders run under vitest
 // with no DOM, and the frame is written as one `srcdoc` string.
 
-import { escHtml, htmlToPlainText } from "../utils/strings.js";
+import { escHtml, htmlToPlainText, linksToLabels } from "../utils/strings.js";
 
 /**
  * The marks, each a picture the system already ships. Drawn as `<img>` and inline `<svg>`, never as
@@ -116,8 +116,7 @@ const DROPPED_WHOLE = /<(button|select|textarea|script|style|svg)\b[\s\S]*?<\/\1
 export function printHtml(html) {
 	let out = String(html ?? "");
 	if (!out) return "";
-	// @UUID[...]{Label} and friends: the label, or nothing where the link has none.
-	out = out.replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, (_m, label) => label ?? "");
+	out = linksToLabels(out);
 	// [[/r 1d6]]{Label} and [[1d6]]: the label, else the formula.
 	out = out.replace(/\[\[\/?\w*\s*([^\]]*)\]\](?:\{([^}]*)\})?/g, (_m, formula, label) => label ?? formula.trim());
 	out = out.replace(DROPPED_WHOLE, "");
