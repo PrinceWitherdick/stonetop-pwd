@@ -837,10 +837,18 @@ delete an entry when it is done.
     Most print strings the system builds. Any that can carry text a player typed should be
     `data-tooltip-text`; they have not been sorted one from the other. Sorted so far: the
     Steading sheet's taken-asset line (an expedition's title or a character's name) is
-    `data-tooltip-text`, held there by `steading-assets-taken.test.js`.
+    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. A wound's tooltip
+    on the character sheet and Death's Door's skip-roll button are `data-tooltip-text` too, with
+    no test of their own.
 12. **Icon-only controls built in JS** are not checked for an `aria-label`, and `fa-solid` remains
     where a class string is handed to a Foundry API (header controls, context menus), which is
     core's own spelling.
+12a. **The tooltips converted from native `title`s have not been hovered in a running world**, only
+    linted and tested. Look in a dark palette and at a larger Sheet Text Size, first at Death's
+    Door's footer (the clipped "Still to choose" line, the +1 buttons), a fight card's disabled
+    Apply and Confirm buttons, and the Which-attack buttons after a refused pick reopens them
+    (their tooltip should be gone). With a screen reader, check that the welcome guide's online
+    dot and the possession choices' lock, both `role="img"` with an `aria-label`, are named.
 
 **GM Toolkit**
 
