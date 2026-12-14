@@ -8,7 +8,7 @@ Click **Make Camp** in the expedition moves on your sheet, or **Join the camp** 
 
 For each character it covers:
 
-- **The meal.** Step your food up or down from what's in your pack, share a use with someone else, or **Go without**. Someone with a mess kit can **Cook with the mess kit, so 1 use feeds 4**. **Followers eating too** counts the followers who need feeding.
+- **The meal.** Step your food up or down from what's in your pack, share a use with someone else, or **Go without**. Someone with a mess kit can **Cook with the mess kit, so 1 use feeds 4**. **Followers eating too** counts the followers who need feeding. They eat the food they brought first, shown as **Followers' supplies** (or **Crew supplies**), and only what it can't cover comes out of the packs. See [Followers' supplies](Followers#followers-supplies).
 - **The night: pick 1.** For example, **Regain half your max HP**, or clear a debility. **Sleep in the bedroll: regain 1d6 extra HP** when you have one.
 - **The rest was peaceful, comfortable or enjoyable: advantage on the next roll**, when the GM says so.
 - **Prepared the camp site (A Safe Place)**, for a Ranger who did.
@@ -38,7 +38,7 @@ On a journey, the GM can call it as part of the trip, and the window says **Part
 
 These are on your sheet's **Special Moves** tab:
 
-- **Recover** (catch your breath): expend 1 use of supplies to regain HP. Someone else can expend a use on your behalf; their player is asked first. Tick followers to Recover with you (1 use each). **Tend a debility** asks how you tend it and clears it once the GM agrees.
+- **Recover** (catch your breath): expend 1 use of supplies to regain HP. Someone else can expend a use on your behalf; their player is asked first. Tick followers to Recover with you (1 use each). Their own food pays for them before your pack does, so they can Recover even when you have no supplies left; if it can't cover them all, the window says how many to tick. **Tend a debility** asks how you tend it and clears it once the GM agrees.
 - **Convalesce** (rest a few days in safety): recover all your HP and clear your debilities. Tick followers who rest with you.
 
 Each card says why it's locked when it can't help, for example **You're already at full HP** or **You have no uses of supplies to expend**.
@@ -50,7 +50,7 @@ A problematic wound on the line under your name has a **Tend** button too. See [
 While the GM runs a journey, you'll see:
 
 - the route drawn on the map scene for everyone;
-- **Days on the road**, when the GM glosses a few days of travel: supplies are spent from every pack on the trip (the GM can adjust before it's spent);
+- **Days on the road**, when the GM glosses a few days of travel: supplies are spent from every pack on the trip, with followers eating their own food first (the GM can adjust before it's spent);
 - the Die of Fate and Struggle as One when the road turns perilous.
 
 Requisition and Outfit happen before you set out. See [Inventory and Gear](Inventory-and-Gear) and [Expeditions and Sites](Expeditions-and-Sites).
