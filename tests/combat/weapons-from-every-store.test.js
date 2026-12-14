@@ -384,6 +384,14 @@ describe("weaponMetaFromNote", () => {
 		expect(weaponMetaFromNote("Rune-laden Scales", "2 armor, magical")).toBeNull();
 	});
 
+	it("knows a light by its name when a range is its only tag, unless it states damage", () => {
+		expect(weaponMetaFromNote("Brightberry (berries)", "hand, fragile")).toBeNull();
+		expect(weaponMetaFromNote("Brightberry (shrub)", "hand, Value 2")).toBeNull();
+		expect(weaponMetaFromNote("Bullseye lantern", "near, Value 1")).toBeNull();
+		expect(weaponMetaFromNote("Lantern on a chain", "close, +1 damage")).toMatchObject({ damageBonus: 1 });
+		expect(weaponMetaFromNote("Knife", "hand").range).toEqual(["hand"]);
+	});
+
 	it("does not read a bare 'damage' as a bonus", () => {
 		// The book writes a weapon's bonus with a sign; "damage d6" in prose is not one.
 		expect(weaponMetaFromNote("Club", "close, damage d6").damageBonus).toBe(0);
