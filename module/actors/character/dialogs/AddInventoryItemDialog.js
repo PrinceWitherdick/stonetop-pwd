@@ -5,6 +5,7 @@ import {
 } from "../../../utils/inventory-item-data.js";
 import { createWorldItem } from "../../../utils/world-item.js";
 import { clampInt } from "../../../utils/clamp-int.js";
+import { resizeTrackLabels } from "../../../utils/resource-checks.js";
 import { enrichHTML, filePicker } from "../../../utils/foundry-compat.js";
 import { isDefaultImg } from "../../../utils/strings.js";
 import { ARTIFACT_STATE } from "../artifact-identify.js";
@@ -391,7 +392,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 			resource.title = val("[name=usesLabel]").trim() || null;
 			// Typed circle labels, one line per circle (Ammunition writes its own pair instead).
 			const typed = circleLabelsFromLines(val("[name=usesLabels]"));
-			if (!isAmmo && typed.length) resource.labels = resource.labels.map((_, i) => typed[i] ?? "");
+			if (!isAmmo && typed.length) resource.labels = resizeTrackLabels(typed, this._values.uses, uses);
 		}
 		const resourceFirst = !!resource && !!root.querySelector("[name=resourceFirst]")?.checked;
 

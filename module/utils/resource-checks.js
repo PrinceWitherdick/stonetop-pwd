@@ -9,6 +9,37 @@
  * control named.
  */
 
+/** Labels that say one thing, after the last circle: what the whole row counts. */
+const isUnitRow = labels => labels.length > 1 && !!labels.at(-1) && !labels.slice(0, -1).some(Boolean);
+
+/**
+ * `labels` for a track of `max` circles. A label sits after the circle it is beside, so the unit the book
+ * prints after a row ("○○○○○ hours") is the last circle's; where the track is longer or shorter than the
+ * one it was written for (Provisions are however many were foraged), the unit moves to its new end.
+ * @returns {string[]}
+ */
+export function fitTrackLabels(labels, max) {
+	const own = Array.isArray(labels) ? labels : [];
+	if (own.length === max || max < 1 || !isUnitRow(own)) return own;
+	return [...Array.from({ length: max - 1 }, () => ""), own.at(-1)];
+}
+
+/**
+ * The labels of a track of `max` circles, from those typed on a form that opened on one of `was`. A unit on
+ * the old last circle moves to the new one; any other label stays at the circle it was typed beside.
+ * @returns {string[]}
+ */
+export function resizeTrackLabels(typed, was, max) {
+	const moved = typed.length === was ? fitTrackLabels(typed, max) : typed;
+	return Array.from({ length: max }, (_, i) => moved[i] ?? "");
+}
+
+/** What a track of `max` circles counts ("hours", "uses"), or null where its labels name single circles. */
+export function trackUnit(labels, max) {
+	const fitted = fitTrackLabels(labels, max);
+	return fitted.length === max && isUnitRow(fitted) ? fitted.at(-1) : null;
+}
+
 /** A circle's spoken name: the track's title (or "Mark"), which one of how many, and its label. */
 export function resourceCheckName(title, index, max, label = null) {
 	const what = String(title ?? "").trim() || "Mark";
@@ -35,12 +66,13 @@ export function readinessPips(held, cap) {
 export function resourceCheckItems(resource) {
 	if (!resource) return [];
 	const { current, max, title } = resource;
-	const labels = resource.labels || [];
+	const labels = fitTrackLabels(resource.labels, max);
+	const unit = title ? null : trackUnit(labels, max);
 	return Array.from({ length: max }, (_, i) => ({
 		checked: i < current,
 		label: labels[i] || null,
 		index: i,
-		name: resourceCheckName(title, i, max, labels[i] || null),
+		name: unit ? resourceCheckName(unit, i, max) : resourceCheckName(title, i, max, labels[i] || null),
 	}));
 }
 

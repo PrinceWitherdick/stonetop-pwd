@@ -85,7 +85,7 @@ describe("an arcanum's card", () => {
 	it("names each circle of a track that has a word for every one, above the words that mark it", () => {
 		const back = arcanumCard(arcanum("redwood-basin")).faces[1];
 		const age = back.blocks.findIndex(b => b.isNote && text(b.html).startsWith("Age"));
-		expect(text(back.blocks[age].html)).toBe("Age youthful mature elderly");
+		expect(text(back.blocks[age].html)).toBe("Age youthful, mature, elderly");
 		expect(back.blocks[age].html.match(/stonetop-print-mark--circle/g)).toHaveLength(3);
 		expect(back.blocks.findIndex(b => b.isProse)).toBeGreaterThan(age);
 	});

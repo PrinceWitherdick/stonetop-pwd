@@ -64,7 +64,11 @@
             "max": 3,
             "maxStat": null,
             "title": null,
-            "labels": []
+            "labels": [
+              "",
+              "",
+              "uses"
+            ]
           }
         },
         "description": "<p>When you pickle fresh ffyrnig root in a suspension of boar bile for two full moons, it becomes a skin of ffyrnig tonic (3 uses, magical).</p>",

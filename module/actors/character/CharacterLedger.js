@@ -1,3 +1,4 @@
+import { trackUnit } from "../../utils/resource-checks.js";
 import { BEAST_CATALOG } from "../../data/beasts.js";
 import { stripHtmlToText } from "../../utils/strings.js";
 import { categoryForCharacterPath } from "../../utils/ledger-categories.js";
@@ -304,8 +305,9 @@ async function buildNameLookup(actor) {
 			if (!item?.slug) continue;
 			names.inventory.set(item.slug, stripHtml(item.name) ?? prettifySlug(item.slug));
 			// Titled resource tracks (e.g. an arcanum's "Souls") name the track in the
-			// ledger; untitled tracks (e.g. "Bow & arrows" ammo) just say "resource".
-			if (item.resource?.title) names.inventoryResourceTitles.set(item.slug, stripHtml(item.resource.title));
+			// ledger, and so does a unit ("hours"); other tracks (e.g. "Bow & arrows" ammo) just say "resource".
+			const counts = item.resource && (item.resource.title || trackUnit(item.resource.labels, item.resource.max));
+			if (counts) names.inventoryResourceTitles.set(item.slug, stripHtml(counts));
 		}
 		for (const item of snapshot?.inventory?.other ?? []) {
 			if (item?.ownedId) names.inventory.set(item.ownedId, stripHtml(item.name) ?? prettifySlug(item.ownedId));

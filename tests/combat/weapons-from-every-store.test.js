@@ -228,6 +228,16 @@ describe("carriedAttackWeapons — how long the ammo track is", () => {
 		const [w] = await carriedAttackWeapons(actor, LET_FLY);
 		expect(w.ammoLabel).toBe("Running low");
 	});
+
+	it("does not call a spent box by the word for the whole row", async () => {
+		const gear = [gearRow({
+			slug: "naphtha", name: "Naphtha", ammo: true, ammoMax: 3, ammoLabels: ["", "", "uses"],
+			note: "d8 damage, <em>thrown</em>",
+		})];
+		const actor = actorWith(gear, { flags: { "inventory.resources": { naphtha: 3 } } });
+		const [w] = await carriedAttackWeapons(actor, LET_FLY);
+		expect(w.ammoLabel).toBe("All out");
+	});
 });
 
 describe("carriedAttackWeapons — the legacy fallback", () => {

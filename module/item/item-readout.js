@@ -25,6 +25,7 @@
 // unit-testable on its own. The sheet enriches the HTML and does the DOM.
 
 import { readInventoryItemData } from "../utils/inventory-item-data.js";
+import { fitTrackLabels } from "../utils/resource-checks.js";
 import { concealArtifactFields, artifactVisibility } from "../actors/character/artifact-identify.js";
 
 /**
@@ -48,10 +49,10 @@ export function isGearItem(item) {
 function usesTrack(resource) {
 	const max = Number(resource?.max);
 	if (!Number.isFinite(max) || max <= 0) return null;
-	const labels = Array.isArray(resource.labels) ? resource.labels : [];
 	// Cap the drawn circles the way the journal's treasure badge does: past a dozen a track is
 	// a number rather than a picture, and drawing every one would wrap the card into a wall.
 	const drawn = Math.min(Math.trunc(max), 12);
+	const labels = fitTrackLabels(resource.labels, drawn);
 	return {
 		title: resource.title ?? null,
 		max:   Math.trunc(max),

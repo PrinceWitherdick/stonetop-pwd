@@ -23,6 +23,7 @@
 //    system has no socket relay); "suffer your enemy's attack" writes the PC's own HP, so
 //    its card is pressed by whoever can — the player, or the GM who authored it.
 
+import { trackUnit } from "../utils/resource-checks.js";
 import {STONETOP_SCOPE, readableFlags} from "../actors/character/StonetopFlags.js";
 import {crewWeaponChoices} from "./crew-weapons.js";
 import {weaponMetaFromNote} from "../data/weapon-from-note.js";
@@ -236,13 +237,14 @@ function ammoTrack(weapon) {
 }
 
 // What to CALL the state of a track with `index` boxes marked. The item's own word for that box
-// wins — "running low" on the oil, "vial" on the twisting pine — since it is the word printed
+// wins — "a few left" on the throwing blades, "vial" on the twisting pine — since it is the word printed
 // beside the box the player just marked. Unlabelled boxes fall back to the ammo wording, where
 // only the last box is "all out"; nothing marked is always "plenty". With no track given, the printed
 // ammo pair's, as a follower card's ammo track words it (follower-order-attack.js#depleteFollowerAmmo).
 export function ammoStatusLabel(index, { max = AMMO_MAX, labels = [] } = {}) {
 	if (index <= 0) return AMMO_LABELS[0];
-	const printed = labels[index - 1];
+	// A word for the whole row ("○○○ uses") is no word for a state.
+	const printed = trackUnit(labels, max) ? null : labels[index - 1];
 	if (printed) return printed.charAt(0).toUpperCase() + printed.slice(1);
 	return index >= max ? AMMO_LABELS[2] : AMMO_LABELS[1];
 }

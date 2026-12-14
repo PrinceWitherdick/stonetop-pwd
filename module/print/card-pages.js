@@ -8,8 +8,8 @@
 //
 // PURE: gathered cards in (print-document.js#gatherArcanum, #gatherTreasure), pages out.
 
-import { blanks, flat, note, prose, ticks } from "./print-blocks.js";
-import { markHtml, markRow, printHtml, printText } from "./print-text.js";
+import { blanks, flat, note, prose, ticks, trackHtml } from "./print-blocks.js";
+import { markRow, printHtml, printText } from "./print-text.js";
 import { escHtml, stripHtmlToText } from "../utils/strings.js";
 
 /**
@@ -82,23 +82,14 @@ function itemLine(item, title) {
 
 /**
  * A track of circles to mark, as an arcanum's back or a thing's uses defines one: its name, then
- * its circles, each with its word where the track names every circle ("youthful, mature,
- * elderly"). A track whose length is a stat ("Souls", up to your CON) has no fixed number of
+ * its circles with their words ("youthful, mature, elderly"; "hours"). A track whose length is a stat ("Souls", up to your CON) has no fixed number of
  * circles, so it prints as lines to write on, as the card asks ("Write their names here").
  */
 function trackBlock(resource) {
 	if (!resource) return null;
 	const title = String(resource.title ?? "").trim();
 	const label = title ? `<strong>${printText(title)}</strong> ` : "";
-	const max = Math.trunc(Number(resource.max) || 0);
-	if (max > 0) {
-		const labels = Array.isArray(resource.labels) ? resource.labels : [];
-		const named = labels.length === max && labels.every(l => String(l ?? "").trim());
-		const circles = named
-			? labels.map(l => `${markHtml("circle", false, l)} ${printText(l)}`).join(" ")
-			: markRow("circle", max);
-		return note(`${label}${circles}`);
-	}
+	if (Math.trunc(Number(resource.max) || 0) > 0) return note(`${label}${trackHtml(resource)}`);
 	const stat = String(resource.maxStat ?? "").trim();
 	if (!stat) return null;
 	// Three lines: a stat is at most +3 on a sheet.

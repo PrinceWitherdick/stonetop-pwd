@@ -51,7 +51,13 @@
             "max": 5,
             "maxStat": null,
             "title": null,
-            "labels": []
+            "labels": [
+              "",
+              "",
+              "",
+              "",
+              "uses"
+            ]
           }
         },
         "description": "<p>When you <strong><em>sacrifice a memory to a berry-laden elder tree</em></strong>, tell us what you gave up. Mark 1 lost memory and roll 1d6; if you roll less than your lost memories, change your instinct and clear your marks.</p><p>When you <strong><em>harvest the berries and spend a season making wine from them</em></strong>, gain a skin of Old Mother's Wine (5 uses, magical).</p>",
