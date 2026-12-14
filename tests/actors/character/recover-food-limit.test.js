@@ -8,7 +8,11 @@ import { restFollowersHtml, wireRestFollowerLimit } from "../../../module/actors
 // and said the purse was short. Now the list says how many it covers and stops the ticks there.
 
 const body = (id, extra = {}) => ({ id, name: id, from: 1, max: 6, ...extra });
-const opts = limit => ({ legend: "Followers who Recover too", gain: b => b.max, limit });
+/** `limit` is what the party carries, or recoverFoodLimit's whole answer, or null with a pack to pay from. */
+const opts = limit => ({
+	legend: "Followers who Recover too", gain: b => b.max,
+	food: typeof limit === "number" ? { party: limit, home: [] } : limit,
+});
 
 /** The list drawn into a page, wired as the Recover window wires it. */
 function drawn(bodies, limit) {
@@ -40,6 +44,38 @@ describe("the Recover window's follower list, when only the followers' food can 
 		expect(["a", "b", "c"].map(id => box(id).disabled)).toEqual([true, false, true]);
 		tick("b", false);
 		expect(["a", "b", "c"].map(id => box(id).disabled)).toEqual([false, false, false]);
+	});
+
+	// Food at home counts only while its carrier is healed too, as the press reads it (recoverFoodOf): one total
+	// for everyone let Bryn be ticked alone, and the press then warned that there were no supplies.
+	it("counts food left at home only while the follower carrying it is ticked", () => {
+		const food = { party: 0, home: [{ key: "a", name: "Andras", held: 2 }] };
+		const { doc, box, tick } = drawn([body("a"), body("b"), body("c")], food);
+		const shut = () => ["a", "b", "c"].map(id => box(id).disabled);
+		const ticks = () => ["a", "b", "c"].filter(id => box(id).checked);
+		expect(doc.body.textContent).toContain("Andras stayed home");
+		expect(shut()).toEqual([false, true, true]);
+		tick("a");
+		expect(shut()).toEqual([false, false, false]);
+		tick("b");
+		expect(shut()).toEqual([false, false, true]);
+		// Andras left out takes his food with him, and the tick it was paying for.
+		tick("a", false);
+		expect(ticks()).toEqual([]);
+		expect(shut()).toEqual([false, true, true]);
+	});
+
+	it("says nothing when everyone at home carries enough for themselves", () => {
+		const food = { party: 1, home: [{ key: "a", name: "Andras", held: 1 }] };
+		expect(restFollowersHtml([body("a"), body("b")], opts(food))).not.toContain("data-rest-limit");
+	});
+
+	it("counts a group's food once, however many of its members are ticked", () => {
+		const wolf = id => body(id, { card: { ftype: "crew", slug: "" } });
+		const { box, tick } = drawn([wolf("w1"), wolf("w2"), wolf("w3")], { party: 0, home: [{ key: "crew:", name: "The Wolves", held: 2 }] });
+		tick("w1");
+		tick("w2");
+		expect(box("w3").disabled).toBe(true);
 	});
 
 	it("never frees a box that was shut from the start", () => {

@@ -312,6 +312,23 @@ describe("applying a lone blow on the crew's token", () => {
 		};
 	}
 
+	// A linked token's actor has no `.token`, so the scene came from the canvas of whoever pressed Apply: on
+	// another scene nobody stood apart, and the blow went to the member standing elsewhere.
+	it("counts who stands apart on the struck token's scene, not the one the presser has open", async () => {
+		const { crew, marshal, scene, token } = world();
+		// Crew member 2, first standing on the roster, has a token of their own beside the crew's.
+		const apart = fakeActor({ id: "member", type: "npc", flags: { [SYSTEM_ID]: { groupMember: { characterUuid: marshal.uuid, follower: "crew-member", slug: "", index: 0, stamp: 0 } } } });
+		scene.tokens = collection([...scene.tokens, fakeToken({ id: "tM", col: 2, row: 0, actor: apart })]);
+		globalThis.game.actors = collection([marshal, crew, apart]);
+		globalThis.canvas = { scene: fakeScene({ id: "elsewhere" }) };
+		globalThis.ChatMessage = { create: vi.fn(async data => data) };
+		crew.testUserPermission = user => user?.id === "pim" || !!user?.isGM;
+		const { message, flags } = gmCard([{ uuid: token.uuid, name: "Rhianna's crew", raw: 4 }]);
+		await handleApplyQuery({ messageId: "m1" }, { user: globalThis.game.users.get("pim") }, { messages: { get: () => message }, users: globalThis.game.users });
+
+		expect(flags[SYSTEM_ID].damage.applied[0]).toMatchObject({ member: true, roster: { key: "anon:1", sceneId: scene.id } });
+	});
+
 	it("writes one member's HP on the Marshal's roster, names them, and leaves the pool", async () => {
 		const { crew, marshal, token } = world();
 		const PIM = globalThis.game.users.get("pim");

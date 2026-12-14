@@ -986,6 +986,7 @@
         "followersButton": "Recover the followers ticked",
         "followersLegend": "Followers who Recover too (1 use of supplies each, +{heal} HP):",
         "followersFoodLimit": "Only the food the followers brought can pay for this Recover, and it covers {count}: tick up to {count}.",
+        "followersFoodHome": "{names} stayed home, so their food pays only if they Recover too: tick them first.",
         "tendDebility": "Tend a debility",
         "nothingPicked": "Tick at least one follower to Recover.",
         "notEnoughSupplies": "That purse no longer holds the {uses} uses of supplies this Recover needs.",

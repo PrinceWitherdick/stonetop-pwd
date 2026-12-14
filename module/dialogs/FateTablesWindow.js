@@ -96,7 +96,8 @@ export const ROLL_TABLE_HOOKS = Object.freeze([
  * settings change takes, which skips windows that are shut and waits for a box being typed in.
  * Settled for `wait` ms first, since editing a table's results fires one event per result. A draw that
  * only marks a result drawn (a table drawn without replacement) changes no printed row, so it is skipped:
- * otherwise every name or loot draw rebuilt the open Expedition window.
+ * otherwise every name or loot draw rebuilt the open Expedition window. The server adds `_stats` (the time of
+ * the write) to every update, a draw's included, so that key says nothing either.
  * Guarded by tests/dialogs/fate-table-editor.test.js.
  *
  * @returns {Function} The handler, for tests.
@@ -104,7 +105,7 @@ export const ROLL_TABLE_HOOKS = Object.freeze([
 export function redrawOnRollTableChanges(hooks = globalThis.Hooks, wait = 100) {
 	const settled = foundry.utils.debounce(() => globalThis.game?.stonetop?.onWorldFateTables?.(), wait);
 	const redraw = (_doc, changes) => {
-		if (changes && Object.keys(changes).every(k => k === "_id" || k === "drawn")) return;
+		if (changes && Object.keys(changes).every(k => k === "_id" || k === "_stats" || k === "drawn")) return;
 		settled();
 	};
 	for (const hook of ROLL_TABLE_HOOKS) hooks?.on?.(hook, redraw);

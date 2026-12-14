@@ -31,7 +31,7 @@
 
 import { posterMapFor, posterMapSlugOf, sceneOrigin } from "../book2-art/poster-map-catalog.js";
 import { TRAVEL_MAPS, markedMap, percentSpot, sceneFrame } from "../data/travel-times.js";
-import { markerTipLift, posterSpotPixels } from "../utils/map-pins.js";
+import { markerTipLift, PIN_LIFTED_OPTION, posterSpotPixels } from "../utils/map-pins.js";
 import { warn } from "../utils/logger.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { listSitePages, sitePageById } from "./site-store.js";
@@ -202,14 +202,16 @@ export async function syncSitePin(page, spot, { scenes = globalThis.game?.scenes
 		} else {
 			// The position and the link, and nothing else: what a prep pin LOOKS like is the
 			// `preCreateNote` seam's, so a pin laid here matches one the GM dragged on themselves.
+			// `point` is raised onto the teardrop's point already, which the option tells that seam.
 			writes.push({
 				scene, verb: "create", moved: false,
 				payload: [{ entryId: page.parent.id, pageId: page.id, ...point }],
+				options: { [PIN_LIFTED_OPTION]: true },
 			});
 		}
 	}
 
-	const done = await Promise.all(writes.map(w => wrote(w.scene, w.verb, w.payload)));
+	const done = await Promise.all(writes.map(w => wrote(w.scene, w.verb, w.payload, w.options)));
 	// Only a write that PUT the pin somewhere answers the caller, and only if the Scene took it:
 	// the notification is worded from this, so a refused write must not claim a mark.
 	const put = writes.findIndex((w, i) => w.moved !== undefined && done[i]);
@@ -229,12 +231,12 @@ export async function syncSitePin(page, spot, { scenes = globalThis.game?.scenes
  * one. What it must not do either is claim a pin that is not there: the caller's answer is what the
  * notification is worded from, so a refused write has to come back false.
  */
-async function wrote(scene, verb, payload) {
+async function wrote(scene, verb, payload, options = {}) {
 	try {
 		// The verb IS the method: "create" / "update" / "delete" name the three
 		// `*EmbeddedDocuments` calls exactly, so a table mapping one to the other would only be a
 		// second place for the two to come apart.
-		await scene[`${verb}EmbeddedDocuments`]("Note", payload);
+		await scene[`${verb}EmbeddedDocuments`]("Note", payload, options);
 		return true;
 	} catch (err) {
 		warn(`couldn't ${verb} a site pin on a scene`, err);

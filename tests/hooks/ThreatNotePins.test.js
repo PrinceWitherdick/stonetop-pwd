@@ -16,7 +16,7 @@ const {
 	SITE_PIN_ICON_SUFFIX, SITE_PIN_PAST_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX, gmPrepPinTexture, onPreCreateThreatNote,
 	refitGmPrepPins,
 } = await import("../../module/hooks/ThreatNotePins.js");
-const { MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, PLACE_MARKER_ICON_SUFFIX, markerTipLift } = await import("../../module/utils/map-pins.js");
+const { MAP_PIN_FONT_SIZE, MAP_PIN_ICON_SIZE, PIN_LIFTED_OPTION, PLACE_MARKER_ICON_SUFFIX, markerTipLift } = await import("../../module/utils/map-pins.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 const { asColor } = await import("../fakes/color.js");
 
@@ -74,6 +74,27 @@ describe("GM-prep map pins", () => {
 		expect(note.updated.texture.src).toBe(THREAT_ICON);
 		expect(note.updated.texture.tint).toBe(WHITE);
 		expect(note.updated.iconSize).toBe(80);
+	});
+
+	// The teardrop stands on its point and core centres the icon, so a drop left where it was pointed a hex low.
+	it("raises a dropped site onto the teardrop's point, and only one not raised already", () => {
+		const { flags, ...link } = filePage("sites-entry", "p1", { name: "The Barrow", type: "site" });
+		const threat = filePage("threats-entry", "p2", { name: "The Lichen", type: "threat" });
+		const yOf = (data, options) => {
+			const note = { ...pendingNote(), x: 500, y: 400 };
+			onPreCreateThreatNote(note, { ...data, x: 500, y: 400 }, options);
+			return note.updated.y;
+		};
+
+		expect(yOf(link)).toBe(400 - markerTipLift("place"));
+		// Whatever picture the drop came with, core's own book included.
+		expect(yOf({ ...link, texture: { src: "icons/svg/book.svg" } })).toBe(400 - markerTipLift("place"));
+		// Laid by syncSitePin, whose position is worked out with the lift in it.
+		expect(yOf(link, { [PIN_LIFTED_OPTION]: true })).toBeUndefined();
+		// A finished pin pasted, or brought back by an undo.
+		expect(yOf({ ...link, flags, texture: { src: SITE_ICON } })).toBeUndefined();
+		// The torn note is centred on its spot.
+		expect(yOf(threat)).toBeUndefined();
 	});
 
 	it("ignores a note that links to no prep page at all", () => {

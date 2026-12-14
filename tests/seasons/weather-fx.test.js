@@ -555,6 +555,23 @@ describe("putting it on the scene", () => {
 		expect(await heading("8.3.6")).toBe(245);
 	});
 
+	// 8.3 redrew rain and snowstorm as shaders and the table was retuned for them: on the sprites before it,
+	// those numbers ran a blizzard at three times the speed.
+	it("keeps the sprite numbers for an FXMaster from before its shaders", async () => {
+		const options = async (sky, type, version) => {
+			const scene = world({ version });
+			await applyWeatherFx(sky);
+			return scene.update.mock.calls[0][0][`flags.fxmaster.effects.${FX_KEY_PREFIX}${type}`].options;
+		};
+		for (const version of ["7.5.2", "8.2.4"]) {
+			expect(await options("blizzard", "snowstorm", version), version).toMatchObject({ density: 1, speed: 2.6 });
+			expect((await options("blizzard", "snowstorm", version)).scale, version).toBeUndefined();
+			expect(await options("rain", "rain", version), version).toMatchObject({ density: 0.8, speed: 1.2, scale: 1.6 });
+		}
+		expect(await options("blizzard", "snowstorm", "8.3.0")).toMatchObject({ density: 1.8, speed: 8, scale: 1.5 });
+		expect(await options("rain", "rain", "8.3.6")).toMatchObject({ density: 1.6, speed: 1.5 });
+	});
+
 	// Feature-detected: 7.x has no converter, and the table goes on as written.
 	it("finds FXMaster's converter where 8.2+ registers it, and does without it otherwise", () => {
 		const saved = globalThis.CONFIG.fxmaster;

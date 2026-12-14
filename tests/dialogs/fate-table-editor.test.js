@@ -232,9 +232,13 @@ describe("the world's window", () => {
 			vi.advanceTimersByTime(100);
 			expect(redraw).toHaveBeenCalledTimes(2);
 			// A draw without replacement only marks the result drawn: no printed row moved.
-			on.get("updateTableResult")({}, { _id: "r1", drawn: true });
+			// `_stats` is on every update the server sends back, so a mock without it would pass on its own.
+			on.get("updateTableResult")({}, { _id: "r1", drawn: true, _stats: { modifiedTime: 1 } });
 			vi.advanceTimersByTime(100);
 			expect(redraw).toHaveBeenCalledTimes(2);
+			on.get("updateTableResult")({}, { _id: "r1", name: "Wolves", _stats: { modifiedTime: 2 } });
+			vi.advanceTimersByTime(100);
+			expect(redraw).toHaveBeenCalledTimes(3);
 		} finally {
 			vi.useRealTimers();
 		}
