@@ -9,6 +9,7 @@ import { isInCompendium, blockCompendiumEdit } from "../utils/compendium-edit-gu
 import { adoptInlineViewRoot, holdRenderWhileTyping, keepTypingAcrossRedraw } from "./inline-page-view.js";
 import { patchChangesSection, queuePageWrite } from "./page-writes.js";
 import { sameProse } from "../utils/same-prose.js";
+import { anchorSubHeadings } from "./section-anchors.js";
 
 // Edit affordances on the location page; clicking any of these in a compendium gets
 // the immutable-journal dialog instead of mutating the read-only document.
@@ -61,6 +62,14 @@ export function createStonetopLocationPageSheetClass(Base) {
 
 		get template() {
 			return "systems/stonetop-pwd/templates/journal/location.hbs";
+		}
+
+		// Core builds `toc` here; the treasures' links also land on the page's bold sub-headings.
+		async _renderInner(...args) {
+			const html = await super._renderInner(...args);
+			const Page = globalThis.JournalEntryPage;
+			if (Page?.slugifyHeading) anchorSubHeadings(this.toc, html[0], el => Page.slugifyHeading(el));
+			return html;
 		}
 
 		// The embedded page view renders with `editable: false`, which makes

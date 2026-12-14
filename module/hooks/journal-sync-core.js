@@ -28,7 +28,12 @@ export function makeRewriter(linkMap) {
 		const tail = compendiumRefTail(uuid);
 		if (tail && !byTail.has(tail)) byTail.set(tail, world);
 	}
-	const resolve = uuid => linkMap.get(uuid) ?? byTail.get(compendiumRefTail(uuid));
+	// `entry#heading`: the heading rides along onto the world copy's link (journal/section-anchors.js).
+	const resolve = ref => {
+		const [uuid, anchor] = ref.split("#");
+		const world = linkMap.get(uuid) ?? byTail.get(compendiumRefTail(uuid));
+		return world && anchor ? `${world}#${anchor}` : world;
+	};
 
 	// No `includes` pre-filter: SYSTEM_LINK already encodes the id alternation, and a
 	// /g replace with no match returns the input string untouched. A second copy of the

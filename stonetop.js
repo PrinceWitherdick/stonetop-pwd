@@ -149,6 +149,7 @@ import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/u
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
 import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
+import { createStonetopJournalEntryClass } from "./module/journal/section-anchors.js";
 import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
@@ -503,6 +504,7 @@ Hooks.once("init", () => {
 
 	CONFIG.Actor.documentClass = createStonetopActorClass(CONFIG.Actor.documentClass);
 	CONFIG.Item.documentClass  = createStonetopItemClass(CONFIG.Item.documentClass);
+	CONFIG.JournalEntry.documentClass = createStonetopJournalEntryClass(CONFIG.JournalEntry.documentClass);
 
 	// System data models for each Actor/Item subtype (replaces template.json).
 	CONFIG.Actor.dataModels ??= {};
