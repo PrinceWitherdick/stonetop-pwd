@@ -11,11 +11,17 @@
 import { ITEM_FLAG_SCOPE } from "../../system-id.js";
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
 import { BRONZE_WEAPONS, bronzeMeta } from "../../data/weapons.js";
-import { buildInventoryItemData } from "../../utils/inventory-item-data.js";
+import { buildInventoryItemData, composeInventoryNote } from "../../utils/inventory-item-data.js";
 import { deletionEntry } from "../../utils/foundry-compat.js";
 
 /** The item flag a write-in bronze line carries: the handout row's slug it stands for. */
 export const BRONZE_COPY_FLAG = "bronzeOf";
+
+/** The two rows' names and descriptions, as their pack items have them (tests/pack/gear-layout.test.js). */
+export const BRONZE_ROWS = {
+	"bronze-common-weapon": { name: "Common bronze weapons", lore: "<p>Spears, daggers, etc. Bronze weapons do not have “x <em>piercing</em>.”</p>" },
+	"bronze-weapon-of-war": { name: "Bronze weapon of war", lore: "<p>As the iron weapons of war, but bronze weapons do not have “x <em>piercing</em>.”</p>" },
+};
 
 /** Whether `slug` is one of the handout's bronze rows. */
 export const isBronzeRow = slug => !!BRONZE_WEAPONS[slug];
@@ -44,9 +50,9 @@ function bronzeAnswers(actor) {
  * @param {Actor} actor
  * @param {string} slug
  * @param {{addedSpecial: string[]}} inventory  the character's inventory (CharacterInventory)
- * @param {string} rowName  the handout row's name ("Common weapons, bronze")
  */
-export function bronzeLines(actor, slug, inventory, rowName) {
+export function bronzeLines(actor, slug, inventory) {
+	const rowName = BRONZE_ROWS[slug].name;
 	const said = bronzeAnswers(actor);
 	const label = (key, fallback) => bronzeMeta(said?.[key])?.name ?? fallback;
 	const lines = inventory.addedSpecial.includes(slug) ? [{ key: slug, item: null, label: label(slug, rowName) }] : [];
@@ -56,10 +62,12 @@ export function bronzeLines(actor, slug, inventory, rowName) {
 
 /** Add another bronze weapon of the row `special` names, as a write-in line of its own. */
 export async function addBronzeLine(actor, special) {
+	const { name, lore } = BRONZE_ROWS[special.slug];
 	const data = buildInventoryItemData({
-		name: `${special.name}, bronze`,
+		name,
 		weight: 1,
-		note: `<em>${special.traits}</em>; no <em>x piercing</em>`,
+		note: composeInventoryNote({ value: special.value }),
+		artifact: { lore },
 		moveType: "inventory-custom",
 	});
 	data.flags = { [ITEM_FLAG_SCOPE]: { [BRONZE_COPY_FLAG]: special.slug } };

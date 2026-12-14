@@ -3,7 +3,7 @@
 // derivation of those pieces lives once here; each card's own builder adds only its
 // unique fields (a threat's themes/aspects/stakes/nested, a hazard's damage line).
 import { enrichHTML } from "../utils/foundry-compat.js";
-import { escHtml, decodeEntities } from "../utils/strings.js";
+import { escHtml, decodeEntities, isBlankText } from "../utils/strings.js";
 
 // ── Plain text in an HTML field ─────────────────────────────────────────────────────────────
 // The hazard wizard and the threat editor's custom-move rows are TEXTAREAS, but what they fill
@@ -72,9 +72,9 @@ export function asCardHtml(value) {
 	return _HAS_TAG.test(s) ? s : plainTextToHtml(s);
 }
 
-/** True when a value has non-whitespace text. */
+/** True when a value has non-whitespace text (utils/strings.js#isBlankText, the other way up). */
 export function hasText(s) {
-	return !!String(s ?? "").trim();
+	return !isBlankText(s);
 }
 
 /** Trimmed, non-empty strings from a string-list system field. */

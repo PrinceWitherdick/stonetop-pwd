@@ -1,17 +1,18 @@
 {
   "_id": "Z04Z8UmctmpmTIaC",
   "_key": "!items!Z04Z8UmctmpmTIaC",
-  "name": "A gem of blue, crystallized flame; cool to the touch but melts metal and starts fires given time",
+  "name": "A gem of blue, crystallized flame",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>dangerous</em>, Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Cool to the touch but melts metal and starts fires given time.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-gem-of-blue-crystallized-flame-cool-to-the-touch-but-melts-metal-and-starts-fires-given-time",
+      "slug": "a-gem-of-blue-crystallized-flame",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>dangerous</em>, Value 3"

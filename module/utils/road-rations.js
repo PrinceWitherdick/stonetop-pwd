@@ -1,4 +1,4 @@
-import { CREW_SUPPLIES_LABEL, CREW_SUPPLIES_SLUG, campUsesNeeded } from "../actors/character/supply-cost.js";
+import { CREW_SUPPLIES_LABEL, CREW_SUPPLIES_SLUG, campUsesNeeded, followerFoodWhose, followersFoodFromText } from "../actors/character/supply-cost.js";
 import { campPurses, count, crewMealUses } from "../camp/camp-rules.js";
 import { countOf, plural } from "./plural.js";
 
@@ -37,8 +37,8 @@ import { countOf, plural } from "./plural.js";
  * @property {boolean} eats       a living mouth (a Ghost or Revenant need not eat, nor the prayer beads' holder
  *   while they hold Preparation, Book II p.526: the dialog starts their Eats box unticked)
  * @property {number}  followers  the party followers they feed besides themselves
- * @property {number}  [crewMouths]  how many of `followers` are their crew's (camp-store.js#partyCrewMouths)
- * @property {{held: number}} [crew]  what the crew's own supplies hold (camp-store.js#crewSuppliesOf)
+ * @property {number}  [crewMouths]  how many of `followers` eat their own food first (camp-store.js#partyOwnSupplyMouths)
+ * @property {{held: number, label?: string}} [crew]  what the followers' own food holds, the crew's and theirs (camp-store.js#followersOwnSuppliesOf)
  * @property {object}  resources  what their pack can spend (camp-store.js#packResources)
  */
 
@@ -154,7 +154,7 @@ export function roadLedger(members = [], { days = 1, messKit = false, packAnimal
 		r.suggested = shares[r.actorId] ?? 0;
 		r.pays = Math.min(r.holds, asked === undefined || asked === null ? r.suggested : count(asked));
 		r.spend = drainPurses(r.purses, r.pays);
-		r.crewSpend = r.crewPays ? [{ slug: CREW_SUPPLIES_SLUG, label: CREW_SUPPLIES_LABEL, n: r.crewPays }] : [];
+		r.crewSpend = r.crewPays ? [{ slug: CREW_SUPPLIES_SLUG, label: r.crew?.label || CREW_SUPPLIES_LABEL, n: r.crewPays }] : [];
 	}
 	const paidTotal = crewPaid + rows.reduce((sum, r) => sum + r.pays, 0);
 	return {
@@ -200,10 +200,12 @@ export function crewRoadText(row) {
 	const bill = count(row?.crewBill);
 	if (!bill) return "";
 	const n = count(row.crewPays);
-	if (n >= bill) return `Feeds the crew first: ${countOf(n, "use")}, all the crew eats.`;
-	if (!n) return `Empty, so what the crew eats (${countOf(bill, "use")}) comes out of the packs.`;
+	// The crew's grid alone, or other followers' food with it (camp-store.js#followerFoodOf).
+	const [who, eat] = followerFoodWhose(row.crew?.label) === "followers" ? ["the followers", "eat"] : ["the crew", "eats"];
+	if (n >= bill) return `Feeds ${who} first: ${countOf(n, "use")}, all ${who} ${eat}.`;
+	if (!n) return `Empty, so what ${who} ${eat} (${countOf(bill, "use")}) comes out of the packs.`;
 	const rest = bill - n;
-	return `Feeds the crew first: ${n} of the ${countOf(bill, "use")} the crew eats. The other ${rest} ${plural(rest, "comes", "come")} out of the packs.`;
+	return `Feeds ${who} first: ${n} of the ${countOf(bill, "use")} ${who} ${eat}. The other ${rest} ${plural(rest, "comes", "come")} out of the packs.`;
 }
 
 /** "2 provisions, 1 supplies": a spend in words. */
@@ -230,9 +232,12 @@ export function roadSummaryRows(ledger) {
 	}];
 	for (const r of ledger.rows) {
 		const pack = r.pays ? `${countOf(r.pays, "use")} (${spendWords(r.spend)})` : "";
-		// What the crew's own supplies paid is named apart from the pack, as Make Camp's card names it.
+		// What the followers' own food paid is named apart from the pack, as Make Camp's card names it, and
+		// whose it was when more than the crew's grid is in it (`crewFrom`, RoadRationsDialog#_apply).
 		if (r.crewPays) {
-			const crew = `${countOf(r.crewPays, "use")} from the crew's own supplies`;
+			const whose = followerFoodWhose(r.crew?.label) === "followers" ? "the followers'" : "the crew's";
+			const from = followersFoodFromText(r.crewFrom);
+			const crew = `${countOf(r.crewPays, "use")} from ${whose} own supplies${from ? ` (${from})` : ""}`;
 			rows.push({ label: r.name, value: pack ? `${crew}; ${pack} from the pack` : crew });
 		} else if (pack) {
 			rows.push({ label: r.name, value: pack });

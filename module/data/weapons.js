@@ -38,6 +38,7 @@
 
 import { altStatGrantForMove } from "./alt-stat-grants.js";
 import { ARCANA_WEAPONS } from "./arcana-rules.js";
+import { lowercaseFirst } from "../utils/strings.js";
 
 /** The Fox's move that arms them with throwing blades and throws their knives (MOVE_GRANTED_WEAPONS). */
 export const ALL_IN_THE_WRIST = "All in the Wrist";
@@ -116,8 +117,7 @@ export const BRONZE_WEAPONS = Object.freeze({
 export function bronzeMeta(slug) {
 	const meta = WEAPON_META[slug];
 	if (!meta) return null;
-	const name = meta.name.charAt(0).toLowerCase() + meta.name.slice(1);
-	return { ...meta, name: `Bronze ${name}`, piercing: meta.piercing === "prosperity" ? 0 : meta.piercing, iron: false, ammo: false, bronze: true };
+	return { ...meta, name: `Bronze ${lowercaseFirst(meta.name)}`, piercing: meta.piercing === "prosperity" ? 0 : meta.piercing, iron: false, ammo: false, bronze: true };
 }
 
 // Weapons a MOVE grants rather than the pack carries. The Lightbearer's holy light

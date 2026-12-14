@@ -763,10 +763,10 @@ describe("rollDamage", () => {
 	});
 
 	it("bolds each known keyword and hovers its meaning, leaving unknown words plain", async () => {
-		await rollDamage("d8", makeActor(), { label: "Smash", keywords: "grabby, loud · scales with size" });
+		await rollDamage("d8", makeActor(), { label: "Smash", keywords: "grabby, clumsy · scales with size" });
 
 		const flavor = rollMessages[0].flavor;
-		expect(flavor).toContain(`<strong class="stonetop-damage-keyword" data-tooltip="Can grapple or restrain targets.">grabby</strong>, loud · scales with size`);
+		expect(flavor).toContain(`<strong class="stonetop-damage-keyword" data-tooltip="Can grapple or restrain targets.">grabby</strong>, clumsy · scales with size`);
 	});
 
 	it("escapes the keywords, which can be a GM's own typing", async () => {

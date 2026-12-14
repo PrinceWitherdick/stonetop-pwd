@@ -4,14 +4,15 @@
   "name": "Snowembers",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Pretty flowers found only in certain snow-covered meadows of the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.RxUdCkI2lL6gE5IH]{Huffel Peaks}</strong>. The petals are edible and warm, even in the dead of winter, but they turn to mush soon after picking. Can harvest 1d4+4 ◇ provisions with a few hours’ effort; those who partake grow flush and count as wearing <em>warm</em> clothes for the next day or so.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "snowembers",
       "inventoryColumn": "regular",
       "sortOrder": 76,
-      "note": "Edible petals, warm even in deep winter, that turn to mush soon after picking. Harvest 1d4+4 &#9671; Provisions; those who partake count as wearing <em>warm</em> clothes for a day or so.",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs"

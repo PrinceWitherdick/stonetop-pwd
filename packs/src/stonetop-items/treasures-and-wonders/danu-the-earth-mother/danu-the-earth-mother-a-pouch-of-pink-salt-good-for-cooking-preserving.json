@@ -1,18 +1,19 @@
 {
   "_id": "qx5yJjCzMCRTaDGo",
   "_key": "!items!qx5yJjCzMCRTaDGo",
-  "name": "A pouch of pink salt, good for cooking/preserving and bane to corrupted creatures",
+  "name": "A pouch of pink salt",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Good for cooking/preserving and bane to <em>corrupted</em> creatures.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-pouch-of-pink-salt-good-for-cooking-preserving-and-bane-to-corrupted-creatures",
+      "slug": "a-pouch-of-pink-salt",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

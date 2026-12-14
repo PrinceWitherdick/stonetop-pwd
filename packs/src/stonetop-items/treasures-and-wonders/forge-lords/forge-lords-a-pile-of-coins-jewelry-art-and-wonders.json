@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 5",
     "isTreasure": true,
-    "artifactLore": "<p>a draventao’s hoard</p>"
+    "artifactLore": "<p>A <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.sKYvwXBCiWfqNZlU]{draventao}</strong>’s hoard.</p>"
   },
   "flags": {
     "stonetop": {

@@ -125,10 +125,12 @@ export class StepperDialog extends Application {
 	_restoreStep() {
 		if (!this._resumeKey) return;
 		const saved = getWalkthroughResume(this._resumeKey);
+		// Extras first: one may choose which step list `_steps` is (the expedition window's mode),
+		// and the saved key has to be looked up in that list.
+		this._applyResumeExtras(saved);
 		const byKey = saved?.stepKey ? this._steps.findIndex(s => s.key === saved.stepKey) : -1;
 		const step = byKey >= 0 ? byKey : Number(saved?.step);
 		if (Number.isInteger(step) && step >= 0 && step < this._steps.length) this._step = step;
-		this._applyResumeExtras(saved);
 	}
 
 	/** Record where we are. saveWalkthroughPosition drops the write when nothing has moved — a

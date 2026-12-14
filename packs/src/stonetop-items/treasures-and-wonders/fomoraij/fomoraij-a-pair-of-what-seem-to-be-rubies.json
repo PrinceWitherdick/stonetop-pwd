@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "Value 3",
     "isTreasure": true,
-    "artifactLore": "<p>set as the eyes of a horrible statue; they’re actually red crystals and impart a cruel bloodlust on whoever holds them.</p>"
+    "artifactLore": "<p>Set as the eyes of a horrible statue; they’re actually <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.5Kym1qDHTmM8XUQ6#red-crystal]{red crystals}</strong> and impart a cruel bloodlust on whoever holds them.</p>"
   },
   "flags": {
     "stonetop": {

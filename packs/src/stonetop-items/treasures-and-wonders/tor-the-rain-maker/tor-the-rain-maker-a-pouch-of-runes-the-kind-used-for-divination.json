@@ -1,17 +1,18 @@
 {
   "_id": "2dgHPEoaU4k2x9DF",
   "_key": "!items!2dgHPEoaU4k2x9DF",
-  "name": "A pouch of runes, the kind used for divination",
+  "name": "A pouch of runes",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 0",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The kind used for divination.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-pouch-of-runes-the-kind-used-for-divination",
+      "slug": "a-pouch-of-runes",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 0"

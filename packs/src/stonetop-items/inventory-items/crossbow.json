@@ -11,7 +11,7 @@
       "slug": "crossbow",
       "inventoryColumn": "regular",
       "sortOrder": 33,
-      "note": "<em>far</em>, +1 damage, x piercing, reload",
+      "note": "<em>far</em>, +1 damage, x <em>piercing</em>, <em>reload</em>, Value 1",
       "weight": 1,
       "resource": {
         "max": 2,

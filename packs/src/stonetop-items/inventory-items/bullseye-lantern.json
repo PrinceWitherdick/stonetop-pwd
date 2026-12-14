@@ -11,15 +11,18 @@
       "slug": "bullseye-lantern",
       "inventoryColumn": "regular",
       "sortOrder": 38,
-      "note": "<em>near</em>",
+      "note": "<em>near</em>, Value 1",
       "resourceFirst": true,
       "weight": 1,
       "resource": {
         "max": 5,
-        "title": "Oil",
+        "title": null,
         "labels": [
-          "running low",
-          "out"
+          "",
+          "",
+          "",
+          "",
+          "hours"
         ]
       },
       "special": true,

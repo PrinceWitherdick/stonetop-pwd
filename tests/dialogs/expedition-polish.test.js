@@ -141,7 +141,7 @@ describe("the rail's done ticks", () => {
 	});
 
 	it("are drawn from getData, so the nav's other callers never read the log for them", () => {
-		expect(read("module/dialogs/ExpeditionDialog.js")).toMatch(/steps:\s+this\._railTicks\(nav\.steps, route\)/);
+		expect(read("module/dialogs/ExpeditionDialog.js")).toMatch(/steps:\s+this\._railTicks\(nav\.steps, route, \{ castTicked \}\)/);
 	});
 
 	it("tick nothing on a trip just begun, nor before any trip", () => {
@@ -180,7 +180,7 @@ describe("the stylesheet", () => {
 		// Scoped to the window roots, so a new button is covered without being listed. `:where()`
 		// keeps it at a bare `button`'s weight: core's rule is layered and loses anyway, and a
 		// class-named transition of ours still wins over this one.
-		expect(declarations(CSS, ":where(.stonetop-expedition-dialog, .stonetop-journey) button"))
+		expect(declarations(CSS, ":where(.stonetop-expedition-dialog, .stonetop-fate-tables-window, .stonetop-journey) button"))
 			.toMatch(/transition:\s*background-color var\(--st-duration\), border-color var\(--st-duration\), color var\(--st-duration\)/);
 		for (const tpl of ["expedition-journey.hbs", "../travel-map.hbs", "../shared-route.hbs"]) {
 			expect(read(`templates/dialogs/partials/${tpl}`), tpl).toMatch(/class="[^"]*\bstonetop-journey\b/);

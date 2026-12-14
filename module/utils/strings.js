@@ -5,6 +5,11 @@ export function capitalizeFirst(str) {
 	return str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
 }
 
+/** Lowercase the first character of a string, to run it on inside a sentence. */
+export function lowercaseFirst(str) {
+	return str ? str.charAt(0).toLowerCase() + str.slice(1) : str;
+}
+
 /**
  * Lowercase kebab-case slug: NFKD-decomposes accented letters and drops the combining
  * diacritical marks (U+0300–U+036F), so "Café" → "cafe"; then any remaining run of
@@ -66,10 +71,11 @@ export function escapeRegExp(v) {
 
 /**
  * A value safe inside a double-quoted attribute selector, `[data-x="${attrValue(v)}"]`. The one
- * such escaper: pure, so the node tests (which have no `CSS.escape`) can run it.
+ * such escaper: pure, so the node tests (which have no `CSS.escape`) can run it. A newline cannot
+ * stand in a CSS string, so it goes in as the escape `\a `.
  */
 export function attrValue(v) {
-	return String(v ?? "").replace(/["\\]/g, "\\$&");
+	return String(v ?? "").replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
 }
 
 /**
@@ -169,6 +175,11 @@ export function uniqueSlugs(bases) {
 	});
 }
 
+/** Whether a value holds no words: null, undefined, or only whitespace once stringified. */
+export function isBlankText(value) {
+	return !String(value ?? "").trim();
+}
+
 /**
  * Whether `value` is an object to read keys off: not null and not an array. Loose on purpose: a
  * class instance passes too, as it did in every copy this replaces (a guard over flag data, a stored
@@ -197,6 +208,11 @@ export function joinNames(names) {
 // names were stored as a list (StonetopCharacter.js#heldSources).
 export function splitNames(text) {
 	return String(text ?? "").trim().split(/, | & /).map(part => part.trim()).filter(Boolean);
+}
+
+/** Rich text with each content link (`@UUID[…]{Label}`) as its label, or as nothing where it has none. */
+export function linksToLabels(html) {
+	return String(html ?? "").replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, (_m, label) => label ?? "");
 }
 
 // Collapse rich text (an HTML / ProseMirror field) to a single plain-text line for a tooltip or

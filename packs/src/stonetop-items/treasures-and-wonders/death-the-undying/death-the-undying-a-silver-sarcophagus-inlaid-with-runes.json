@@ -1,17 +1,18 @@
 {
   "_id": "fYTB6grLlBL4IWYm",
   "_key": "!items!fYTB6grLlBL4IWYm",
-  "name": "A silver sarcophagus, inlaid with runes",
+  "name": "A silver sarcophagus",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 4",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Inlaid with runes.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-silver-sarcophagus-inlaid-with-runes",
+      "slug": "a-silver-sarcophagus",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 4"

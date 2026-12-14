@@ -6,16 +6,34 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>uses</em>, Value 3 to a collector, Value 3",
+    "note": "Value 3 to a collector",
+    "resource": {
+      "max": 3,
+      "title": null,
+      "labels": [
+        "",
+        "",
+        "uses"
+      ]
+    },
     "isTreasure": true,
-    "artifactLore": "<p>if you have one in your inventory when you Invoke the Sun God, you can mark a use in lieu of choosing a consequence</p>"
+    "artifactLore": "<p>If you have one in your inventory when you Invoke the Sun God, you can mark a use in lieu of choosing a consequence.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "holy-relics",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>uses</em>, Value 3 to a collector, Value 3"
+      "note": "Value 3 to a collector",
+      "resource": {
+        "max": 3,
+        "title": null,
+        "labels": [
+          "",
+          "",
+          "uses"
+        ]
+      }
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

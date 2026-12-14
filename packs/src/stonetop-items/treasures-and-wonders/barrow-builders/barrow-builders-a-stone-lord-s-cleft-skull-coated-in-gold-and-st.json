@@ -1,18 +1,19 @@
 {
   "_id": "2TztqcASVr0a8aBC",
   "_key": "!items!2TztqcASVr0a8aBC",
-  "name": "A Stone Lord’s cleft skull, coated in gold and studded with gems",
+  "name": "A Stone Lord’s cleft skull",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "<em>cumbersome</em>, Value 4",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Coated in gold and studded with gems.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-stone-lord-s-cleft-skull-coated-in-gold-and-studded-with-gems",
+      "slug": "a-stone-lord-s-cleft-skull",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

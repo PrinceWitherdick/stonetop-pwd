@@ -1,7 +1,7 @@
 {
   "_id": "ddLEG62Hkd9Gf2le",
   "_key": "!items!ddLEG62Hkd9Gf2le",
-  "name": "Barrel of whisky, common",
+  "name": "Barrel of common whisky",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,7 @@
       "slug": "barrel-whisky-common",
       "inventoryColumn": "regular",
       "sortOrder": 55,
-      "note": "<em>immobile</em>",
+      "note": "<em>immobile</em>, Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Trade Goods"

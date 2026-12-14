@@ -285,6 +285,8 @@ describe("chips with an icon or a count trim their label element", () => {
 		["templates/dialogs/npc-to-follower.hbs", "stonetop-cf-chosen-tag", "button", 1],
 		["templates/dialogs/monster-to-follower.hbs", "stonetop-cf-chosen-tag", "button", 1],
 		["templates/dialogs/partials/expedition-load.hbs", "stonetop-exp-load-chip", "button", 1],
+		// Plan an Expedition's waypoint kind (Place / Road), a glyph beside the word.
+		["templates/dialogs/partials/expedition-plan-waypoints.hbs", "stonetop-exp-plan-kind", "span", 1],
 		["templates/dialogs/people-gallery.hbs", "stonetop-people-chip", "button", 10],
 		// The fallen card's, and a custom group's roster row marked fallen at the group's floor.
 		["templates/actor/partials/tab-followers.hbs", "stonetop-follower-dead-badge", "span", 2],
@@ -331,6 +333,7 @@ describe("chips with an icon or a count trim their label element", () => {
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-road", "span", 1],
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-encounter-used", "button", 1],
 		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-run", "button", 1],
+		["templates/actor/partials/gm-expedition-card.hbs", "stonetop-gm-expedition-plan", "button", 1],
 		["templates/actor/partials/gm-prep-pane-bar.hbs", "stonetop-gm-pane-add", "button", 1],
 		["templates/actor/partials/gm-prep-empty.hbs", "stonetop-gm-pane-add", "button", 1],
 		["templates/actor/partials/gm-toolkit-tab-expeditions.hbs", "stonetop-gm-struggle-call", "button", 1],
@@ -643,6 +646,7 @@ describe("chip icons sit at a whole-pixel size", () => {
 		".stonetop-companion-unique-owed > i",
 		".stonetop-relmap-chip > i",
 		".stonetop-relmap-personbar-add > i",
+		".stonetop-expedition-dialog .stonetop-exp-plan-kind > i",
 	];
 
 	it.each(ICONS)("%s rounds its font-size to 1px", sel => {
@@ -941,5 +945,26 @@ describe("the print window's landscape warning sets its icon on the first line's
 	it("keeps the icon and the words as the row's only two children", () => {
 		expect(readRepo("templates/dialogs/print-window.hbs")).toMatch(
 			/<p class="stonetop-print-dialog-landscape" role="note">\s*<i class="fas fa-triangle-exclamation" aria-hidden="true"><\/i>\s*<span><strong>/);
+	});
+});
+
+// The item card's ◇ load, ○ uses and tags. As a line of text the words sat up to 1.6px off the circles
+// and 1.8px off each other's baseline; trimmed and centred, within 0.45px in Signika and Libre Caslon at
+// 1x/1.25x/1.5x, over all 287 items in the pack.
+describe("the item card's stats line centres its words on the diamonds and circles", () => {
+	const ROW = ".stonetop-arcanum-card--readout .stonetop-arcanum-weight-note-row";
+
+	it("is a centred row that moves tags that do not fit down whole", () => {
+		expect(declared(declarations(MAIN, ROW), "display")).toBe("flex");
+		expect(declared(declarations(MAIN, ROW), "gap")).toBeTruthy();
+		const base = declarations(MAIN, ".stonetop-arcanum-weight-note-row");
+		expect(declared(base, "align-items")).toBe("center");
+		expect(declared(base, "flex-wrap")).toBe("wrap");
+	});
+
+	it("trims every run of words in it", () => {
+		const rule = MAIN.slice(MAIN.indexOf(`${ROW} :is(`)).match(/:is\(([^)]*)\)\s*\{([^}]*)\}/);
+		expect(rule[2]).toMatch(TRIM);
+		for (const cls of ["item-tags", "arcanum-note", "resource-label", "arcanum-resource-title"]) expect(rule[1], cls).toContain(`.stonetop-${cls}`);
 	});
 });

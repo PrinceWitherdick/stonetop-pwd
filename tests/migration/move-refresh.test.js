@@ -1,9 +1,12 @@
+import { loadInventoryPackDocs } from "../fakes/sourcePack.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
 	moveRefreshUpdate, heldRefresh, packEntryFor, packMovesByName, refreshHeldMoves, refreshable, worldEntryFor,
 } from "../../module/migration/move-refresh.js";
 import { valueHash } from "../../module/migration/superseded-values.js";
+import { RENAMED_GEAR } from "../../module/migration/renamed-gear.js";
+import { TREASURE_CATALOG } from "../../module/data/treasure-catalog.js";
 import { deletionEntry } from "../../module/utils/foundry-compat.js";
 import { SUPERSEDED } from "../../module/migration/data/superseded-move-fields.js";
 import { ITEMS_PACK } from "../../module/system-id.js";
@@ -30,6 +33,11 @@ const deletes = (update, path) => {
 	const [key] = deletionEntry(path);
 	return key in update;
 };
+// Every name a special possession's bundled gear answers to, anywhere in `data`.
+const grantNames = data => (data && typeof data === "object" ? [
+	...(Array.isArray(data.grantsItems) ? data.grantsItems.flatMap(g => [g.name, g.sourceKey, ...(g.aliases ?? [])]).filter(Boolean) : []),
+	...Object.values(data).flatMap(grantNames),
+] : []);
 const source = file => JSON.parse(readFileSync(new URL(`../../packs/src/stonetop-items/${file}`, import.meta.url), "utf8"));
 
 describe("moveRefreshUpdate: filling", () => {
@@ -273,6 +281,53 @@ describe("gear and treasures", () => {
 	});
 });
 
+// Catalog gear dragged off the compendium is stored as an `inventory-custom` like gear a player typed in.
+describe("catalog gear dragged onto a sheet", () => {
+	const hatchet = source("inventory-items/hatchet.json");
+	const OLD_NOTE = "<em>hand</em>, <em>thrown</em>, x <em>piercing</em>";
+	const dragged = (name, system = {}) => move(name, { moveType: "inventory-custom", inventoryColumn: "regular", weight: 1, description: "", ...system });
+	const refresh = (item, e) => written(moveRefreshUpdate(item, e, SUPERSEDED[e._id]));
+
+	it("brings a copy still as the pack shipped it up to the pack, name and all", () => {
+		const held = dragged("Hatchet, iron", { inventoryColumn: hatchet.flags.stonetop.inventoryColumn, weight: hatchet.flags.stonetop.weight, note: OLD_NOTE });
+		expect(packEntryFor(held, packMovesByName([hatchet]))).toBe(hatchet);
+		expect(refresh(held, hatchet)).toEqual({ name: "Hatchet", "system.note": hatchet.flags.stonetop.note });
+	});
+
+	it("leaves the whole item alone once any of it was edited", () => {
+		const base = { inventoryColumn: hatchet.flags.stonetop.inventoryColumn, weight: hatchet.flags.stonetop.weight, note: OLD_NOTE };
+		expect(refresh(dragged("Hatchet, iron", { ...base, note: `${OLD_NOTE}, Marshal's` }), hatchet)).toBeNull();
+		expect(refresh(dragged("Hatchet, iron", { ...base, armor: { base: 1 } }), hatchet)).toBeNull();
+		expect(refresh(dragged("Hatchet, iron", { ...base, artifactLore: "<p>My father's.</p>" }), hatchet)).toBeNull();
+		expect(refresh(dragged("Hatchet, iron", { ...base, weight: 3, inventoryColumn: "regular" }), hatchet)).toBeNull();
+	});
+
+	// Each of these holds nothing the pack did not once ship, so only the bareness tells it is typed.
+	it("leaves a bare item a player typed, whose name happens to be the catalog's", () => {
+		for (const file of ["rope", "salt", "block-and-tackle"]) {
+			const e = source(`inventory-items/${file}.json`);
+			const typed = dragged(e.name, { inventoryColumn: e.flags.stonetop.inventoryColumn, weight: 1, note: "" });
+			expect(refresh(typed, e), e.name).toBeNull();
+		}
+	});
+
+	it("leaves gear a special possession granted, and a write-in named for a treasure", () => {
+		const held = dragged("Hatchet, iron", { inventoryColumn: hatchet.flags.stonetop.inventoryColumn, weight: hatchet.flags.stonetop.weight, note: OLD_NOTE, sourcePossession: "x" });
+		expect(refresh(held, hatchet)).toBeNull();
+		const ring = entry("A gold ring", { moveType: "inventory", isTreasure: true, inventoryColumn: "regular", weight: 1, note: "new" });
+		const typed = dragged("A gold ring", { note: "old" });
+		expect(moveRefreshUpdate(typed, ring, formerly({ note: ["old"] }))).toBeNull();
+	});
+
+	// Untagged possession gear is adopted by NAME (possession-grants.js#grantSourceMap), and this sweep
+	// runs before that repair: a rename here would cut the item off from its possession.
+	it("renames nothing a special possession grants", () => {
+		const grants = grantNames(JSON.parse(readFileSync(new URL("../../data/playbooks.json", import.meta.url), "utf8")));
+		expect(grants.length).toBeGreaterThan(20);
+		expect(grants.filter(name => RENAMED_GEAR.has(name))).toEqual([]);
+	});
+});
+
 describe("packEntryFor", () => {
 	it("tells two playbooks' moves of one name apart by playbook", () => {
 		const byName = packMovesByName([
@@ -319,6 +374,39 @@ describe("packEntryFor", () => {
 		const e = entry("A gold ring", { moveType: "inventory", isTreasure: true });
 		const item = move("A gold ring", { moveType: "inventory" }, { _stats: { compendiumSource: `Compendium.${SCOPE}.stonetop-arcana.Item.zzz` } });
 		expect(worldEntryFor(item, packMovesByName([e]), new Map([[e._id, e]]))).toBeNull();
+	});
+});
+
+describe("gear the pack has renamed", () => {
+	const FORMER = "A felled dool tree, its wood valuable to the right person";
+	const e = source("treasures-and-wonders/death-the-undying/death-the-undying-a-felled-dool-tree-its-wood-valuable-to-the-righ.json");
+	const FORMER_NOTE = "for a bundle for a cartload, Value 1";
+	const copy = (name, extra = {}) => move(name, { moveType: "inventory-custom", isTreasure: true, inventoryColumn: "regular", weight: 2, note: FORMER_NOTE }, extra);
+
+	it("finds a character's copy by its former name, and brings its name and text up to the pack", () => {
+		const held = copy(FORMER);
+		expect(packEntryFor(held, packMovesByName([e]))).toBe(e);
+		expect(written(moveRefreshUpdate(held, e, SUPERSEDED[e._id]))).toEqual({
+			name: "A felled dool tree",
+			"system.note": "Value 1 for a bundle, Value 2 for a cartload",
+			"system.artifactLore": e.system.artifactLore,
+		});
+	});
+
+	it("keeps the name a GM gave a sidebar copy, and still corrects its note", () => {
+		const held = copy("Old Grandfather", { _stats: { compendiumSource: `Compendium.${ITEMS_PACK}.Item.${e._id}` } });
+		expect(worldEntryFor(held, packMovesByName([e]), new Map([[e._id, e]]))).toBe(e);
+		const update = moveRefreshUpdate(held, e, SUPERSEDED[e._id]);
+		expect(update).not.toHaveProperty("name");
+		expect(update["system.note"]).toBe(e.system.note);
+	});
+
+	it("names only entries the pack ships, and no former name it still uses", () => {
+		const names = new Set([...TREASURE_CATALOG, ...loadInventoryPackDocs()].map(t => t.name));
+		for (const [was, now] of RENAMED_GEAR) {
+			expect(names.has(now), now).toBe(true);
+			expect(names.has(was), was).toBe(false);
+		}
 	});
 });
 

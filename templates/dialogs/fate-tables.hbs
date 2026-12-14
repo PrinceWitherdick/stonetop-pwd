@@ -1,0 +1,9 @@
+{{!-- The world's Die of Fate tables (dialogs/FateTablesWindow.js): the GM's own tables for a perilous
+      leg and for Make Camp, rolled on every expedition in place of the book's. The editor is Plan an
+      Expedition's tables step's own partial. --}}
+<section class="stonetop-fate-tables">
+  <div class="stonetop-spring-body">
+    <p>{{localize "stonetop.fateTables.intro"}}</p>
+  </div>
+  {{> "stonetop.expedition-plan-tables" tables=this.tables}}
+</section>

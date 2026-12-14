@@ -6,7 +6,7 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>fragile</em>, or 2 to the right buyer, Value 0",
+    "note": "<em>fragile</em>, Value 0, or 2 to the right buyer",
     "isTreasure": true
   },
   "flags": {
@@ -14,7 +14,7 @@
       "slug": "a-blanket-woven-in-the-knot-language-of-a-long-dead-sect-of-aratis-s",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>fragile</em>, or 2 to the right buyer, Value 0"
+      "note": "<em>fragile</em>, Value 0, or 2 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

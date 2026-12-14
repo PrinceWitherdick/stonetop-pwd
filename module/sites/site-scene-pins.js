@@ -31,7 +31,7 @@
 
 import { posterMapFor, posterMapSlugOf, sceneOrigin } from "../book2-art/poster-map-catalog.js";
 import { TRAVEL_MAPS, markedMap, percentSpot, sceneFrame } from "../data/travel-times.js";
-import { posterSpotPixels } from "../utils/map-pins.js";
+import { markerTipLift, posterSpotPixels } from "../utils/map-pins.js";
 import { warn } from "../utils/logger.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { listSitePages, sitePageById } from "./site-store.js";
@@ -59,11 +59,9 @@ export function posterSceneForTier(tier, scenes = globalThis.game?.scenes ?? [])
  * the canvas is the scene rectangle PLUS its padding, so on a Scene a GM has since padded, a
  * fraction of the picture measured from zero lands out on the blank margin with the map untouched.
  *
- * CENTRED ON THE SPOT, with no lift. The book's own markers are teardrops and signposts, drawings
- * with a foot, so they are raised until that foot stands on the point (see `markerTipLift`). A site
- * wears the Sites tab's mound, which is not a pointer but a picture of the place itself, and the
- * walkthrough's own site pin is centred on its spot for the same reason. A mark that COVERS where
- * it stands wants no lifting.
+ * LIFTED ONTO ITS POINT. A site wears the book's place-marker teardrop (see SITE_PIN_ICON_SUFFIX),
+ * and core centres a note's icon on its position, so the note is raised by `markerTipLift` until
+ * the teardrop's point stands on the spot, exactly as the book's own markers are.
  */
 export function siteScenePoint(spot, scene) {
 	const map = posterMapFor(spot?.tier);
@@ -79,7 +77,7 @@ export function siteScenePoint(spot, scene) {
 	if (!frame) return null;
 	const at = posterSpotPixels({ spot, frame, width, height });
 	const origin = sceneOrigin(scene);
-	return { x: origin.x + at.x, y: origin.y + at.y };
+	return { x: origin.x + at.x, y: origin.y + at.y - markerTipLift("place") };
 }
 
 /**
@@ -112,9 +110,10 @@ export function siteSpotFromScenePoint(point, scene, tier) {
 	const frame = sceneFrame(map.out, width / height, marked.printedAspect);
 	if (!frame) return null;
 	const origin = sceneOrigin(scene);
+	// The lift `siteScenePoint` took off, put back: the spot is where the teardrop's POINT stands.
 	const at = percentSpot({
 		left: ((point.x - origin.x) / width) * 100,
-		top: ((point.y - origin.y) / height) * 100,
+		top: ((point.y + markerTipLift("place") - origin.y) / height) * 100,
 	}, frame);
 	return { tier: marked.slug, ...at };
 }

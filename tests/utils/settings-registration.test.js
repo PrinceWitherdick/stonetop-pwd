@@ -115,6 +115,23 @@ describe("settings registration", () => {
 		expect(registering, `corpus files that register settings:\n  ${registering.join("\n  ")}`).toEqual([]);
 	});
 
+	// `registerMenu` throws unless its type is a FormApplication or ApplicationV2, and the throw stops
+	// registerSettings partway: every setting after the menu goes unregistered. The mocked
+	// game.settings in other tests never checks, so the rule is held here: every menu's type comes
+	// from one of settings.js's `_create…App()` factories, each of which extends FormApplication.
+	it("every menu type is built by a FormApplication factory", () => {
+		const menus = [...SETTINGS_SRC.matchAll(/game\.settings\.registerMenu\(SYSTEM_ID,\s*"([A-Za-z0-9_]+)",\s*\{([\s\S]*?)\n\t\}\);/g)];
+		expect(menus.length, "no registerMenu calls found").toBeGreaterThan(0);
+		for (const [, key, body] of menus) {
+			const factory = /type:\s*(_create[A-Za-z]+App)\(\)/.exec(body)?.[1];
+			expect(factory, `menu "${key}" does not take its type from a _create…App() factory`).toBeTruthy();
+			const start = SETTINGS_SRC.indexOf(`function ${factory}(`);
+			expect(start, `${factory} is not defined in settings.js`).toBeGreaterThan(-1);
+			const fn = SETTINGS_SRC.slice(start, SETTINGS_SRC.indexOf("\n}\n", start));
+			expect(fn, `${factory} builds no FormApplication`).toMatch(/extends FormApplication|_createSettingsMenuApp\(/);
+		}
+	});
+
 	it("localizes every setting shown in the config menu", () => {
 		// A `config: true` setting renders its name/hint straight into Foundry's settings
 		// window; an unlocalized one shows the raw "stonetop.settings.x.name" path.
@@ -238,8 +255,11 @@ describe("settings menu windows", () => {
 
 	// A settings window minted WITHOUT going through the shared factory would miss the class
 	// again, which is the whole failure this guards.
+	// OpenFateTablesWindow is the one exemption: it draws no window of its own (its render hands
+	// over to the Die of Fate tables window), so there is no class for it to miss.
 	it("mints every settings window through that one factory", () => {
-		const extended = [...SETTINGS_SRC.matchAll(/class\s+\w+\s+extends\s+FormApplication/g)];
+		const extended = [...SETTINGS_SRC.matchAll(/class\s+(\w+)\s+extends\s+FormApplication/g)]
+			.filter(m => m[1] !== "OpenFateTablesWindow");
 		expect(extended.length, "a settings window sidesteps _createSettingsMenuApp").toBe(1);
 	});
 });

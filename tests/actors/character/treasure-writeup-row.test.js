@@ -57,9 +57,19 @@ describe("a treasure's write-up on the gear row", () => {
 		const html = artifactRow({ ...row, stonetop: {} }, { data: { root: { stonetop: {} } } });
 		expect(html).toContain('class="stonetop-inv-artifact-lore"');
 		expect(html).toContain("Tinged green, but sharp and sturdy.");
-		expect(html).toContain("When you Seek Insight about someone while carrying the dagger");
+		expect(html).toContain("When you <strong><em>Seek Insight about someone while carrying the dagger</em></strong>");
 		expect(html).toContain('<li class="question-bullet">What of mine do they most want?</li>');
-		expect(html).toContain("Instinct to cause paranoia");
+		expect(html).toContain("<strong>Instinct</strong> to cause paranoia");
+	});
+
+	it("has its links made, and the ones a player can't follow taken out, by the sheet", () => {
+		// The partial prints the write-up raw and the book's cross-references are `@UUID[…]{…}` in it,
+		// so a sheet that skipped the first step would print bracket noise, and one that skipped the
+		// second would hand a player a link into the GM's journals.
+		expect(DAGGER.writeup).toContain("@UUID[");
+		expect(read("module/actors/character/StonetopCharacterSheet.js")).toContain("row.artifact.lore = await enrichWriteup(row.artifact.lore)");
+		expect(read("module/hooks/RenderActorSheet.js")).toContain('for (const lore of root.querySelectorAll(".stonetop-inv-artifact-lore")) applyTooltipsThenRestrict(lore)');
+		expect(read("module/item/StonetopArcanumSheet.js")).toContain("applyTooltipsThenRestrict(root)");
 	});
 
 	it("still draws nothing at all on ordinary gear", async () => {
@@ -77,7 +87,7 @@ describe("a treasure's write-up on the gear row", () => {
 		expect(hidden.artifact.lore).toBe("");
 		const hiddenHtml = artifactRow({ ...hidden, stonetop: {} }, { data: { root: { stonetop: {} } } });
 		expect(hiddenHtml).not.toContain("Tinged green");
-		expect(hiddenHtml).not.toContain("Instinct to cause paranoia");
+		expect(hiddenHtml).not.toContain("cause paranoia");
 
 		const known = await rowFor(droppedDagger({ identifyState: ARTIFACT_STATE.KNOWN }));
 		expect(known.artifact.lore).toBe(DAGGER.writeup);
@@ -152,5 +162,20 @@ describe("folding the write-up away", () => {
 		// keep the order/flex-basis the shared second-line rule gives them: the caret up on the
 		// name's line, the prose alone underneath. A real box could only be in one of those places.
 		expect(CSS).toMatch(/\.stonetop-inv-artifact-fold\s*\{[^}]*display:\s*contents/);
+	});
+});
+
+describe("catalog gear's description on the gear row", () => {
+	const gear = { slug: "hartwood", ownedId: null, artifact: { state: "", isArtifact: false, lore: "<p>A small tree.</p>" } };
+	const draw = row => artifactRow(row, { data: { root: { stonetop: { isGM: true } } } });
+
+	it("folds under the item's slug, having no document of its own", () => {
+		expect(draw(gear)).toContain('data-section="hartwood"');
+		expect(draw(gear)).toContain("A small tree.");
+	});
+
+	it("offers the GM nothing to hide on it, where a treasure's row does", () => {
+		expect(draw(gear)).not.toContain("stonetop-inv-artifact-gm");
+		expect(draw({ ...gear, ownedId: "item-1", deletable: true })).toContain("stonetop-inv-artifact-gm");
 	});
 });

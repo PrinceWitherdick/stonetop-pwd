@@ -53,7 +53,7 @@ import {FollowerFateDialog} from "./dialogs/FollowerFateDialog.js";
 import {openFollowerFate, postFollowerOutOfAction} from "./follower-fate-pick.js";
 import {withRosterShift, rosterRef, resolveRosterRef} from "./follower-roster-shifts.js";
 import {CrewSetupDialog, crewSetupLimit, crewSetupUpdate} from "./dialogs/CrewSetupDialog.js";
-import {FOLLOWER_FATE_TYPES, followerDeadPath, SIR_PERMISSION_TO_DIE, isCrewMemberRow, isCustomMemberRow, followerFateHpPath, followerFateLoyaltyType, wasStanding, crewMemberFateName, customMemberFateName, sirPermissionOffer, crewIndividualRemovalUpdate, crewMemberDeathUpdate, customMemberDeathUpdate, customMemberStruckOff, postLetGoReceipt} from "./follower-fate.js";
+import {FOLLOWER_FATE_TYPES, linkedFollowerNpc, linkedNpcHp, followerDeadPath, SIR_PERMISSION_TO_DIE, isCrewMemberRow, isCustomMemberRow, followerFateHpPath, followerFateLoyaltyType, wasStanding, crewMemberFateName, customMemberFateName, sirPermissionOffer, crewIndividualRemovalUpdate, crewMemberDeathUpdate, customMemberDeathUpdate, customMemberStruckOff, postLetGoReceipt} from "./follower-fate.js";
 import {setFollowerHp} from "./follower-hp.js";
 import {CallUpDeepOnesDialog} from "./dialogs/CallUpDeepOnesDialog.js";
 import {BackgroundNeighborsDialog, storedNeighborPicks, storedNeighborTraits, traitedNeighbors} from "./dialogs/BackgroundNeighborsDialog.js";
@@ -89,7 +89,7 @@ import {withSheetSizeMemory} from "../../utils/sheet-size.js";
 import { personalSymbolAction, displayPersonalSymbol } from "./personal-symbol.js";
 import { sacredPouchPanel, storeInPouch, takeFromPouch, replenishPouch } from "./sacred-pouch.js";
 import { attachPossessionChoicesOwed, possessionChoicesOwedView } from "./possession-choices-owed.js";
-import { crewExists, crewBackgroundTag, crewTagsOwed, effectiveCrewSize, customGroupSize, crewAnonymousCount, crewAnonMemberLabel, crewIndividualLabel, customGroupMemberLabel, customGroupPresent, groupFollowerMembers, groupFollowerStanding, CREW_SIZE_MAX } from "../../utils/crew.js";
+import { crewExists, crewBackgroundTag, crewTagsOwed, effectiveCrewSize, customGroupSize, crewAnonymousCount, crewAnonMemberLabel, crewIndividualLabel, customGroupMemberLabel, customGroupPresent, groupFollowerMembers, groupFollowerStanding, withoutMembersApart, CREW_SIZE_MAX } from "../../utils/crew.js";
 import {resolvedFlags, readableFlags, resolvedFlagProperty, STONETOP_SCOPE, ITEM_FLAG_SCOPE, HP_CEILING_OPTION} from "./StonetopFlags.js";
 import { askFollowerBalk } from "../../gm-toolkit/follower-balk.js";
 import { USE_UP_RESOURCES, useUpChoices, useUpUpdate } from "./follower-use-up.js";
@@ -112,12 +112,12 @@ import {moveBodyHtml, moveCardBody} from "../../utils/move-tiers.js";
 import {statApproaches} from "../../utils/stat-approaches.js";
 import {wirePickTally} from "../../utils/pick-tally.js";
 import {canPayStock, defaultStockSource, payableStockSources, mustAskStockSource, stockSourceChoiceLabel, stockReceipt, vesselHpFormula, stockCostFromDescription, purseLeftNote, RITES_OF_THE_LAND} from "./stock-cost.js";
-import {defaultSupplyPurse, SUPPLY_PURPOSE, SUPPLY_SLUGS, spreadSupplySpend} from "./supply-cost.js";
+import {defaultSupplyPurse, followerFoodWhose, followersFoodFromText, SUPPLY_PURPOSE, SUPPLY_SLUGS, spreadSupplySpend} from "./supply-cost.js";
 import {supplyPayersFor, payOthersSupplies, spendPayerSupplies, ownSupplySpend, behalfSpendRow} from "./supply-payer.js";
 import {canRetire, openRetireDialog} from "../../campaign/retire-pc.js";
-import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan} from "./follower-rest.js";
+import {hurtFollowerBodies, restFollowers, followerRestRow, recoverFollowerPlan, recoverFoodEaters, recoverFoodOf} from "./follower-rest.js";
 import {openMakeCamp} from "../../camp/camp-flow.js";
-import {magpieReminderRows, crewSuppliesOf} from "../../camp/camp-store.js";
+import {magpieReminderRows} from "../../camp/camp-store.js";
 import {EXPEDITION_LOG_SETTING} from "../../campaign/level-up-at-home.js";
 import {openStruggleAsOne} from "../../struggle/struggle-flow.js";
 import {beginAid} from "../../pc-asks/pc-ask-flow.js";
@@ -135,6 +135,7 @@ import {readInventoryItemData} from "../../utils/inventory-item-data.js";
 import {getStonetopSteadingActor} from "../../utils/world.js";
 import {openChroniclePageForActor} from "../../utils/chronicle.js";
 import {getDragEventData, deletionEntry, enrichHTML, imagePopout, renderTemplate, currentChatMode} from "../../utils/foundry-compat.js";
+import { enrichWriteup } from "../../utils/enrich-writeup.js";
 import {STEADING_DEFAULTS, StonetopSteading} from "../steading/StonetopSteading.js";
 import {settleSteadingRoll} from "../steading/steading-roll.js";
 import {readCurrentSeason, readCurrentYear} from "../../seasons/current-season.js";
@@ -227,6 +228,9 @@ import {joinNames} from "../../utils/strings.js";
 import {availablePossessionFollowers} from "../../data/possession-followers.js";
 import {FOLLOWER_MOVES} from "../../data/follower-moves.js";
 import {FOLLOWER_DRAG_TYPE, splitFollowerName} from "../../data/follower-actor.js";
+import { followerSupplySets, gearLineTicked, supplyLinePips } from "./follower-supplies.js";
+import { groupMemberDragPayload, syncGroupMemberActors } from "./group-member-actors.js";
+import { apartSignature, groupsApartHere } from "./group-member-rows.js";
 import {CREW_INDIVIDUAL_NAMES, CREW_INDIVIDUAL_TAGS, CREW_INDIVIDUAL_TRAITS} from "../../data/steading-members.js";
 import {resolvePortrait, portraitActionLabel} from "../../utils/portrait-frame.js";
 import {displayPortraitSrc} from "../../book2-art/people-portraits.js";
@@ -772,10 +776,13 @@ function _chosenPayWith(html, purses, payers = []) {
 }
 
 /** The followers a Recover or Convalesce can take along: one unticked box per body below max (follower-rest.js). */
-function _restFollowersHtml(bodies, { legend, gain }) {
+export function restFollowersHtml(bodies, { legend, gain, limit = null }) {
 	if (!bodies?.length) return "";
-	return `<div class="stonetop-rest-followers">
+	// Fewer to pay with than bodies to heal: said, and wireRestFollowerLimit keeps the ticks within it.
+	const capped = limit != null && limit < bodies.filter(b => b.healable !== false).length;
+	return `<div class="stonetop-rest-followers"${capped ? ` data-rest-limit="${Math.max(0, Math.trunc(limit))}"` : ""}>
 		<p class="stonetop-homestead-subhead">${_esc(legend)}</p>
+		${capped ? `<p class="stonetop-homestead-note">${_esc(game.i18n.format("stonetop.specialMoves.recover.followersFoodLimit", { count: limit }))}</p>` : ""}
 		<ul class="stonetop-rest-follower-list">
 			${bodies.map(b => `<li><label class="stonetop-rest-follower"${b.healable === false ? ` data-tooltip="${_esc(game.i18n.localize("stonetop.specialMoves.recover.followerNeedsGm"))}"` : ""}>
 				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${b.healable === false ? " disabled" : ""}>
@@ -783,6 +790,24 @@ function _restFollowersHtml(bodies, { legend, gain }) {
 			</label></li>`).join("")}
 		</ul>
 	</div>`;
+}
+
+/**
+ * A list with a `data-rest-limit` (restFollowersHtml) never takes more ticks than that: once it is reached the
+ * unticked boxes are disabled, and untick one to free them. A box disabled from the start (a body only the GM can
+ * heal) stays so.
+ */
+export function wireRestFollowerLimit(html) {
+	const box = (html?.[0] ?? html)?.querySelector?.(".stonetop-rest-followers[data-rest-limit]");
+	if (!box) return;
+	const limit = Number(box.dataset.restLimit) || 0;
+	const checks = [...box.querySelectorAll('input[name="restFollower"]')].filter(el => !el.disabled);
+	const sync = () => {
+		const ticked = checks.filter(el => el.checked).length;
+		for (const el of checks) el.disabled = !el.checked && ticked >= limit;
+	};
+	box.addEventListener("change", sync);
+	sync();
 }
 
 /** The follower bodies ticked in that list. */
@@ -1084,7 +1109,8 @@ function _followerExtras(d = {}) {
 		dead:        !!d?.dead,
 		moves,
 		movesLines:  moves.split("\n").map(s => s.trim()).filter(Boolean),
-		gear:        gearArr.map((g, i) => ({ index: i, label: g?.label ?? "", checked: !!g?.checked })),
+		// `uses`: what a supplies line has left (follower-supplies.js); withOrderData draws its pips.
+		gear:        gearArr.map((g, i) => ({ index: i, label: g?.label ?? "", checked: !!g?.checked, uses: g?.uses ?? null })),
 		notes:       String(d?.notes ?? ""),
 		// The card's portrait, chosen from the People of Stonetop gallery (or carried over
 		// from the actor a follower was recruited from — see buildCustomFollower). It rides
@@ -1139,9 +1165,12 @@ function _followerDragSnapshot(card, actor) {
 	// The crew and a custom group both fight as one combatant with a pooled HP track
 	// (p.470), so that pool — not one member's HP — is what their token carries.
 	const isGroup = !!card.isGroup || card.groupHpMax != null;
+	// The CARD's own max (`hpCardMax`, set when withNpcHp shows the linked NPC's max instead): this
+	// snapshot is what syncs the NPC, and sending the NPC's own max back would compare it with itself,
+	// so a pencil edit or a level-up never reached the token.
 	const hp = isGroup
 		? { value: card.groupHpCurrent, max: card.groupHpMax }
-		: { value: card.hpCurrent, max: card.hpMax ?? (Number(card.hpStaticValue) || 0) };
+		: { value: card.hpCurrent, max: card.hpCardMax ?? card.hpMax ?? (Number(card.hpStaticValue) || 0) };
 	return {
 		type:          FOLLOWER_DRAG_TYPE,
 		characterUuid: actor?.uuid ?? null,
@@ -1183,6 +1212,12 @@ function _followerDragSnapshot(card, actor) {
 			actorUuid:   card.actorUuid ?? "",
 		},
 	};
+}
+
+/** Each card's drag snapshot, keyed by its `${ftype}:${slug}` (the pair a card wrapper carries). */
+function _followerDragSnapshots(cards, actor) {
+	return new Map(cards.filter(card => card?.ftype)
+		.map(card => [`${card.ftype}:${card.slug ?? ""}`, _followerDragSnapshot(card, actor)]));
 }
 
 // Effective crew headcount: the stored size, else the rulebook's default
@@ -1764,8 +1799,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			};
 			// The write-up on a gear row folds, and unlike the sections above it defaults SHUT
 			// (a treasure carries the book's whole sidebar, several paragraphs down a column of
-			// one-line rows), so we stamp the rows this user has OPENED. Every list the two row
-			// partials draw from is here; the rows the equipment tab writes out by hand (the
+			// one-line rows), so we stamp the rows this user has OPENED. Every row the two row
+			// partials draw is here (regularSegments holds the regularItems again); the rows the equipment tab writes out by hand (the
 			// two-column grid, possession gear) render no write-up, so they have none to fold.
 			const openLore = this._expandedItemLore ?? new Set();
 			const outfit   = context.stonetop.inventory?.outfit ?? {};
@@ -1774,11 +1809,13 @@ export function createStonetopCharacterSheetClass(Base) {
 				...(outfit.smallItems ?? []),
 				...(outfit.treasureRegular ?? []),
 				...(outfit.treasureSmall ?? []),
-				...(outfit.regularSegments ?? []).flatMap(seg => seg.items ?? []),
 			];
-			for (const row of loreRows) {
-				if (row?.artifact?.lore) row.artifact.loreExpanded = openLore.has(row.ownedId);
-			}
+			await Promise.all(loreRows.filter(row => row?.artifact?.lore).map(async row => {
+				row.artifact.loreExpanded = openLore.has(row.slug);
+				// The write-ups link what the journals describe; RenderActorSheet.js takes the links
+				// a player can't follow back out.
+				row.artifact.lore = await enrichWriteup(row.artifact.lore);
+			}));
 			// Whether the whole moves sidebar is collapsed (defaults to expanded),
 			// persisted per-actor, per-user.
 			context.stonetop.sidebarCollapsed = getSidebarCollapsed(this.actor?.id);
@@ -2156,6 +2193,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const companionDef            = context.stonetop.companionDef ?? null;
 			// 4+Prosperity lives on the snapshot's OUTFIT (InventorySnapshot is { outfit, possessions, ... }).
 			context.stonetop.followers    = this._buildFollowersData(playbookDoc, context.stonetop.inventory?.outfit?.prosperity ?? null, crewStats, companionBonuses, crewDef, companionDef, this._learnedMoveNames());
+			// Who stood apart from their group when this was drawn (group-member-actors.js#onTokenGroupMember).
+			this._groupApartSignature = context.stonetop.followers?.apartSignature ?? "";
 			context.stonetop.hasFollowers = !!(
 				context.stonetop.followers.animalCompanion ||
 				context.stonetop.followers.crew ||
@@ -2416,12 +2455,12 @@ export function createStonetopCharacterSheetClass(Base) {
 				: [];
 			const hurtFollowers = hurtBodies.length;
 			// Recover leaves out a body whose Recover is spent until it takes more damage (audit ROAD-4); the
-			// crew's own Supplies can pay for its members (ROAD-3): follower-rest.js#recoverFollowerPlan, as the
+			// followers' own food can pay for them (ROAD-3): follower-rest.js#recoverFollowerPlan, as the
 			// window and the press read them. Convalesce counts every hurt body.
 			const recoverPlan = recoverFollowerPlan(this.actor, hurtBodies);
 			context.stonetop.recover = this._buildRecoverData(context.stonetop, {
 				hurtFollowers: recoverPlan.bodies.length,
-				crewSuppliesHeld: recoverPlan.crewHeld,
+				followerFoodHeld: recoverPlan.foodHeld,
 			});
 			context.stonetop.convalesce = this._buildConvalesceData(context.stonetop, { hurtFollowers });
 			// Bolster's card says what Preparation is held now, and for what (bolster.js holds it).
@@ -2665,7 +2704,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		// supplies stand in the way of, and heals followers who are hurt (p.240, p.473), so the card opens
 		// for either even when this character's own HP can't be recovered. `hurtFollowers` counts the
 		// follower bodies below max (follower-rest.js#hurtFollowerBodies).
-		_buildRecoverData(snapshot, { hurtFollowers = 0, crewSuppliesHeld = 0 } = {}) {
+		_buildRecoverData(snapshot, { hurtFollowers = 0, followerFoodHeld = 0 } = {}) {
 			const locked      = !!this.actor.getFlag(STONETOP_SCOPE, "recover.spent");
 			// Only what may actually pay for a Recover is counted: a pack full of provisions is
 			// not an answer to "can you Recover?" (supply-cost.js, Book I p.89), and counting it
@@ -2698,8 +2737,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const canPay      = suppliesLeft > 0 || othersPay;
 			const canRecover  = able && !locked && canPay && !atFullHp;
 			const canTend     = able && (snapshot.debilities ?? []).some(d => d.active);
-			// The crew pays its own members' Recover from its own Supplies first (Book I p.472-473, audit ROAD-3).
-			const followersCanRecover = followersAble && hurtFollowers > 0 && (canPay || crewSuppliesHeld > 0);
+			// Followers pay for their Recover from their own food first (Book I p.472-473, audit ROAD-3).
+			const followersCanRecover = followersAble && hurtFollowers > 0 && (canPay || followerFoodHeld > 0);
 
 			let hint = null;
 			if (unliving)               hint = { icon: "fa-ghost",               text: game.i18n.localize(`stonetop.specialMoves.recover.${followersCanRecover ? "unlivingFollowersHint" : "unlivingHint"}`) };
@@ -2880,6 +2919,14 @@ export function createStonetopCharacterSheetClass(Base) {
 		_buildFollowersData(playbookDoc, prosperity = null, crewStats = { memberHp: 6, armor: 0, damageDie: "d6", rollMod: 1 }, companionBonuses = { hp: 0, armor: 0, traitPicks: 0 }, crewDef = playbookDoc?.crew ?? null, companionDef = playbookDoc?.animalCompanion ?? null, learned = null) {
 			const ownsLearned = learned ? name => learned.has(name) : name => ownsLearnedMoveNamed(this.actor, name);
 			const sf = resolvedFlags(this.actor);
+			// A ◇ of supplies, for the crew's grid and the pips under a follower's ticked supplies line. Read once: it reads the steading.
+			let usesPerSupply = 4;
+			try { usesPerSupply = this._stonetopCharacter.getUsesPerSupply() || 4; } catch { /* a character with no steading reader: the book's 4 */ }
+			// Members on their own on the scene their group is on leave its Group Fight counts, as they leave the
+			// fight's (group-member-rows.js#groupsApartHere, Book I p.416). The signature lets a token placed or
+			// removed redraw the sheet only when it changes these (onTokenGroupMember).
+			const apartHere = groupsApartHere(this.actor);
+			const fightTally = (card, standing, size) => withoutMembersApart({ standing, size }, sf, card, apartHere.get(`${card.ftype}:${card.slug}`));
 			// Which collapsible crew sections are expanded. Seeded from the persisted
 			// per-actor setting in the constructor (so it survives a sheet reopen);
 			// the ??= is just a defensive fallback.
@@ -3153,7 +3200,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				// agree, so keep both citations: errata to either one stops them agreeing. The
 				// steading's Mill is where they already part: it adds 1 use to each ◇ of supplies, and
 				// nothing to the small items (StonetopCharacter#getUsesPerSupply, 4+0 unread).
-				const pipsPerSet      = this._stonetopCharacter.getUsesPerSupply();
+				const pipsPerSet      = usesPerSupply;
 				const suppliesRaw     = sf.crew?.supplies;
 				// A short (or absent) stored array just reads as unfilled sets — every lookup below
 				// defaults to 0 — so it never needs padding out to the roster's length here.
@@ -3203,6 +3250,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				});
 				const crewAliveCount = crewIndividuals.filter(m => m.hpCurrent > 0).length
 				                     + crewAnonMembers.filter(m => m.hpCurrent > 0).length;
+				const crewFight = fightTally({ ftype: "crew", slug: "" }, crewAliveCount, crewSize);
 				// Abstracted "treat the whole group as one combatant" pool, tracked
 				// independently of per-member HP (Followers in Fights, p.409/473).
 				//
@@ -3370,7 +3418,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					namedCount:        crewNamedCount,
 					size:              crewSize,
 					anonMembers:       crewAnonMembers,
-					memberCount:       crewAliveCount,
+					memberCount:       crewFight.standing,
 					groupHpCurrent:    crewGroupHpCurrent,
 					groupHpMax:        crewGroupHpMax,
 					readinessPips:     crewReadinessPips,
@@ -3407,6 +3455,8 @@ export function createStonetopCharacterSheetClass(Base) {
 					roster:         [...crewIndividuals, ...crewAnonMembers],
 					aliveCount:     crewAliveCount,
 					size:           crewSize,
+					fightAlive:     crewFight.standing,
+					fightSize:      crewFight.size,
 					groupHpCurrent: crewGroupHpCurrent,
 					groupHpMax:     crewGroupHpMax,
 				});
@@ -3638,7 +3688,9 @@ export function createStonetopCharacterSheetClass(Base) {
 						card.groupHpCurrent = groupHpCurrent;
 						card.groupHpMax     = groupHpMax;
 						card.groupMemberHp  = memberHpMax;
-						card.memberCount    = anonMembers.filter(m => m.hpCurrent > 0 && !m.dead).length;
+						const groupAlive    = anonMembers.filter(m => m.hpCurrent > 0 && !m.dead).length;
+						const groupFight    = fightTally({ ftype: "custom", slug: id }, groupAlive, size);
+						card.memberCount    = groupFight.standing;
 						card.groupSectionsOpen = {
 							roster:     this._openCrewSections.has(`roster:custom:${id}`),
 							groupFight: this._openCrewSections.has(`groupFight:custom:${id}`),
@@ -3648,8 +3700,10 @@ export function createStonetopCharacterSheetClass(Base) {
 						// in finalize (withGroupFight), after any hand-edited Damage.
 						groupFightInputs.set(card, {
 							roster:     anonMembers,
-							aliveCount: card.memberCount,
+							aliveCount: groupAlive,
 							size,
+							fightAlive: groupFight.standing,
+							fightSize:  groupFight.size,
 							groupHpCurrent,
 							groupHpMax,
 						});
@@ -3719,6 +3773,13 @@ export function createStonetopCharacterSheetClass(Base) {
 			// carries them pipe-joined (orderCsv), the one place they become a string.
 			const withOrderData = (card) => {
 				if (!card) return card;
+				// The crew's gear is its pip map and its Supplies its own grid; everyone else's supplies are gear lines,
+				// a ◇ per member on a custom group's (follower-supplies.js#followerSupplySets). Use up reads the two numbers.
+				if (card.ftype !== "crew" && Array.isArray(card.gear)) {
+					card.ownSupplyPerSet = usesPerSupply;
+					card.ownSupplySets   = followerSupplySets(sf, card.ftype, card.slug ?? "");
+					for (const line of card.gear) line.supplyPips = supplyLinePips(line, usesPerSupply, card.ownSupplySets);
+				}
 				const tags = cleanList((card.tags ?? []).map(t => (typeof t === "string" ? t : t?.label)));
 				card.orderTags    = tags;
 				card.orderTagsCsv = orderCsv(tags);
@@ -3942,7 +4003,22 @@ export function createStonetopCharacterSheetClass(Base) {
 				card.canReset = this.isEditable && !card.dead && followerHasInventoryToClear(sf, card.ftype, card.slug ?? "");
 				return card;
 			};
-			const finalize = (card) => withParty(withFolds(withOrderData(withExceptional(withOutfit(withConditions(withTagEdits(withSectionEdits(withBarkskin(withGroupFight(withStatOverrides(card)))))))))));
+			// A one-body follower whose HP is their NPC's (follower-fate.js#linkedFollowerNpc) shows the NPC's max as
+			// well as its value: Recover, Make Camp and the token all heal to the NPC's max, so the box must count to it.
+			// The card's own max stays for the pencil's field (`hpCardMax`), and the tooltip says where the number comes from.
+			const withNpcHp = (card) => {
+				if (!card || card.isGroup || !card.hpFollower || typeof card.hpMax !== "number") return card;
+				const npc = linkedFollowerNpc(sf, card.ftype, card.slug ?? "", followerActorFromLink);
+				const hp = linkedNpcHp(npc);
+				const max = hp?.max;
+				if (!hp || max === card.hpMax) return card;
+				card.hpCardMax = card.hpMax;
+				card.hpMax = max;
+				card.hpCurrent = hp.value;
+				card.hpNpcNote = game.i18n.format("stonetop.character.followers.npcHp.maxFromNpc", { name: npc.name ?? "", max, card: card.hpCardMax });
+				return card;
+			};
+			const finalize = (card) => withParty(withFolds(withOrderData(withExceptional(withOutfit(withConditions(withTagEdits(withSectionEdits(withBarkskin(withNpcHp(withGroupFight(withStatOverrides(card))))))))))));
 			// Playbook possession-followers (the Would-be Hero's dog, the Ranger's Hounds,
 			// the Blessed's Mastiffs) ship as gear text; offer to materialize any the PC
 			// holds but hasn't added yet as a follower card (deduped by sourceUuid, like
@@ -3975,9 +4051,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// (ftype, slug) pair the card wrapper carries in its dataset. Built here for the
 			// same reason the portrait index is: this is where a card is finished, and the
 			// dragstart handler must be able to answer synchronously.
-			this._followerDragData = new Map(Object.values(groups).flat()
-				.filter(card => card?.ftype)
-				.map(card => [`${card.ftype}:${card.slug ?? ""}`, _followerDragSnapshot(card, this.actor)]));
+			this._followerDragData = _followerDragSnapshots(Object.values(groups).flat(), this.actor);
 			// A crew the character is owed but has never been given: Crew learned through another
 			// playbook's move (which onboarding never asks about), or a Marshal whose onboarding
 			// stopped short of its crew step. The add bar offers "Create your crew" (_onCreateCrew).
@@ -3990,7 +4064,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// They start with loyalty 2"), until one made from it is on the sheet (homebrew-roll-bends.js).
 			const backgroundFollower = backgroundFollowerOffer(playbookDoc, this._stonetopCharacter?.background?.selectedSlug, customMap);
 			this._backgroundFollower = backgroundFollower;
-			return { ...groups, possessionFollowerOffers, crewSetupOffer, companionSetupOffer, backgroundFollower };
+			return { ...groups, possessionFollowerOffers, crewSetupOffer, companionSetupOffer, backgroundFollower, apartSignature: apartSignature(apartHere) };
 		}
 
 		// `borrowed`: the list is the Lightbearer's, drawn on through Invoke the Sun God by someone
@@ -5181,6 +5255,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				.catch(err => console.error("Stonetop | follower actor creation failed", err));
 			syncFollowerActors(this.actor, followerSnapshots)
 				.catch(err => console.error("Stonetop | follower actor sync failed", err));
+			// A group member placed on their own keeps the group's max HP, armor and damage (group-member-actors.js).
+			syncGroupMemberActors(this.actor, followerSnapshots)
+				.catch(err => console.error("Stonetop | group member sync failed", err));
 			// The crew's NAMED members are people of their own, beside the crew's group actor: each
 			// gets a Person in Followers, kept in step both ways (crew-people.js). In that order, so a
 			// member named this render is linked before anything tries to sync them.
@@ -5211,6 +5288,18 @@ export function createStonetopCharacterSheetClass(Base) {
 				// of a number field, or selected text out of a textarea, must not be hijacked into
 				// dropping a token. The grip and the rest of the card body still start the drag.
 				if (ev.target.closest?.("input, textarea, select, button, a, [contenteditable]")) return;
+				// A roster row places that ONE member, as an NPC of their own (group-member-actors.js); the rest of
+				// a group's card places the group.
+				const member = ev.target.closest?.("[data-member-follower]");
+				// A fallen member stays on the roster only to keep the group's floor: nobody to put on the map.
+				if (member?.classList.contains("is-dead")) { ev.preventDefault(); ev.stopPropagation(); return; }
+				const memberPayload = member ? this._groupMemberDragPayload(member, card) : null;
+				if (memberPayload) {
+					ev.stopPropagation();
+					ev.dataTransfer.setData("text/plain", JSON.stringify(memberPayload));
+					ev.dataTransfer.effectAllowed = "copy";
+					return;
+				}
 				const payload = this._followerDragData?.get(`${card.dataset.ftype}:${card.dataset.slug ?? ""}`);
 				if (!payload) { ev.preventDefault(); return; }
 				ev.stopPropagation();
@@ -5668,7 +5757,19 @@ export function createStonetopCharacterSheetClass(Base) {
 				const { path, list } = readFollowerGear(el.dataset.ftype, el.dataset.slug);
 				const i = Number(el.dataset.index);
 				if (!path || !list[i]) return;
-				list[i].checked = el.checked;
+				// A supplies line ticked empty is a fresh ◇ (follower-supplies.js#gearLineTicked).
+				list[i] = gearLineTicked(list[i], el.checked);
+				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+			});
+			// A follower's own supplies, one pip per use on the ticked supplies line (follower-supplies.js): a pip
+			// ticked fills to it, unticked empties down to it, as the crew's grid does.
+			html.find(".stonetop-follower-supply-pip").on("change", async ev => {
+				const el = ev.currentTarget;
+				const { path, list } = readFollowerGear(el.dataset.ftype, el.dataset.slug);
+				const i = Number(el.dataset.index);
+				const pip = Number(el.dataset.pip);
+				if (!path || !list[i] || !Number.isInteger(pip)) return;
+				list[i] = { ...list[i], uses: el.checked ? pip + 1 : pip };
 				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 			html.find(".stonetop-follower-gear-label").on("change", async ev => {
@@ -5919,8 +6020,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 			// Crew supplies pip circles — one set (one ◇ of supplies) per member, stored as an
 			// array of use counts. The array grows to reach whichever set was clicked rather than
-			// to a fixed length, so it tracks the roster the way the rendered grid does.
-			html.find(".stonetop-crew-supplies-pip").on("change", async ev => {
+			// to a fixed length, so it tracks the roster the way the rendered grid does. Only the crew's grid: a
+			// follower's supplies pips wear the same skin and write their own gear line (.stonetop-follower-supply-pip).
+			html.find(".stonetop-crew-supplies-grid .stonetop-crew-supplies-pip").on("change", async ev => {
 				const setIdx = Number(ev.currentTarget.dataset.set);
 				const pipIdx = Number(ev.currentTarget.dataset.pip);
 				const newVal = ev.currentTarget.checked ? pipIdx + 1 : pipIdx;
@@ -13282,7 +13384,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			};
 			// A whole group at ONE foe "effectively Aid themselves" (p.414; p.473 "likely with advantage"): its
 			// Clash or Let Fly opens with that advantage ticked, removable (audit FOE-10).
-			const standing = groupFollowerStanding(resolvedFlags(this.actor), { ftype, slug })?.standing ?? 0;
+			const standing = this._groupStandingHere({ ftype, slug });
 			if (standing > 1 && !follower.member) {
 				follower = { ...follower, groupAid: orderedFoeBodies({ character: this.actor, fighter: followerInFight(this.actor, { ftype, slug }) }) <= 1 };
 			}
@@ -13345,6 +13447,17 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
+		 * How many of a group follower's members are standing and fighting as the group, as its card's Group Fight
+		 * counts them: less those with a token of their own on the scene the group is on (group-member-rows.js
+		 * #groupsApartHere, Book I p.416), so an order's pile-on and Aid match the Swarm row and the token's die.
+		 */
+		_groupStandingHere(which) {
+			const sf = resolvedFlags(this.actor);
+			const apart = groupsApartHere(this.actor).get(`${which.ftype}:${which.slug ?? ""}`);
+			return withoutMembersApart(groupFollowerStanding(sf, which), sf, which, apart)?.standing ?? 0;
+		}
+
+		/**
 		 * A follower's blow, off their card: aimed like every other damage roll, as the follower's own token
 		 * when they have one in the fight, else by this character's fight (combat/attack-flow.js
 		 * #rollFollowerDamageAt). The tags and armor clause come off the card's own damage line, read as an
@@ -13373,7 +13486,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				fighter: lone ? null : followerInFight(this.actor, which),
 				formula: roll, label: blowLabel, attacker,
 				keywords, weapon, rollMode, seeded,
-				group: !lone && (groupFollowerStanding(resolvedFlags(this.actor), which)?.standing ?? 0) > 1,
+				group: !lone && this._groupStandingHere(which) > 1,
 				shiftKey,
 				// Which follower strikes, so a Focus Fire order is answered once by them (the crew as one).
 				which: { ftype: which.ftype, slug: which.slug },
@@ -13400,7 +13513,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			const lone = !!member;
 			const attacker = (lone && memberName) || card.name || `${this.actor.name}'s follower`;
-			const standing = lone ? 1 : (groupFollowerStanding(resolvedFlags(this.actor), which)?.standing ?? 0);
+			const standing = lone ? 1 : this._groupStandingHere(which);
 			const foes = standing > 1 ? orderedFoeBodies({ character: this.actor, fighter: followerInFight(this.actor, which) }) : 1;
 			const roll = orderedBlowFormula(die, { standing, foes, member: lone, extraDice });
 			const piled = standing > 1 && foes <= 1;
@@ -13498,6 +13611,40 @@ export function createStonetopCharacterSheetClass(Base) {
 		/** Forget a crew card still being built: the character changed, so the next ask builds anew. */
 		forgetCrewCard() {
 			this._crewCardBuild = null;
+		}
+
+		/**
+		 * A roster row's drag payload (group-member-actors.js#groupMemberDragPayload), read off the row as drawn
+		 * (its name, face and HP box) and the group's card (armor, damage), with the roster's number now, so the
+		 * drop finds the same member if someone above them is struck off meanwhile. Null when the row is not
+		 * one this sheet drew.
+		 *
+		 * @param {HTMLElement} el    the row, carrying data-member-follower / -slug / -index / -name
+		 * @param {HTMLElement} card  its card, carrying data-ftype / data-slug
+		 */
+		_groupMemberDragPayload(el, card) {
+			const { memberFollower: follower, memberSlug: slug = "", memberIndex, memberName = "" } = el.dataset;
+			const index = Number(memberIndex);
+			if (!follower || !Number.isInteger(index)) return null;
+			const group = this._followerDragData?.get(`${card.dataset.ftype}:${card.dataset.slug ?? ""}`)?.follower ?? {};
+			const box = el.querySelector(".stonetop-follower-hp-input");
+			// The STORED face and its frame, not the drawn <img>: a member with no face is drawn with the roster's
+			// placeholder (roster-portraits.js#rosterAvatar, never stored), and a framed one draws its crop by style.
+			const avatarRef = this._rosterAvatarRef(el.querySelector(".stonetop-roster-avatar"));
+			const face = avatarRef ? readRosterPortrait(this.actor, avatarRef.kind, avatarRef.slug, avatarRef.index) : { img: "", portraitFrame: null };
+			const groupName = card.dataset.ftype === "crew"
+				? String(this.actor.getFlag(STONETOP_SCOPE, "crew.name") ?? "").trim()
+				: String(group.name ?? "").trim();
+			return groupMemberDragPayload({
+				characterUuid: this.actor.uuid,
+				ref: rosterRef(readableFlags(this.actor), { follower, slug, index }),
+				name: memberName,
+				groupName,
+				img: face.img,
+				portraitFrame: face.portraitFrame,
+				hp: { value: Number(box?.value), max: Number(box?.max) },
+				group,
+			});
 		}
 
 		/**
@@ -13888,8 +14035,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			const payers    = supplyPayersFor(this.actor, SUPPLY_PURPOSE.RECOVER);
 			const canPay    = purses.total > 0 || payers.length > 0;
 			// Followers who are hurt Recover too, a use each (p.240, p.473), whatever the PC's own HP; not one whose
-			// Recover is spent until they take more damage (audit ROAD-4), and only a crew member when the crew's
-			// own Supplies (Book I p.472-473, audit ROAD-3) are all there is to pay with (recoverFollowerPlan).
+			// Recover is spent until they take more damage (audit ROAD-4), and none when the followers' own food
+			// (Book I p.472-473, audit ROAD-3) is all there is to pay with and it is gone (recoverFollowerPlan).
 			const plan      = recoverFollowerPlan(this.actor, await hurtFollowerBodies(this.actor), { canPay });
 			const bodies    = plan.bodies;
 			// The Unliving with no follower to Recover for: said before the snapshot is built, since only
@@ -13958,9 +14105,11 @@ export function createStonetopCharacterSheetClass(Base) {
 					</div>
 					${_payWithFieldHtml(purses, payers, "Pay with")}
 					${carers.length ? _recoverCareHtml(carers) : ""}
-					${_restFollowersHtml(bodies, {
+					${restFollowersHtml(bodies, {
 						legend: game.i18n.format("stonetop.specialMoves.recover.followersLegend", { heal: healAmount }),
 						gain:   b => Math.min(b.max, b.from + healAmount),
+						// With no pack to pay from, the followers' own food is all there is (recoverFollowerPlan).
+						limit:  canPay ? null : plan.foodHeld,
 					})}
 					<p class="stonetop-homestead-note">${_esc(guide.note)} You can't gain this benefit again until you take more damage.</p>
 				</form>`,
@@ -13968,6 +14117,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				default: "recover",
 				render: html => {
 					bringDialogToFront(html);
+					wireRestFollowerLimit(html);
 					if (carers.length) _wireRecoverCare(html, { hp, base: healAmount, carers, slow, selfPart: self });
 				},
 			}, { width: 480, classes: this._pastDeathWindowClasses(["dialog", "stonetop", "stonetop-recover-dialog"]) }).render(true);
@@ -14062,10 +14212,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			const followerIds = plan.healing.map(b => b.id);
 			if (!self && !followerIds.length) return void ui.notifications?.warn(game.i18n.localize("stonetop.specialMoves.recover.nothingPicked"));
-			// The crew's members pay out of the crew's own Supplies first (plan.crewPays); only what those can't
-			// cover falls to a pack.
-			const crewPays = plan.crewPays;
-			const uses = (self ? 1 : 0) + followerIds.length - crewPays;
+			// Followers pay out of their own food first (plan.foodPays); only what it can't cover falls to a pack.
+			const foodPays = plan.foodPays;
+			const uses = (self ? 1 : 0) + followerIds.length - foodPays;
 			// Whose purse: this character's, or the payer's, read live either way.
 			const payerActor = payer && uses > 0 ? (game.actors?.get?.(payer.id) ?? null) : null;
 			if (payer && uses > 0 && !payerActor) return void ui.notifications?.warn(game.i18n.localize("stonetop.specialMoves.recover.noSuppliesHint"));
@@ -14130,9 +14279,21 @@ export function createStonetopCharacterSheetClass(Base) {
 				: null;
 			const spentRow = payerActor ? paidBy?.row : own?.row ?? null;
 			if (uses > 0 && !spentRow) return;
-			// The crew's share, out of its own Supplies, read live at the write (camp-store.js#crewSuppliesOf).
-			const crewNow = crewPays > 0 ? crewSuppliesOf(this.actor) : null;
-			const crewLeft = crewNow ? Math.max(0, crewNow.held - crewPays) : 0;
+			// The followers' share, out of their own food, read live at the write; each eats their own first
+			// (follower-rest.js#recoverFoodOf: those travelling and those healed, never one who stayed home unhurt).
+			const foodNow = foodPays > 0 ? recoverFoodOf(this.actor, plan.healing) : null;
+			const foodLeft = foodNow ? Math.max(0, foodNow.held - foodPays) : 0;
+			// Eaten meanwhile (a camp, another Recover): the pack has paid already, so the uses the food no longer
+			// holds are heals nobody paid for, and that many followers go without, the last ticked first.
+			const foodShort = foodNow ? Math.max(0, foodPays - foodNow.held) : 0;
+			const healIds = foodShort ? followerIds.slice(0, Math.max(0, followerIds.length - foodShort)) : followerIds;
+			const fed = plan.healing.filter(b => healIds.includes(b.id));
+			if (foodShort) {
+				const unfed = plan.healing.filter(b => !healIds.includes(b.id));
+				ui.notifications?.warn(game.i18n.format("stonetop.specialMoves.recover.followersFoodShort", {
+					names: joinNames(unfed.map(b => b.name)), count: unfed.length === 1 ? "was" : "were",
+				}));
+			}
 			if (paidBy?.refused) {
 				ui.notifications?.warn(stockGone(paidBy.refused));
 				self = false;
@@ -14143,7 +14304,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const why = recoverRefusal(this.actor, { self: true });
 				if (why) {
 					ui.notifications?.warn(stockGone(`${why} ${payerActor.name}'s supplies were already spent.`));
-					if (!followerIds.length) return;
+					if (!healIds.length) return;
 					self = false;
 				}
 			}
@@ -14157,7 +14318,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// A payer's uses were their own write; a Recover for followers alone leaves this character's HP be.
 			const update = {
 				...(own?.update ?? {}),
-				...(crewNow ? crewNow.leaving(crewLeft) : {}),
+				...(foodNow ? foodNow.leaving(foodLeft, recoverFoodEaters(fed)) : {}),
 				...(self ? {
 					"system.attributes.hp.value": newHp,
 					"flags.stonetop-pwd.recover.spent": true,
@@ -14170,15 +14331,23 @@ export function createStonetopCharacterSheetClass(Base) {
 			const followerWis = care ? Math.max(0, Math.trunc(Number(care.carer.wis) || 0)) : 0;
 			// Each body healed has had its Recover until it takes more damage (audit ROAD-4, E10): `lock` writes that
 			// in the same update as their boxes.
-			const healed = followerIds.length
-				? await restFollowers(this.actor, followerIds, { heal: base + followerWis, moveName: "Recover", lock: true })
+			const healed = healIds.length
+				? await restFollowers(this.actor, healIds, { heal: base + followerWis, moveName: "Recover", lock: true })
 				: [];
 
 			const rows = spentRow ? [spentRow] : [];
-			if (crewNow) {
+			if (foodNow) {
+				const whose = followerFoodWhose(foodNow.label);
+				// Whose food went, named as the window named the bodies (camp-store.js#followerFoodOf `eaten`).
+				const names = new Map(plan.healing.filter(b => !b.card).map(b => [b.id, b.name]));
+				const from = whose === "followers"
+					? followersFoodFromText(foodNow.eaten(foodLeft, recoverFoodEaters(fed), names))
+					: "";
 				rows.push({
-					label: game.i18n.localize("stonetop.specialMoves.recover.crewSuppliesRow"),
-					value: game.i18n.format("stonetop.specialMoves.recover.crewSuppliesSpent", { uses: countOf(crewPays, "use"), left: crewLeft }),
+					label: game.i18n.localize(`stonetop.specialMoves.recover.${whose}SuppliesRow`),
+					value: game.i18n.format(`stonetop.specialMoves.recover.${whose}SuppliesSpent`, {
+						uses: countOf(Math.min(foodPays, foodNow.held), "use"), left: foodLeft, from: from ? `: ${from}` : "",
+					}),
 				});
 			}
 			if (self) rows.push({ label: "HP", value: `${oldHp} → ${newHp} (+${newHp - oldHp})` });
@@ -14406,7 +14575,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					${unliving ? "" : `<p class="stonetop-homestead-note"><em>When you rest for a few weeks under the care of a healer,</em> heal any problematic wounds that can heal. If you have suffered a permanent injury or impairment, either retire or Make a Plan to adapt to it.</p>`}
 					${healSection}
 					${permSection}
-					${_restFollowersHtml(bodies, { legend: game.i18n.localize("stonetop.specialMoves.convalesce.followersLegend"), gain: b => b.max })}
+					${restFollowersHtml(bodies, { legend: game.i18n.localize("stonetop.specialMoves.convalesce.followersLegend"), gain: b => b.max })}
 				</form>`,
 				buttons: {
 					convalesce: {
@@ -14540,6 +14709,26 @@ export function createStonetopCharacterSheetClass(Base) {
 			const card = (await this._followerCards()).find(c => c?.ftype === ftype && (c.slug ?? "") === (slug ?? ""));
 			if (!card || typeof card.hpMax !== "number") return null;
 			return { max: card.hpMax, current: card.hpCurrent };
+		}
+
+		/**
+		 * One follower card's drag snapshot (`_followerDragSnapshot`), or null for no such card: the card's
+		 * finished numbers, for a reader with the Followers tab closed. The GM's client giving a recruited
+		 * NPC their follower's stats reads it (recruited-npc-stats.js), and so does the sweep that does the
+		 * same for followers recruited before that existed (migration/recruited-npc-stats.js).
+		 */
+		async followerDragSnapshot(ftype, slug = "") {
+			const card = (await this._followerCards()).find(c => c?.ftype === ftype && (c.slug ?? "") === (slug ?? ""));
+			return card ? _followerDragSnapshot(card, this.actor) : null;
+		}
+
+		/**
+		 * Every follower card's drag snapshot, keyed `${ftype}:${slug}`, from ONE build of the cards: for
+		 * a reader that wants several (the recruited-NPC sweep), which would otherwise rebuild every card
+		 * once per follower it asks about.
+		 */
+		async followerDragSnapshots() {
+			return _followerDragSnapshots(await this._followerCards(), this.actor);
 		}
 
 		/**

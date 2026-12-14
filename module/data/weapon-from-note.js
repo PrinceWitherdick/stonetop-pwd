@@ -51,6 +51,10 @@ const CREATURE_LINE_RE = /\bHP\s*\d/i;
 // ("5 hours", "~15-30 minutes").
 const BURNS_FOR_RE = /\blasts?\b|\b(?:hours?|minutes?|days?|nights?)\b/i;
 
+// A LIGHT WHOSE TAGS ARE A RANGE AND NOTHING ELSE: the bullseye lantern's "near", the glowing Brightberry's "hand"
+// (Book II p.459). A light source carries range tags as a weapon does (Book I p.437), so only its name tells.
+const LIGHT_NAME_RE = /\b(?:brightberry|lantern|lamp)\b/i;
+
 // "x piercing", whose value is the steading's Prosperity. The one piercing form PIERCING_RE does
 // not cover, and read in two places below — as a piercing value, and as evidence of a weapon.
 const PROSPERITY_PIERCING_RE = /(^|[\s,(])x\s*piercing\b/i;
@@ -98,8 +102,8 @@ export function ownDamageDie(text) {
  * WEAPON_META-shaped metadata read off an item's own name + tag line, or null when the tag line
  * does not describe a weapon.
  *
- * @param {string} name  the item's name, used only as the weapon's display name — markup and, for
- *        a gear choice that prints its name and its line as one, the trailing prose are dropped
+ * @param {string} name  the item's name, used as the weapon's display name and to know a light by —
+ *        markup and, for a gear choice that prints its name and its line as one, the trailing prose are dropped
  * @param {string} note  its tag line ("close, +1 damage, 1 piercing, messy, magical")
  * @param {{ammo?: boolean}} [opts]  `ammo` when the item carries a uses/ammo track, which is what
  *        gates Let Fly's "deplete your ammo" pick — a property of the ITEM's resource track, not
@@ -120,7 +124,7 @@ export function weaponMetaFromNote(name, note, { ammo = false } = {}) {
 	// is an ILLUMINATION radius and not a weapon's reach. This is the whole of the difference
 	// between the torch and the naphtha, which the book otherwise writes alike. A knife saying
 	// only "hand, magical" is untouched: it claims neither an area nor an hour.
-	if (!statesDamage(text) && (has(text, "area") || BURNS_FOR_RE.test(text))) return null;
+	if (!statesDamage(text) && (has(text, "area") || BURNS_FOR_RE.test(text) || LIGHT_NAME_RE.test(displayName(name)))) return null;
 
 	// "+N damage". The bare "damage" in a stat block ("damage d10") is not a bonus, so the sign
 	// is required — which is exactly how the book writes a weapon's bonus.

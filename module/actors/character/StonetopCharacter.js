@@ -128,7 +128,7 @@ import {moveChatCard, postMoveNote} from "../../utils/chat.js";
 import {isFixedRollValue, normalizeRollType, ROLL_LABELS_BY_TYPE} from "../../utils/roll-types.js";
 import {buildCustomMoveData} from "../../utils/custom-move-data.js";
 import { clampInt } from "../../utils/clamp-int.js";
-import {buildInventoryItemData, readInventoryItemData, WRITEUP_EDITED_FLAG} from "../../utils/inventory-item-data.js";
+import {addNoteTag, buildInventoryItemData, readInventoryItemData, usesLeadTags, WRITEUP_EDITED_FLAG} from "../../utils/inventory-item-data.js";
 import { bronzeRowOf } from "./bronze-lines.js";
 import {ARTIFACT_STATE, concealArtifactFields, isArtifactUpgrade, normalizeArtifactState} from "./artifact-identify.js";
 import {isLoveLetter, isResolvedLoveLetter, isDraftLoveLetter} from "./love-letters.js";
@@ -681,7 +681,7 @@ function _transformPiercingNote(note, prosperity) {
 function _withWeaponsOfWarPiercing(item, weaponsOfWar) {
 	const note = item?.note ?? "";
 	if (!weaponsOfWar || !WEAPONS_OF_WAR_PIERCING.has(item?.slug) || /piercing/i.test(note)) return note;
-	return note ? `${note}, x <em>piercing</em>` : "x <em>piercing</em>";
+	return addNoteTag(note, "x <em>piercing</em>");
 }
 
 // A gear-bearing `choices` option (Weapons of War) leads its label with the run of ◇/◆
@@ -1851,7 +1851,9 @@ export class StonetopCharacter {
 					.withTitle(res.title ?? null)
 					.withLabels(res.labels ?? [])
 					.build() : null)
-				.withResourceFirst(outfitItem.resourceFirst ?? false)
+				.withResourceFirst(usesLeadTags(outfitItem))
+				.withArtifact(outfitItem.lore ? { lore: outfitItem.lore } : null)
+				.withInsertName(outfitItem.insertName ?? null)
 				.withIsCustom(false)
 				.withOwnedId(null)
 				.withTwoCol(outfitItem.twoCol)
@@ -1919,7 +1921,7 @@ export class StonetopCharacter {
 			// Persuade"), so the whisky reads as one phrase. Only grants carry it; write-ins
 			// pass no grant, so it stays null.
 			.withResourceSuffix(grant?.resourceSuffix ?? null)
-			.withResourceFirst(read.resourceFirst)
+			.withResourceFirst(usesLeadTags(read))
 			.withIsCustom(true)
 			.withOwnedId(item._id)
 			.withTwoCol(false)

@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import Handlebars from "handlebars";
 import { buildItemReadout, isGearItem } from "../../module/item/item-readout.js";
 import { treasureItemData } from "../../module/utils/treasure-drops.js";
-import { buildInventoryItemData } from "../../module/utils/inventory-item-data.js";
+import { addNoteTag, buildInventoryItemData, usesLeadTags } from "../../module/utils/inventory-item-data.js";
+import { TREASURE_CATALOG } from "../../module/data/treasure-catalog.js";
 import { ARTIFACT_STATE } from "../../module/actors/character/artifact-identify.js";
 
 // What an item's OWN sheet prints. The gap this closes: gear metadata lives under
@@ -95,11 +98,72 @@ describe("buildItemReadout — a Book II treasure", () => {
 
 	it("prints the book's write-up that the character sheet already showed", () => {
 		const out = buildItemReadout(treasureItemData(WHISKY));
-		expect(out.isTreasure).toBe(true);
 		expect(out.artifact.lore).toBe("<p>The good stuff, out of Marshedge.</p>");
 		expect(out.note).toContain("Value 3");
 		expect(out.uses.max).toBe(4);
-		expect(out.uses.title).toBe("draughts");
+		expect(out.uses.marks.map(m => m.label)).toEqual([null, null, null, "draughts"]);
+	});
+});
+
+// The gear row (StonetopCharacter's snapshot) orders its parenthetical by this same rule.
+describe("addNoteTag", () => {
+	it("adds a tag ahead of the Value that closes the line", () => {
+		expect(addNoteTag("<em>close</em>, Value 1", "2 piercing")).toBe("<em>close</em>, 2 piercing, Value 1");
+		expect(addNoteTag("Value 1", "2 piercing")).toBe("2 piercing, Value 1");
+		expect(addNoteTag("<em>close</em>", "2 piercing")).toBe("<em>close</em>, 2 piercing");
+		expect(addNoteTag(null, "2 piercing")).toBe("2 piercing");
+	});
+});
+
+describe("usesLeadTags", () => {
+	it("leads when the tag line carries a Value, or the thing asks for it", () => {
+		expect(usesLeadTags({ note: "<em>fragile</em>, Value 1 to the right person" })).toBe(true);
+		expect(usesLeadTags({ note: "Value 3 to a collector" })).toBe(true);
+		expect(usesLeadTags({ note: "<em>near</em>", resourceFirst: true })).toBe(true);
+	});
+
+	it("does not lead for plain tags, or for a Value inside a sentence", () => {
+		expect(usesLeadTags({ note: "<em>near</em>, x <em>piercing</em>" })).toBe(false);
+		expect(usesLeadTags({ note: "A harvested jar is Value 1 as a sealant" })).toBe(false);
+		expect(usesLeadTags({ note: null })).toBe(false);
+		expect(usesLeadTags()).toBe(false);
+	});
+});
+
+describe("the item sheet's header line", () => {
+	const hb = Handlebars.create();
+	hb.registerHelper("localize", k => k.split(".").pop());
+	hb.registerHelper("format", k => k.split(".").pop());
+	hb.registerHelper("or", (...a) => a.slice(0, -1).some(Boolean));
+	hb.registerHelper("times", n => Array.from({ length: n }));
+	const tpl = hb.compile(fs.readFileSync(new URL("../../templates/item/arcanum-sheet.hbs", import.meta.url), "utf8"));
+	const draw = entry => tpl({ isArcanum: false, simple: buildItemReadout(treasureItemData({ name: "A thing", slug: "a-thing", weight: 0, column: "small", ...entry })) });
+	// A label is set off from its circle by the stylesheet, so by a space here.
+	const header = html => html.split('<div class="stonetop-arcanum-body">')[0].replace(/<span class="stonetop-resource-label">/g, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+
+	it("prints size, tags and Value under the name, above the write-up", () => {
+		expect(header(draw({ note: "beautiful", value: "1", writeup: "<p>Old.</p>" }))).toBe("A thing small, beautiful, Value 1");
+		expect(header(draw({ writeup: "<p>Old.</p>" }))).toBe("A thing small");
+	});
+
+	it("prints the uses ahead of the tags when they end in a Value, so the Value comes last", () => {
+		const dust = TREASURE_CATALOG.find(e => e.name === "A pot full of dust");
+		expect(header(draw(dust))).toBe("A pot full of dust ◇ ○○○ uses fragile, Value 1 to the right person");
+		for (const entry of TREASURE_CATALOG.filter(e => e.uses > 0 && /Value \d/.test(`${e.note} Value ${e.value ?? ""}`))) {
+			expect(header(draw(entry)), entry.name).toMatch(/○ .*Value \d[^○]*$/);
+		}
+	});
+
+	it("keeps the uses after the tags of a thing with no Value", () => {
+		expect(header(draw({ note: "fragile, magical", uses: 3 }))).toBe("A thing small, fragile, magical ○○○ uses");
+	});
+
+	it("never calls an immobile thing small", () => {
+		expect(header(draw({ column: "immobile", note: "immobile, dangerous" }))).toBe("A thing immobile, dangerous");
+	});
+
+	it("draws no empty body for a thing with no write-up", () => {
+		expect(draw({ note: "beautiful" })).not.toContain("stonetop-arcanum-body");
 	});
 });
 

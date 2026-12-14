@@ -1,7 +1,7 @@
 {
   "_id": "UpkDyr7OSJoRu1XX",
   "_key": "!items!UpkDyr7OSJoRu1XX",
-  "name": "Cuirass, boiled leather",
+  "name": "Boiled leather cuirass",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -17,7 +17,8 @@
         "base": 1
       },
       "special": true,
-      "specialCategory": "Armor"
+      "specialCategory": "Armor",
+      "note": "1 armor, Value 1"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

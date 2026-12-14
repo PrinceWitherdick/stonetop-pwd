@@ -4,14 +4,15 @@
   "name": "Uncommon trade tools",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>For carpentry, chandlery, beekeeping, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "uncommon-trade-tools",
       "inventoryColumn": "regular",
       "sortOrder": 42,
-      "note": "carpentry, chandlery, beekeeping, etc.; <em>immobile</em>",
+      "note": "<em>immobile</em>, Value 2",
       "weight": 2,
       "special": true,
       "specialCategory": "Tools & Trades"

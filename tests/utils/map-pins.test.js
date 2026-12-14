@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 import {
 	MAP_PIN_TEXT_COLOR, MAP_PIN_TINT,
 	PLACE_EXIT_ICON_SUFFIX, PLACE_MARKER_ICON_SUFFIX, PLACE_PEAK_ICON_SUFFIX, PUBLIC_MAP_PIN,
-	colorKey, isPlaceMarkerNote,
+	colorKey, isPlaceMarkerNote, noteKind,
 	markerPinKey, markerTextAnchor, markerTipLift, placeMarkerIcon, placeMarkerNoteData,
 	posterMapPins, sameColor,
 } from "../../module/utils/map-pins.js";
@@ -536,6 +536,27 @@ describe("telling a marker apart from everything else on a scene", () => {
 		expect(isPlaceMarkerNote({ texture: { src: "icons/svg/book.svg" } })).toBe(false);
 		expect(isPlaceMarkerNote({ texture: {} })).toBe(false);
 		expect(isPlaceMarkerNote(undefined)).toBe(false);
+	});
+
+	it("noteKind: says what a pin is from the flags its writer stamped, under any scope", () => {
+		// A site wears the same place marker as the book's places, so the icon cannot say which it
+		// is; the label styling, the poster builder's adoption and the prep refit all ask this.
+		const marker = { src: placeMarkerIcon("place") };
+		expect(noteKind({ texture: marker, pageId: "barrow", flags: { "stonetop-pwd": { site: true } } })).toBe("site");
+		expect(noteKind({ texture: marker, flags: { stonetop_pwd: { site: true } } })).toBe("site");
+		expect(noteKind({ texture: { src: "x/threat-note.svg" }, flags: { "stonetop-pwd": { hazard: true } } })).toBe("hazard");
+		expect(noteKind({ texture: marker, flags: { "stonetop-pwd": { posterPin: "place:gordins-delve" } } })).toBe("book");
+		// A lettered disc carries the same flag, keyed by letter.
+		expect(noteKind({ texture: { src: "x/landmark-f.svg" }, flags: { "stonetop-pwd": { posterPin: "f-2" } } })).toBe("book");
+	});
+
+	it("noteKind: reads a pin from before the flags by its marker and whether it links a page", () => {
+		// The book's markers never set `pageId` (placeMarkerNoteData); a site pin always does.
+		const marker = { src: placeMarkerIcon("place") };
+		expect(noteKind({ texture: marker, pageId: null })).toBe("book");
+		expect(noteKind({ texture: marker, entryId: "sites-entry", pageId: "barrow" })).toBe("site");
+		expect(noteKind({ texture: { src: "icons/svg/book.svg" } })).toBe(null);
+		expect(noteKind(undefined)).toBe(null);
 	});
 
 	it("namespaces its idempotency key away from the village map's letters", () => {

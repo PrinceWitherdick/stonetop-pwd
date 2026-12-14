@@ -14,7 +14,7 @@
 // it: those go through follower-hp.js#setFollowerHp, the one writer of an NPC-held follower's HP.
 
 import { followerRoster, followerRosterOf } from "./follower-roster.js";
-import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc, rosterMemberRow } from "./follower-fate.js";
+import { followerFateHpPath, followerHpWriteUpdate, linkedFollowerNpc, linkedNpcHp, rosterMemberRow } from "./follower-fate.js";
 import { followerActorFromLink } from "./follower-actors.js";
 import { readableFlags } from "./StonetopFlags.js";
 import { npcHpWritable, setFollowerHp } from "./follower-hp.js";
@@ -22,7 +22,7 @@ import { groupFollowerMembers } from "../../utils/crew.js";
 import { rosterHpUpdate, rosterMemberHp } from "../../fight/group-hits.js";
 import { count } from "../../camp/camp-rules.js";
 import { memberMax } from "../../camp/camp-followers.js";
-import { crewSuppliesOf } from "../../camp/camp-store.js";
+import { followerFoodOf } from "../../camp/camp-store.js";
 import { plural } from "../../utils/plural.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { isShiftingRow, resolveRosterRef, rosterShiftsPath, rosterStamp } from "./follower-roster-shifts.js";
@@ -53,10 +53,9 @@ export function followerRestBodies(flags, followers = [], { npcFor = null, gm = 
 		if (!group) {
 			if (typeof fol.hpMax !== "number" || !followerFateHpPath(fol.ftype, slug)) continue;
 			const npc = typeof npcFor === "function" ? npcFor(fol) : null;
-			const npcHp = npc?.system?.attributes?.hp ?? null;
-			const linked = !!(npc && count(npcHp?.max));
-			const max = linked ? count(npcHp.max) : count(fol.hpMax);
-			const from = Math.min(max, count(linked ? npcHp.value : fol.hpCurrent));
+			const npcHp = linkedNpcHp(npc);
+			const max = npcHp ? npcHp.max : count(fol.hpMax);
+			const from = npcHp ? npcHp.value : Math.min(max, count(fol.hpCurrent));
 			if (!max || from >= max) continue;
 			out.push({
 				id: `${fol.ftype}:${slug}`, name, from, max, row: { follower: fol.ftype, slug }, npcHeld: !!npc,
@@ -169,30 +168,53 @@ export async function restFollowers(character, ids, {
  *
  * - `hurt`: the bodies below max (only those in `ids`, when the caller ticked some);
  * - `locked`: those whose Recover is spent until they take more damage (audit ROAD-4, the user's ruling E10);
- * - `bodies`: the rest, the ones a Recover can be made for. With `canPay` false nothing but the crew's own
- *   Supplies can pay, so only the crew's members, and none once those Supplies are empty;
+ * - `bodies`: the rest, the ones a Recover can be made for. With `canPay` false nothing but the followers' own
+ *   food can pay, so none once it is empty;
  * - `waiting`: those of `bodies` whose HP is an NPC this client cannot write, with no GM here to write it
  *   (followerRestBodies' `healable: false`), so no use is spent on a heal that could not land;
  * - `healing`: `bodies` without `waiting`, the ones a press heals;
- * - `crewHeld`: what the crew's own Supplies hold, read only when one of `bodies` is a crew member, else 0;
- * - `crewPays`: how many of `healing` those Supplies pay for, "food that the followers brought with them"
- *   (Book I p.472-473, audit ROAD-3), before anything falls to a pack.
+ * - `foodHeld`: what the followers' own food holds (recoverFoodOf: the supplies of those travelling with the party
+ *   and of the followers being healed), read only when there is a body to heal, else 0;
+ * - `foodPays`: how many of `healing` that food pays for, "food that the followers brought with them"
+ *   (Book I p.472-473, audit ROAD-3), before anything falls to a pack. recoverFoodEaters says whose.
  *
  * @param {Actor} character
  * @param {object[]} hurt  followerRestBodies' records
- * @param {{ids?: string[]|null, canPay?: boolean, crewHeld?: (actor: Actor) => number}} [options]
+ * @param {{ids?: string[]|null, canPay?: boolean, foodHeld?: (actor: Actor) => number}} [options]
  */
-export function recoverFollowerPlan(character, hurt, { ids = null, canPay = true, crewHeld = actor => crewSuppliesOf(actor).held } = {}) {
+export function recoverFollowerPlan(character, hurt, { ids = null, canPay = true, foodHeld = (actor, healing) => recoverFoodOf(actor, healing).held } = {}) {
 	const wanted = ids ? new Set(ids) : null;
 	const all = (Array.isArray(hurt) ? hurt : []).filter(b => !wanted || wanted.has(b.id));
 	const open = recoverableBodies(readableFlags(character), all);
 	const locked = all.filter(b => !open.includes(b));
-	const isCrew = b => b.card?.ftype === "crew";
-	const held = open.some(isCrew) ? crewHeld(character) : 0;
-	const bodies = canPay ? open : held > 0 ? open.filter(isCrew) : [];
+	const openHealing = open.filter(b => b.healable !== false);
+	const held = open.length ? foodHeld(character, openHealing) : 0;
+	const bodies = canPay || held > 0 ? open : [];
 	const waiting = bodies.filter(b => b.healable === false);
 	const healing = bodies.filter(b => b.healable !== false);
-	return { hurt: all, locked, bodies, waiting, healing, crewHeld: held, crewPays: Math.min(healing.filter(isCrew).length, held) };
+	return { hurt: all, locked, bodies, waiting, healing, foodHeld: held, foodPays: Math.min(healing.length, held) };
+}
+
+/**
+ * The followers' food a Recover for `bodies` can eat (camp-store.js#followerFoodOf): what those travelling with the
+ * party carry, and what each follower being healed carries, though they stayed home. A follower who stayed home and
+ * is not being healed brought nothing along ("food that the followers brought with them", Book I p.472-473).
+ */
+export function recoverFoodOf(character, bodies, usesPerSupply = undefined) {
+	return followerFoodOf(character, usesPerSupply, { eating: Object.keys(recoverFoodEaters(bodies)) });
+}
+
+/**
+ * Whose food each healed body eats first, for followerFoodOf's `leaving(left, own)`: a count per source key, a
+ * group's member under their group's card and anyone else under their own. PURE.
+ */
+export function recoverFoodEaters(bodies) {
+	const own = {};
+	for (const b of Array.isArray(bodies) ? bodies : []) {
+		const key = b?.card ? `${b.card.ftype}:${b.card.slug ?? ""}` : String(b?.id ?? "");
+		own[key] = (own[key] ?? 0) + 1;
+	}
+	return own;
 }
 
 // ── A follower's Recover, once until they take more damage (audit ROAD-4, the user's ruling E10) ─────────

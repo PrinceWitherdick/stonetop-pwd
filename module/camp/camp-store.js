@@ -2,10 +2,14 @@ import { SYSTEM_ID } from "../system-id.js";
 import { autoOpenUserId, ownerUsers } from "../hooks/DeathsDoorPrompt.js";
 import { THRALL_MARK, hasThrallMark, isOutOfPlay, isUnliving, slowToHeal } from "../actors/character/deaths-door-actor.js";
 import { crewExists, effectiveCrewSize } from "../utils/crew.js";
-import { CREW_SUPPLIES_SLUG, crewSuppliesHeld, crewSuppliesLeaving } from "../actors/character/supply-cost.js";
+import { CREW_SUPPLIES_LABEL, CREW_SUPPLIES_SLUG, FOLLOWERS_SUPPLIES_LABEL, crewSuppliesHeld, followerFoodWhose, crewSuppliesLeaving } from "../actors/character/supply-cost.js";
+import { followerSuppliesHeld, followerSuppliesLeaving, followerSupplySets } from "../actors/character/follower-supplies.js";
 import { readableFlags } from "../actors/character/StonetopFlags.js";
 import { followerInPartyFlags, followerMouths, partyFollowers, partyMouths } from "../actors/character/follower-party.js";
-import { partyFollowersOf } from "../actors/character/follower-roster.js";
+import { followerDetailBase, followerDetailFlags, orderedCustomFollowers, ownedBeastSlugs, partyFollowersOf } from "../actors/character/follower-roster.js";
+import { BEAST_CATALOG } from "../data/beasts.js";
+import { initiateActive } from "../actors/character/initiates.js";
+import { ANIMAL_COMPANION_MOVE } from "../actors/character/animal-companion.js";
 // Now is the server's clock (serverNow): a camp goes cold CAMP_STALE_MS after it opened, and the clients
 // that stamp and read that time can sit hours apart on their own clocks.
 import { deletionTarget, serverNow } from "../utils/foundry-compat.js";
@@ -18,7 +22,7 @@ import {
 	campLedger, campShareUpdate, campState, count, freezeCampPlan, isFurLinedBedrollName, isSettledRecord, messKitAllAlong, newCampRecord,
 	preparationCardRealised, readCampRecord, readOwedCamps, rollsBedroll, rollsBreakBread, suppliesAllAlong, followersBreakBread,
 } from "./camp-rules.js";
-import { ownsLearnedMoveNamed } from "../actors/character/owns-move.js";
+import { ownsLearnedMoveNamed, ownsMoveNamed } from "../actors/character/owns-move.js";
 import { PREPARATION_ARCANA, preparationHeld } from "../actors/character/roll-boosts.js";
 import { walkItOffChoice } from "../actors/character/walk-it-off.js";
 import { CLEARS_ON, markedTracks, snapshotTracksClearedBy } from "../actors/character/background-tracks.js";
@@ -163,6 +167,7 @@ export function campMember(actor, hostId) {
 	const record = campRecordOf(actor);
 	// Read once: the purses' caps and Have What You Need's fresh ◆ both need it, and it reads the steading.
 	const usesPerSupply = usesPerSupplyOf(actor);
+	const food = followersOwnSuppliesOf(actor, usesPerSupply);
 	return {
 		actorId:          actor.id,
 		name:             actor.name,
@@ -186,7 +191,7 @@ export function campMember(actor, hostId) {
 		hearthCha:        ownsLearnedMoveNamed(actor, HOME_FIRES) ? Math.trunc(Number(actor.system?.stats?.cha?.value) || 0) : null,
 		safePlace:        ownsLearnedMoveNamed(actor, A_SAFE_PLACE),
 		// The crew's own supplies, which pay its mouths first (camp-rules.js#crewBill), read live like the pack.
-		crew:             { held: crewSuppliesOf(actor, usesPerSupply).held },
+		crew:             { held: food.held, label: food.label },
 		// The tracks were named on sitting down (campVitalsFor); whether one is marked is read live.
 		clearsTonight:    markedTracks(record?.vitals.clears, actor.getFlag?.(SYSTEM_ID, "background.setupResources")),
 		pack:             packFor(actor, usesPerSupply),
@@ -246,11 +251,9 @@ export function packResources(actor, { carriedOnly = true, usesPerSupply = null 
  * `held` is what they hold, and `leaving(n)` the write that leaves them holding `n`
  * (supply-cost.js#crewSuppliesLeaving). Read off the flags, so a crew drawn from a borrowed Crew
  * insert (StonetopCharacter#crewSource) reads the same; whether that crew eats at all is the record's
- * `crewMouths`, counted from the party on sitting down (partyCrewMouths).
- * Exported for the days on the road (dialogs/RoadRationsDialog.js), where the crew pays its own mouths
- * too; left out, `usesPerSupply` is read off the character (usesPerSupplyOf).
+ * `crewMouths`, counted from the party on sitting down (partyOwnSupplyMouths). One source of followerFoodOf.
  */
-export function crewSuppliesOf(actor, usesPerSupply = usesPerSupplyOf(actor)) {
+function crewSuppliesOf(actor, usesPerSupply) {
 	const crew = readableFlags(actor ?? {})?.crew ?? null;
 	const named = Array.isArray(crew?.individuals) ? crew.individuals.length : 0;
 	const size = crew ? effectiveCrewSize(crew.size, named) : 0;
@@ -263,17 +266,158 @@ export function crewSuppliesOf(actor, usesPerSupply = usesPerSupplyOf(actor)) {
 }
 
 /**
+ * A character's followers off the flags, `{ftype, slug, name}`: the crew and custom ones outright, built-in ones by
+ * their details, in the card order the roster draws them (follower-roster.js#followerRoster). As the roster does: the
+ * crew only once it exists (utils/crew.js#crewExists), so a stray record with no crew (`{supplies: []}`) bills no
+ * mouths; a companion only with its move and type (companionBase), an initiate only while the background picks them
+ * (initiates.js#initiateActive), a beast only while it is still owned (ownedBeastSlugs); none marked dead on their
+ * details (follower-fate.js#followerDeadPath); and no custom follower that broke free. Guarded by
+ * tests/actors/character/follower-supplies.test.js.
+ */
+function followersFromFlags(actor, flags) {
+	const companion = flags?.animalCompanion;
+	const hasCompanion = !!companion?.details && !companion.details.dead && !!companion.type && ownsMoveNamed(actor, ANIMAL_COMPANION_MOVE);
+	return [
+		...(hasCompanion ? [{ ftype: "animal-companion", slug: "", name: companion.name || "Animal Companion" }] : []),
+		...(crewExists(flags?.crew) ? [{ ftype: "crew", slug: "", name: flags.crew.name || "Crew" }] : []),
+		...Object.entries(flags?.initiateDetails ?? {}).filter(([slug, d]) => initiateActive(flags, slug) && !d?.dead).map(([slug]) => ({ ftype: "initiate", slug, name: "Initiate" })),
+		...ownedBeastSlugs(flags).filter(slug => flags?.beastDetails?.[slug] && !flags.beastDetails[slug].dead).map(slug => ({ ftype: "beast", slug, name: BEAST_CATALOG[slug]?.name ?? "Beast" })),
+		...orderedCustomFollowers(flags).filter(([, f]) => !f?.dead && !f?.brokenFree).map(([slug, f]) => ({ ftype: "custom", slug, name: f?.name || "Follower" })),
+	];
+}
+
+/**
+ * THE FOOD A CHARACTER'S FOLLOWERS BROUGHT WITH THEM (Book I p.472-473): the crew's Supplies (crewSuppliesOf)
+ * and every other follower's supplies lines (follower-supplies.js, a ◇ per member on a custom group's), as one
+ * purse that pays for followers before any pack, at Make Camp, on the road and when they Recover.
+ *
+ * Shared both ways, after p.472's "don't worry about ... which member is carrying exactly how many uses of
+ * supplies": everyone eats their own first, then the rest is taken a use at a time from whoever holds the most
+ * (ties to the crew, then card order), so a hungry initiate eats from the crew's surplus as the crew eats from
+ * hers, and a one-person follower's last use goes only once nobody holds more.
+ *
+ * `sources` are the followers, `{key: "<ftype>:<slug>", ftype, name, held, mouths, leaving(left)}`, the crew last.
+ * `party` (the default) counts only those travelling with the party; false counts every follower. `eating` adds
+ * followers by source key whatever their toggle: Recover passes the ones it heals, who may have stayed home, so
+ * they eat what they carry, while a follower who stayed home and is not being healed brought nothing along.
+ * `followers` is the roster when it was read (follower-roster.js#partyFollowersOf), else the flags'.
+ * `eaten(left, own)` says whose food goes when the purse is left holding `left`, `[{key, name, n}]`, and
+ * `leaving(left, own)` is the write for it; `own` maps a source key to how many of its own are eating first
+ * (default: its share of what is eaten by mouths, so a whole trip's bill shares out as each day's would). Guarded by
+ * tests/actors/character/follower-supplies.test.js.
+ */
+export function followerFoodOf(actor, usesPerSupply = usesPerSupplyOf(actor), { followers = null, party = true, eating = null } = {}) {
+	const flags = readableFlags(actor ?? {});
+	const perSet = count(usesPerSupply) || 4;
+	const fromFlags = followersFromFlags(actor, flags);
+	const named = new Map(fromFlags.map(f => [`${f.ftype}:${f.slug}`, f.name]));
+	const eats = new Set(eating ?? []);
+	const alongside = f => eats.has(`${f.ftype}:${f.slug ?? ""}`);
+	const list = Array.isArray(followers)
+		? followers.filter(f => f?.ftype && !f.dead && (!party || f.party || alongside(f)))
+		: fromFlags.filter(f => !party || followerInPartyFlags(flags, f.ftype, f.slug) || alongside(f));
+	const sources = [];
+	for (const f of list) {
+		const slug = f.slug ?? "";
+		const key = `${f.ftype}:${slug}`;
+		if (sources.some(s => s.key === key)) continue;
+		const mouths = followerMouths(flags, f);
+		const name = String(f.name ?? "").trim() || named.get(key) || "A follower";
+		if (f.ftype === "crew") {
+			if (!crewExists(flags?.crew)) continue;
+			const crew = crewSuppliesOf(actor, perSet);
+			sources.push({ key, ftype: "crew", name, held: crew.held, mouths, leaving: crew.leaving });
+			continue;
+		}
+		const base = followerDetailBase(f.ftype, slug);
+		const gear = base ? followerDetailFlags(flags, f.ftype, slug).gear : null;
+		const sets = followerSupplySets(flags, f.ftype, slug);
+		const carries = Array.isArray(gear);
+		sources.push({
+			key, ftype: f.ftype, name, mouths,
+			held:    carries ? followerSuppliesHeld(gear, perSet, sets) : 0,
+			leaving: left => (carries ? { [`flags.${SYSTEM_ID}.${base}.gear`]: followerSuppliesLeaving(gear, perSet, left, sets) } : {}),
+		});
+	}
+	sources.sort((a, b) => (a.ftype === "crew") - (b.ftype === "crew"));
+	const held = sources.reduce((sum, s) => sum + s.held, 0);
+	// The mouths it pays for first. With no crew along and nobody carrying food, none: they eat from the pack as
+	// they always have, without an empty purse beside it.
+	const bills = held > 0 || sources.some(s => s.ftype === "crew");
+	const crewOnly = sources.every(s => s.ftype === "crew" || (!s.held && !(bills && s.mouths)));
+	// What each source holds once the purse is left with `left`.
+	// Without `own`, each eats their share of what goes by their mouths, so a bill of several days (the road's
+	// `crewMealUses × days`) or one a mess kit lowered is eaten from everyone's own, not one meal of it.
+	const allMouths = sources.reduce((sum, s) => sum + s.mouths, 0);
+	const after = (left, own) => {
+		let eat = Math.max(0, held - count(left));
+		const bill = eat;
+		const rest = sources.map(s => s.held);
+		sources.forEach((s, i) => {
+			const share = own ? count(own[s.key]) : (allMouths ? Math.floor((bill * s.mouths) / allMouths) : 0);
+			const n = Math.min(rest[i], share, eat);
+			rest[i] -= n;
+			eat -= n;
+		});
+		// Ties to the crew, whose grid is the book's own purse for this (the Crew insert, p.144), then card order.
+		const rank = sources.map((s, i) => i).sort((a, b) => (sources[b].ftype === "crew") - (sources[a].ftype === "crew"));
+		while (eat > 0) {
+			const i = rank.reduce((most, j) => (rest[j] > rest[most] ? j : most), rank[0]);
+			if (i == null || rest[i] <= 0) break;
+			rest[i] -= 1;
+			eat -= 1;
+		}
+		return rest;
+	};
+	return {
+		sources,
+		held,
+		label: crewOnly ? CREW_SUPPLIES_LABEL : FOLLOWERS_SUPPLIES_LABEL,
+		mouths: bills ? sources.reduce((sum, s) => sum + s.mouths, 0) : 0,
+		eaten: (left, own = null, names = null) => {
+			const rest = after(left, own);
+			return sources.map((s, i) => ({ key: s.key, name: names?.get(s.key) || s.name, n: s.held - rest[i] })).filter(e => e.n > 0);
+		},
+		leaving: (left, own = null) => {
+			const rest = after(left, own);
+			const update = {};
+			sources.forEach((s, i) => { if (rest[i] !== s.held) Object.assign(update, s.leaving(rest[i])); });
+			return update;
+		},
+	};
+}
+
+/** A roster's followers by followerFoodOf source key, for `eaten`'s `names`. PURE. */
+export function followerNameMap(roster) {
+	return new Map((Array.isArray(roster) ? roster : []).map(f => [`${f.ftype}:${f.slug ?? ""}`, f.name]));
+}
+
+/** The followers' food at Make Camp and on the road: followerFoodOf for those travelling with the party. */
+export function followersOwnSuppliesOf(actor, usesPerSupply = usesPerSupplyOf(actor), followers = null) {
+	return followerFoodOf(actor, usesPerSupply, { followers });
+}
+
+/** How many of partyFollowerMouths the followers' own food pays for first (followerFoodOf's `mouths`). */
+export function partyOwnSupplyMouths(actor, followers = null) {
+	return followerFoodOf(actor, usesPerSupplyOf(actor), { followers }).mouths;
+}
+
+/**
  * Where a meal is paid from, for the write that pays it (camp-rules.js#purseSpendUpdate): every purse
  * the pack holds (`carriedOnly: false`, packResources) with the crew's own supplies beside them, and
- * the write for each, the crew's going to `crew.supplies` (crewSuppliesOf). Make Camp's share and the
- * days on the road (dialogs/RoadRationsDialog.js) pay through this one place.
+ * the write for each, the followers' own food going to `crew.supplies` and their supplies lines
+ * (followerFoodOf). Make Camp's share and the days on the road (dialogs/RoadRationsDialog.js) pay through this one place.
+ * `food` is that purse, for saying whose food the write eats (`food.eaten`). `followers` is the roster the window
+ * showed that purse from (the road's), so the write pays the same followers; left out, the flags' (Make Camp's,
+ * whose window reads them too, campMember).
  */
-export function mealSpendTarget(actor) {
+export function mealSpendTarget(actor, followers = null) {
 	const character = actor.typedActor;
-	const crewSupplies = crewSuppliesOf(actor, usesPerSupplyOf(actor));
+	const food = followersOwnSuppliesOf(actor, usesPerSupplyOf(actor), followers);
 	return {
-		resources:    { ...packResources(actor, { carriedOnly: false }), [CREW_SUPPLIES_SLUG]: crewSupplies.held },
-		resourceData: (slug, n) => (slug === CREW_SUPPLIES_SLUG ? crewSupplies.leaving(n) : character.inventoryResourceData(slug, n)),
+		food,
+		resources:    { ...packResources(actor, { carriedOnly: false }), [CREW_SUPPLIES_SLUG]: food.held },
+		resourceData: (slug, n) => (slug === CREW_SUPPLIES_SLUG ? food.leaving(n) : character.inventoryResourceData(slug, n)),
 	};
 }
 
@@ -399,19 +543,6 @@ export function partyFollowerMouths(actor, followers = null) {
 }
 
 /**
- * How many of partyFollowerMouths are the crew's: the mouths the crew's own supplies pay for first
- * (camp-rules.js#crewBill). Asked the same way, so the two can never disagree: off the party followers
- * when they were read, where the crew is there only while its keeper has a Crew insert to draw it from
- * (the Marshal's, or a learned Crew's, StonetopCharacter#crewSource); else off the flags. A crew with
- * nobody left on its roster is no mouth (follower-party.js#followerMouths).
- */
-export function partyCrewMouths(actor, followers = null) {
-	const flags = readableFlags(actor ?? {});
-	if (Array.isArray(followers)) return partyMouths(flags, partyFollowers(followers).filter(f => f.ftype === "crew"));
-	return crewExists(flags?.crew) && followerInPartyFlags(flags, "crew") ? followerMouths(flags, { ftype: "crew", slug: "" }) : 0;
-}
-
-/**
  * The settled camps this character hosted whose plans may still owe somebody a share: the ones set
  * aside under CAMP_OWED_FLAG, and the one on their own camp record, while it is settled.
  */
@@ -455,7 +586,7 @@ async function sitDown(actor, { campId, hostId }) {
 		now,
 		vitals,
 		followers:          partyFollowerMouths(actor, party),
-		crewMouths:         partyCrewMouths(actor, party),
+		crewMouths:         partyOwnSupplyMouths(actor, party),
 		hpValue:            actor.system?.attributes?.hp?.value,
 		activeDebilityKeys: markedDebilities(actor, vitals).map(d => d.key),
 		unliving:           isUnliving(actor),
@@ -642,6 +773,30 @@ export async function settleCamp(camp, { asked = false } = {}) {
 	}
 }
 
+/**
+ * The plan with whose food fed the followers named on each share's followers' purse, `from: [{name, n}]`, for the
+ * settled card (camp-view.js#shareRow). Worked out as the share's write will eat it (followersOwnSuppliesOf, off
+ * the flags), named off the roster where it can be read. Only where more than the crew's grid is in the purse.
+ */
+async function withFollowersFoodNamed(plan) {
+	return Promise.all(plan.map(async entry => {
+		const at = (entry.spend ?? []).findIndex(s => s.slug === CREW_SUPPLIES_SLUG);
+		const purse = at >= 0 ? entry.spend[at] : null;
+		const actor = purse?.n > 0 && followerFoodWhose(purse.label) === "followers" ? game.actors?.get(entry.actorId) : null;
+		if (!actor) return entry;
+		try {
+			const names = followerNameMap(await partyFollowersOf(actor).catch(() => []));
+			const food = followersOwnSuppliesOf(actor, usesPerSupplyOf(actor));
+			const from = food.eaten(food.held - purse.n, null, names).map(({ name, n }) => ({ name, n }));
+			const spend = entry.spend.map((s, i) => (i === at ? { ...s, from } : s));
+			return { ...entry, spend };
+		} catch (err) {
+			console.warn(`Stonetop | Make Camp: could not say whose food fed ${actor.name}'s followers`, err);
+			return entry;
+		}
+	}));
+}
+
 /** The elected client's half of settleCamp: the dice, the plan, and telling the table. */
 async function settleHere(camp, host, ledger) {
 	// The dice now and their messages last: a plan that then failed to write would otherwise leave
@@ -664,10 +819,10 @@ async function settleHere(camp, host, ledger) {
 
 	const byActor = list => Object.fromEntries(list.map(({ member, roll }) => [member.actorId, roll.total]));
 	const eachDie = roll => (roll.dice?.[0]?.results ?? []).filter(r => r.active !== false).map(r => count(r.result));
-	const plan = freezeCampPlan(ledger, {
+	const plan = await withFollowersFoodNamed(freezeCampPlan(ledger, {
 		bedrolls: byActor(rolls), breads: byActor(breads),
 		followerBreads: Object.fromEntries(followerBreads.map(({ member, roll }) => [member.actorId, eachDie(roll)])),
-	});
+	}));
 	await host.update({
 		[`${FLAG_PATH}.status`]:    CAMP_STATUS.SETTLED,
 		[`${FLAG_PATH}.plan`]:      plan,

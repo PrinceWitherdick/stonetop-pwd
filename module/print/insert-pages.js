@@ -23,9 +23,10 @@
 import { PLAYER_AGENDA } from "../data/player-agenda-text.js";
 import { inlineMark, markHtml, markRow, printHtml, printText } from "./print-text.js";
 import { loreBlocks, moveEntry } from "./character-pages.js";
-import { BLANK_ROW, isLabelledTrack, blankRows, blanks, bulletList, caps, cells, columnBreak, entry, flat, line, lineRow, lines, loyaltyHtml, marksHtml, markedProse, note, octs, person, prose, rule, section, small, sub, tick, tickWord, ticks, writtenHtml } from "./print-blocks.js";
+import { BLANK_ROW, blankRows, blanks, bulletList, caps, cells, columnBreak, entry, flat, line, lineRow, lines, loyaltyHtml, marksHtml, markedProse, note, octs, person, prose, rule, section, small, sub, tick, tickWord, ticks, trackHtml, writtenHtml } from "./print-blocks.js";
 import { INSERT_MARKS, barHtml } from "./print-ornaments.js";
 import { escHtml, sign } from "../utils/strings.js";
+import { insertGearLine } from "../utils/gear-note.js";
 import { crewPersonTraits } from "../actors/character/crew-people.js";
 import { canonicalCompanionTraits } from "../actors/character/animal-companion.js";
 import { crewWriteInOverflow, crewWriteInTags } from "../actors/character/crew-write-ins.js";
@@ -97,27 +98,26 @@ function followerMovesFoot(extra = []) {
 // ── Inventory ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * A gear row: one diamond per weight, then "Name (note, uses)" as the book sets it. Every mark is
+ * A gear row: one diamond per weight, then "Name (note, uses)" as the book sets it, or the uses first. Every mark is
  * empty: what is carried is marked at Outfit and moved in play, and uses are spent
  * (print-text.js#markRow).
  */
 function gearTick(item, markKind = "diamond") {
 	const weight = Math.max(1, Number(item.weight) || 1);
 	const track = item.resource?.max > 0 ? item.resource : null;
-	// A word per circle ("low ammo", "all out") is a line of labelled circles; circles with no
-	// words are a row of them, then what they count ("hours").
-	const labelled = isLabelledTrack(track);
+	// What the circles are: a name before them ("Blood"), words among them, or a grant's after them.
 	const circles = track
-		? (labelled
-			? track.labels.map(l => `${inlineMark("circle")} ${escHtml(l)}`).join(", ")
-			: `${marksHtml(markRow("circle", track.max))}${item.resourceSuffix ? ` ${escHtml(item.resourceSuffix)}` : ""}`)
+		? [track.title, trackHtml(track), item.resourceSuffix].map((part, i) => (i === 1 ? part : escHtml(part ?? ""))).filter(Boolean).join(" ")
 		: "";
-	const inside = [item.note ? printHtml(item.note) : "", circles].filter(Boolean).join(" ");
+	const { name, note: words, more } = insertGearLine(item);
+	const set = words ? printHtml(words) : "";
+	// As on the sheet (inventory-item-data.js#usesLeadTags): a Value is the last thing in the brackets.
+	const inside = item.resourceFirst ? [circles, set].filter(Boolean).join(", ") : [set, circles].filter(Boolean).join(" ");
 	return {
 		marks: markRow(markKind, markKind === "box" ? 1 : weight),
 		// A crew's gear arrives as the book's whole line, already set ("<strong>Hatchet</strong>,
 		// iron (hand, thrown)"); a catalog item is a name and a note to set.
-		html: item.label ? printHtml(item.label) : `<strong>${printHtml(item.name)}</strong>${inside ? ` (${inside})` : ""}`,
+		html: item.label ? printHtml(item.label) : `<strong>${printHtml(name)}</strong>${inside ? ` (${inside})` : ""}${more ? `: ${printHtml(more.replace(/<\/?p>/g, " ").trim())}` : ""}`,
 	};
 }
 

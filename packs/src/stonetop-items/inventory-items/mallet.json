@@ -1,10 +1,11 @@
 {
   "_id": "P6ihgIqLSmNqE40f",
   "_key": "!items!P6ihgIqLSmNqE40f",
-  "name": "Mallet, iron and/or wood",
+  "name": "Mallet",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Iron and/or wood.</p>"
   },
   "flags": {
     "stonetop": {
@@ -12,7 +13,8 @@
       "inventoryColumn": "regular",
       "sortOrder": 17,
       "note": "<em>hand</em>",
-      "weight": 1
+      "weight": 1,
+      "insertName": "Mallet, iron and/or wood"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

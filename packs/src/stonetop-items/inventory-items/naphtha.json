@@ -4,21 +4,23 @@
   "name": "Naphtha",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Burns hot &amp; sticky.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "naphtha",
       "inventoryColumn": "regular",
       "sortOrder": 52,
-      "note": "burns hot &amp; sticky; d8, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor",
+      "note": "d8 damage, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor, Value 1",
       "weight": 1,
       "resource": {
         "max": 3,
         "title": null,
         "labels": [
           "",
-          ""
+          "",
+          "uses"
         ]
       },
       "special": true,

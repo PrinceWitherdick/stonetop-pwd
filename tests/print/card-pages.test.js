@@ -85,7 +85,7 @@ describe("an arcanum's card", () => {
 	it("names each circle of a track that has a word for every one, above the words that mark it", () => {
 		const back = arcanumCard(arcanum("redwood-basin")).faces[1];
 		const age = back.blocks.findIndex(b => b.isNote && text(b.html).startsWith("Age"));
-		expect(text(back.blocks[age].html)).toBe("Age youthful mature elderly");
+		expect(text(back.blocks[age].html)).toBe("Age youthful, mature, elderly");
 		expect(back.blocks[age].html.match(/stonetop-print-mark--circle/g)).toHaveLength(3);
 		expect(back.blocks.findIndex(b => b.isProse)).toBeGreaterThan(age);
 	});
@@ -144,6 +144,12 @@ describe("a treasure's card", () => {
 		expect(words).toContain("When you fly the Red Pennant in battle");
 		// Its uses empty, for a pencil.
 		expect(JSON.stringify(card)).not.toContain('fill=\\"currentColor\\"');
+	});
+
+	it("prints the uses above the tags when they end in a Value, so the Value comes last", () => {
+		const [, uses, tags] = treasureCard(treasure(TREASURES.find(d => d.name === "A pot full of dust"))).faces[0].blocks;
+		expect(uses.html).toContain("circle");
+		expect(tags.html).toContain("Value 1 to the right person");
 	});
 
 	it("keeps back what an unidentified artifact keeps back, unless a GM asked for it", () => {

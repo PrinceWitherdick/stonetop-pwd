@@ -1,18 +1,19 @@
 {
   "_id": "j1r2vdgzBCa2IbJa",
   "_key": "!items!j1r2vdgzBCa2IbJa",
-  "name": "A 2-foot length of chain, the links made of stone-hard dark ice, bronze clasps at either end",
+  "name": "A 2-foot length of chain",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>magical</em>, Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The links are made of stone-hard <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.oi5Mg2wPABRjvHri#dark-ice]{dark ice}</strong>, with bronze clasps at either end.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-2-foot-length-of-chain-the-links-made-of-stone-hard-dark-ice-bronze-clasps-at-either-end",
+      "slug": "a-2-foot-length-of-chain",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

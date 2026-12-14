@@ -645,6 +645,13 @@ export function createStonetopGmToolkitSheetClass(Base) {
 					return;
 				}
 
+				// The world's Die of Fate tables, from the Expeditions tab.
+				if (ev.target.closest(".stonetop-gm-fate-tables")) {
+					ev.preventDefault();
+					game.stonetop?.openFateTables?.();
+					return;
+				}
+
 				// Only rendered for a GM in the first place (the macro browses and writes files);
 				// asked again here because a delegated handler cannot rely on that.
 				if (ev.target.closest(".stonetop-gm-diagram-import")) {

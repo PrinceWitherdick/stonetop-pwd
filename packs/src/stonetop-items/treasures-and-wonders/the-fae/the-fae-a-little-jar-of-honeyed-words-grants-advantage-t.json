@@ -1,17 +1,18 @@
 {
   "_id": "UGT10stU8MfkduhV",
   "_key": "!items!UGT10stU8MfkduhV",
-  "name": "A little jar of honeyed words; grants advantage to your next roll that relies on eloquence",
+  "name": "A little jar of honeyed words",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>fragile</em>, Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Grants advantage to your next roll that relies on eloquence.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-little-jar-of-honeyed-words-grants-advantage-to-your-next-roll-that-relies-on-eloquence",
+      "slug": "a-little-jar-of-honeyed-words",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>fragile</em>, Value 1"

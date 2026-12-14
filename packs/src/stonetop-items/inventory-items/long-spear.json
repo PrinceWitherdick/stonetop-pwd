@@ -1,7 +1,7 @@
 {
   "_id": "18Y2bTu5X1YqWg21",
   "_key": "!items!18Y2bTu5X1YqWg21",
-  "name": "Long spear, iron",
+  "name": "Long spear",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,8 +11,9 @@
       "slug": "long-spear",
       "inventoryColumn": "regular",
       "sortOrder": 21,
-      "note": "<em>reach</em>, x <em>piercing</em>",
-      "weight": 2
+      "note": "<em>iron</em>, <em>reach</em>, x <em>piercing</em>",
+      "weight": 2,
+      "insertName": "Long spear, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

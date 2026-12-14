@@ -1,6 +1,6 @@
 import { escHtml, joinNames } from "../utils/strings.js";
 import { recoveredHpTo } from "../actors/character/deaths-door-actor.js";
-import { CREW_SUPPLIES_LABEL, CREW_SUPPLIES_SLUG } from "../actors/character/supply-cost.js";
+import { CREW_SUPPLIES_LABEL, CREW_SUPPLIES_SLUG, followerFoodWhose, followersFoodFromText } from "../actors/character/supply-cost.js";
 import {
 	CAMP_BENEFIT, CAMP_STATE, HAD_ALL_ALONG, HAD_ALL_ALONG_REFUSAL, SETTLE_REFUSAL, breakBreadOffered,
 	CAMP_EXTRA, debilityToClear, eatsTonight, foodAfterTonight, healTo, homeFiresHp, homeFiresKeeper, homeFiresOffered, planExtras,
@@ -35,25 +35,34 @@ function shareLine(purses) {
  * meal, and what its supplies cannot cover falls to the packs. `bill` is what the crew's meal costs.
  */
 function crewPurseText(purse, bill) {
-	if (purse.n >= bill) return `Feeds the crew first: ${purse.n} ${plural(purse.n, "use")} for the crew's meal.`;
+	// The crew's grid alone, or other followers' food with it (camp-store.js#followerFoodOf).
+	const [who, whose, its] = followerFoodWhose(purse.label) === "followers"
+		? ["the followers", "the followers'", "their"] : ["the crew", "the crew's", "its"];
+	if (purse.n >= bill) return `Feeds ${who} first: ${purse.n} ${plural(purse.n, "use")} for ${whose} meal.`;
 	const rest = bill - purse.n;
-	if (!purse.n) return `Empty, so the crew's meal (${bill} ${plural(bill, "use")}) comes out of the packs at the fire.`;
-	return `Feeds the crew first: ${purse.n} ${plural(purse.n, "use")} of the ${bill} its meal costs. The other ${rest} ${plural(rest, "comes", "come")} out of the packs at the fire.`;
+	if (!purse.n) return `Empty, so ${whose} meal (${bill} ${plural(bill, "use")}) comes out of the packs at the fire.`;
+	return `Feeds ${who} first: ${purse.n} ${plural(purse.n, "use")} of the ${bill} ${its} meal costs. The other ${rest} ${plural(rest, "comes", "come")} out of the packs at the fire.`;
 }
 
 /**
  * Where one member's share of the meal came from, for the settled card, or null for nothing: the crew's
- * own supplies named apart from the pack, "Crew supplies: 6 uses; Rook's pack: 1 use of supplies".
+ * own supplies named apart from the pack, "Crew supplies: 6 uses; Rook's pack: 1 use of supplies". The
+ * followers' purse says whose food went too, "Followers' supplies: 3 uses (1 from Enfys, 2 from The Posse)",
+ * from the `from` the settle wrote on it (camp-store.js#withFollowersFoodNamed).
  */
 function shareRow(entry) {
 	const spend = entry.spend ?? [];
 	const crew  = spend.filter(s => s.slug === CREW_SUPPLIES_SLUG).reduce((sum, s) => sum + s.n, 0);
 	const pack  = shareLine(spend.filter(s => s.slug !== CREW_SUPPLIES_SLUG));
 	if (!crew) return pack ? { label: `From ${entry.name}'s pack`, value: pack } : null;
-	const crewPart = `${CREW_SUPPLIES_LABEL}: ${crew} ${plural(crew, "use")}`;
+	const purse = spend.find(s => s.slug === CREW_SUPPLIES_SLUG);
+	const label = purse?.label || CREW_SUPPLIES_LABEL;
+	const whoseFood = followersFoodFromText(purse?.from);
+	const crewPart = `${label}: ${crew} ${plural(crew, "use")}${whoseFood ? ` (${whoseFood})` : ""}`;
+	const whose = followerFoodWhose(label);
 	return pack
-		? { label: `From ${entry.name}'s crew and pack`, value: `${crewPart}; ${entry.name}'s pack: ${pack}` }
-		: { label: `From ${entry.name}'s crew`, value: crewPart };
+		? { label: `From ${entry.name}'s ${whose} and pack`, value: `${crewPart}; ${entry.name}'s pack: ${pack}` }
+		: { label: `From ${entry.name}'s ${whose}`, value: crewPart };
 }
 
 // ── The cards ────────────────────────────────────────────────────────────────

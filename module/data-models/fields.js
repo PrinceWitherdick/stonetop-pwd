@@ -150,17 +150,17 @@ export const encountersField = () => new fields.ArrayField(new fields.SchemaFiel
 // monsters on the road and the page to read aloud when the party arrives — the same card the
 // Encounters tab holds, with one field of its own.
 //
-// `tripId` is the JOIN to the walkthrough. The "Run an Expedition" window (dialogs/
-// ExpeditionDialog.js) keeps its own LOG of trips in the world-scoped `expeditionAnswers`
-// setting, because what it records is what happened at the table on a particular night — the
-// route they took, what they were told, what they carried — and that is a different thing from
-// the prep gathered here. Pressing Run on this card opens the walkthrough on the trip named here,
-// minting one the first time; the id is written back so the second press reaches the SAME trip
-// with everything already noted in it, rather than starting the night over.
+// `tripId` is the JOIN to the expedition window. That window (dialogs/ExpeditionDialog.js, Plan
+// and Run an Expedition) keeps the trip in the world-scoped `expeditionAnswers` setting: the
+// structured plan (`trip.plan`: waypoints, encounters, Die of Fate tables) and everything recorded
+// at the table. The linked documents and the rich notes stay HERE, and the window reads and
+// writes them through this card (dialogs/expedition-card.js). Pressing Plan or Run opens the
+// window on the trip named here, minting one the first time; the id is written back so the next
+// press reaches the SAME trip rather than starting it over.
 //
-// A STALE ID IS NOT AN ERROR. Deleting a trip from the walkthrough's own log leaves this pointing
-// at nothing, and the next Run simply mints a fresh trip and overwrites it (see
-// `ExpeditionDialog.openOnTrip`). Blank on every card until the first Run, which is also what
+// A STALE ID IS NOT AN ERROR. Deleting a trip from the window's own log leaves this pointing at
+// nothing, and the next Plan or Run simply mints a fresh trip and overwrites it (see
+// `ExpeditionDialog.openOnTrip`). Blank on every card until the first press, which is also what
 // every card written before this field existed reads as.
 export const expeditionsField = () => new fields.ArrayField(new fields.SchemaField(bundleSchema({
 	tripId: new fields.StringField({ required: true, blank: true }),

@@ -1,17 +1,18 @@
 {
   "_id": "VoKENFFKBTABEMJV",
   "_key": "!items!VoKENFFKBTABEMJV",
-  "name": "An 8’ statue of an unknown goddess bearing stars and moons in her many hands",
+  "name": "An 8’ statue of an unknown goddess",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, <em>fragile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Bearing stars and moons in her many hands.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "an-8-statue-of-an-unknown-goddess-bearing-stars-and-moons-in-her-many-hands",
+      "slug": "an-8-statue-of-an-unknown-goddess",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, <em>fragile</em>, Value 2"

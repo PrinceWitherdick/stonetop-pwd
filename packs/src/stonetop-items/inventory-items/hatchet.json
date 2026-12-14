@@ -1,7 +1,7 @@
 {
   "_id": "zKG5mSoyPstUeC99",
   "_key": "!items!zKG5mSoyPstUeC99",
-  "name": "Hatchet, iron",
+  "name": "Hatchet",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,9 +11,10 @@
       "slug": "hatchet",
       "inventoryColumn": "regular",
       "sortOrder": 16,
-      "note": "<em>hand</em>, <em>thrown</em>, x <em>piercing</em>",
+      "note": "<em>iron</em>, <em>hand</em>, <em>thrown</em>, x <em>piercing</em>",
       "weight": 1,
-      "breakBefore": true
+      "breakBefore": true,
+      "insertName": "Hatchet, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

@@ -1,4 +1,5 @@
-export const GEAR_TERMS = {
+/** The tags that name a quality, which the book sets in italics (a count stays upright). */
+export const QUALITY_TERMS = {
 	// Range tags
 	hand:            "Tight quarters; up close and personal.",
 	close:           "Melee range, 1–2 steps away.",
@@ -22,7 +23,18 @@ export const GEAR_TERMS = {
 	reload:          "After it's used, it takes time/effort to reset.",
 	slow:            "Takes minutes or more to use; unlikely to be useful in a fight.",
 	thrown:          "You can Let Fly with it (at near range).",
+	// Tags found on artifacts (Book I, p.437). "clumsy" and "ingested" are printed in Book II and
+	// defined nowhere, so they have no line here.
+	fireproof:       "Unharmed by heat or flame.",
+	implanted:       "It's part of you, or must become so before you can use it.",
+	loud:            "Makes a lot of noise.",
+	terrifying:      "People and beasts freak out in its presence.",
 	warm:            "Keeps you warm in cold weather, but uncomfortable and exhausting (and possibly dangerous) in hot weather.",
+};
+
+/** Every tag with a hover description. */
+export const GEAR_TERMS = {
+	...QUALITY_TERMS,
 	// Parameterized tags — matched by pattern in gear-term-tooltips.js
 	armor:           "When you take damage, subtract this value. Doesn't stack with other armor values (but +1 armor does stack).",
 	piercing:        "When you deal damage, ignore this many points of the target's armor.",

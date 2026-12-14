@@ -1,17 +1,18 @@
 {
   "_id": "9Wvgfygw2wMqZcUD",
   "_key": "!items!9Wvgfygw2wMqZcUD",
-  "name": "Sword, iron",
+  "name": "Sword",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "sword",
       "inventoryColumn": "regular",
       "sortOrder": 31,
-      "note": "<em>iron</em>, <em>close</em>, +1 damage",
+      "note": "<em>iron</em>, <em>close</em>, +1 damage, Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Weapons of War"

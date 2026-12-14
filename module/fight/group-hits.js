@@ -33,7 +33,8 @@ import { fightOnScene, combatantBodies, GROUP_SIZE_FLAG, groupStartSize } from "
 import { rollerCombatant } from "./damage-seed.js";
 import { followerCardFor } from "../actors/character/follower-masters.js";
 import { readableFlags, STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
-import { groupFollowerStanding, groupFollowerMembers } from "../utils/crew.js";
+import { groupFollowerStanding, groupFollowerMembers, withoutMembersApart } from "../utils/crew.js";
+import { membersApartOn } from "../actors/character/group-member-rows.js";
 import { ARRAY_HP_ROWS, followerFateHpPath, rosterMemberKey, rosterMemberRow } from "../actors/character/follower-fate.js";
 import { resolveRosterRef, rosterStamp } from "../actors/character/follower-roster-shifts.js";
 
@@ -145,16 +146,26 @@ export function attackerIsGroup(attacker, scene) {
  */
 export function isLoneBlowOnGroup(targetActor, attacker, scene, { resolve, attackerGroup = null } = {}) {
 	if (!isFightTabEnabled()) return false;
-	const group = !!groupTokenInfo(targetActor) || !!rosterGroupFor(targetActor, { resolve });
+	const group = !!groupTokenInfo(targetActor) || (rosterGroupFor(targetActor, { resolve })?.size ?? 0) > 1;
 	if (!group) return false;
 	return !(typeof attackerGroup === "boolean" ? attackerGroup : attackerIsGroup(attacker, scene));
+}
+
+/**
+ * Whether the token is a group follower with ONE member left in it, the rest standing apart as their own tokens on
+ * its scene (rosterGroupFor's `size` 1): every blow on it, a lone one or a group's, is that member's, on the roster.
+ */
+export function rosterOfOne(targetActor, { resolve } = {}) {
+	// The Fight tab's, as isLoneBlowOnGroup is: with it off, a blow lands on the token as it always has.
+	return isFightTabEnabled() && rosterGroupFor(targetActor, resolve ? { resolve } : {})?.size === 1;
 }
 
 // ── A GROUP FOLLOWER'S ROSTER ───────────────────────────────────────────────────────────────────
 
 /**
  * A group follower token's roster, or null for anyone else: the crew or a custom group, several strong,
- * with at least one member standing, whose character can be found.
+ * with at least one member standing, whose character can be found. `size` may be 1 on a scene where the
+ * rest of the group stand apart: that one member is who the token is.
  *
  * `hpMax` is one member's HP, which is what the token carries as its maximum (the pool is one member's
  * worth, follower-actor.js#followerHpMax), and what the roster rows are drawn against.
@@ -162,22 +173,32 @@ export function isLoneBlowOnGroup(targetActor, attacker, scene, { resolve, attac
  * `down` is for a heal (Bath of Healing Light, invocation-apply.js): the roster even with nobody standing,
  * and its members at 0 HP listed among the rest.
  *
+ * A member with a token of their own on the group token's scene is not part of the group there (p.416): left out
+ * of the tally and of the members a blow can land on (group-member-rows.js#membersApartOn).
+ *
  * @param {Actor} actor  the token's actor
- * @param {{resolve?: Function, down?: boolean}} [options]  `resolve` is passed to followerCardFor
+ * @param {{resolve?: Function, down?: boolean, scene?: Scene|null}} [options]  `resolve` is passed to
+ *   followerCardFor; `scene` defaults to the token's own, else the one on the canvas
  * @returns {null|{character: Actor, ftype: string, slug: string, hpMax: number, standing: number,
  *   size: number, members: Array<{key: string, name: string, dead?: boolean}>}}
  */
-export function rosterGroupFor(actor, { resolve, down = false } = {}) {
+export function rosterGroupFor(actor, { resolve, down = false, scene = actor?.token?.parent ?? globalThis.canvas?.scene ?? null, apartOn = membersApartOn } = {}) {
 	if (actor?.type !== "npc") return null;
 	const card = followerCardFor(actor, resolve ? { resolve } : {});
 	if (!card || (card.ftype !== "crew" && card.ftype !== "custom")) return null;
 	const flags = readableFlags(card.character);
-	const tally = groupFollowerStanding(flags, card);
-	if (!tally || tally.size <= 1 || (tally.standing < 1 && !down)) return null;
+	const whole = groupFollowerStanding(flags, card);
+	if (!whole || whole.size <= 1) return null;
+	const apart = apartOn(scene, card.character, card);
+	const tally = withoutMembersApart(whole, flags, card, apart);
+	// One member left in the group's token once the rest stand apart is still the roster's: a blow there is theirs,
+	// not the token's pool. Callers that ask whether it is SEVERAL read `size` (isLoneBlowOnGroup, foeBodiesAt).
+	if (tally.size < 1 || (tally.standing < 1 && !down)) return null;
 	const hpMax = rosterMemberHpMax(actor, flags, card);
 	if (hpMax <= 0) return null;
 	// `dead` rides along for a custom group's member marked fallen, listed only with `down` (utils/crew.js).
-	const members = groupFollowerMembers(flags, card, { down }).map(({ key, name, dead }) => ({ key, name, ...(dead ? { dead } : {}) }));
+	const members = groupFollowerMembers(flags, card, { down }).filter(m => !apart.has(m.key))
+		.map(({ key, name, dead }) => ({ key, name, ...(dead ? { dead } : {}) }));
 	return { character: card.character, ftype: card.ftype, slug: card.slug ?? "", hpMax, standing: tally.standing, size: tally.size, members };
 }
 
@@ -296,7 +317,9 @@ function writeRoster(character, update, options) {
  *   `roster` is what the card records: whose roster, which member, and their HP before and after
  */
 export async function applyRosterHit(targetActor, damage, { memberKey = null, resolve, stonetopMove = "" } = {}) {
-	const group = rosterGroupFor(targetActor, { resolve });
+	// The scene the group was counted on, recorded so a blow moved later counts the same members apart (moveRosterHit).
+	const scene = targetActor?.token?.parent ?? globalThis.canvas?.scene ?? null;
+	const group = rosterGroupFor(targetActor, { resolve, scene });
 	if (!group) return null;
 	const member = (memberKey && group.members.find(m => m.key === memberKey)) || group.members[0];
 	if (!member) return null;
@@ -313,7 +336,7 @@ export async function applyRosterHit(targetActor, damage, { memberKey = null, re
 	}
 	const after = down ? group.standing - 1 : group.standing;
 	return {
-		roster: { characterUuid: group.character.uuid, ...card, key: member.key, name: member.name, oldHp, newHp, hpMax: group.hpMax, stamp: memberStamp(flags, card, member.key) },
+		roster: { characterUuid: group.character.uuid, ...card, key: member.key, name: member.name, oldHp, newHp, hpMax: group.hpMax, stamp: memberStamp(flags, card, member.key), ...(scene?.id ? { sceneId: scene.id } : {}) },
 		down,
 		harmed: newHp < oldHp,
 		before: group.standing,
@@ -404,7 +427,10 @@ export async function moveRosterHit(roster, toKey, damage, { resolve = globalThi
 	const newHp = Math.max(0, oldHp - Math.max(0, Math.round(Number(damage) || 0)));
 	// Standing afterwards, as the fight counts it: the first back up if the blow had dropped them, the
 	// second down if it drops them now.
-	const standing = groupFollowerStanding(flags, card)?.standing ?? 0;
+	// On the scene the blow was counted on (applyRosterHit's `sceneId`); a card from before it was recorded, the viewed one.
+	const scene = (roster.sceneId && globalThis.game?.scenes?.get?.(roster.sceneId)) || globalThis.canvas?.scene || null;
+	const apart = membersApartOn(scene, character, card);
+	const standing = withoutMembersApart(groupFollowerStanding(flags, card), flags, card, apart)?.standing ?? 0;
 	const down = newHp === 0 && oldHp > 0;
 	const after = standing + (wasHp <= 0 && fromHp > 0 ? 1 : 0) - (down ? 1 : 0);
 	// The member who takes it now, if it drops them, is asked their fate (ROSTER_FATE_OPTION).

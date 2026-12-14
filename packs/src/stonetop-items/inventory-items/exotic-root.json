@@ -4,14 +4,15 @@
   "name": "Exotic root",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Burnt fumes repel perversions of nature.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "exotic-root",
       "inventoryColumn": "regular",
       "sortOrder": 51,
-      "note": "burnt fumes repel perversions of nature; lasts ~1 hour, <em>reach</em>, <em>area</em>",
+      "note": "lasts ~1 hour, <em>reach</em>, <em>area</em>, Value 1",
       "weight": 1,
       "breakBefore": true,
       "special": true,

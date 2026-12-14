@@ -53,6 +53,11 @@ function walkJson(dir) {
 	return out;
 }
 
+// Every source doc of the pack folder `pack` ("stonetop-lore"), its _folders docs included.
+export function loadPackDocs(pack) {
+	return walkJson(path.join(ROOT, "packs", "src", pack));
+}
+
 // Every playbook-move source doc ({ _id, name, type, system, folder }).
 export function loadPlaybookMoveDocs() {
 	return walkJson(path.join(ROOT, "packs", "src", "stonetop-items", "playbook-moves"))

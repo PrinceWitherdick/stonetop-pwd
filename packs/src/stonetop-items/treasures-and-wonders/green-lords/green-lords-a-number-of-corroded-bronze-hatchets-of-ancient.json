@@ -1,22 +1,23 @@
 {
   "_id": "zE79HRCdkVP0Gkup",
   "_key": "!items!zE79HRCdkVP0Gkup",
-  "name": "A number of corroded bronze hatchets of ancient make, with beautifully preserved wooden grips",
+  "name": "A number of corroded bronze hatchets of ancient make",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "crude and as-is; hand and if restored, Value 0",
-    "isTreasure": true
+    "note": "<em>crude</em> and Value 0 as-is; <em>hand</em> and Value 1 if restored",
+    "isTreasure": true,
+    "artifactLore": "<p>With beautifully preserved wooden grips.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-number-of-corroded-bronze-hatchets-of-ancient-make-with-beautifully-preserved-wooden-grips",
+      "slug": "a-number-of-corroded-bronze-hatchets-of-ancient-make",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "crude and as-is; hand and if restored, Value 0"
+      "note": "<em>crude</em> and Value 0 as-is; <em>hand</em> and Value 1 if restored"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

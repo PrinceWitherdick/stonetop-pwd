@@ -1,18 +1,19 @@
 {
   "_id": "mMGQPdBMfuvXOnP8",
   "_key": "!items!mMGQPdBMfuvXOnP8",
-  "name": "A few bolts of canvas, the material unfamiliar but very sturdy",
+  "name": "A few bolts of canvas",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The material is unfamiliar but very sturdy.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-few-bolts-of-canvas-the-material-unfamiliar-but-very-sturdy",
+      "slug": "a-few-bolts-of-canvas",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

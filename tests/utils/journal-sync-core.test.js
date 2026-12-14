@@ -9,6 +9,14 @@ import { makeRewriter, remapPageData, managedHash, hashString, stableStringify, 
 const linkMap = new Map([["Compendium.stonetop-pwd.stonetop-journal.JournalEntry.abc", "JournalEntry.world123"]]);
 
 describe("makeRewriter / remapPageData", () => {
+	it("carries a link's heading onto the world copy", () => {
+		// `entry#heading` (journal/section-anchors.js): matched whole it names no entry, and the link
+		// in a world's own journal would open the compendium's.
+		const rewrite = makeRewriter(new Map([["Compendium.stonetop-pwd.stonetop-journal.JournalEntry.aaa", "JournalEntry.world1"]]));
+		expect(rewrite("@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.aaa#red-crystal]{red crystals}")).toBe("@UUID[JournalEntry.world1#red-crystal]{red crystals}");
+		expect(rewrite("@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.zzz#red-crystal]{x}")).toContain("JournalEntry.zzz#red-crystal]");
+	});
+
 	it("repoints a seeded compendium @UUID at its world copy, leaves unknown links alone", () => {
 		const rewrite = makeRewriter(linkMap);
 		expect(rewrite("see @UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.abc]{X}"))

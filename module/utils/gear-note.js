@@ -1,11 +1,11 @@
 import { GEAR_TERMS } from "../data/gear-terms.js";
-import { findGearTerm } from "./gear-term-tooltips.js";
-import { escHtml } from "./strings.js";
+import { findGearTerm, isUprightTerm } from "./gear-term-tooltips.js";
+import { escHtml, lowercaseFirst, stripHtmlToText } from "./strings.js";
 
 // Quick-insert tag chips for the Add-Item dialog. Each chip drops its `insert`
 // text into the freeform note field (comma-separated); `wrapGearNoteTerms` later
-// wraps the recognised terms in <em> so they render italic and pick up the shared
-// gear-term tooltips. The tooltip on the chip itself is GEAR_TERMS' own wording.
+// wraps the qualities in <em> so they render italic, and the sheet hangs the shared
+// gear-term tooltips on them and on the counts. The tooltip on the chip itself is GEAR_TERMS' own wording.
 //
 // `insert` stays plain here (no markup) so the note field reads cleanly while the
 // player edits it; the <em> wrapping happens once, on save.
@@ -53,12 +53,13 @@ export function gearNoteChips() {
 
 /**
  * Wrap each comma-separated part of a freeform note in <em> when it is a
- * recognised gear term, leaving prose untouched. Idempotent-ish: a part that
- * already contains markup won't match findGearTerm, so it is left as typed.
+ * recognised quality ("close", "fragile"), leaving prose untouched, and what the book
+ * sets upright with it: a count ("+1 damage", "2 piercing") and "ignores armor", as
+ * the shipped gear has them. Idempotent-ish: a part that already contains markup
+ * won't match findGearTerm, so it is left as typed.
  *
- * The "x piercing" family keeps its leading count OUTSIDE the <em> (so the note
- * reads `x <em>piercing</em>`), because _transformPiercingNote matches that exact
- * shape to swap in the steading's live Prosperity.
+ * "x piercing" is saved as `x <em>piercing</em>`, because _transformPiercingNote
+ * matches that exact shape to swap in the steading's live Prosperity.
  *
  * The note renders RAW on the sheet (triple-stache {{{note}}}), so every part of
  * the player's input is HTML-escaped here; only the <em> tags this function itself
@@ -75,12 +76,9 @@ export function wrapGearNoteTerms(note) {
 		if (!trimmed) return part;
 		const lead  = part.match(/^\s*/)[0];
 		const trail = part.match(/\s*$/)[0];
-		const pierce = trimmed.match(/^([x\d]+)\s+piercing$/i);
-		// "x piercing" is the Prosperity-scaled variable form; store the marker as a
-		// canonical lowercase "x" (whatever case was typed) so _transformPiercingNote,
-		// which matches it, always resolves it. Fixed values ("2 piercing") pass through.
-		if (pierce) return `${lead}${escHtml(/^x$/i.test(pierce[1]) ? "x" : pierce[1])} <em>piercing</em>${trail}`;
-		if (findGearTerm(trimmed)) return `${lead}<em>${escHtml(trimmed)}</em>${trail}`;
+		// Always a lowercase "x", whatever case was typed: it is a marker, not the player's word.
+		if (/^x\s+piercing$/i.test(trimmed)) return `${lead}x <em>piercing</em>${trail}`;
+		if (findGearTerm(trimmed) && !isUprightTerm(trimmed)) return `${lead}<em>${escHtml(trimmed)}</em>${trail}`;
 		return escHtml(part);
 	}).join(",");
 }
@@ -122,4 +120,41 @@ export function circleLabelsFromLines(text) {
 /** The inverse of circleLabelsFromLines, for a form to open on. */
 export function circleLabelsToLines(labels) {
 	return circleLabelsFromLines((Array.isArray(labels) ? labels : []).join("\n")).join("\n");
+}
+
+/** A description this long is a paragraph, not a clause the insert could set in its brackets. */
+const INSERT_CLAUSE_MAX = 60;
+
+/**
+ * A piece of gear's tags with its short description in front of them, as the book's Inventory insert
+ * sets a line: "recover 1d6 extra HP when you Make Camp", "enough to last 1 full night; reach, area".
+ * `more` is a description too long for the brackets. Read by the Outfit window and the insert. PURE.
+ *
+ * @param {{note?: string|null, isCustom?: boolean, artifact?: {lore?: string}}} item
+ * @param {string} [saidIn=""]  a name printed beside the note: what it already says is left out
+ * @returns {{note: string, more: string}}
+ */
+export function noteWithDescription(item, saidIn = "") {
+	// A write-in or a treasure is nothing the insert prints: its tags as they stand.
+	if (item?.isCustom) return { note: item.note ?? "", more: "" };
+	const named = text => saidIn.toLowerCase().includes(stripHtmlToText(text).trim().toLowerCase());
+	const tags = String(item?.note ?? "").split(/,\s*/).filter(tag => tag && !named(tag)).join(", ");
+	const lore = String(item?.artifact?.lore ?? "").trim();
+	const text = lore.replace(/^<p>|<\/p>$/g, "");
+	if (!text || /<\/?p>/.test(text) || stripHtmlToText(text).length > INSERT_CLAUSE_MAX) return { note: tags, more: lore };
+	const open = text.replace(/(?<!\betc)\.$/, "");
+	const clause = named(open) ? "" : lowercaseFirst(open);
+	return { note: [clause, tags].filter(Boolean).join("; "), more: "" };
+}
+
+/**
+ * A piece of catalog gear as the book's Inventory insert prints it: "Hatchet, iron (hand, thrown, x
+ * piercing)". The catalog keeps the plain name, the tags and the description apart; here they go back
+ * on one line under the insert's own name, and nothing that name already says is said twice. PURE.
+ *
+ * @param {{name?: string, insertName?: string|null, note?: string|null, artifact?: {lore?: string}}} item
+ * @returns {{name: string, note: string, more: string}}
+ */
+export function insertGearLine(item) {
+	return { name: item?.insertName ?? item?.name ?? "", ...noteWithDescription(item, item?.insertName ?? "") };
 }

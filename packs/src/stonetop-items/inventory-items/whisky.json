@@ -1,7 +1,7 @@
 {
   "_id": "bjhPInRVkLUhY7gb",
   "_key": "!items!bjhPInRVkLUhY7gb",
-  "name": "Whisky, skin",
+  "name": "Skin of whisky",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -16,9 +16,10 @@
         "title": null,
         "labels": [
           "",
-          ""
+          "uses"
         ]
-      }
+      },
+      "insertName": "Whisky, skin"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

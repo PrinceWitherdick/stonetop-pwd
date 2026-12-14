@@ -6,7 +6,7 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "Value 0 to most, Value 1 to those-who-know, Value 0",
+    "note": "Value 0 to most, Value 1 to those-who-know",
     "isTreasure": true
   },
   "flags": {
@@ -14,7 +14,7 @@
       "slug": "a-small-lump-of-aetherium",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "Value 0 to most, Value 1 to those-who-know, Value 0"
+      "note": "Value 0 to most, Value 1 to those-who-know"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

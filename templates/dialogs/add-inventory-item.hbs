@@ -147,10 +147,12 @@
 				<div class="stonetop-custom-move-field stonetop-custom-move-check stonetop-add-item-ammo stonetop-add-item-uses-only is-hidden">
 					<label><input type="checkbox" class="stonetop-check" name="ammo"{{#if v.isAmmo}} checked{{/if}}> {{localize "stonetop.inventory.addItemAmmo"}}</label>
 				</div>
-				{{!-- Labels are positional (label i follows circle i), so blank lines are kept. --}}
+				{{!-- Labels are positional (label i follows circle i), so blank lines are kept.
+				     The box opens on a newline because HTML drops the first one, which would be circle 1's. --}}
 				<div class="stonetop-custom-move-field stonetop-add-item-uses-only is-hidden">
 					<label for="stonetop-add-item-uses-labels">{{localize "stonetop.inventory.addItemUsesLabels"}}</label>
-					<textarea id="stonetop-add-item-uses-labels" name="usesLabels" rows="3">{{v.usesLabels}}</textarea>
+					<textarea id="stonetop-add-item-uses-labels" name="usesLabels" rows="3">
+{{v.usesLabels}}</textarea>
 					<p class="stonetop-custom-move-hint">{{localize "stonetop.inventory.addItemUsesLabelsHint"}}</p>
 				</div>
 				<div class="stonetop-custom-move-field stonetop-custom-move-check stonetop-add-item-uses-only is-hidden">

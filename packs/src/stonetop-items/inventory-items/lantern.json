@@ -13,15 +13,19 @@
       "sortOrder": 27,
       "resource": {
         "max": 5,
-        "title": "Oil",
+        "title": null,
         "labels": [
-          "running low",
-          "out"
+          "",
+          "",
+          "",
+          "",
+          "hours"
         ]
       },
       "smallGrid": true,
       "special": true,
-      "specialCategory": "Light Sources"
+      "specialCategory": "Light Sources",
+      "note": "<em>close</em>, <em>area</em>, Value 0"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

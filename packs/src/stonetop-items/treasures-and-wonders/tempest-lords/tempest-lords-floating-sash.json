@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "<em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>A length of bluish-white lamé, maybe 6 inches wide by 6 feet long, snaking about in the air. Like a belt, but for someone far larger than you.</p><p>When you wrap the sash securely around your waist, it buoys you against falls—you never fall faster than if you had fallen your own height.</p>"
+    "artifactLore": "<p>A length of bluish-white lamé, maybe 6 inches wide by 6 feet long, snaking about in the air. Like a belt, but for someone far larger than you.</p><p>When you <strong><em>wrap the sash securely around your waist</em></strong>, it buoys you against falls—you never fall faster than if you had fallen your own height.</p>"
   },
   "flags": {
     "stonetop": {

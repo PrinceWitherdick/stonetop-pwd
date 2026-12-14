@@ -1,17 +1,18 @@
 {
   "_id": "m8zr4fY0kCw69ZhJ",
   "_key": "!items!m8zr4fY0kCw69ZhJ",
-  "name": "A big brass locket, with a needle inside that points towards a specific Tempest Lord site",
+  "name": "A big brass locket",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>With a needle inside that points towards a specific Tempest Lord site.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-big-brass-locket-with-a-needle-inside-that-points-towards-a-specific-tempest-lord-site",
+      "slug": "a-big-brass-locket",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 2"

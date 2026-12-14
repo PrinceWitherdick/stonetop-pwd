@@ -11,9 +11,10 @@
 // entries, per-item chips) to emit a native Foundry `{type:"Item", data}` drop that the
 // character sheet's inventory branch and the Items directory both already understand.
 import { TREASURE_CATALOG } from "../data/treasure-catalog.js";
+import { QUALITY_TERMS } from "../data/gear-terms.js";
 import { buildInventoryItemData } from "./inventory-item-data.js";
-import { wrapGearNoteTerms, buildUsesResource } from "./gear-note.js";
-import { slugify, stripHtmlToText } from "./strings.js";
+import { buildUsesResource } from "./gear-note.js";
+import { escHtml, slugify, stripHtmlToText } from "./strings.js";
 import { book2ArtSrc } from "../book2-art/art-root.js";
 import { isInJournalEditor } from "./journal-editor-guard.js";
 import { STONETOP_ITEM_ICONS } from "./item-icon.js";
@@ -87,6 +88,27 @@ function treasureArtSrc(slug) {
 	}
 }
 
+/** The words Book II sets in italics in a treasure's tag line: the qualities, and two it never defines. */
+const TAG_WORDS = new RegExp(`\\b(?:${[...Object.keys(QUALITY_TERMS), "clumsy", "ingested"].join("|")})\\b`, "g");
+
+/**
+ * A treasure's tag line set as the book sets it: the quality words italic, and everything counted or
+ * explained upright ("+1 damage", "2 piercing", "5 hours", "ignores armor", "Value 2"). Not
+ * gear-note.js#wrapGearNoteTerms, which dresses typed text and so only a term that is a whole part:
+ * not "magical (?)", nor "crude and Value 0 as-is".
+ */
+function treasureTags(line) {
+	return escHtml(line).replace(TAG_WORDS, "<em>$&</em>");
+}
+
+/**
+ * What a treasure's circles count, as Book II prints it: a unit after them ("○○○ hours", "○○○ uses"), or
+ * a pool's name before them ("Blood ○○○").
+ */
+function usesWords({ usesTitle, usesLabel }) {
+	return usesTitle ? { title: usesTitle, unit: null } : { title: null, unit: usesLabel || "uses" };
+}
+
 /**
  * Build the native Foundry drop data for one catalog entry: a `move`/`inventory` Item
  * whose system + flags carry the recovered column, weight, note (tags + Value) and uses
@@ -99,7 +121,7 @@ function treasureArtSrc(slug) {
 export function treasureItemData(entry) {
 	const column = entry.column === "regular" ? "regular" : "small";
 	const rawNote = [entry.note, entry.value ? `Value ${entry.value}` : null].filter(Boolean).join(", ");
-	const note = wrapGearNoteTerms(rawNote);
+	const note = treasureTags(rawNote);
 	// Stripped once for both readers below, through the system's one strip-HTML helper: a
 	// catalog note reaches here as authored prose, and decoding its entities is that job.
 	const noteText = stripHtmlToText(rawNote);
@@ -108,7 +130,9 @@ export function treasureItemData(entry) {
 	let resource = null;
 	if (entry.uses > 0) {
 		resource = buildUsesResource(entry.uses, false);
-		if (entry.usesLabel) resource.title = entry.usesLabel;
+		const { title, unit } = usesWords(entry);
+		resource.title = title;
+		if (unit) resource.labels[entry.uses - 1] = unit;
 	}
 	const data = buildInventoryItemData({
 		name: entry.name, column, weight: entry.weight, note, resource, armor, shield, moveType: "inventory", isTreasure: true,
@@ -191,8 +215,9 @@ function badgeHtml(entry) {
 	else if (entry.weight > 0) parts.push(`<span class="st-treasure-weight" data-tooltip="Load ${entry.weight}">${diamondGlyphs(Math.min(entry.weight, 6))}</span>`);
 	else parts.push(`<span class="st-treasure-weight st-small" data-tooltip="Small item (no load)">▫</span>`);
 	if (entry.uses > 0) {
-		const label = entry.usesLabel ? ` <em>${entry.usesLabel}</em>` : "";
-		parts.push(`<span class="st-treasure-uses" data-tooltip="${countOf(entry.uses, "use")}${entry.usesLabel ? " (" + entry.usesLabel + ")" : ""}">${circleGlyphs(Math.min(entry.uses, 8))}${label}</span>`);
+		const { title, unit } = usesWords(entry);
+		const counts = title || (unit === "uses" ? "" : unit);
+		parts.push(`<span class="st-treasure-uses" data-tooltip="${countOf(entry.uses, "use")}${counts ? ` (${counts})` : ""}">${title ? `<em>${title}</em> ` : ""}${circleGlyphs(Math.min(entry.uses, 8))}${unit ? ` <em>${unit}</em>` : ""}</span>`);
 	}
 	return parts.join("");
 }
@@ -216,27 +241,6 @@ function circleGlyphs(n) {
 function chipLabel(entry) {
 	const m = entry.name.match(/\(([^)]*)\)\s*$/);
 	return m ? m[1] : entry.name;
-}
-
-// Longest origin we'll lift into a cell's header. Chosen off the catalog's own
-// spread: ~80% of origins come in under it as one complete phrase, and the rest
-// are runaway paragraphs no header should carry.
-const NAME_MAX = 80;
-
-/**
- * The name to head a treasure's cell with, or null if the book doesn't give it
- * one. For most entries the catalog origin IS the item's name — sometimes two
- * words ("Brass sphere"), sometimes a whole descriptive phrase ("A bronze blade
- * from a metal construct's limb, remade into a brutal axe") — with the book's
- * prose running on after it in the same line. But a fifth of the catalog names an
- * item only by describing it at paragraph length, and those get a header-less
- * cell rather than a bolded paragraph. The origin is used WHOLE or not at all:
- * cutting one short lands mid-phrase, since there's no shorter name inside it to
- * find. Display only — the dragged Item always keeps its full `entry.name`.
- * Exported for tests; the cell build is DOM work the node-env suite can't drive.
- */
-export function headName(origin) {
-	return origin.length <= NAME_MAX ? origin : null;
 }
 
 const isAlnum = ch => {
@@ -291,57 +295,105 @@ export function liftLength(raw, origin) {
 	return end;
 }
 
+// Elements that start and end a line of their own, so the words either side of an edge are two
+// words. The same set stripHtmlToText breaks on, plus the lists themselves.
+const BLOCK_TAGS = new Set([
+	"P", "DIV", "LI", "UL", "OL", "BLOCKQUOTE", "TR", "TD", "TH", "SECTION", "ARTICLE", "H1", "H2", "H3", "H4", "H5", "H6",
+]);
+
 /**
- * Cut the first `count` characters of text out of `el` and return them. Markup
- * inside that leading run is dropped (treasure names are plain text in every
- * section), while everything after it — `<em>`, content-links, whatever earlier
- * enrichers added — is left on its original nodes, untouched.
+ * `el`'s text as the reader sees it, piece by piece: each text node, and one space for every
+ * `<br>` and block edge. `textContent` has nothing for those, so the headline treasures
+ * (`<strong>Brass sphere</strong><br><em>magical…`) read "Brass spheremagical" and match no name.
+ * Matching and lifting both count along these pieces, so an offset in one is right in the other.
+ * @returns {{text: string, node: Text|Element|null}[]}  node is null for a block edge
  */
-function takeLeadingText(el, count) {
-	const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-	const out = [], spent = [];
-	let taken = 0, node;
-	while (taken < count && (node = walker.nextNode())) {
-		const need = count - taken;
-		if (node.data.length <= need) {
-			out.push(node.data);
-			taken += node.data.length;
-			spent.push(node);
-		} else {
-			out.push(node.data.slice(0, need));
-			node.data = node.data.slice(need);
-			taken = count;
+function textPieces(el) {
+	const pieces = [];
+	const visit = parent => {
+		for (const node of parent.childNodes) {
+			if (node.nodeType === 3) pieces.push({ text: node.data, node });
+			else if (node.nodeType !== 1) continue;
+			else if (node.tagName === "BR") pieces.push({ text: " ", node });
+			else {
+				const block = BLOCK_TAGS.has(node.tagName);
+				if (block) pieces.push({ text: " ", node: null });
+				visit(node);
+				if (block) pieces.push({ text: " ", node: null });
+			}
 		}
-	}
-	// Removing a spent text node can leave its wrapper behind with nothing in it — a name the
-	// book emphasised (`<strong>Brass sphere</strong>, magical`) empties the <strong> exactly.
-	// Prune those upwards, or the cell keeps a phantom element that still draws the
-	// stylesheet's margins and any ::before/::after the journal skin hangs on it. Stop at `el`
-	// itself, and at the first ancestor that still holds something.
-	for (const n of spent) {
-		let node = n, parent = node.parentNode;
-		node.remove();
-		while (parent && parent !== el && !parent.firstChild) {
-			node = parent;
-			parent = node.parentNode;
-			node.remove();
-		}
-	}
-	return out.join("");
+	};
+	visit(el);
+	return pieces;
 }
 
-/** Drop the separator stranded by lifting the name out ("Brass sphere, magical…"). */
-function stripLeadingPunctuation(el) {
-	const first = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
-	if (first) first.data = first.data.replace(/^[\s,;:.—–-]+/, "");
+const lineText = el => textPieces(el).map(p => p.text).join("");
+
+/**
+ * Remove `node`, and any wrapper inside `el` that leaves with nothing in it: a name the book
+ * emphasised (`<strong>Brass sphere</strong>, magical`) empties the <strong> exactly, and a
+ * phantom element still draws the stylesheet's margins and any ::before/::after the journal
+ * skin hangs on it. Stops at `el` itself, and at the first ancestor that still holds something.
+ */
+function removeAndPrune(node, el) {
+	let parent = node.parentNode;
+	node.remove();
+	while (parent && parent !== el && !parent.firstChild) {
+		node = parent;
+		parent = node.parentNode;
+		node.remove();
+	}
+}
+
+/**
+ * Cut the first `count` characters of `lineText(el)` out of `el` and return them, as strings and the
+ * cross-links among them ("A maul of black iron"). Other markup inside that leading run is dropped
+ * (the name's own cell sets it bold), while everything after it — `<em>`, content-links, whatever
+ * earlier enrichers added — is left on its original nodes, untouched.
+ * @returns {(string|HTMLElement)[]}
+ */
+function takeLeadingText(el, count) {
+	const out = [];
+	let taken = 0;
+	for (const { text, node } of textPieces(el)) {
+		if (taken >= count) break;
+		const part = text.slice(0, count - taken);
+		const link = node?.parentElement?.closest?.("a.content-link");
+		const whole = !!link && part === link.textContent;
+		if (whole) out.push(link);
+		else if (typeof out.at(-1) === "string") out[out.length - 1] += part;
+		else out.push(part);
+		taken += part.length;
+		if (part.length < text.length) node.data = text.slice(part.length);
+		else if (node) removeAndPrune(whole ? link : node, el);
+	}
+	// Trimmed for a block edge ahead of the name (`<li><p>Brass sphere…`).
+	if (typeof out[0] === "string") out[0] = out[0].trimStart();
+	if (typeof out.at(-1) === "string") out[out.length - 1] = out.at(-1).trimEnd();
+	return out;
+}
+
+/**
+ * Drop what lifting the name out strands at the head of the description: the separator
+ * ("Brass sphere, magical…") and the line break that set the name on its own line, which would
+ * otherwise open the description with an empty row.
+ */
+function stripLeadingSeparators(el) {
+	for (const { node } of textPieces(el)) {
+		if (!node) continue;
+		if (node.nodeType === 3) {
+			node.data = node.data.replace(/^[\s,;:.—–-]+/, "");
+			if (node.data) return;
+		}
+		removeAndPrune(node, el);
+	}
 }
 
 /**
  * The prose element to pull into a name-only cell as its description, if any. A
  * few sections print the treasure's name on its own line and its description on
- * the next — every flora specimen does, as does the Barrow Builders' Three-star
- * Crown — so the cell absorbs that sibling rather than drawing a border around a
- * bare name and stranding its prose outside.
+ * the next, as every flora specimen does, so the cell absorbs that sibling rather
+ * than drawing a border around a bare name and stranding its prose outside.
  * @returns {HTMLElement|null}
  */
 function absorbableSibling(line, groups) {
@@ -349,15 +401,14 @@ function absorbableSibling(line, groups) {
 	if (!next || (next.tagName !== "LI" && next.tagName !== "P")) return null;
 	if (next.dataset.stTreasureBound) return null;
 	// A sibling that is itself a treasure owns its own cell — never swallow it.
-	if (matchGroup(norm(next.textContent), groups)) return null;
+	if (matchGroup(norm(lineText(next)), groups)) return null;
 	return next;
 }
 
 /**
  * Rebuild one matched line as a drag-cell. The line the book printed becomes the
- * cell itself: a leading grip, then either the treasure's name and ◇/○ badge on a
- * header row with the prose beneath it, or — where the book names the item only by
- * describing it — the prose alone with the badge running off its end.
+ * cell itself: a leading grip, then the treasure's name and ◇/○ badge on a header row
+ * with the prose beneath it.
  */
 function decorate(line, group, groups) {
 	const items = group.items;
@@ -387,32 +438,27 @@ function decorate(line, group, groups) {
 	// enrichment already applied to the prose survives being boxed.
 	while (line.firstChild) desc.appendChild(line.firstChild);
 
-	const nameText = headName(group.origin);
-	if (nameText !== null) {
-		const lifted = takeLeadingText(desc, liftLength(desc.textContent, nameText));
-		// A name-only line (every flora specimen, the Three-star Crown) keeps its prose
-		// next door. Absorb it, or the cell is a bare name with its description stranded
-		// outside the border. Only a named cell may do this: a header-less cell already
-		// holds all its prose, so anything after it belongs to someone else.
-		if (!desc.textContent.trim()) {
-			const sibling = absorbableSibling(line, groups);
-			if (sibling) {
-				// If the absorbed line carried its own tick control, drop it before merging —
-				// the sibling is being dissolved into this cell, so its box is orphaned, and
-				// sweeping it into `.st-treasure-desc` would both misplace it and hide it from
-				// the checkbox enhancer's idempotency check (as the guard above does for this
-				// line's own control).
-				sibling.querySelector(":scope > .stonetop-journal-check")?.remove();
-				while (sibling.firstChild) desc.appendChild(sibling.firstChild);
-				sibling.remove();
-			}
+	const lifted = takeLeadingText(desc, liftLength(lineText(desc), group.origin));
+	// A name-only line (every flora specimen) keeps its prose next door: absorb it, or the cell is
+	// a bare name with its description stranded outside the border.
+	if (!desc.textContent.trim()) {
+		const sibling = absorbableSibling(line, groups);
+		if (sibling) {
+			// If the absorbed line carried its own tick control, drop it before merging —
+			// the sibling is being dissolved into this cell, so its box is orphaned, and
+			// sweeping it into `.st-treasure-desc` would both misplace it and hide it from
+			// the checkbox enhancer's idempotency check (as the guard above does for this
+			// line's own control).
+			sibling.querySelector(":scope > .stonetop-journal-check")?.remove();
+			while (sibling.firstChild) desc.appendChild(sibling.firstChild);
+			sibling.remove();
 		}
-		stripLeadingPunctuation(desc);
-		const name = document.createElement("span");
-		name.className = "st-treasure-name";
-		name.textContent = lifted;
-		head.appendChild(name);
 	}
+	stripLeadingSeparators(desc);
+	const name = document.createElement("span");
+	name.className = "st-treasure-name";
+	name.append(...lifted);
+	head.appendChild(name);
 
 	const badge = document.createElement("span");
 	badge.className = "st-treasure-badge";
@@ -461,24 +507,12 @@ function decorate(line, group, groups) {
 		: "Drag one of the items to a character sheet or the Items sidebar";
 
 	line.classList.add("st-treasure-line");
-	if (head.firstChild) {
-		// Named cell: the badge leads the header row, sitting to the LEFT of the name
-		// (CSS gives it order:-1). It's appended after the name in the DOM so the reading
-		// order stays name-first for screen readers; only the visual order swaps.
-		head.appendChild(badge);
-		body.appendChild(head);
-		if (desc.textContent.trim()) body.appendChild(desc);
-	} else {
-		// Header-less cell: no name to lead with, so the badge leads the prose itself —
-		// inserted inline at the very start of the description's first line so it reads
-		// left-of-text, matching the left-of-name placement a named cell uses. Slotted
-		// INSIDE the leading <p> (not before it) so it flows with the first words rather
-		// than sitting as a stray glyph on its own row above the text.
-		body.appendChild(desc);
-		const lead = desc.querySelector(":scope > p") ?? desc;
-		lead.insertBefore(document.createTextNode(" "), lead.firstChild);
-		lead.insertBefore(badge, lead.firstChild);
-	}
+	// The badge sits to the LEFT of the name (CSS gives it order:-1). It's appended after the
+	// name in the DOM so the reading order stays name-first for screen readers; only the visual
+	// order swaps.
+	head.appendChild(badge);
+	body.appendChild(head);
+	if (desc.textContent.trim()) body.appendChild(desc);
 	line.appendChild(grip);
 	line.appendChild(body);
 	// Put the tick control (if any) back at the very front of the cell, ahead of the grip.
@@ -504,18 +538,15 @@ export function applyTreasureDrops(root, entryName) {
 		if (!line.parentNode || line.dataset.stTreasureBound) continue;
 		// Skip prose we've already absorbed into a cell earlier in this same pass.
 		// `decorate` MOVES the matched line's children into `.st-treasure-desc` rather
-		// than removing them, so they stay in this static NodeList. That matters for
-		// header-less cells: once a treasure has been edited, ProseMirror wraps the
-		// list item's loose text in a `<p>` (`<li>text</li>` → `<li><p>text</p></li>`),
-		// and since a header-less cell doesn't lift its name out, that inner `<p>` still
-		// begins with the full origin. Without this guard the loop would reach it and
-		// decorate it a second time, nesting a treasure-cell inside a treasure-cell.
+		// than removing them, so a `<p>` inside the matched `<li>` stays in this static
+		// NodeList, and one that opens with a treasure's name would be decorated again,
+		// nesting a treasure-cell inside a treasure-cell.
 		if (line.closest(".st-treasure-cell-body")) continue;
 		// Never decorate a line inside a live editor: rebuilding it there bakes the
 		// drag-cell into the saved source and ProseMirror mangles it (see
 		// journal-editor-guard.js). The read view is decorated as before.
 		if (isInJournalEditor(line)) continue;
-		const text = norm(line.textContent);
+		const text = norm(lineText(line));
 		if (text.length < 3) continue;
 		const group = matchGroup(text, groups);
 		if (!group) continue;

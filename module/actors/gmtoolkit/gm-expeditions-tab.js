@@ -9,42 +9,31 @@
 // gm-bundle-tab.js; this file is the config that says which tab it is, plus the one control the
 // Encounters card has not.
 //
-// TWO STORES, ONE JOIN. What is gathered here is PREP and lives on the toolkit actor
-// (`system.expeditions`). What the "Run an Expedition" walkthrough records — the route they took,
-// the requirements they were told, what they carried, what they found — is a different thing and
-// stays where it was, in the world-scoped `expeditionAnswers` setting keyed by trip
-// (utils/expedition-log-core.js). The card holds a `tripId` into that log, written the first time
-// Run is pressed, so pressing it again reaches the trip already half-filled in rather than
-// starting the night over. Neither store has to know how the other is shaped.
+// TWO STORES, ONE JOIN. The documents gathered for a trip and its rich notes live here, on the
+// toolkit actor (`system.expeditions`). The trip itself, the structured plan included (`trip.plan`:
+// waypoints, encounters, Die of Fate tables, written by Plan an Expedition) and everything the
+// "Run an Expedition" walkthrough records, lives in the world-scoped `expeditionAnswers` setting
+// keyed by trip (utils/expedition-log-core.js). The card holds a `tripId` into that log, written
+// the first time Plan or Run is pressed, so the next press reaches the same trip rather than
+// starting it over. The wizard reads and writes the card's documents and notes THROUGH the card
+// (dialogs/expedition-card.js); nothing is copied either way.
 //
 // A STALE `tripId` IS NOT AN ERROR. A GM who deletes a trip from the walkthrough's own log leaves
 // a card pointing at nothing; the next Run mints a fresh trip and writes the new id back. That is
 // why nothing here watches the log for deletions, and why there is no reconciliation pass: the
 // pointer is repaired by being used. What it must NOT do is TALK as if the trip were there: the card's
-// Run button's "Open" reads `tripLogged` and its "On the road" pill `onTheRoad` (below), which ask
+// Run button's "Open" reads `tripStarted` and its "On the road" pill `onTheRoad` (below), which ask
 // the log, never a bare non-empty `tripId`. Those two words are the one thing here that does watch
 // the log (`redrawStaleTripMarks`), because setting out and coming home happen in the walkthrough,
 // where nothing else redraws this sheet.
-import { GmBundleTab, STONETOP_EXPEDITION_DRAG_TYPE, normalizeBundle } from "./gm-bundle-tab.js";
+import { EXPEDITION_CARDS, GmBundleTab, STONETOP_EXPEDITION_DRAG_TYPE, normalizeExpedition } from "./gm-bundle-tab.js";
 import { ExpeditionDialog } from "../../dialogs/ExpeditionDialog.js";
 import { openApplications } from "../../utils/open-windows.js";
 
-/**
- * One prepped expedition, in the shape the schema and the sheet agree on.
- *
- * `normalizeBundle` and then the one field it does not know about. Written this way round rather
- * than as a second copy of the shared shape, so a field added to the card reaches both tabs.
- *
- * NORMALIZING IS NOT OPTIONAL HERE. Foundry diffs an ArrayField by REPLACEMENT, so every write is
- * the whole list — a normalizer that dropped `tripId` would unbind every OTHER card on the tab the
- * moment any one of them was renamed.
- */
-export function normalizeExpedition(row = {}) {
-	return {
-		...normalizeBundle(row),
-		tripId: typeof row?.tripId === "string" ? row.tripId : "",
-	};
-}
+// The card's shape lives in gm-bundle-tab.js (`normalizeExpedition`, `EXPEDITION_CARDS`), beside the
+// shared one, so the expedition window can write cards (dialogs/expedition-card.js) without importing
+// this file, which imports the window.
+export { normalizeExpedition };
 
 /**
  * Open the walkthrough on this card's trip, and remember which trip that was.
@@ -62,34 +51,34 @@ export function normalizeExpedition(row = {}) {
  * not change, but a card bound for the first time has become a card that reopens rather than one
  * that starts something, and nothing else would repaint to say so.
  */
-async function runExpedition(tab, id) {
+async function runExpedition(tab, id, mode = "run") {
 	const card = tab.card(id);
 	if (!card) return;
-	const tripId = await ExpeditionDialog.openOnTrip({ tripId: card.tripId, title: card.name });
+	const tripId = await ExpeditionDialog.openOnTrip({ tripId: card.tripId, title: card.name, mode });
 	if (tripId) await tab.setField(id, "tripId", tripId, { render: true });
 }
 
 /**
- * Stamp two flags on every card of a published Expeditions context. `tripLogged`: bound to a trip
- * the log STILL holds, so Run says "Open". `onTheRoad`: that trip has also set out and is not yet
- * home, so the card says "On the road". A stale `tripId` is normal (see the head of this file), and
- * a card that offered to "Open" a deleted trip would be promising a resume that Run is not going to
- * give: it mints a fresh trip at step 0. A trip still being charted, or one stamped home, is in the
- * log but not under way.
+ * Stamp two flags on every card of a published Expeditions context. `tripStarted`: its trip, still
+ * in the log, has set out, travelled a leg or come home, so Run says "Open" (planning binds a card
+ * long before the night, so being bound is not enough). `onTheRoad`: under way and not yet home, so
+ * the card says "On the road". Both are read off the log's own lists, so a stale `tripId` (normal,
+ * see the head of this file) reads as neither: a card that offered to "Open" a deleted trip would be
+ * promising a resume that Run is not going to give.
  *
  * Read once per render, through `ExpeditionDialog.loggedTrips`, off the same log `openOnTrip`
  * reads, so the words and the press agree.
  */
-export function markTripsOnTheRoad(published, { ids, underWay } = ExpeditionDialog.loggedTrips()) {
+export function markTripsOnTheRoad(published, { underWay, started = new Set() } = ExpeditionDialog.loggedTrips()) {
 	for (const card of [...(published?.active ?? []), ...(published?.completed ?? [])]) {
-		card.tripLogged = !!card.tripId && ids.has(card.tripId);
-		card.onTheRoad = card.tripLogged && underWay.has(card.tripId);
+		card.tripStarted = !!card.tripId && started.has(card.tripId);
+		card.onTheRoad = !!card.tripId && underWay.has(card.tripId);
 	}
 }
 
 /** What the cards' "Open" and "On the road" are read from, as one comparable string. */
-export function tripMarksKey({ ids, underWay } = ExpeditionDialog.loggedTrips()) {
-	return JSON.stringify([[...ids].sort(), [...underWay].sort()]);
+export function tripMarksKey({ underWay, started = new Set() } = ExpeditionDialog.loggedTrips()) {
+	return JSON.stringify([[...underWay].sort(), [...started].sort()]);
 }
 
 /**
@@ -124,16 +113,30 @@ export function redrawStaleTripMarks(apps = openApplications()) {
  * are different arrays, and such a drop would name an id the receiving list has never heard of.
  */
 export const EXPEDITIONS_TAB = Object.freeze({
-	path:       "system.expeditions",
+	...EXPEDITION_CARDS,
 	section:    "expeditions",
 	contextKey: "expeditions",
 	panel:      ".tab.expeditions",
-	i18n:       "stonetop.gmToolkit.expeditions",
 	dragType:   STONETOP_EXPEDITION_DRAG_TYPE,
 	normalize:  normalizeExpedition,
 	actions:    Object.freeze([
+		// The same join, opening Plan an Expedition instead of the walkthrough.
+		Object.freeze({ selector: ".stonetop-gm-expedition-plan", run: (tab, id) => runExpedition(tab, id, "plan") }),
 		Object.freeze({ selector: ".stonetop-gm-expedition-run", run: runExpedition }),
 	]),
+	// New expedition opens the wizard on the card it makes. A card made by a drop on empty space
+	// (`createFrom`) does not: the GM was gathering, not planning. The trip's id is chosen FIRST, so
+	// the card is made already bound (one write, one render, not add-then-bind), and the trip is
+	// minted UNNAMED: the button's stock name is not a name, so the wizard's box shows its placeholder.
+	// No card, no trip: one minted for a refused write would be a trip the card list never shows.
+	onAdd: async tab => {
+		const tripId = foundry.utils.randomID();
+		if (!(await tab.add(tab.t("newName"), { fields: { tripId } }))) return;
+		await ExpeditionDialog.openOnTrip({ mintId: tripId, title: "", mode: "plan" });
+	},
+	// The card's name and its trip's title are one name: a rename typed here reaches the trip. The
+	// other way is ExpeditionDialog's title box (dialogs/expedition-card.js `writeCard`).
+	onFieldSaved: (tab, id, key, value) => (key === "name" ? ExpeditionDialog.renameTrip(tab.card(id)?.tripId, value) : undefined),
 });
 
 export function withGmExpeditionsTab(Base) {

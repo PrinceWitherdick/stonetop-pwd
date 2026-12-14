@@ -48,6 +48,7 @@ import { redrawForSettlement } from "../actors/settlement/settlement-actor.js";
 import { isResidentsWriter, onCreateActorForResidents, onPreUpdateActorForResidents, onUpdateActorForResidents, sweepSettlementResidents } from "../actors/settlement/settlement-residents.js";
 import { writeChronicle } from "../utils/chronicle.js";
 import { ExpeditionDialog } from "../dialogs/ExpeditionDialog.js";
+import { FateTablesWindow, openFateTablesWindow, redrawOnRollTableChanges } from "../dialogs/FateTablesWindow.js";
 import { redrawStaleTripMarks } from "../actors/gmtoolkit/gm-expeditions-tab.js";
 import { WeatherDialog } from "../dialogs/WeatherDialog.js";
 import { refreshWeatherFx } from "../seasons/current-weather.js";
@@ -109,6 +110,7 @@ import { refreshCatalogFollowers } from "../migration/follower-refresh.js";
 import { refreshInstincts } from "../migration/instinct-refresh.js";
 import { splitFollowerWholeParty, FOLLOWER_WHOLE_PARTY_SWEEP } from "../migration/follower-whole-party.js";
 import { linkFollowerTokens, LINK_FOLLOWER_TOKENS_SWEEP } from "../migration/link-follower-tokens.js";
+import { fillRecruitedNpcs, RECRUITED_NPC_STATS_SWEEP } from "../migration/recruited-npc-stats.js";
 import { countOf, plural } from "../utils/plural.js";
 
 const _EOS_MACRO_NAME   = "End of Session";
@@ -328,6 +330,9 @@ export async function onReady() {
 		// Link the tokens a one-body follower's NPC already has on the map, the card's HP kept, so HP written
 		// to the NPC reaches them (migration/link-follower-tokens.js).
 		await sweepOnce("linking followers' tokens", LINK_FOLLOWER_TOKENS_SWEEP, linkFollowerTokens);
+		// Give the NPCs followers were recruited from the HP, armor and damage the follower has, where the NPC
+		// holds none, so its sheet and token stop reading "5 / 0" (migration/recruited-npc-stats.js).
+		await sweepOnce("giving recruited followers' NPCs their stats", RECRUITED_NPC_STATS_SWEEP, fillRecruitedNpcs);
 		// Keep a crossbow a character already carries on the sheet now that Weapons of War grants only
 		// the five weapons it names (migration/weapons-of-war-grandfather.js). GATED: it reads the
 		// outfit catalog and then every character's inventory flags, and it is legacy repair — the
@@ -427,8 +432,8 @@ export async function onReady() {
 		// map with the captions its printing letters, so a size change to either shows up as the
 		// other being stale. Silent once they agree.
 		await bestEffort("landmark map-pin refit", refitLandmarkNotes);
-		// Same bargain for the GM's own prep pins: a site dropped on a scene wears the Sites tab's
-		// mound now, and every site pinned before that still wears a threat's torn note.
+		// Same bargain for the GM's own prep pins: a site dropped on a scene wears the book's place
+		// marker now, and every site pinned before that still wears the mound or a threat's torn note.
 		//
 		// Gated by VERSION rather than latched, which is the right shape for a refit: it is not a
 		// one-shot repair but "bring these up to the current design", so it has to run again the
@@ -441,8 +446,11 @@ export async function onReady() {
 		// pinning a site on the walkthrough's map needs no Scene at all. Nothing else does this:
 		// the Scene pin was only ever written by a placement, so those sites went on saying
 		// "already on The Vicinity" over a table map that had never heard of them.
+		// The Actor itself, not its `typedActor`: `listSitePages` reads the steading's flags, which the
+		// wrapper does not carry, so handed the wrapper this found no sites and did nothing
+		// (tests/sites/site-scene-pins.test.js).
 		await sweepOnce("site map-pin reconcile", "sitePins",
-			() => reconcileSitePins(getStonetopSteadingActor()?.typedActor ?? null));
+			() => reconcileSitePins(getStonetopSteadingActor() ?? null));
 		// Put the named places back on the poster maps, whose printing carries no labels at all,
 		// and bring pins already down up to the current design. Every load, and
 		// silent when they already agree: the only other thing that writes a poster-map Scene is
@@ -536,12 +544,24 @@ export async function onReady() {
 	// dialog's "Let spring burst forth!" finish, the Expedition dialog, a macro, or
 	// the console.
 	game.stonetop.saveChronicle     = () => writeChronicle().then(j => j?.sheet?.render(true));
-	game.stonetop.openExpedition    = () => ExpeditionDialog.open();
+	// The hotbar macro says Run, so it opens Run whatever mode the window was last left in; a reload
+	// reopens through `reopenExpedition` instead, in the mode it was in (walkthrough-resume.js).
+	game.stonetop.openExpedition    = () => ExpeditionDialog.open({ mode: "run" });
+	game.stonetop.reopenExpedition  = () => ExpeditionDialog.open();
 	// The open walkthrough folds the write in first, so the Toolkit's cards are relabelled from it.
 	game.stonetop.onExpeditionLog   = (value, userId) => {
 		ExpeditionDialog.onLogChanged(value, userId);
 		redrawStaleTripMarks();
 	};
+	// The world's Die of Fate tables: the window that edits them, and every window that prints one.
+	game.stonetop.openFateTables    = () => openFateTablesWindow();
+	game.stonetop.onWorldFateTables = userId => {
+		FateTablesWindow.onChanged(userId);
+		ExpeditionDialog.onFateTablesChanged();
+	};
+	// And when a Roll Table one of them may link changes or goes: those are read at roll time. GM-only:
+	// both windows are, so a player's client has nothing to redraw.
+	if (game.user?.isGM) redrawOnRollTableChanges();
 	// GM-only, here and again in WeatherDialog.open for any caller that reaches the class itself.
 	game.stonetop.openWeather       = () => (game.user?.isGM ? WeatherDialog.open() : null);
 	// Put the canvas weather back in step with the weather-effect settings. Registered here

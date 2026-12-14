@@ -1,6 +1,7 @@
 import { stonetopCardShell, rollFormulaChip } from "./chat.js";
 import { damageRollFormula } from "./roll-engine.js";
-import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText } from "../data/fate-tables.js";
+import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText, fateTableFormula } from "../data/fate-tables.js";
+import { localize } from "./i18n.js";
 
 // Stonetop's d6 oracle (weather, the Vellum Scroll's costs, etc.). Rolled bare, results
 // read like a traffic light: 1–2 bad, 3–4 mixed, 5–6 good.
@@ -11,9 +12,12 @@ import { DEFAULT_FATE_TABLE, fateRangeLabel, fateRowFor, fateRowText } from "../
 // answer the GM pressed the button for. The tables live in data/fate-tables.js so the step
 // printing one and the card resolving it read the same rows.
 
-/** The dice for a mode: one d6, or two with the better (advantage) or worse kept, as any die is. */
-export function fateDiceFormula(rollMode) {
-	return damageRollFormula("1d6", rollMode);
+/**
+ * The dice for a mode: the table's own (one d6 unless it names another), or that rolled twice with
+ * the better (advantage) or worse kept, as any die is.
+ */
+export function fateDiceFormula(rollMode, formula = "1d6") {
+	return damageRollFormula(formula, rollMode);
 }
 
 /**
@@ -33,6 +37,10 @@ export function fateDiceFormula(rollMode) {
  * light to land, or a GM reading chat has no reason to watch the table at all. A hook that returns
  * `false` — a walk a later click superseded — posts NOTHING, so one landing is one card.
  *
+ * A TOTAL ON NO ROW. A linked Roll Table may leave totals uncovered (`strict`, fateRowFor), and then
+ * `row` is null and `index` -1: the card says nothing on the table answers it, in no tone, and no
+ * row of the legend is lit (tests/utils/die-of-fate.test.js, "a total no row covers").
+ *
  * ADVANTAGE AND DISADVANTAGE are the book's own knob on it: Make Camp says to consider either,
  * "depending on how well prepared they are" (Book I p.335). Two dice, the better or the worse
  * one kept, the same shape advantage takes on a move's 2d6.
@@ -46,9 +54,9 @@ export function fateDiceFormula(rollMode) {
  */
 export async function rollDieOfFate(fateTable = DEFAULT_FATE_TABLE, { beforePost = null, rollMode = "normal" } = {}) {
 	const table = Array.isArray(fateTable?.rows) ? fateTable : DEFAULT_FATE_TABLE;
-	const roll = await new Roll(fateDiceFormula(rollMode)).evaluate();
+	const roll = await new Roll(fateDiceFormula(rollMode, fateTableFormula(table))).evaluate();
 	const row  = fateRowFor(table, roll.total);
-	const index = table.rows.indexOf(row);
+	const index = row ? table.rows.indexOf(row) : -1;
 
 	if (beforePost && await beforePost({ table, row, index, total: roll.total }) === false) return null;
 
@@ -67,8 +75,11 @@ export async function rollDieOfFate(fateTable = DEFAULT_FATE_TABLE, { beforePost
 	const title = table.title ? `<p class="stonetop-fate-title">${table.title}</p>` : "";
 	// The band word is the headline when a row carries one; the sentence sits beneath it,
 	// in sentence case (the headline is uppercased in CSS, which mangles a full sentence).
-	const label = row.label ? `<span class="stonetop-fate-label">${row.label}</span>` : "";
-	const text  = row.text  ? `<span class="stonetop-fate-text">${row.text}</span>`   : "";
+	const label = row?.label ? `<span class="stonetop-fate-label">${row.label}</span>` : "";
+	const text  = row?.text  ? `<span class="stonetop-fate-text">${row.text}</span>`
+		: row ? "" : `<span class="stonetop-fate-text">${localize("stonetop.fateTables.noRow")}</span>`;
+	// No tone for a total on no row: it is none of the traffic light's three bands.
+	const tone  = row ? ` stonetop-fate--${row.tone}` : "";
 
 	// THE HOUSE ORDER, which this card did not keep: which question, the formula chip, the
 	// answer, and the reference table last. Every other Stonetop roll card (a move, damage, the
@@ -81,7 +92,7 @@ export async function rollDieOfFate(fateTable = DEFAULT_FATE_TABLE, { beforePost
 	const body = `<div class="card-content stonetop-fate">
 		${title}
 		${rollFormulaChip(roll.formula)}
-		<div class="stonetop-fate-result stonetop-roll-result stonetop-fate--${row.tone}">
+		<div class="stonetop-fate-result stonetop-roll-result${tone}">
 			<span class="stonetop-roll-result-number">${roll.total}</span>
 			<span class="stonetop-roll-result-body">${label}${text}</span>
 		</div>

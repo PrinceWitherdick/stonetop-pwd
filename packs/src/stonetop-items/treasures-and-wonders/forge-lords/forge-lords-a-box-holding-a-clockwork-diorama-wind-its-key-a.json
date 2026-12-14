@@ -1,22 +1,23 @@
 {
   "_id": "DLQa6cE6hTOKelO4",
   "_key": "!items!DLQa6cE6hTOKelO4",
-  "name": "A box holding a clockwork diorama; wind its key and it plays music, the masked figures dance and twirl",
+  "name": "A box holding a clockwork diorama",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>fragile</em>, magical?, Value 3",
-    "isTreasure": true
+    "note": "<em>fragile</em>, <em>magical</em>?, Value 3",
+    "isTreasure": true,
+    "artifactLore": "<p>Wind its key and it plays music, the masked figures dance and twirl.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-box-holding-a-clockwork-diorama-wind-its-key-and-it-plays-music-the-masked-figures-dance-and-twirl",
+      "slug": "a-box-holding-a-clockwork-diorama",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>fragile</em>, magical?, Value 3"
+      "note": "<em>fragile</em>, <em>magical</em>?, Value 3"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

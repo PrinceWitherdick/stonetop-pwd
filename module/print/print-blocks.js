@@ -5,8 +5,9 @@
 //
 // PURE, as the builders are: strings and plain objects, no Foundry and no DOM.
 
-import { markHtml, markRow, printHtml, printText } from "./print-text.js";
+import { inlineMark, markHtml, markRow, printHtml, printText } from "./print-text.js";
 import { escHtml } from "../utils/strings.js";
+import { fitTrackLabels } from "../utils/resource-checks.js";
 import { barHtml, frameArt } from "./print-ornaments.js";
 
 /** A note this long is a sentence, and is set under its heading and not beside it in the heading's own line. */
@@ -105,6 +106,26 @@ export const line = (label, value) => ({ label, value: value == null ? "" : Stri
  * labelled circles; any other prints as a row of bare circles.
  */
 export const isLabelledTrack = track => !!track && track.labels?.length === track.max && track.labels.every(Boolean);
+
+/**
+ * A track's circles set in a line of words, each label after the circle it is beside, as the book sets
+ * them: "○ low ammo, ○ all out", "○○○○○ hours". Its title is the caller's to set.
+ */
+export function trackHtml(track) {
+	const max = Math.max(0, Math.min(40, Math.trunc(Number(track?.max) || 0)));
+	const labels = fitTrackLabels(track?.labels, max);
+	const runs = [];
+	let bare = 0;
+	for (let i = 0; i < max; i++) {
+		bare++;
+		const label = String(labels[i] ?? "").trim();
+		if (!label && i < max - 1) continue;
+		const circles = label && bare === 1 ? inlineMark("circle") : marksHtml(markRow("circle", bare));
+		runs.push(label ? `${circles} ${escHtml(label)}` : circles);
+		bare = 0;
+	}
+	return runs.join(", ");
+}
 
 /** Plain words as a bulleted list. */
 export const bulletList = items => prose(`<ul>${items.map(i => `<li>${escHtml(i)}</li>`).join("")}</ul>`);

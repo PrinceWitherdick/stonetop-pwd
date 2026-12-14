@@ -1,0 +1,23 @@
+{
+  "_id": "dA7mLh6y5YlgttSG",
+  "_key": "!items!dA7mLh6y5YlgttSG",
+  "name": "1d6 glass vials",
+  "type": "move",
+  "system": {
+    "moveType": "inventory",
+    "inventoryColumn": "small",
+    "note": "<em>fragile</em>, Value 0",
+    "isTreasure": true,
+    "artifactLore": "<p>Etched with a Forge Lord’s mark.</p>"
+  },
+  "flags": {
+    "stonetop": {
+      "slug": "1d6-glass-vials",
+      "inventoryColumn": "small",
+      "isTreasure": true,
+      "note": "<em>fragile</em>, Value 0"
+    }
+  },
+  "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",
+  "folder": "WS6RZyur2lQBRqsu"
+}

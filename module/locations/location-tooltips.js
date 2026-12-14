@@ -12,6 +12,7 @@ import { ensurePackIndex } from "../utils/pack-index.js";
 import { getHoverDescriptionSetting } from "../settings.js";
 import { restrictContentLinks } from "../journal/restrict-content-links.js";
 import { setTooltip } from "../utils/set-tooltip.js";
+import { resolveSync } from "../utils/foundry-compat.js";
 
 // Where the resolved summary is recorded regardless of the hover setting. The hover
 // itself is `data-tooltip`, which we only stamp when the user wants hovers; but
@@ -87,6 +88,15 @@ export async function applyLocationTooltips(root) {
 		// Skip links inside a live editor so the stamped tooltip can't ride into the
 		// saved source on the next save (see journal-editor-guard.js).
 		if (isInJournalEditor(a)) continue;
+		// A link to a heading inside an entry ("red crystals") is about that heading, so it gets the
+		// entry's name, not the entry's summary. GM only, and never recorded as a summary:
+		// restrictContentLinks would carry it onto a player's plain text, and where the words lead
+		// is what the link gives away.
+		if (a.dataset.hash) {
+			const entry = game.user?.isGM ? resolveSync(a.dataset.uuid) : null;
+			setTooltip(a, showHover && entry?.name ? entry.name : "", { text: true });
+			continue;
+		}
 		const summary = map.get(a.dataset.uuid);
 		if (!summary) continue;
 		a.dataset[SUMMARY_DATA_KEY] = summary;

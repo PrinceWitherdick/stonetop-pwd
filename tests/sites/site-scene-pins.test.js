@@ -14,6 +14,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { POSTER_MAPS } from "../../module/book2-art/poster-map-catalog.js";
 import { MAP_FRAMES, TRAVEL_MAPS } from "../../module/data/travel-times.js";
 import { posterSceneForTier, siteScenePoint, siteSpotFromScenePoint, syncSitePin } from "../../module/sites/site-scene-pins.js";
+import { markerTipLift } from "../../module/utils/map-pins.js";
+import { readRepo } from "../fakes/css.js";
 
 const VICINITY = POSTER_MAPS.find(m => m.slug === "vicinity");
 const WORLDS_END = POSTER_MAPS.find(m => m.slug === "worlds-end");
@@ -105,8 +107,11 @@ describe("where a spot lands on the Scene", () => {
 		const scene = posterScene(VICINITY);
 		expect(siteScenePoint({ tier: "vicinity", ...MIDDLE }, scene)).toEqual({
 			x: Math.round((frame.x0 + 0.5 * (frame.x1 - frame.x0)) * VICINITY.width),
-			y: Math.round((frame.y0 + 0.5 * (frame.y1 - frame.y0)) * VICINITY.height),
+			// Raised so the place marker's POINT, not its middle, stands on the spot: core centres a
+			// note's icon on its position, and a site wears the book's teardrop.
+			y: Math.round((frame.y0 + 0.5 * (frame.y1 - frame.y0)) * VICINITY.height) - markerTipLift("place"),
 		});
+		expect(markerTipLift("place")).toBeGreaterThan(0);
 	});
 
 	// A placeable's x/y are CANVAS coordinates, and the canvas is the scene rectangle plus its
@@ -362,5 +367,14 @@ describe("putting placed sites onto the table's maps", () => {
 		// Any read of the steading would throw: the gate has to come first.
 		const steading = new Proxy({}, { get: () => { throw new Error("read the steading"); } });
 		await expect(reconcileSitePins(steading)).resolves.toBe(0);
+	});
+
+	// `listSitePages` reads the steading's flags, which `typedActor` (the StonetopSteading wrapper)
+	// does not carry: handed the wrapper, the load-time pass found no sites and never placed or
+	// moved a pin (found live 12-10).
+	it("is handed the steading Actor on load, not its typedActor", () => {
+		const call = readRepo("module/hooks/Ready.js").split("\n").find(line => line.includes("reconcileSitePins(get")) ?? "";
+		expect(call).toContain("getStonetopSteadingActor()");
+		expect(call).not.toContain("typedActor");
 	});
 });

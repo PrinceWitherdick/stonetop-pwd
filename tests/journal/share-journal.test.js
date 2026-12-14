@@ -80,7 +80,8 @@ beforeAll(async () => {
 	global.game = { user: { isGM: true } };
 	({ shareLevelFor, addJournalShareButton, ShareJournalDialog } =
 		await import("../../module/journal/share-journal.js"));
-});
+// The import loads a large module graph, which under the full suite's load outruns the default 10s.
+}, 30_000);
 
 beforeEach(() => {
 	global.game.user.isGM = true;

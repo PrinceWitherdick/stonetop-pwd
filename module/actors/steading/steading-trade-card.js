@@ -65,7 +65,7 @@ function inventoryOf(actor) {
 
 /** The lines of a bronze row `actor` holds (character/bronze-lines.js); [] for any other item. */
 function linesOf(actor, slug) {
-	return isBronzeRow(slug) ? bronzeLines(actor, slug, inventoryOf(actor), `${specialItemBySlug(slug)?.name ?? slug}, bronze`) : [];
+	return isBronzeRow(slug) ? bronzeLines(actor, slug, inventoryOf(actor)) : [];
 }
 
 /** Whether `actor` holds the item: the handout row, or for a bronze row any line of it. */

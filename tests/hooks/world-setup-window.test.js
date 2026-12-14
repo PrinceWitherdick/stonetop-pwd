@@ -32,7 +32,7 @@ vi.mock("../../module/hooks/SeedActors.js", () => ({
 	needsBestiaryActorSeed: () => false, seedBestiaryActorsOnce: async () => {}, collapseBestiaryActorSubfoldersOnce: async () => {},
 }));
 vi.mock("../../module/hooks/SeedItems.js", () => ({
-	needsTreasureItemSeed: () => needsTreasureItemSeed(), seedTreasureItemsOnce: async () => {}, backfillTreasureWriteups: async () => {},
+	needsTreasureItemSeed: () => needsTreasureItemSeed(), seedTreasureItemsOnce: async () => {}, addNewTreasures: async () => [], backfillTreasureWriteups: async () => {},
 }));
 vi.mock("../../module/book2-art/reapply.js", () => ({
 	reapplyBook2ArtOnVersionChange: async () => null, reapplyBook2Art: async () => null,

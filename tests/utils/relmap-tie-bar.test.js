@@ -1121,6 +1121,33 @@ describe("what is typed into the caption", () => {
 		expect(handlers.onField).toHaveBeenCalledWith("e1", { label: "wed in secret" });
 	});
 
+	// The box is a textarea so it can wrap. A caption is still one line, and a break pasted into it
+	// would be drawn as nothing on the line while sitting in the document.
+	it("turns a pasted line break into a space", () => {
+		const { bar, handlers } = make(dom);
+		bar.open("e1");
+		dom.words.value = "wed\r\nin\nsecret";
+		dom.words.emit("input", dom.words);
+		vi.advanceTimersByTime(TIE_WRITE_DELAY_MS);
+		expect(handlers.onField).toHaveBeenCalledExactlyOnceWith("e1", { label: "wed in secret" });
+	});
+
+	// ⚠ THE BAR'S BOX IS MEASURED ONCE PER OPENING, so a box that grew under it would be placed by its
+	// old size. And only a CHANGE re-places it: re-seating per letter could flip it across the line.
+	it("re-places the bar when the words make it grow, and only then", () => {
+		const { bar } = make(dom);
+		dom.bar.rect = { left: 0, top: 0, width: 200, height: 38 };
+		bar.open("e1");
+		const place = vi.spyOn(bar, "place");
+		dom.words.value = "w";
+		dom.words.emit("input", dom.words);
+		expect(place).not.toHaveBeenCalled();
+		dom.bar.rect = { left: 0, top: 0, width: 320, height: 60 };
+		dom.words.value = "wed in secret, and never told a soul";
+		dom.words.emit("input", dom.words);
+		expect(place).toHaveBeenCalledOnce();
+	});
+
 	// The way out of a sentence somebody has thought better of. One that saved would leave none.
 	it("puts back what the line said when Escape is pressed", () => {
 		const { bar, handlers } = make(dom);
@@ -1704,6 +1731,60 @@ describe("where the bar floats", () => {
 		expect(dom.bar.style.left).toBe("300px");
 		// 40% of 600 is 240, less the bar's own 30 and the 14px gap.
 		expect(dom.bar.style.top).toBe("196px");
+	});
+
+	// ⚠ THE BAR STAYS PUT WHILE IT IS OPEN. Every saved keystroke repaints the board, and the
+	// repaint seats a caption that grew or shrank somewhere else along its line; a bar that followed
+	// it jumped about under the reader's hands as they typed.
+	it("stays put when a repaint moves only the caption along its line", () => {
+		const curve = along({ left: 20, top: 40 }, { left: 80, top: 40 });
+		const tieAt = vi.fn(() => ({ ...structuredClone(TIE), curve }));
+		const { bar } = make(dom, { tieAt });
+		bar.open("e1");
+		tieAt.mockReturnValue({ ...structuredClone(TIE), curve, at: { left: 62, top: 40 } });
+		bar.refresh();
+		expect(dom.bar.style.left).toBe("300px");
+		expect(dom.bar.style.top).toBe("196px");
+	});
+
+	// A face dragged re-bows the line itself, and a bar left where it was would be over somebody
+	// else's line, or across its own.
+	it("follows the line when the stroke itself moves", () => {
+		const tieAt = vi.fn(() => ({
+			...structuredClone(TIE), curve: along({ left: 20, top: 40 }, { left: 80, top: 40 }),
+		}));
+		const { bar } = make(dom, { tieAt });
+		bar.open("e1");
+		tieAt.mockReturnValue({
+			...structuredClone(TIE),
+			curve: along({ left: 40, top: 40 }, { left: 80, top: 40 }),
+			at: { left: 55, top: 40 },
+		});
+		bar.refresh();
+		// 55% of 1000, less half the bar's 400.
+		expect(dom.bar.style.left).toBe("350px");
+	});
+
+	// A bar re-centred as its writing box widened slid half a letter per keystroke.
+	it("grows to the right and away from the line instead of re-centring", () => {
+		const { bar } = make(dom);
+		bar.open("e1");
+		dom.bar.rect = { left: 0, top: 0, width: 480, height: 50 };
+		dom.words.value = "wed in secret, and never told a soul";
+		dom.words.emit("input", dom.words);
+		expect(dom.bar.style.left).toBe("300px");
+		// Its foot stays 14px above the line at 240: 240 - 14 - 50.
+		expect(dom.bar.style.top).toBe("176px");
+	});
+
+	// Pinned for one opening only: the next time, it is seated afresh for the box it has then.
+	it("is seated afresh when it is opened again", () => {
+		const { bar } = make(dom);
+		bar.open("e1");
+		bar.close();
+		dom.bar.rect = { left: 0, top: 0, width: 200, height: 30 };
+		bar.open("e1");
+		expect(dom.bar.style.left).toBe("400px");
 	});
 
 	it("follows the board when it is panned", () => {

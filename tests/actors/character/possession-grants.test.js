@@ -284,7 +284,7 @@ describe("a grant's note, and gear kept at home", () => {
 	// tags and never takes theirs away (and a grant with no note leaves any note alone).
 	it("keeps what the player wrote in the note, adding only the grant's missing tags", () => {
 		expect(grantRepair(stills({ note: "Value 2, patched" }), STILLS))
-			.toEqual({ update: { "system.note": "Value 2, patched, <em>immobile</em>" }, resourceMax: null });
+			.toEqual({ update: { "system.note": "<em>immobile</em>, Value 2, patched" }, resourceMax: null });
 		expect(grantRepair(stills({ note: "patched, <em>Immobile</em>" }), STILLS)).toBeNull();
 		expect(grantRepair(stills({ note: "Value 2, patched" }), { name: "Stills", column: "small" })).toBeNull();
 	});

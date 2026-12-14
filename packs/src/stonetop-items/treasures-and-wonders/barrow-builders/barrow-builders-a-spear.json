@@ -7,9 +7,9 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>close</em>, <em>thrown</em>, <em>beautiful</em>, <em>indestructible</em>, 2 <em>piercing</em>, Value 3",
+    "note": "<em>close</em>, <em>thrown</em>, <em>beautiful</em>, <em>indestructible</em>, 2 piercing, Value 3",
     "isTreasure": true,
-    "artifactLore": "<p>made of makerglass, shaft and all, found in a hero’s tomb</p>"
+    "artifactLore": "<p>Made of <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.rJiU3RhbILojTC2u#makerglass]{makerglass}</strong>, shaft and all, found in a hero’s tomb.</p>"
   },
   "flags": {
     "stonetop": {
@@ -17,7 +17,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>close</em>, <em>thrown</em>, <em>beautiful</em>, <em>indestructible</em>, 2 <em>piercing</em>, Value 3"
+      "note": "<em>close</em>, <em>thrown</em>, <em>beautiful</em>, <em>indestructible</em>, 2 piercing, Value 3"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

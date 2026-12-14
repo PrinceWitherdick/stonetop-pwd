@@ -1,4 +1,4 @@
-import { capitalizeFirst, parseInstinct } from "../utils/strings.js";
+import { capitalizeFirst, lowercaseFirst, parseInstinct } from "../utils/strings.js";
 import { splitFillBlank } from "../utils/fill-blanks.js";
 
 // ── Appearance ────────────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ export class InstinctOptionSnapshot {
 	}
 	get tooltip() {
 		const d = this.description ?? "";
-		return d ? "Instinct " + d.charAt(0).toLowerCase() + d.slice(1) : "";
+		return d ? "Instinct " + lowercaseFirst(d) : "";
 	}
 }
 

@@ -4,14 +4,15 @@
   "name": "Bezoar",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Swallow to cure any poison.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "bezoar",
       "inventoryColumn": "small",
       "sortOrder": 37,
-      "note": "cures any poison",
+      "note": "Value 1",
       "smallGrid": true,
       "special": true,
       "specialCategory": "Exotic Stuff"

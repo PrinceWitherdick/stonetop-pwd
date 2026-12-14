@@ -11,7 +11,7 @@
       "slug": "surplus-trade-goods",
       "inventoryColumn": "regular",
       "sortOrder": 58,
-      "note": "<em>immobile</em>",
+      "note": "<em>immobile</em>, Value 2",
       "weight": 2,
       "special": true,
       "specialCategory": "Trade Goods"

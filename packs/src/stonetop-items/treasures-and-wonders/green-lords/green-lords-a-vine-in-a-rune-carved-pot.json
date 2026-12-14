@@ -9,7 +9,7 @@
     "weight": 1,
     "note": "<em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>It's about as thick as your finger and maybe 30 feet long stretched out, with skinny little tendrils. It looks rather dried out, but moves slightly if you touch it or its pot. If you water it, it twitches excitedly.</p>"
+    "artifactLore": "<p>It’s about as thick as your finger and maybe 30 feet long stretched out, with skinny little tendrils. It looks rather dried out, but moves slightly if you touch it or its pot. If you water it, it twitches excitedly.</p><p>A plant spirit is bound to the vine and pot. If you befriend it and carry its pot, it will animate and act as a follower: <em>grabby</em>, <em>clever</em>, <em>playful</em>; <strong>HP</strong> 3; <strong>Damage</strong> 0; <strong>Instinct</strong> to not let go; <strong>Cost</strong> affection, play time.</p>"
   },
   "flags": {
     "stonetop": {

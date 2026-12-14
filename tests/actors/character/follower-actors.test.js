@@ -606,3 +606,95 @@ describe("syncFollowerActors", () => {
 		expect(npc.createEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });
+
+// A follower recruited from an NPC has no actor made for them: that NPC IS them, and holds their HP. It
+// takes the stats a follower fights with, fill only, and never the card's identity (recruited-npc-stats.js).
+describe("syncFollowerActors: a recruited NPC", () => {
+	const RECRUIT = {
+		name: "Bryn the Bold", pronoun: "they", typeLabel: "follower", tags: ["loyal"], instinct: "To brawl",
+		hp: { value: 4, max: 6 }, armor: 1, armorSource: "", damage: "d6", damageRoll: "d6", moves: ["Shove"],
+		sourceUuid: "Actor.vil", actorUuid: "",
+	};
+	const recruitSnap = (over = {}) => ({
+		ftype: "custom", slug: "f1", detailBase: "customFollowers.f1", follower: { ...RECRUIT, ...over },
+	});
+	function villager(props = {}) {
+		const npc = {
+			documentName: "Actor", type: "npc", uuid: "Actor.vil", isOwner: true, name: "HPT Villager",
+			img: "worlds/art/vil.webp", ownership: { default: 0 }, flags: {}, items: [],
+			system: {
+				hasStats: false, tags: "", instinct: "To mind the goats",
+				attributes: { hp: { value: 4, max: 0 }, armor: { value: 0, source: "" }, damage: { value: "", rollFormula: "" } },
+			},
+			update: vi.fn(async function (update) {
+				for (const [path, value] of Object.entries(update)) {
+					const keys = path.split(".");
+					let node = this;
+					for (const key of keys.slice(0, -1)) node = (node[key] ??= {});
+					node[keys[keys.length - 1]] = value;
+				}
+			}),
+			createEmbeddedDocuments: vi.fn(async () => {}),
+			deleteEmbeddedDocuments: vi.fn(async () => {}),
+			...props,
+		};
+		docs.set("Actor.vil", npc);
+		return npc;
+	}
+
+	it("is filled once, quietly, and then costs nothing", async () => {
+		const npc = villager();
+		character = makeCharacter();
+
+		expect(await syncFollowerActors(character, [recruitSnap()])).toBe(1);
+		expect(npc.update).toHaveBeenCalledTimes(1);
+		const [[update, options]] = npc.update.mock.calls;
+		expect(update).toMatchObject({
+			"system.hasStats": true, "system.attributes.hp.max": 6, "system.attributes.hp.value": 4,
+			"system.attributes.armor.value": 1, "system.attributes.damage.value": "d6",
+		});
+		expect(options).toEqual(SILENT);
+
+		expect(await syncFollowerActors(character, [recruitSnap()])).toBe(0);
+		expect(npc.update).toHaveBeenCalledTimes(1);
+	});
+
+	it("never takes the card's name, tags, moves or stamp, nor ownership from a player's client", async () => {
+		const npc = villager();
+		character = makeCharacter();
+
+		await syncFollowerActors(character, [recruitSnap()]);
+		const [[update]] = npc.update.mock.calls;
+		expect(Object.keys(update).some(k => /name|img|tags|instinct|notes|ownership|followerCard/.test(k))).toBe(false);
+		expect(npc.createEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("grants the character's owners on a GM's client", async () => {
+		globalThis.game.user = { id: "user1", isGM: true };
+		const npc = villager();
+		character = makeCharacter();
+
+		await syncFollowerActors(character, [recruitSnap()]);
+		const [[update]] = npc.update.mock.calls;
+		expect(update["ownership.user1"]).toBe(3);
+		expect(update["ownership.default"]).toBeUndefined();
+	});
+
+	it("keeps what the GM set on the NPC", async () => {
+		const npc = villager();
+		npc.system.hasStats = true;
+		npc.system.attributes = { hp: { value: 7, max: 8 }, armor: { value: 2, source: "mail" }, damage: { value: "d8", rollFormula: "d8" } };
+		character = makeCharacter();
+
+		expect(await syncFollowerActors(character, [recruitSnap()])).toBe(0);
+		expect(npc.update).not.toHaveBeenCalled();
+	});
+
+	it("skips an NPC this client cannot write: no query from a render", async () => {
+		const npc = villager({ isOwner: false });
+		character = makeCharacter();
+
+		expect(await syncFollowerActors(character, [recruitSnap()])).toBe(0);
+		expect(npc.update).not.toHaveBeenCalled();
+	});
+});

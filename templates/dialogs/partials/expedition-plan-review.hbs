@@ -1,0 +1,53 @@
+{{!-- Plan an Expedition: the review (dialogs/expedition-plan-steps.js `_planReviewContext`), in the
+      wizards' preview card. A section with nothing in it is left out. The charted lines are the
+      resolved HTML Running the journey prints, hence the triple-stash; everything else is the GM's
+      text, escaped.
+
+      Context: review = { name, why, route, charted, waypoints, encounters, encountersLabel, tables, cast, empty } --}}
+<div class="stonetop-cf-controls stonetop-exp-plan">
+  <div class="stonetop-cf-preview">
+    <div class="stonetop-cf-preview-head">
+      <span class="stonetop-cf-preview-name">{{this.review.name}}</span>
+      <span class="stonetop-cf-preview-type">{{localize "stonetop.expedition.plan.title"}}</span>
+    </div>
+    {{#if this.review.empty}}<div class="stonetop-cf-preview-line">{{localize "stonetop.expedition.plan.review.empty"}}</div>{{/if}}
+    {{#if this.review.why}}<div class="stonetop-cf-preview-line"><strong>{{localize "stonetop.expedition.plan.review.why"}}</strong> {{this.review.why}}</div>{{/if}}
+    {{#if this.review.route.length}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{localize "stonetop.expedition.plan.review.route"}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.review.route}}<li>{{this}}</li>{{/each}}</ul>
+    </div>
+    {{/if}}
+    {{#each this.review.charted}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{this.label}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.lines}}<li>{{{this}}}</li>{{/each}}</ul>
+    </div>
+    {{/each}}
+    {{#if this.review.waypoints.length}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{localize "stonetop.expedition.plan.review.waypoints"}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.review.waypoints}}<li>{{this}}</li>{{/each}}</ul>
+    </div>
+    {{/if}}
+    {{#if this.review.encounters.length}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{this.review.encountersLabel}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.review.encounters}}<li>{{this}}</li>{{/each}}</ul>
+    </div>
+    {{/if}}
+    {{#if this.review.tables.length}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{localize "stonetop.expedition.plan.review.tables"}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.review.tables}}<li>{{this.title}} <em>({{this.use}})</em></li>{{/each}}</ul>
+    </div>
+    {{/if}}
+    {{#if this.review.cast.length}}
+    <div class="stonetop-cs-preview-group">
+      <div class="stonetop-cf-preview-line"><strong>{{localize "stonetop.expedition.plan.review.cast"}}</strong></div>
+      <ul class="stonetop-cs-preview-list">{{#each this.review.cast}}<li>{{this}}</li>{{/each}}</ul>
+    </div>
+    {{/if}}
+  </div>
+  <p class="stonetop-cs-note">{{localize "stonetop.expedition.plan.review.hint"}}</p>
+</div>

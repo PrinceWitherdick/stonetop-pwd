@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readRepo } from "../fakes/css.js";
+import { resizeTrackLabels } from "../../module/utils/resource-checks.js";
 import { circleLabelsFromLines, circleLabelsToLines, buildUsesResource } from "../../module/utils/gear-note.js";
 import {
 	buildInventoryItemData, inventoryItemFormValues, inventoryItemUpdateData, readInventoryItemData,
@@ -18,6 +20,30 @@ describe("circleLabelsFromLines", () => {
 		const labels = ["", "", "", "running low", "out"];
 		expect(circleLabelsFromLines(circleLabelsToLines(labels))).toEqual(labels);
 		expect(circleLabelsToLines(["a", "", ""])).toBe("a");
+	});
+});
+
+describe("resizeTrackLabels", () => {
+	it("moves a unit to the new last circle when the count changes", () => {
+		expect(resizeTrackLabels(["", "", "hours"], 3, 5)).toEqual(["", "", "", "", "hours"]);
+		expect(resizeTrackLabels(["", "", "hours"], 3, 2)).toEqual(["", "hours"]);
+	});
+
+	it("leaves every other label at the circle it was typed beside", () => {
+		expect(resizeTrackLabels(["", "low", "out"], 3, 5)).toEqual(["", "low", "out", "", ""]);
+		expect(resizeTrackLabels(["", "", "low"], 5, 6)).toEqual(["", "", "low", "", "", ""]);
+		expect(resizeTrackLabels(["", "", "low"], 0, 5)).toEqual(["", "", "low", "", ""]);
+	});
+});
+
+// HTML drops a newline straight after <textarea>, so labels that begin with a blank line lost it and every
+// one moved up a circle on the next save.
+describe("the boxes the labels are typed in", () => {
+	it.each([
+		["templates/dialogs/add-inventory-item.hbs", "{{v.usesLabels}}"],
+		["templates/item/arcanum-sheet-edit.hbs", "{{resource.labelsText}}"],
+	])("%s opens its box on a newline of its own", (path, value) => {
+		expect(readRepo(path).replace(/\r/g, "")).toContain(`>\n${value}</textarea>`);
 	});
 });
 

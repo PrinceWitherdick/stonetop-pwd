@@ -82,8 +82,25 @@ describe("the Inventory insert", () => {
 		const printed = tickOptions(inventory()).map(o => text(o.html));
 		expect(outfit.regularItems.length).toBeGreaterThan(20);
 		for (const item of [...outfit.regularItems, ...outfit.smallItems, ...outfit.smallGridItems]) {
-			expect(printed.some(p => p.startsWith(item.name)), item.name).toBe(true);
+			// The paper's own name for it ("Hatchet, iron"), where the sheet's is plainer.
+			const name = item.insertName ?? item.name;
+			expect(printed.some(p => p.startsWith(name)), name).toBe(true);
 		}
+	});
+
+	it("prints an item's uses after its tags, or ahead of them when they end in a Value", async () => {
+		const sheet = await gatherLiveSheet("the-fox", { flags: { "inventory.addedSpecial": ["composite-bow"] } });
+		const rows = tickOptions(named(buildInserts(sheet), "Inventory")).map(o => text(o.html));
+		expect(rows.find(r => r.startsWith("Composite bow"))).toMatch(/low ammo.*all out, far, .*Value 1\)$/);
+		expect(rows.find(r => r.startsWith("Sling"))).toMatch(/\(near, .*low ammo.*all out\)$/);
+	});
+
+	it("says what the circles count, as the book's insert does", async () => {
+		const sheet = await gatherLiveSheet("the-fox", { flags: { "inventory.addedSpecial": ["lantern", "naphtha"] } });
+		const rows = tickOptions(named(buildInserts(sheet), "Inventory")).map(o => text(o.html));
+		const row = name => rows.find(r => r.startsWith(name));
+		for (const name of ["Oil lamp", "Extra oil", "Lantern"]) expect(row(name), name).toContain("hours, ");
+		for (const name of ["Naphtha", "Whisky"]) expect(row(name), name).toMatch(/uses[,)]/);
 	});
 
 	it("draws a diamond per weight for gear and one box for a small item", () => {

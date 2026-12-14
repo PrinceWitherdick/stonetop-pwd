@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { promises as fs } from "fs";
 import path from "path";
 import { SPECIAL_ITEM_CATALOG } from "../../module/data/special-items.js";
+import { TREASURE_CATALOG } from "../../module/data/treasure-catalog.js";
 
 // The "Add Special Item" picker (SPECIAL_ITEM_CATALOG) and the inventory-items
 // compendium must agree: every Flora & Herbs entry the picker offers has to map
@@ -11,7 +12,7 @@ import { SPECIAL_ITEM_CATALOG } from "../../module/data/special-items.js";
 const INV_DIR = path.resolve("packs/src/stonetop-items/inventory-items");
 const CATEGORY = "Flora & Herbs";
 
-let bySlug; // slug -> { name, specialCategory }
+let bySlug; // slug -> { name, specialCategory, lore }
 let floraCatalog;
 
 beforeAll(async () => {
@@ -20,7 +21,7 @@ beforeAll(async () => {
 	for (const f of files) {
 		const doc = JSON.parse(await fs.readFile(path.join(INV_DIR, f), "utf8"));
 		const st = doc.flags?.stonetop ?? {};
-		if (st.slug) bySlug.set(st.slug, { name: doc.name, specialCategory: st.specialCategory });
+		if (st.slug) bySlug.set(st.slug, { name: doc.name, specialCategory: st.specialCategory, lore: doc.system?.artifactLore });
 	}
 	floraCatalog = SPECIAL_ITEM_CATALOG.find(c => c.category === CATEGORY)?.items ?? [];
 });
@@ -50,5 +51,21 @@ describe("flora & herbs picker", () => {
 			if (bySlug.get(slug)?.specialCategory !== CATEGORY) bad.push(slug);
 		}
 		expect(bad).toEqual([]);
+	});
+});
+
+// A specimen dragged out of the flora journal is built from the treasure catalog, not from these
+// items, and for years it landed with its Value and no word of what the plant does.
+describe("flora dragged from the journal", () => {
+	const specimens = TREASURE_CATALOG.filter(e => e.heading === "Sample specimens");
+
+	it("carries the same write-up as the plant's inventory item", () => {
+		expect(specimens).toHaveLength(8); // seven plants, the brightberry split into berries and shrub
+		const byName = new Map([...bySlug.values()].map(i => [i.name.toLowerCase().replace(/’/g, "'"), i]));
+		for (const e of specimens) {
+			const plant = byName.get(e.origin.toLowerCase().replace(/’/g, "'"));
+			expect(plant?.lore, e.slug).toBeTruthy();
+			expect(e.writeup, e.slug).toBe(plant.lore);
+		}
 	});
 });

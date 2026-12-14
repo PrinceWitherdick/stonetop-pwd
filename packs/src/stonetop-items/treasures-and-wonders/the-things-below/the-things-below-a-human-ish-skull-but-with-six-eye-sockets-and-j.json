@@ -1,22 +1,23 @@
 {
   "_id": "K2AGlqAXk8olzTQf",
   "_key": "!items!K2AGlqAXk8olzTQf",
-  "name": "A human(ish) skull but with six eye sockets and jutting lower tusks, carved with disturbing patterns and inlaid with silver",
+  "name": "A human(ish) skull",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "Value 3 to the right buyer, Value 3",
-    "isTreasure": true
+    "note": "Value 3 to the right buyer",
+    "isTreasure": true,
+    "artifactLore": "<p>But with six eye sockets and jutting lower tusks, carved with disturbing patterns and inlaid with silver.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-human-ish-skull-but-with-six-eye-sockets-and-jutting-lower-tusks-carved-with-disturbing-patterns-and-inlaid-with-silver",
+      "slug": "a-human-ish-skull",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "Value 3 to the right buyer, Value 3"
+      "note": "Value 3 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

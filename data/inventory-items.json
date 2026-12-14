@@ -1,5 +1,36 @@
 [
   {
+    "name": "A few javelins",
+    "slug": "javelins",
+    "column": "regular",
+    "weight": 1,
+    "tags": "<em>iron</em>, <em>thrown</em>, x <em>piercing</em>, +1 damage",
+    "resource": {
+      "max": 1,
+      "labels": [
+        "all out"
+      ]
+    }
+  },
+  {
+    "name": "A few sheets of fine vellum",
+    "slug": "fine-vellum-sheets",
+    "column": "small",
+    "weight": 1,
+    "tags": "<em>fragile</em>, Value 1",
+    "special": true,
+    "specialCategory": "Writing Implements"
+  },
+  {
+    "name": "A few sheets of parchment",
+    "slug": "parchment-sheets",
+    "column": "small",
+    "weight": 1,
+    "tags": "<em>fragile</em>, Value 0",
+    "special": true,
+    "specialCategory": "Writing Implements"
+  },
+  {
     "name": "Awl",
     "slug": "awl",
     "column": "small",
@@ -7,29 +38,30 @@
     "tags": ""
   },
   {
-    "name": "Barrel of whisky, common",
+    "name": "Barrel of common whisky",
     "slug": "barrel-whisky-common",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 1",
     "special": true,
     "specialCategory": "Trade Goods"
   },
   {
-    "name": "Barrel of whisky, fine",
+    "name": "Barrel of fine whisky",
     "slug": "barrel-whisky-fine",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 2",
     "special": true,
     "specialCategory": "Trade Goods"
   },
   {
-    "name": "Battleaxe, iron",
+    "name": "Battleaxe",
     "slug": "battleaxe",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>iron</em>, <em>close</em>, <em>messy</em>",
+    "tags": "<em>iron</em>, <em>close</em>, <em>messy</em>, Value 1",
+    "description": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>",
     "special": true,
     "specialCategory": "Weapons of War"
   },
@@ -38,14 +70,16 @@
     "slug": "bedroll",
     "column": "regular",
     "weight": 1,
-    "tags": "recover 1d6 extra HP when you Make Camp"
+    "tags": "",
+    "description": "<p>Recover 1d6 extra HP when you Make Camp.</p>"
   },
   {
     "name": "Bendis root",
     "slug": "bendis-root",
     "column": "small",
     "weight": 1,
-    "tags": "<em>reach</em>, <em>area</em>, burns ~1 hr, fumes repel perversions of nature",
+    "tags": "burns ~1 hr, <em>reach</em>, <em>area</em>",
+    "description": "<p>Fumes repel perversions of nature.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -54,7 +88,8 @@
     "slug": "bezoar",
     "column": "small",
     "weight": 1,
-    "tags": "cures any poison",
+    "tags": "Value 1",
+    "description": "<p>Swallow to cure any poison.</p>",
     "special": true,
     "specialCategory": "Exotic Stuff"
   },
@@ -70,9 +105,21 @@
     "slug": "block-and-tackle",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
     "special": true,
     "specialCategory": "Tools & Trades"
+  },
+  {
+    "name": "Boiled leather cuirass",
+    "slug": "cuirass-boiled-leather",
+    "column": "regular",
+    "weight": 1,
+    "tags": "1 armor, Value 1",
+    "armor": {
+      "base": 1
+    },
+    "special": true,
+    "specialCategory": "Armor"
   },
   {
     "name": "Bow & iron arrows",
@@ -100,22 +147,35 @@
     "slug": "brightberry",
     "column": "regular",
     "weight": 1,
-    "tags": "Glowing golden berries (<em>hand</em>); harvest as &#9671; Provisions (3 uses, <em>fragile</em>) that burn away within hours. A potted shrub, nursed to health, is Value 2.",
+    "tags": "<em>hand</em>",
+    "description": "<p>A thorny shrub with delicious berries that glow with soft, golden light (<em>hand</em>). In spring, it smells like baking honeycakes. Harvest berries as ◇ provisions (3 uses, <em>fragile</em>), but they burn away within hours. Dig up a small shrub, pot it, and nurse it to health (tricky); merchants will pay handsomely for it (Value 2).</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
+  },
+  {
+    "name": "Bronze weapon of war",
+    "slug": "bronze-weapon-of-war",
+    "column": "regular",
+    "weight": 1,
+    "tags": "Value 1",
+    "description": "<p>As the iron weapons of war, but bronze weapons do not have “x <em>piercing</em>.”</p>",
+    "special": true,
+    "specialCategory": "Bronze Weapons"
   },
   {
     "name": "Bullseye lantern",
     "slug": "bullseye-lantern",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>near</em>",
+    "tags": "<em>near</em>, Value 1",
     "resource": {
       "max": 5,
-      "title": "Oil",
       "labels": [
-        "running low",
-        "out"
+        "",
+        "",
+        "",
+        "",
+        "hours"
       ]
     },
     "special": true,
@@ -126,7 +186,7 @@
     "slug": "candle",
     "column": "small",
     "weight": 1,
-    "tags": "lasts ~1 hour, <em>close</em>, <em>area</em>",
+    "tags": "lasts ~1 hour, <em>close</em>, <em>area</em>, Value 0",
     "special": true,
     "specialCategory": "Light Sources"
   },
@@ -135,7 +195,7 @@
     "slug": "cart-or-sleigh",
     "column": "regular",
     "weight": 2,
-    "tags": "requires donkey, mule, or horse",
+    "tags": "requires donkey/mule/horse, Value 2",
     "special": true,
     "specialCategory": "Transport"
   },
@@ -189,29 +249,31 @@
     "tags": ""
   },
   {
+    "name": "Common bronze weapons",
+    "slug": "bronze-common-weapon",
+    "column": "regular",
+    "weight": 1,
+    "tags": "Value 0",
+    "description": "<p>Spears, daggers, etc. Bronze weapons do not have “x <em>piercing</em>.”</p>",
+    "special": true,
+    "specialCategory": "Bronze Weapons"
+  },
+  {
     "name": "Common trade tools",
     "slug": "common-trade-tools",
     "column": "regular",
     "weight": 1,
-    "tags": "pottery, weaving, distilling, etc.; <em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 1",
+    "description": "<p>For pottery, weaving, distilling, etc.</p>",
     "special": true,
     "specialCategory": "Tools & Trades"
-  },
-  {
-    "name": "Common weapons, bronze",
-    "slug": "bronze-common-weapon",
-    "column": "regular",
-    "weight": 1,
-    "tags": "<em>spears, daggers, etc.</em>; no <em>x piercing</em>",
-    "special": true,
-    "specialCategory": "Bronze Weapons"
   },
   {
     "name": "Composite bow",
     "slug": "composite-bow",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>far</em>, +1 damage, x piercing",
+    "tags": "<em>far</em>, +1 damage, x <em>piercing</em>, Value 1",
     "resource": {
       "max": 2,
       "labels": [
@@ -227,7 +289,7 @@
     "slug": "crossbow",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>far</em>, +1 damage, x piercing, reload",
+    "tags": "<em>far</em>, +1 damage, x <em>piercing</em>, <em>reload</em>, Value 1",
     "resource": {
       "max": 2,
       "labels": [
@@ -239,18 +301,6 @@
     "specialCategory": "Weapons of War"
   },
   {
-    "name": "Cuirass, boiled leather",
-    "slug": "cuirass-boiled-leather",
-    "column": "regular",
-    "weight": 1,
-    "tags": "",
-    "armor": {
-      "base": 1
-    },
-    "special": true,
-    "specialCategory": "Armor"
-  },
-  {
     "name": "Cup",
     "slug": "cup",
     "column": "small",
@@ -258,11 +308,12 @@
     "tags": ""
   },
   {
-    "name": "Dog, follower",
+    "name": "Dog",
     "slug": "dog-follower",
     "column": "regular",
     "weight": 1,
-    "tags": "HP 6, d6 damage (<em>hand</em>, <em>grabby</em>)",
+    "tags": "HP 6, d6 damage (<em>hand</em>, <em>grabby</em>), Value 1",
+    "description": "<p>A follower.</p>",
     "special": true,
     "specialCategory": "Livestock & Beasts"
   },
@@ -271,27 +322,34 @@
     "slug": "donkey",
     "column": "regular",
     "weight": 2,
-    "tags": "HP 10, d4+2 damage (<em>hand</em>, <em>forceful</em>)",
+    "tags": "HP 10, d4+2 damage (<em>hand</em>, <em>forceful</em>), Value 2",
     "special": true,
     "specialCategory": "Livestock & Beasts"
   },
   {
-    "name": "Empty book, fine vellum pages",
+    "name": "Empty book of fine vellum",
     "slug": "empty-book-vellum",
     "column": "regular",
     "weight": 2,
-    "tags": "",
+    "tags": "<em>fragile</em>, Value 2",
     "special": true,
     "specialCategory": "Writing Implements"
   },
   {
-    "name": "Empty book, parchment pages",
+    "name": "Empty book of parchment",
     "slug": "empty-book-parchment",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>fragile</em>",
+    "tags": "<em>fragile</em>, Value 1",
     "special": true,
     "specialCategory": "Writing Implements"
+  },
+  {
+    "name": "Empty sack",
+    "slug": "sack",
+    "column": "small",
+    "weight": 1,
+    "tags": ""
   },
   {
     "name": "Even more supplies",
@@ -316,7 +374,8 @@
     "slug": "exotic-root",
     "column": "regular",
     "weight": 1,
-    "tags": "burnt fumes repel perversions of nature; lasts ~1 hour, <em>reach</em>, <em>area</em>",
+    "tags": "lasts ~1 hour, <em>reach</em>, <em>area</em>, Value 1",
+    "description": "<p>Burnt fumes repel perversions of nature.</p>",
     "special": true,
     "specialCategory": "Exotic Stuff"
   },
@@ -340,7 +399,7 @@
     "slug": "extra-oil",
     "column": "regular",
     "weight": 1,
-    "tags": "for lamp/lantern, useless as a weapon",
+    "tags": "",
     "resource": {
       "max": 5,
       "labels": [
@@ -350,7 +409,8 @@
         "",
         "hours"
       ]
-    }
+    },
+    "description": "<p>For lamp/lantern, useless as a weapon.</p>"
   },
   {
     "name": "Extra socks",
@@ -360,27 +420,19 @@
     "tags": ""
   },
   {
-    "name": "Fine vellum, a few sheets",
-    "slug": "fine-vellum-sheets",
-    "column": "small",
-    "weight": 1,
-    "tags": "<em>fragile</em>",
-    "special": true,
-    "specialCategory": "Writing Implements"
-  },
-  {
     "name": "Firewood",
     "slug": "firewood",
     "column": "regular",
     "weight": 2,
-    "tags": "enough to last 1 full night; <em>reach</em>, <em>area</em>"
+    "tags": "<em>reach</em>, <em>area</em>",
+    "description": "<p>Enough to last 1 full night.</p>"
   },
   {
-    "name": "Firkin of whisky, fine",
+    "name": "Firkin of fine whisky",
     "slug": "firkin-whisky-fine",
     "column": "regular",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 1",
     "special": true,
     "specialCategory": "Trade Goods"
   },
@@ -389,7 +441,7 @@
     "slug": "glass-vial",
     "column": "small",
     "weight": 1,
-    "tags": "<em>fragile</em>",
+    "tags": "<em>fragile</em>, Value 0",
     "special": true,
     "specialCategory": "Exotic Stuff"
   },
@@ -405,9 +457,20 @@
     "slug": "goat",
     "column": "regular",
     "weight": 1,
-    "tags": "HP 3, d4 damage; butcher for &#9671; Provisions (6 uses)",
+    "tags": "HP 3, d4 damage (<em>hand</em>), Value 1",
+    "description": "<p>Butcher for ◇ Provisions (6 uses).</p>",
     "special": true,
     "specialCategory": "Livestock & Beasts"
+  },
+  {
+    "name": "Hand-held mirror",
+    "slug": "mirror-hand-held",
+    "column": "regular",
+    "weight": 1,
+    "tags": "Value 1",
+    "description": "<p>Polished bronze.</p>",
+    "special": true,
+    "specialCategory": "Tools & Trades"
   },
   {
     "name": "Handful of coppers",
@@ -421,7 +484,7 @@
     "slug": "handful-of-silvers",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 1",
     "special": true,
     "specialCategory": "Trade Goods"
   },
@@ -430,23 +493,25 @@
     "slug": "hartwood",
     "column": "regular",
     "weight": 1,
-    "tags": "Ashes of a burnt hartwood branch; apply them to the skin as a ward against possession.",
+    "tags": "",
+    "description": "<p>A small tree with a distinctive two-pronged shape, found growing atop rocky outcrops. Climb up, chop off a branch, and burn it; apply the ashes to skin as a ward against possession.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
   {
-    "name": "Hatchet, iron",
+    "name": "Hatchet",
     "slug": "hatchet",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>hand</em>, <em>thrown</em>, x <em>piercing</em>"
+    "tags": "<em>iron</em>, <em>hand</em>, <em>thrown</em>, x <em>piercing</em>"
   },
   {
-    "name": "Hauberk/cuirass/scale, iron or bronze",
+    "name": "Hauberk, cuirass, or scale",
     "slug": "hauberk-iron",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>warm</em>, <em>cumbersome</em>",
+    "tags": "2 armor, <em>warm</em>, <em>cumbersome</em>, Value 2",
+    "description": "<p>Iron or bronze.</p>",
     "armor": {
       "base": 2
     },
@@ -458,60 +523,41 @@
     "slug": "horse",
     "column": "regular",
     "weight": 3,
-    "tags": "HP 10, d6+3 damage (<em>hand</em>, <em>close</em>, <em>forceful</em>)",
+    "tags": "HP 10, d6+3 damage (<em>hand</em>, <em>close</em>, <em>forceful</em>), Value 3",
     "special": true,
     "specialCategory": "Livestock & Beasts"
-  },
-  {
-    "name": "Ink, vial and quills",
-    "slug": "ink-vial-quills",
-    "column": "regular",
-    "weight": 1,
-    "tags": "",
-    "special": true,
-    "specialCategory": "Writing Implements"
   },
   {
     "name": "Instrument",
     "slug": "instrument",
     "column": "regular",
     "weight": 1,
-    "tags": "harp, lute, fiddle, etc.",
+    "tags": "Value 1",
+    "description": "<p>Harp, lute, fiddle, etc.</p>",
     "special": true,
     "specialCategory": "Exotic Stuff"
   },
   {
-    "name": "Javelins, a few, iron",
-    "slug": "javelins",
-    "column": "regular",
-    "weight": 1,
-    "tags": "<em>thrown</em>, x <em>piercing</em>, +1 damage",
-    "resource": {
-      "max": 1,
-      "labels": [
-        "all out"
-      ]
-    }
-  },
-  {
-    "name": "Knife or dagger, iron",
+    "name": "Knife or dagger",
     "slug": "knife-dagger",
     "column": "small",
     "weight": 1,
-    "tags": "<em>hand</em>"
+    "tags": "<em>iron</em>, <em>hand</em>"
   },
   {
     "name": "Lantern",
     "slug": "lantern",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "<em>close</em>, <em>area</em>, Value 0",
     "resource": {
       "max": 5,
-      "title": "Oil",
       "labels": [
-        "running low",
-        "out"
+        "",
+        "",
+        "",
+        "",
+        "hours"
       ]
     },
     "special": true,
@@ -525,64 +571,58 @@
     "tags": ""
   },
   {
-    "name": "Long spear, iron",
+    "name": "Long spear",
     "slug": "long-spear",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>reach</em>, x <em>piercing</em>"
+    "tags": "<em>iron</em>, <em>reach</em>, x <em>piercing</em>"
   },
   {
-    "name": "Mace or flail, iron",
+    "name": "Mace or flail",
     "slug": "mace-or-flail",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>iron</em>, <em>close</em>, <em>forceful</em>",
+    "tags": "<em>iron</em>, <em>close</em>, <em>forceful</em>, Value 1",
     "special": true,
     "specialCategory": "Weapons of War"
   },
   {
-    "name": "Mallet, iron and/or wood",
+    "name": "Mallet",
     "slug": "mallet",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>hand</em>"
+    "tags": "<em>hand</em>",
+    "description": "<p>Iron and/or wood.</p>"
   },
   {
-    "name": "Mattock, iron",
+    "name": "Mattock",
     "slug": "mattock",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>close</em>, x <em>piercing</em>, <em>messy</em>, <em>awkward</em>"
+    "tags": "<em>iron</em>, <em>close</em>, x <em>piercing</em>, <em>messy</em>, <em>awkward</em>"
   },
   {
-    "name": "Maul, iron",
+    "name": "Maul",
     "slug": "maul",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>close</em>, <em>forceful</em>, <em>awkward</em>"
+    "tags": "<em>iron</em>, <em>close</em>, <em>forceful</em>, <em>awkward</em>"
   },
   {
     "name": "Mess kit",
     "slug": "mess-kit",
     "column": "regular",
     "weight": 1,
-    "tags": "requires fire & water; makes Supplies last longer"
+    "tags": "",
+    "description": "<p>Requires fire &amp; water; makes Supplies last longer.</p>"
   },
   {
     "name": "Metal tools",
     "slug": "metal-tools",
     "column": "small",
     "weight": 1,
-    "tags": "drill, prybar, saw, tongs, etc.",
-    "special": true,
-    "specialCategory": "Tools & Trades"
-  },
-  {
-    "name": "Mirror, hand-held, polished bronze",
-    "slug": "mirror-hand-held",
-    "column": "regular",
-    "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
+    "description": "<p>Drill, prybar, saw, tongs, etc.</p>",
     "special": true,
     "specialCategory": "Tools & Trades"
   },
@@ -609,7 +649,7 @@
     "slug": "mule",
     "column": "regular",
     "weight": 3,
-    "tags": "HP 14, d6+1 damage (<em>hand</em>, <em>close</em>)",
+    "tags": "HP 14, d6+1 damage (<em>hand</em>, <em>close</em>), Value 3",
     "special": true,
     "specialCategory": "Livestock & Beasts"
   },
@@ -618,14 +658,16 @@
     "slug": "naphtha",
     "column": "regular",
     "weight": 1,
-    "tags": "burns hot &amp; sticky; d8, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor",
+    "tags": "d8 damage, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor, Value 1",
     "resource": {
       "max": 3,
       "labels": [
         "",
-        ""
+        "",
+        "uses"
       ]
     },
+    "description": "<p>Burns hot &amp; sticky.</p>",
     "special": true,
     "specialCategory": "Exotic Stuff"
   },
@@ -652,20 +694,12 @@
     }
   },
   {
-    "name": "Parchment, a few sheets",
-    "slug": "parchment-sheets",
-    "column": "small",
-    "weight": 1,
-    "tags": "<em>fragile</em>",
-    "special": true,
-    "specialCategory": "Writing Implements"
-  },
-  {
     "name": "Pig",
     "slug": "pig",
     "column": "regular",
     "weight": 1,
-    "tags": "HP 6, d4 damage; butcher for &#9671; Provisions (6 uses)",
+    "tags": "HP 6, d4 damage (<em>hand</em>), Value 1",
+    "description": "<p>Butcher for ◇ Provisions (d6+10 uses).</p>",
     "special": true,
     "specialCategory": "Livestock & Beasts"
   },
@@ -674,37 +708,61 @@
     "slug": "provisions",
     "column": "regular",
     "weight": 1,
-    "tags": "food taken from the wild; substitutes for supplies when you <em>Make Camp</em>, 1-for-1, but is likelier to spoil or draw beasts",
+    "tags": "",
     "resource": {
-      "max": 12
+      "max": 12,
+      "labels": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "uses"
+      ]
     },
+    "description": "<p>Food taken from the wild. Substitutes for supplies when you Make Camp, 1-for-1, but is likelier to spoil or draw beasts.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
   {
-    "name": "Purse of coppers, ~10 handfuls",
+    "name": "Purse of coppers",
     "slug": "purse-of-coppers",
     "column": "regular",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
+    "description": "<p>About 10 handfuls.</p>",
     "special": true,
     "specialCategory": "Trade Goods"
   },
   {
-    "name": "Purse of silvers, ~10 handfuls",
+    "name": "Purse of silvers",
     "slug": "purse-of-silvers",
     "column": "regular",
     "weight": 2,
-    "tags": "",
+    "tags": "Value 2",
+    "description": "<p>About 10 handfuls.</p>",
     "special": true,
     "specialCategory": "Trade Goods"
   },
   {
-    "name": "Rope, ~25 ft",
+    "name": "Roll-out sledge/litter/travois",
+    "slug": "sledge",
+    "column": "regular",
+    "weight": 2,
+    "tags": ""
+  },
+  {
+    "name": "Rope",
     "slug": "rope",
     "column": "regular",
     "weight": 1,
-    "tags": ""
+    "tags": "~25 ft"
   },
   {
     "name": "Rushlight",
@@ -714,18 +772,12 @@
     "tags": "lasts ~15-30 minutes, <em>close</em>, <em>crude</em>"
   },
   {
-    "name": "Sack (empty)",
-    "slug": "sack",
-    "column": "small",
-    "weight": 1,
-    "tags": ""
-  },
-  {
     "name": "Salt",
     "slug": "salt",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
+    "description": "<p>A little box.</p>",
     "special": true,
     "specialCategory": "Trade Goods"
   },
@@ -741,7 +793,8 @@
     "slug": "sheep",
     "column": "regular",
     "weight": 1,
-    "tags": "HP 3, d4 damage; butcher for &#9671; Provisions (6 uses)",
+    "tags": "HP 3, d4 damage (<em>hand</em>), Value 1",
+    "description": "<p>Butcher for ◇ Provisions (6 uses).</p>",
     "special": true,
     "specialCategory": "Livestock & Beasts"
   },
@@ -756,11 +809,12 @@
     }
   },
   {
-    "name": "Short sword, iron",
+    "name": "Short sword",
     "slug": "short-sword",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>iron</em>, <em>hand</em>, <em>close</em>",
+    "tags": "<em>iron</em>, <em>hand</em>, <em>close</em>, Value 1",
+    "description": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>",
     "special": true,
     "specialCategory": "Weapons of War"
   },
@@ -776,32 +830,57 @@
     "slug": "silver-alloy-dagger",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>hand</em>",
+    "tags": "<em>hand</em>, Value 2",
     "special": true,
     "specialCategory": "Other Weapons"
+  },
+  {
+    "name": "Skin of fine whisky",
+    "slug": "whisky-skin-fine",
+    "column": "regular",
+    "weight": 1,
+    "tags": "Value 0",
+    "resource": {
+      "max": 2,
+      "labels": [
+        "",
+        "uses"
+      ]
+    },
+    "description": "<p>Share a use with someone to get advantage on Persuade.</p>",
+    "special": true,
+    "specialCategory": "Trade Goods"
+  },
+  {
+    "name": "Skin of whisky",
+    "slug": "whisky",
+    "column": "small",
+    "weight": 1,
+    "tags": "",
+    "resource": {
+      "max": 2,
+      "labels": [
+        "",
+        "uses"
+      ]
+    }
   },
   {
     "name": "Slate & chalk",
     "slug": "slate-and-chalk",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
     "special": true,
     "specialCategory": "Writing Implements"
-  },
-  {
-    "name": "Sledge/litter/travois, roll-out",
-    "slug": "sledge",
-    "column": "regular",
-    "weight": 2,
-    "tags": ""
   },
   {
     "name": "Sleeping Elksheart",
     "slug": "sleeping-elksheart",
     "column": "regular",
     "weight": 1,
-    "tags": "A house-sized mushroom with paralytic spores (<em>inhaled</em>). Collect the spores as a poison (<em>dangerous</em>, Value 1); or burn the cap, cut it up, and feed a town — 1d4 Surplus (<em>immobile</em>, Value 2).",
+    "tags": "",
+    "description": "<p>A giant mushroom, sometimes big as a house, found in dark forests. Fills the air with paralytic spores (<em>inhaled</em>); the mycelium digest the victims. Carefully collect spores to use as a poison (<em>dangerous</em>, Value 1). Burn the cap to destroy the spores, cut it up, and feed a town with it (1d4 Surplus, <em>immobile</em>, Value 2).</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -824,7 +903,8 @@
     "slug": "small-metal-tool",
     "column": "small",
     "weight": 1,
-    "tags": "chisel, file, nails, shears, etc.",
+    "tags": "Value 0",
+    "description": "<p>Chisel, file, nails, shears, etc.</p>",
     "special": true,
     "specialCategory": "Tools & Trades"
   },
@@ -840,7 +920,8 @@
     "slug": "snowembers",
     "column": "regular",
     "weight": 1,
-    "tags": "Edible petals, warm even in deep winter, that turn to mush soon after picking. Harvest 1d4+4 &#9671; Provisions; those who partake count as wearing <em>warm</em> clothes for a day or so.",
+    "tags": "",
+    "description": "<p>Pretty flowers found only in certain snow-covered meadows of the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.RxUdCkI2lL6gE5IH]{Huffel Peaks}</strong>. The petals are edible and warm, even in the dead of winter, but they turn to mush soon after picking. Can harvest 1d4+4 ◇ provisions with a few hours’ effort; those who partake grow flush and count as wearing <em>warm</em> clothes for the next day or so.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -849,30 +930,33 @@
     "slug": "spare-parts",
     "column": "regular",
     "weight": 2,
-    "tags": "axles, wheels, rope, etc.; <em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 2",
     "resource": {
       "max": 3,
       "labels": [
         "",
-        ""
+        "",
+        "uses"
       ]
     },
+    "description": "<p>Axles, wheels, rope, etc.</p>",
     "special": true,
     "specialCategory": "Transport"
   },
   {
-    "name": "Spear, iron",
+    "name": "Spear",
     "slug": "spear",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>close</em>, <em>thrown</em>, x <em>piercing</em>"
+    "tags": "<em>iron</em>, <em>close</em>, <em>thrown</em>, x <em>piercing</em>"
   },
   {
     "name": "Specialized trade tools",
     "slug": "specialized-trade-tools",
     "column": "regular",
     "weight": 3,
-    "tags": "smithing, glassblowing, scribing, etc.; <em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 3",
+    "description": "<p>For smithing, glassblowing, scribing, etc.</p>",
     "special": true,
     "specialCategory": "Tools & Trades"
   },
@@ -906,16 +990,17 @@
     "slug": "surplus-trade-goods",
     "column": "regular",
     "weight": 2,
-    "tags": "<em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 2",
     "special": true,
     "specialCategory": "Trade Goods"
   },
   {
-    "name": "Sword, iron",
+    "name": "Sword",
     "slug": "sword",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>iron</em>, <em>close</em>, +1 damage",
+    "tags": "<em>iron</em>, <em>close</em>, +1 damage, Value 1",
+    "description": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>",
     "special": true,
     "specialCategory": "Weapons of War"
   },
@@ -941,14 +1026,14 @@
     "slug": "tinderbox",
     "column": "small",
     "weight": 1,
-    "tags": "slow"
+    "tags": "<em>slow</em>"
   },
   {
     "name": "Torch",
     "slug": "torch",
     "column": "regular",
     "weight": 1,
-    "tags": "lasts ~1 hour; <em>reach</em>, <em>area</em>, <em>dangerous</em>"
+    "tags": "lasts ~1 hour, <em>reach</em>, <em>area</em>, <em>dangerous</em>"
   },
   {
     "name": "Twine/cord",
@@ -962,13 +1047,14 @@
     "slug": "twisting-pine",
     "column": "regular",
     "weight": 1,
-    "tags": "A vial of its quick-hardening sap, used in lieu of supplies to Recover (seals wounds, flakes away days later). A harvested jar is Value 1 as a sealant or pottery glaze.",
+    "tags": "",
     "resource": {
       "max": 1,
       "labels": [
         "vial"
       ]
     },
+    "description": "<p>An evergreen that rotates as it grows, resulting in twisting trunks. The sap flows freely when tapped, but hardens quickly unless bottled up and protected from air. Use a vial in lieu of supplies to Recover (seals wounds, flakes away days later). Harvest a jar (Value 1) to use as a sealant or a pottery glaze.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -977,7 +1063,8 @@
     "slug": "uncommon-trade-tools",
     "column": "regular",
     "weight": 2,
-    "tags": "carpentry, chandlery, beekeeping, etc.; <em>immobile</em>",
+    "tags": "<em>immobile</em>, Value 2",
+    "description": "<p>For carpentry, chandlery, beekeeping, etc.</p>",
     "special": true,
     "specialCategory": "Tools & Trades"
   },
@@ -986,7 +1073,8 @@
     "slug": "vantas-blade",
     "column": "regular",
     "weight": 1,
-    "tags": "Light-drinking leaves that look like holes in reality. A pouch makes a rich dye, ink, or paint (Value 2). Hillfolk and Manmarchers think it cursed and will burn patches — and bearers — on sight.",
+    "tags": "",
+    "description": "<p>A low, herbaceous plant with broad, blade-shaped leaves that absorb light. Patches of the plant look like holes in reality. A pouch can be made into a rich dye, ink, or paint (Value 2), but <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.NS2bhYMi23m0eWao]{Hillfolk}</strong> and Manmarchers consider it cursed and will burn patches (and bearers) of it on sight.</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -995,7 +1083,7 @@
     "slug": "vest-brigandine",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>warm</em>",
+    "tags": "2 armor, <em>warm</em>, Value 3",
     "armor": {
       "base": 2
     },
@@ -1003,11 +1091,21 @@
     "specialCategory": "Armor"
   },
   {
+    "name": "Vial of ink and quills",
+    "slug": "ink-vial-quills",
+    "column": "regular",
+    "weight": 1,
+    "tags": "Value 1",
+    "special": true,
+    "specialCategory": "Writing Implements"
+  },
+  {
     "name": "Violet Lotus",
     "slug": "violet-lotus",
     "column": "regular",
     "weight": 1,
-    "tags": "Inhale the burnt petals to ask the GM a Seek Insight question about any situation you wish. A tincture of the flower makes a lovely perfume (Value 1).",
+    "tags": "",
+    "description": "<p>A lily, grows alone along rivers/streams in protected eddies. Inhale its burnt petals to ask the GM a Seek Insight question about whatever situation you wish. A tincture of the flower makes a lovely perfume (Value 1).</p>",
     "special": true,
     "specialCategory": "Flora & Herbs"
   },
@@ -1016,16 +1114,16 @@
     "slug": "wagon",
     "column": "regular",
     "weight": 3,
-    "tags": "requires mule or horse",
+    "tags": "requires mule/horse, Value 3",
     "special": true,
     "specialCategory": "Transport"
   },
   {
-    "name": "Warhammer, iron",
+    "name": "Warhammer",
     "slug": "warhammer",
     "column": "regular",
     "weight": 1,
-    "tags": "<em>iron</em>, <em>close</em>, 2 piercing",
+    "tags": "<em>iron</em>, <em>close</em>, 2 <em>piercing</em>, Value 1",
     "special": true,
     "specialCategory": "Weapons of War"
   },
@@ -1041,25 +1139,16 @@
     "slug": "wax-tablet-stylus",
     "column": "small",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 0",
     "special": true,
     "specialCategory": "Writing Implements"
-  },
-  {
-    "name": "Weapon of war, bronze",
-    "slug": "bronze-weapon-of-war",
-    "column": "regular",
-    "weight": 1,
-    "tags": "as the iron weapons of war, but no <em>x piercing</em>",
-    "special": true,
-    "specialCategory": "Bronze Weapons"
   },
   {
     "name": "Wheelbarrow",
     "slug": "wheelbarrow",
     "column": "regular",
     "weight": 1,
-    "tags": "",
+    "tags": "Value 1",
     "special": true,
     "specialCategory": "Tools & Trades"
   },
@@ -1069,36 +1158,6 @@
     "column": "small",
     "weight": 1,
     "tags": ""
-  },
-  {
-    "name": "Whisky, skin",
-    "slug": "whisky",
-    "column": "small",
-    "weight": 1,
-    "tags": "",
-    "resource": {
-      "max": 2,
-      "labels": [
-        "",
-        ""
-      ]
-    }
-  },
-  {
-    "name": "Whisky, skin, fine",
-    "slug": "whisky-skin-fine",
-    "column": "regular",
-    "weight": 1,
-    "tags": "share a use with someone to get advantage on Persuade",
-    "resource": {
-      "max": 2,
-      "labels": [
-        "",
-        ""
-      ]
-    },
-    "special": true,
-    "specialCategory": "Trade Goods"
   },
   {
     "name": "Whistle",

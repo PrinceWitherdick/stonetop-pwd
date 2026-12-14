@@ -234,3 +234,78 @@ describe("the card's shape", () => {
 		}
 	});
 });
+
+// A GM's table (Plan an Expedition, the world's Die of Fate tables) may name a wider die, as the
+// supplements that widen these tables do, or carry a linked Roll Table's own formula. The roll
+// is made on THAT die: a d12 table rolled on a d6 would never reach half its rows.
+describe("a table on a die of its own", () => {
+	let formulas;
+	beforeEach(() => {
+		formulas = [];
+		globalThis.Roll = class {
+			constructor(formula) { formulas.push(formula); this.formula = formula; this.total = 11; }
+			evaluate() { return Promise.resolve(this); }
+			toMessage(data) { posted.push(data); return Promise.resolve(data); }
+		};
+	});
+
+	const d12 = {
+		key: "plan:x", title: "Wider", formula: "1d12",
+		rows: [{ faces: [1, 2, 3, 4], tone: "bad", text: "a" }, { faces: [5, 6, 7, 8], tone: "mixed", text: "b" }, { faces: [9, 10, 11, 12], tone: "good", text: "c" }],
+	};
+
+	it("rolls the formula the table names, and lands on the row past six", async () => {
+		const out = await rollDieOfFate(d12);
+		expect(formulas).toEqual(["1d12"]);
+		expect(out.index).toBe(2);
+	});
+
+	it("rolls it twice and keeps one at advantage or disadvantage, as the d6 does", async () => {
+		await rollDieOfFate(d12, { rollMode: "adv" });
+		await rollDieOfFate(d12, { rollMode: "dis" });
+		expect(formulas).toEqual(["2d12kh1", "2d12kl1"]);
+	});
+
+	it("rolls the book's d6 for a table naming no formula", async () => {
+		await rollDieOfFate(FATE_TABLES.camp);
+		expect(formulas).toEqual(["1d6"]);
+	});
+});
+
+// A linked Roll Table may leave totals uncovered (`strict`). The card must not pass a gap off as the
+// table's last (best) result: it says nothing answers, in no tone, with no legend row lit.
+describe("a total no row covers", () => {
+	const gappy = {
+		key: "rolltable:x", title: "Half written", formula: "1d20", strict: true,
+		rows: [{ faces: [1, 2, 3, 4, 5, 6], tone: "bad", text: "a" }, { faces: [7, 8, 9, 10, 11, 12], tone: "good", text: "b" }],
+	};
+
+	it("posts a card saying nothing answers, landing the light nowhere", async () => {
+		posted = d6(17);
+		let seen = null;
+		const out = await rollDieOfFate(gappy, { beforePost: hook => { seen = hook; } });
+		expect(out.row).toBeNull();
+		expect(out.index).toBe(-1);
+		expect(seen.index).toBe(-1);
+		expect(result()).toContain("Nothing on this table answers that roll.");
+		expect(result()).not.toMatch(/stonetop-fate--(bad|mixed|good)/);
+		expect(card()).not.toContain("is-active");
+	});
+
+	it("still answers a total a row covers", async () => {
+		posted = d6(9);
+		const out = await rollDieOfFate(gappy);
+		expect(out.index).toBe(1);
+		expect(result()).toContain("stonetop-fate--good");
+	});
+});
+
+describe("fateToneFor", () => {
+	it("is the oracle's own bands on a d6, and thirds on any other range", async () => {
+		const { fateToneFor } = await import("../../module/data/fate-tables.js");
+		expect([1, 2, 3, 4, 5, 6].map(f => fateToneFor(f, 6))).toEqual(["bad", "bad", "mixed", "mixed", "good", "good"]);
+		expect([4, 5, 8, 9].map(f => fateToneFor(f, 12))).toEqual(["bad", "mixed", "mixed", "good"]);
+		// A 2d6 Roll Table runs 2 to 12.
+		expect([2, 4, 5, 8, 9, 12].map(f => fateToneFor(f, 12, 2))).toEqual(["bad", "bad", "mixed", "mixed", "good", "good"]);
+	});
+});

@@ -457,7 +457,10 @@ padding: 4px 8px;
 
 Use `.stonetop-cf-input` / `.stonetop-cf-textarea` with a `.stonetop-cf-label` (column, 4px gap,
 `--st-fs-sm`, weight 600, `--st-text-secondary`). Placeholders are `--st-text-muted`, italic, and
-vanish on focus. Read-only state is `.stonetop-readonly` on an ancestor. A select or a text or
+vanish on focus, except in a field that is focused the moment it appears (the relationship map's
+line box) or whose hint is its only label (a gathered document's note on the GM Toolkit cards):
+there the hint stays. Such a field wears `.stonetop-hint-stays`, which the global focus rule
+leaves out; don't win against that rule with a heavier selector. Read-only state is `.stonetop-readonly` on an ancestor. A select or a text or
 number field wearing `.stonetop-cf-input` grows with its text (core pins both at one fixed height,
 which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
 to match a neighbour is sized in `em` and listed in `cf-field-height`.
@@ -568,6 +571,17 @@ Walk-throughs (Welcome, Introductions, Spring, Seasons Change, Share) share the 
 `.stonetop-guide-main` (padding `12px 20px 16px`, 12px gap) containing a `.stonetop-guide-banner`
 (icon, title, italic sub-line) and ending in `.stonetop-guide-nav` (Back on one end, the
 `.stonetop-guide-btn--primary` on the other, with `.stonetop-nav-arrow` glyphs).
+
+A guide that edits a stored record in place saves every field on change, with no render, and
+re-renders only for a structural edit (add, remove, reorder); it has no "Save for now" and no
+save button. One window can walk two step lists over the same record (the expedition window's
+Plan and Run modes, `_steps` switched on a mode): the shared steps are the same step objects,
+the window's title follows the mode, and a list's last step names where it goes next ("Run this
+expedition"). A wizard's step bodies reuse the Create a Site wizard's cards, tables, hints and
+preview (`.stonetop-cs-*`, `.stonetop-cf-*`): those rules, and the Die of Fate table editor's, are
+scoped to `.stonetop-cs-host`, which every window that draws them lists in its `classes` (Create a
+Site, the expedition window, the world's Die of Fate tables window). Add the class to a new host;
+don't copy the rules under its own root, and don't borrow another window's root class for them.
 
 Character creation and level-up have their own chrome (`.stonetop-onboarding-*`,
 `.stonetop-levelup-*`): a slate header band with progress dots, an uppercase slate step title, an
@@ -823,10 +837,18 @@ delete an entry when it is done.
     Most print strings the system builds. Any that can carry text a player typed should be
     `data-tooltip-text`; they have not been sorted one from the other. Sorted so far: the
     Steading sheet's taken-asset line (an expedition's title or a character's name) is
-    `data-tooltip-text`, held there by `steading-assets-taken.test.js`.
+    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. A wound's tooltip
+    on the character sheet and Death's Door's skip-roll button are `data-tooltip-text` too, with
+    no test of their own.
 12. **Icon-only controls built in JS** are not checked for an `aria-label`, and `fa-solid` remains
     where a class string is handed to a Foundry API (header controls, context menus), which is
     core's own spelling.
+12a. **The tooltips converted from native `title`s have not been hovered in a running world**, only
+    linted and tested. Look in a dark palette and at a larger Sheet Text Size, first at Death's
+    Door's footer (the clipped "Still to choose" line, the +1 buttons), a fight card's disabled
+    Apply and Confirm buttons, and the Which-attack buttons after a refused pick reopens them
+    (their tooltip should be gone). With a screen reader, check that the welcome guide's online
+    dot and the possession choices' lock, both `role="img"` with an `aria-label`, are named.
 
 **GM Toolkit**
 

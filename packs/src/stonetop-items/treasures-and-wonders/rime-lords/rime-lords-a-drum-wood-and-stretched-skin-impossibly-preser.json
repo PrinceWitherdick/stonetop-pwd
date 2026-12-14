@@ -1,22 +1,23 @@
 {
   "_id": "mhcOqzmNknUsR8t6",
   "_key": "!items!mhcOqzmNknUsR8t6",
-  "name": "A drum, wood and stretched skin, impossibly preserved",
+  "name": "A drum",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "loud, <em>fragile</em>",
-    "isTreasure": true
+    "note": "<em>loud</em>, <em>fragile</em>",
+    "isTreasure": true,
+    "artifactLore": "<p>Wood and stretched skin, impossibly preserved.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-drum-wood-and-stretched-skin-impossibly-preserved",
+      "slug": "a-drum",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "loud, <em>fragile</em>"
+      "note": "<em>loud</em>, <em>fragile</em>"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

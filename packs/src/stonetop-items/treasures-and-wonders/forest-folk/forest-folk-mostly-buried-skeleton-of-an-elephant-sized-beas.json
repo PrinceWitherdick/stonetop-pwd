@@ -1,17 +1,18 @@
 {
   "_id": "Sn7AAvoSh3IKrqy5",
   "_key": "!items!Sn7AAvoSh3IKrqy5",
-  "name": "Mostly-buried skeleton of an elephant-sized beast, bones carved with glyphs and pictograms that tell an important story",
+  "name": "Mostly-buried skeleton of an elephant-sized beast",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Its bones are carved with glyphs and pictograms that tell an important story.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "mostly-buried-skeleton-of-an-elephant-sized-beast-bones-carved-with-glyphs-and-pictograms-that-tell-an-important-story",
+      "slug": "mostly-buried-skeleton-of-an-elephant-sized-beast",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 2"

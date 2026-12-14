@@ -1,17 +1,18 @@
 {
   "_id": "8PiJj6DTihBa8IlP",
   "_key": "!items!8PiJj6DTihBa8IlP",
-  "name": "A very large sapphire, perfectly cut and polished, a symbol of Aratis floating in its depths",
+  "name": "A very large sapphire",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 4",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Perfectly cut and polished, a symbol of Aratis floating in its depths.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-very-large-sapphire-perfectly-cut-and-polished-a-symbol-of-aratis-floating-in-its-depths",
+      "slug": "a-very-large-sapphire",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 4"

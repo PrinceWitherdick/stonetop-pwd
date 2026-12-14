@@ -1,20 +1,21 @@
 {
   "_id": "AJCGVWcg5Z6REi6r",
   "_key": "!items!AJCGVWcg5Z6REi6r",
-  "name": "A thumb-sized topaz, set in bronze on a… belt (?); fills you with dread to look at it",
+  "name": "A thumb-sized topaz",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>magical</em>, terrifying, Value 2",
-    "isTreasure": true
+    "note": "<em>magical</em>, <em>terrifying</em>, Value 2",
+    "isTreasure": true,
+    "artifactLore": "<p>Set in bronze on a… belt (?); fills you with dread to look at it.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-thumb-sized-topaz-set-in-bronze-on-a-belt-fills-you-with-dread-to-look-at-it",
+      "slug": "a-thumb-sized-topaz",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>magical</em>, terrifying, Value 2"
+      "note": "<em>magical</em>, <em>terrifying</em>, Value 2"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

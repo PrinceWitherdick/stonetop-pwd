@@ -4,21 +4,23 @@
   "name": "Spare parts for wagon/cart/sleigh",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Axles, wheels, rope, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "spare-parts",
       "inventoryColumn": "regular",
       "sortOrder": 50,
-      "note": "axles, wheels, rope, etc.; <em>immobile</em>",
+      "note": "<em>immobile</em>, Value 2",
       "weight": 2,
       "resource": {
         "max": 3,
         "title": null,
         "labels": [
           "",
-          ""
+          "",
+          "uses"
         ]
       },
       "special": true,

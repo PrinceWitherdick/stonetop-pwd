@@ -43,6 +43,7 @@ import { onRenderActorSheet } from "./module/hooks/RenderActorSheet.js";
 import { onHotbarDrop } from "./module/hooks/HotbarDrop.js";
 import { onDropPlaceOfInterest } from "./module/hooks/PlaceOfInterestDrop.js";
 import { onDropFollower, linkFollowerTokenOnCreate } from "./module/hooks/FollowerDrop.js";
+import { onDropGroupMember, onTokenGroupMember, onUpdateActorGroupMember } from "./module/actors/character/group-member-actors.js";
 import { onPreUpdateActorDeathsDoor, onUpdateActorDeathsDoorAutoOpen, onUpdateActorDeathsDoorCard, onUpdateActorDeathsDoorRaised, wireDyingPrompt } from "./module/hooks/DeathsDoorPrompt.js";
 import { onUpdateActorUnstoppable } from "./module/actors/character/unstoppable.js";
 import { installBattleJoyOnHurt, installBattleJoyEnd, wireBattleJoyResult } from "./module/combat/battle-joy-offer.js";
@@ -111,7 +112,7 @@ import { isZeroHpMoveCard } from "./module/actors/character/deaths-door.js";
 import { registerRollRewrite } from "./module/utils/roll-rewrite.js";
 import { ROLL_CARD_QUERY, handleRollCardQuery, pressRollCard, registerRollCardAction, writeCardRoll } from "./module/utils/roll-card-writer.js";
 import { inCardTurn } from "./module/utils/card-queue.js";
-import { formatOutcomeDetail, escHtml } from "./module/utils/strings.js";
+import { formatOutcomeDetail, escHtml, stripHtmlToText } from "./module/utils/strings.js";
 import { moveChatCard, canRewriteCard, canUserWriteCard, rolledTotalCard, cardMoveName } from "./module/utils/chat.js";
 import { grantsWholeList, paintPickTally, pickLimitFor, releaseOverLimit, tierOffersPicks } from "./module/utils/pick-tally.js";
 import { wireUndoXpMark, missXpTakenByLift, missXpChoice, MISS_XP_CHOICE_FLAG } from "./module/utils/undo-xp-mark.js";
@@ -148,6 +149,7 @@ import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/u
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
 import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
+import { createStonetopJournalEntryClass } from "./module/journal/section-anchors.js";
 import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
@@ -188,6 +190,7 @@ import { registerRosterFateHooks } from "./module/fight/roster-fate.js";
 import { registerLevelUpClaimQuery } from "./module/actors/character/level-up-claim.js";
 import { registerSteadingAssetsQuery } from "./module/actors/steading/steading-asset-relay.js";
 import { FOLLOWER_NPC_HP_QUERY, handleFollowerNpcHpQuery } from "./module/actors/character/follower-hp.js";
+import { RECRUITED_NPC_STATS_QUERY, handleRecruitedNpcStatsQuery } from "./module/actors/character/recruited-npc-stats.js";
 import { registerFollowerFateQueries } from "./module/actors/character/follower-fate-pick.js";
 import { wireCampCard } from "./module/camp/camp-flow.js";
 import { registerSharedRouteHooks, wireSharedRouteCard } from "./module/dialogs/SharedRouteWindow.js";
@@ -318,6 +321,9 @@ Hooks.once("init", () => {
 	// And the HP of a follower's NPC the writing player cannot write (actors/character/follower-hp.js), and
 	// who picks a fallen follower's fate and where the GM's pick is settled (follower-fate-pick.js).
 	if (CONFIG.queries) CONFIG.queries[FOLLOWER_NPC_HP_QUERY] = (data, context) => handleFollowerNpcHpQuery(data, context);
+	// And the stats a recruited NPC takes from the follower they became, which the player cannot write onto
+	// the GM's NPC (actors/character/recruited-npc-stats.js).
+	if (CONFIG.queries) CONFIG.queries[RECRUITED_NPC_STATS_QUERY] = (data, context) => handleRecruitedNpcStatsQuery(data, context);
 	registerFollowerFateQueries(CONFIG.queries);
 	// And two clients levelling the same character at once: the GM's client says which one takes the level.
 	registerLevelUpClaimQuery(CONFIG.queries);
@@ -461,12 +467,12 @@ Hooks.once("init", () => {
 
 	Handlebars.registerHelper("times", n => Array.from({ length: n ?? 0 }, (_, i) => i));
 
-	// Whether an inventory row's own parenthetical offers provisions, and how many — a goat's
+	// Whether an inventory row's own parenthetical or description offers provisions, and how many — a goat's
 	// "butcher for ◇ Provisions (6 uses)", a brightberry's "(3 uses)", snowembers' "1d4+4".
 	// A helper rather than a snapshot field because the answer is already written on the row: it
 	// is the book's sentence, read where it is shown, so a GM-written beast whose note says the
 	// same thing grows the same button without being taught to.
-	Handlebars.registerHelper("provisionsYield", note => readProvisionsYield(note));
+	Handlebars.registerHelper("provisionsYield", (note, lore) => readProvisionsYield(note) ?? readProvisionsYield(stripHtmlToText(lore)));
 
 	Handlebars.registerHelper("repeatChecks", move => {
 		if (!move?.repeat) return [];
@@ -498,6 +504,7 @@ Hooks.once("init", () => {
 
 	CONFIG.Actor.documentClass = createStonetopActorClass(CONFIG.Actor.documentClass);
 	CONFIG.Item.documentClass  = createStonetopItemClass(CONFIG.Item.documentClass);
+	CONFIG.JournalEntry.documentClass = createStonetopJournalEntryClass(CONFIG.JournalEntry.documentClass);
 
 	// System data models for each Actor/Item subtype (replaces template.json).
 	CONFIG.Actor.dataModels ??= {};
@@ -806,6 +813,8 @@ Hooks.once("init", () => {
 		// stylesheet block and one engine (actors/gmtoolkit/gm-bundle-tab.js).
 		"stonetop.gm-encounter-card":         "systems/stonetop-pwd/templates/actor/partials/gm-encounter-card.hbs",
 		"stonetop.gm-expedition-card":        "systems/stonetop-pwd/templates/actor/partials/gm-expedition-card.hbs",
+		// A gathered document's thumbnail, on both cards and in Plan an Expedition's linked documents.
+		"stonetop.gm-entry-thumb":            "systems/stonetop-pwd/templates/actor/partials/gm-entry-thumb.hbs",
 		"stonetop.gm-prep-card-tools":        "systems/stonetop-pwd/templates/actor/partials/gm-prep-card-tools.hbs",
 		"stonetop.gm-prep-add-bar":           "systems/stonetop-pwd/templates/actor/partials/gm-prep-add-bar.hbs",
 		// The Prep tab's three views open on the same one-line bar and, with nothing in them, the
@@ -833,6 +842,14 @@ Hooks.once("init", () => {
 		"stonetop.guide-tabs":                "systems/stonetop-pwd/templates/dialogs/partials/guide-tabs.hbs",
 		"stonetop.expedition-load":           "systems/stonetop-pwd/templates/dialogs/partials/expedition-load.hbs",
 		"stonetop.expedition-trail":          "systems/stonetop-pwd/templates/dialogs/partials/expedition-trail.hbs",
+		// Plan an Expedition's steps, and the plan as Running the journey prints it (dialogs/expedition-plan-steps.js).
+		"stonetop.expedition-plan-start":      "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-start.hbs",
+		"stonetop.expedition-plan-waypoints":  "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-waypoints.hbs",
+		"stonetop.expedition-plan-encounters": "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-encounters.hbs",
+		"stonetop.expedition-plan-tables":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-tables.hbs",
+		"stonetop.expedition-plan-cast":       "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-cast.hbs",
+		"stonetop.expedition-plan-review":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-plan-review.hbs",
+		"stonetop.expedition-run-sheet":       "systems/stonetop-pwd/templates/dialogs/partials/expedition-run-sheet.hbs",
 		"stonetop.expedition-home-assets":    "systems/stonetop-pwd/templates/dialogs/partials/expedition-home-assets.hbs",
 		"stonetop.expedition-home-reset":     "systems/stonetop-pwd/templates/dialogs/partials/expedition-home-reset.hbs",
 		"stonetop.expedition-journey":        "systems/stonetop-pwd/templates/dialogs/partials/expedition-journey.hbs",
@@ -1040,6 +1057,11 @@ Hooks.on("dropCanvasData", onDropPlaceOfInterest);
 // follower on the map: the card becomes (or re-uses) an `npc` Actor, and core places
 // its token.
 Hooks.on("dropCanvasData", onDropFollower);
+// One roster row of a group follower, placed as that member with HP tied to the row (group-member-actors.js).
+Hooks.on("dropCanvasData", onDropGroupMember);
+Hooks.on("updateActor", onUpdateActorGroupMember);
+// A member placed apart from their group, or back, on the scene being viewed: the card's Group Fight counts move.
+for (const hook of ["createToken", "deleteToken", "canvasReady"]) Hooks.on(hook, doc => onTokenGroupMember(hook === "canvasReady" ? null : doc));
 // A one-body follower's token is made linked however it is placed (FollowerDrop.js, audit FOE-2).
 Hooks.on("preCreateToken", linkFollowerTokenOnCreate);
 
@@ -1202,7 +1224,7 @@ const _onJournalRender = (app, html) => {
 	// SettingOverviewDialog does when it renders the same pages outside a journal.
 	if (resolveEntry(app)?.name === SETTING_OVERVIEW_JOURNAL) {
 		const root = html?.jquery ? html[0] : html;
-		root?.querySelectorAll?.(".journal-page-content").forEach(applyGearTermTooltips);
+		applyGearTermTooltips(root?.querySelectorAll?.(".journal-page-content") ?? []);
 	}
 	// Tick-off the requirement check-lists in view mode (state stored on the page).
 	applyJournalCheckboxes(app, html);

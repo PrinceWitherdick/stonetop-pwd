@@ -4,14 +4,15 @@
   "name": "Metal tools",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Drill, prybar, saw, tongs, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "metal-tools",
       "inventoryColumn": "small",
       "sortOrder": 30,
-      "note": "drill, prybar, saw, tongs, etc.",
+      "note": "Value 0",
       "smallGrid": true,
       "special": true,
       "specialCategory": "Tools & Trades"

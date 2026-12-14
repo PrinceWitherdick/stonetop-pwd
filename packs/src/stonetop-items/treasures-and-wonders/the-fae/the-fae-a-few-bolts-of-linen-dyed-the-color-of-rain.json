@@ -1,17 +1,18 @@
 {
   "_id": "LZDdB5JJFPUPkcF4",
   "_key": "!items!LZDdB5JJFPUPkcF4",
-  "name": "A few bolts of linen, dyed the color of rain",
+  "name": "A few bolts of linen",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, <em>beautiful</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Dyed the color of rain.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-few-bolts-of-linen-dyed-the-color-of-rain",
+      "slug": "a-few-bolts-of-linen",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, <em>beautiful</em>, Value 2"

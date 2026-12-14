@@ -1,17 +1,18 @@
 {
   "_id": "oBWE6BKGw664x2SW",
   "_key": "!items!oBWE6BKGw664x2SW",
-  "name": "A circle of bronze sigils two paces wide, inlaid into a stone floor; blessed by Helior, a ward against spirits of darkness",
+  "name": "A circle of bronze sigils two paces wide",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>magical</em>, <em>immobile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Inlaid into a stone floor; blessed by Helior, a ward against spirits of darkness.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-circle-of-bronze-sigils-two-paces-wide-inlaid-into-a-stone-floor-blessed-by-helior-a-ward-against-spirits-of-darkness",
+      "slug": "a-circle-of-bronze-sigils-two-paces-wide",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>magical</em>, <em>immobile</em>, Value 2"

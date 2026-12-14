@@ -215,7 +215,7 @@ describe("MNA-15 / A11: small counts", () => {
 	it("small strange book: the wine skin is a back item with 5 uses, magical (p.509)", () => {
 		const back = card("small-strange-book").back;
 		expect(back.item).toMatchObject({ name: "Skin of Old Mother's Wine", weight: null, note: "<em>magical</em>" });
-		expect(back.item.resource).toMatchObject({ max: 5, labels: [] });
+		expect(back.item.resource).toMatchObject({ max: 5, labels: ["", "", "", "", "uses"] });
 		// The lost-memories track stays the back's own.
 		expect(back.resource).toMatchObject({ max: 6, title: "Lost memories" });
 	});

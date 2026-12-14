@@ -7,7 +7,7 @@
 // got 1 less now." (p.182). Supplies "get used when ... you use up their resources, and supplies are what you
 // use up" (p.304).
 //
-// So one button, and a short list of what THIS follower has to lose: 1 Loyalty, uses of the crew's Supplies,
+// So one button, and a short list of what THIS follower has to lose: 1 Loyalty, uses of their Supplies (the crew's grid, or a follower's own supplies line),
 // a step down the ammo track, or a piece of carried gear. HP is not offered: damage has its own row on the
 // card. The GM makes the move; whoever presses the button (the GM, or the player applying what the GM said)
 // writes it to the leader's sheet under the move's name, and the table gets a card saying what was lost and,
@@ -21,6 +21,7 @@ import { stripHtmlToText } from "../../utils/strings.js";
 import { clampInt } from "../../utils/clamp-int.js";
 import { crewSuppliesHeld, crewSuppliesLeaving } from "./supply-cost.js";
 import { countOf } from "../../utils/plural.js";
+import { followerSuppliesHeld, followerSuppliesLeaving, isSupplyLine } from "./follower-supplies.js";
 
 export const USE_UP_RESOURCES = "Use up their resources";
 
@@ -40,6 +41,16 @@ function crewSupplyShape(card) {
 }
 
 /**
+ * A follower's own supplies as their card draws them (follower-supplies.js): the size of a ◇, how many ◇ a ticked
+ * line stands for (one per member of a custom group), and the uses its lines hold, which its pips draw.
+ */
+function ownSupplyShape(card) {
+	const perSet = Math.max(0, Math.trunc(Number(card?.ownSupplyPerSet) || 0));
+	const sets = Math.max(0, Math.trunc(Number(card?.ownSupplySets ?? 1) || 0));
+	return { perSet, sets, left: followerSuppliesHeld(card?.gear, perSet, sets) };
+}
+
+/**
  * What this follower has to lose, off their finished card. PURE. Each choice is `{key, label}`; `supplies`
  * carries `left`, and `gear` carries `items: [{ref, label}]`, where `ref` is `detail:<index>` for the
  * follower's own gear list or `crew:<slug>` for a row of the crew's inventory.
@@ -53,6 +64,9 @@ export function useUpChoices(card) {
 		const { size, perSet, drawn } = crewSupplyShape(card);
 		const left = crewSuppliesHeld(drawn, size, perSet);
 		if (left > 0) choices.push({ key: "supplies", left, label: `Uses of Supplies (${left} left)` });
+	} else {
+		const { left } = ownSupplyShape(card);
+		if (left > 0) choices.push({ key: "supplies", left, label: `Uses of Supplies (${left} left)` });
 	}
 	const ammo = Math.max(0, Math.min(2, Number(card.ammoValue) || 0));
 	if (card.usesAmmo && ammo < 2) choices.push({ key: "ammo", label: ammo === 0 ? "Ammo: they're running low" : "Ammo: they're all out" });
@@ -62,7 +76,12 @@ export function useUpChoices(card) {
 		for (const row of card.gear ?? []) if (row?.checked && row.slug) items.push({ ref: `crew:${row.slug}`, label: stripHtmlToText(row.label) });
 		for (const row of card.produced ?? []) if (row?.checked) items.push({ ref: `detail:${row.index}`, label: stripHtmlToText(row.label) });
 	} else {
-		for (const row of card.gear ?? []) if (row?.checked) items.push({ ref: `detail:${row.index}`, label: stripHtmlToText(row.label) });
+		// A supplies line is lost by the use, as "Uses of Supplies" above, never whole as a piece of gear: the
+		// one-list-per-card rule. Only where its uses are counted (a ◇ size on the card).
+		const counted = ownSupplyShape(card).perSet > 0;
+		for (const row of card.gear ?? []) {
+			if (row?.checked && !(counted && isSupplyLine(row.label))) items.push({ ref: `detail:${row.index}`, label: stripHtmlToText(row.label) });
+		}
 	}
 	const named = items.filter(i => i.label);
 	if (named.length) choices.push({ key: "gear", items: named, label: "A piece of their gear" });
@@ -80,6 +99,20 @@ export function useUpChoices(card) {
  */
 export function useUpUpdate(card, flags, pick, scope) {
 	const get = path => foundry.utils.getProperty(flags ?? {}, path);
+	if (pick?.key === "supplies" && card.ftype !== "crew") {
+		// Their own supplies lines, eaten last line first (follower-supplies.js#followerSuppliesLeaving), read now.
+		const base = followerDetailBase(card.ftype, card.slug ?? "");
+		const list = followerDetailFlags(flags, card.ftype, card.slug ?? "").gear;
+		const { perSet, sets } = ownSupplyShape(card);
+		if (!base || !Array.isArray(list) || !perSet) return null;
+		const held = followerSuppliesHeld(list, perSet, sets);
+		const spent = Math.min(held, clampInt(pick.count, 0, Infinity));
+		if (!spent) return null;
+		return {
+			update: { [`flags.${scope}.${base}.gear`]: followerSuppliesLeaving(list, perSet, held - spent, sets) },
+			what:   `${countOf(spent, "use")} of Supplies lost (${held - spent} left)`,
+		};
+	}
 	if (pick?.key === "supplies") {
 		// The one spend rule for `crew.supplies` (supply-cost.js#crewSuppliesLeaving): what is held is the
 		// roster's sets, capped at a ◇ now, and the uses come out of the last member's set first.

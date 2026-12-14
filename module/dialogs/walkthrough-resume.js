@@ -31,7 +31,9 @@ const WALKTHROUGHS = [
 	{ key: "springBurst",   opener: "openSpringBurst",   renderHook: "renderSpringBurstDialog" },
 	// GM prep on a GM-only world setting: ExpeditionDialog.open refuses a player, so a player's stray
 	// record has nothing to reopen and would only wait out the render hook's timeout.
-	{ key: "expedition",    opener: "openExpedition",    renderHook: "renderExpeditionDialog", gmOnly: true },
+	// `reopenExpedition`, not the macro's `openExpedition`: the macro forces Run, and a reload has to
+	// come back in Plan if that is where it was.
+	{ key: "expedition",    opener: "reopenExpedition",  renderHook: "renderExpeditionDialog", gmOnly: true },
 ];
 
 // Every key one of those records can be filed under — what tells a world bucket apart from a

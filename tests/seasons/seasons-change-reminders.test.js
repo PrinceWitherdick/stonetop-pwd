@@ -447,7 +447,8 @@ describe("the Blessed's season possession buttons", () => {
 		const item = JSON.parse(fs.readFileSync(path.resolve(REPO, "packs/src/stonetop-items/inventory-items/bendis-root.json"), "utf8"));
 		expect(item.name).toBe("Bendis root");
 		expect(item.flags.stonetop).toMatchObject({ slug: BENDIS_ROOT_SLUG, inventoryColumn: "small", special: true, resource: { max: 0 } });
-		expect(item.flags.stonetop.note).toMatch(/reach.*area.*burns ~1 hr, fumes repel perversions of nature/);
+		expect(item.flags.stonetop.note).toBe("burns ~1 hr, <em>reach</em>, <em>area</em>");
+		expect(item.system.artifactLore).toBe("<p>Fumes repel perversions of nature.</p>");
 	});
 });
 

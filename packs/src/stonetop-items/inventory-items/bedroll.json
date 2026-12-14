@@ -4,14 +4,15 @@
   "name": "Bedroll",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Recover 1d6 extra HP when you Make Camp.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "bedroll",
       "inventoryColumn": "regular",
       "sortOrder": 5,
-      "note": "recover 1d6 extra HP when you Make Camp",
+      "note": "",
       "weight": 1
     }
   },

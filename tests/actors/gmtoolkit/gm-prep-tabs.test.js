@@ -173,7 +173,7 @@ describe("the toolkit picked them up whole", () => {
 			/\.stonetop-tab-rail \.item\[data-tab="threats"\]\s*\{\s*--st-tab-icon:\s*url\('[^']*hazard-sign\.svg'\)/);
 		// A row in the RAIL's table for a data-tab no rail renders is a row that outlives what it
 		// was for. The switcher's table is the one that answers for Sites now. The FILE is also
-		// the map-pin icon a placed site wears.
+		// what a placed site's map pin used to wear, which the pin refit still claims.
 		expect(CSS).not.toMatch(/\.stonetop-tab-rail \.item\[data-tab="sites"\]/);
 		expect(CSS).toMatch(
 			/\.stonetop-gm-prep-view\[data-tab="sites"\]\s*\{\s*--st-prep-icon:\s*url\('[^']*site-mound\.svg'\)/);

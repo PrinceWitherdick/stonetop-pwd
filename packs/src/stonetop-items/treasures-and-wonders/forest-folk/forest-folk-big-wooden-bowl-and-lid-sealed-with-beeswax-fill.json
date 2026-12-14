@@ -1,18 +1,19 @@
 {
   "_id": "TlhM7L0sBcoGojAj",
   "_key": "!items!TlhM7L0sBcoGojAj",
-  "name": "Big wooden bowl and lid, sealed with beeswax, filled with dried medicinal herb",
+  "name": "Big wooden bowl and lid",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Sealed with beeswax, filled with dried medicinal herb.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "big-wooden-bowl-and-lid-sealed-with-beeswax-filled-with-dried-medicinal-herb",
+      "slug": "big-wooden-bowl-and-lid",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

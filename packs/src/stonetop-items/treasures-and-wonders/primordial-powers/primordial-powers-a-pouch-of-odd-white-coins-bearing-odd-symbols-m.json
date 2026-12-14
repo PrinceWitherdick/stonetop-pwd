@@ -1,22 +1,23 @@
 {
   "_id": "SaiiuRnFRbXyLG9Z",
   "_key": "!items!SaiiuRnFRbXyLG9Z",
-  "name": "A pouch of odd, white coins bearing odd symbols, much lighter and harder than you’d expect",
+  "name": "A pouch of odd, white coins",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "maybe?, Value 1",
-    "isTreasure": true
+    "note": "Value 1, maybe?",
+    "isTreasure": true,
+    "artifactLore": "<p>Bearing odd symbols, much lighter and harder than you’d expect.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-pouch-of-odd-white-coins-bearing-odd-symbols-much-lighter-and-harder-than-you-d-expect",
+      "slug": "a-pouch-of-odd-white-coins",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "maybe?, Value 1"
+      "note": "Value 1, maybe?"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

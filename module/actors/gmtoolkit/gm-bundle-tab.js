@@ -180,6 +180,8 @@ let _notesGeneration = 0;
 export function bumpBundleNotesGeneration() {
 	_notesGeneration += 1;
 }
+/** The current generation, for another cache of a card's enriched notes (Plan an Expedition's). */
+export const bundleNotesGeneration = () => _notesGeneration;
 
 /** The glyph for a type this build does not know, so an unknown row still draws. */
 const UNKNOWN_KIND = Object.freeze({ icon: "fas fa-circle-question", labelKey: "stonetop.gmToolkit.encounters.kind.unknown" });
@@ -385,6 +387,32 @@ export function normalizeEntry(e = {}, { keepId = true } = {}) {
 	};
 }
 
+// The collected-row edits, as pure rows -> rows (or null for no write), so the toolkit's own cards
+// (GmBundleTab#addEntry and its siblings) and the trip's card written from Plan an Expedition
+// (dialogs/expedition-card.js) apply one rule for "where it goes" and "what is a no-op".
+
+/** `rows` with a document collected before `beforeEntryId`, or at the end. */
+export function entriesWith(rows, entry, beforeEntryId = null) {
+	const entries = [...rows];
+	entries.splice(insertionIndexIn(entries, beforeEntryId, entries.length), 0, normalizeEntry(entry, { keepId: false }));
+	return entries;
+}
+
+/** `rows` with one row's GM note set, or null when there is no such row or the note is unchanged. */
+export function entriesWithNote(rows, entryId, note) {
+	const n = rows.findIndex(x => x.id === entryId);
+	if (n < 0 || rows[n].note === note) return null;
+	const entries = [...rows];
+	entries[n] = { ...entries[n], note };
+	return entries;
+}
+
+/** `rows` without one row, or null when it is not there. */
+export function entriesWithout(rows, entryId) {
+	const entries = rows.filter(x => x.id !== entryId);
+	return entries.length === rows.length ? null : entries;
+}
+
 /**
  * One encounter, ditto, entries and all.
  *
@@ -401,6 +429,26 @@ export function normalizeBundle(enc = {}) {
 		entries: Array.isArray(enc?.entries) ? enc.entries.map(e => normalizeEntry(e)) : [],
 	};
 }
+
+/**
+ * One prepped expedition (the Expeditions tab, gm-expeditions-tab.js), in the shape the schema and
+ * the sheet agree on: `normalizeBundle` and then the one field it does not know about, so a field
+ * added to the card reaches both tabs. Here and not in the tab's file because the expedition window
+ * writes these cards too (dialogs/expedition-card.js), and the tab's file imports that window.
+ *
+ * NORMALIZING IS NOT OPTIONAL HERE. Foundry diffs an ArrayField by REPLACEMENT, so every write is
+ * the whole list — a normalizer that dropped `tripId` would unbind every OTHER card on the tab the
+ * moment any one of them was renamed.
+ */
+export function normalizeExpedition(row = {}) {
+	return {
+		...normalizeBundle(row),
+		tripId: typeof row?.tripId === "string" ? row.tripId : "",
+	};
+}
+
+/** Where the expedition cards are stored on the toolkit actor, and their strings. */
+export const EXPEDITION_CARDS = Object.freeze({ path: "system.expeditions", i18n: "stonetop.gmToolkit.expeditions" });
 
 // The two reorder primitives now live in utils/list-reorder.js, so the relationship map's board
 // strip aims its drops with the same pair rather than a third copy of the splice. Re-exported
@@ -547,6 +595,52 @@ export async function resolveBundleEntry(entry) {
 }
 
 /**
+ * A dropped payload as a row to gather: `{ entry }`, `{ refusal }` (the i18n key under the tab's
+ * block that says why not), or null for a kind no bundle collects. Shared by the toolkit's tabs
+ * and Plan an Expedition's "Who & what they'll meet" (dialogs/expedition-plan-steps.js), so both
+ * gather a dropped document the same way.
+ *
+ * Resolved through `fromUuid` rather than `fromUuidSync`, and here that IS unconditional: this
+ * runs once per DROP, not once per render, and a name read off the real document beats one read
+ * off an index that may not have loaded. A pack we cannot load still gets a row rather than a
+ * silent refusal: the uuid and the type are enough to draw one, and to resolve it later.
+ */
+export async function bundleEntryFromDrop(data, { unnamed = "" } = {}) {
+	if (!BUNDLE_DOC_TYPES[data?.type]) return null;
+	const uuid = String(data?.uuid ?? "").trim();
+	// Reachable, not defensive: `utils/treasure-drops.js` emits `{type: "Item", data: {…}}` with the
+	// item's data embedded and no uuid at all, and there is nothing stable in that to point at.
+	if (!uuid) return { refusal: "noUuid" };
+	const doc = await fromUuid(uuid).catch(() => null);
+	return {
+		entry: {
+			uuid,
+			type: data.type,
+			name: doc?.name || String(data?.name ?? "").trim() || unnamed,
+			note: "",
+		},
+	};
+}
+
+/**
+ * Open what a gathered row points at. False when it is no longer in the world, for the caller to
+ * say so in its own words.
+ *
+ * Per type, off the ONE table that already says what a bundle collects: a kind added there becomes
+ * droppable, iconed, labelled AND openable in one edit. A page opens its PARENT at that page, a
+ * world Scene is viewed rather than configured, and a type with no `open` (or one whose `open`
+ * declines, a Scene inside a pack) falls through to its sheet.
+ */
+export async function openBundleDoc(uuid) {
+	if (!uuid) return false;
+	const doc = await fromUuid(uuid).catch(() => null);
+	if (!doc) return false;
+	const opened = BUNDLE_DOC_TYPES[doc.documentName]?.open?.(doc);
+	if (opened == null) doc.sheet?.render(true);
+	return true;
+}
+
+/**
  * ONE gathered-bundle tab, bound to the sheet it draws on and to the config that says which tab
  * it is.
  *
@@ -570,6 +664,12 @@ export async function resolveBundleEntry(entry) {
  * @param {Array<{selector: string, run: (tab: GmBundleTab, id: string) => any}>} [cfg.actions]
  *   Extra buttons this tab's card carries, dispatched from the one delegated click handler. Read
  *   AFTER the shared controls, so a tab cannot accidentally shadow the trash.
+ * @param {(tab: GmBundleTab) => any} [cfg.onAdd]  What the bar's add button does in place of adding
+ *   a card named `newName` (the Expeditions tab adds one and opens Plan an Expedition on it). A card
+ *   made by a drop on empty space does not go through it.
+ * @param {(tab: GmBundleTab, id: string, key: string, value: any) => any} [cfg.onFieldSaved]  Called
+ *   after a card field typed on the sheet is saved (the name), for a tab whose card is mirrored
+ *   somewhere else (the Expeditions tab renames the bound trip).
  */
 export class GmBundleTab {
 	constructor(sheet, cfg) {
@@ -688,20 +788,27 @@ export class GmBundleTab {
 	 * The id is minted HERE rather than by the schema, so the caret can be claimed for it
 	 * before the write goes out — see `focusWant`.
 	 *
-	 * @returns {Promise<string>} the new encounter's id.
+	 * `fields` are any of the tab's own card fields to make it with (the Expeditions tab's `tripId`),
+	 * so a card is bound in the same write that makes it.
+	 *
+	 * @returns {Promise<string|null>} the new encounter's id, or null when the write was refused (the
+	 *          store has already said so), so a caller does not go on to use a card that is not there.
 	 */
-	async add(name, { entries = [] } = {}) {
+	async add(name, { entries = [], fields = {} } = {}) {
 		const id = foundry.utils.randomID();
 		this.openIds.add(id);
 		this.focusWant = { id, select: true };
-		await this.mutate(list => [
+		const saved = await this.mutate(list => [
 			...list,
 			// The STORE's normalizer, not the module-level one: `cfg.normalize` is how a tab
 			// whose card carries a field of its own (the Expeditions tab's `tripId`) states its
 			// default, and reaching past it would mint every new card without that field.
-			this.store.normalize({ id, name: String(name ?? "").trim(), entries }),
+			this.store.normalize({ ...fields, id, name: String(name ?? "").trim(), entries }),
 		]);
-		return id;
+		if (saved !== false) return id;
+		this.openIds.delete(id);
+		if (this.focusWant?.id === id) this.focusWant = null;
+		return null;
 	}
 
 	/**
@@ -853,11 +960,7 @@ export class GmBundleTab {
 
 	/** Collect a document into an encounter, before `beforeEntryId` or at the end. */
 	addEntry(encId, entry, beforeEntryId = null) {
-		return this.mutateEntries(encId, rows => {
-			const entries = [...rows];
-			entries.splice(insertionIndexIn(entries, beforeEntryId, entries.length), 0, normalizeEntry(entry, { keepId: false }));
-			return entries;
-		});
+		return this.mutateEntries(encId, rows => entriesWith(rows, entry, beforeEntryId));
 	}
 
 	/**
@@ -916,21 +1019,12 @@ export class GmBundleTab {
 
 	/** Write a collected row's GM note. No render — it saves on blur. */
 	setEntryNote(encId, entryId, note) {
-		return this.mutateEntries(encId, rows => {
-			const n = rows.findIndex(x => x.id === entryId);
-			if (n < 0 || rows[n].note === note) return null;
-			const entries = [...rows];
-			entries[n] = { ...entries[n], note };
-			return entries;
-		}, { render: false });
+		return this.mutateEntries(encId, rows => entriesWithNote(rows, entryId, note), { render: false });
 	}
 
 	/** Take one collected row out. */
 	removeEntry(encId, entryId) {
-		return this.mutateEntries(encId, rows => {
-			const entries = rows.filter(x => x.id !== entryId);
-			return entries.length === rows.length ? null : entries;
-		});
+		return this.mutateEntries(encId, rows => entriesWithout(rows, entryId));
 	}
 
 	/* ── context ─────────────────────────────────────────────────────────────── */
@@ -1034,22 +1128,9 @@ export class GmBundleTab {
 	 * enough to resolve it later once the pack is there.
 	 */
 	async entryFrom(data) {
-		if (!BUNDLE_DOC_TYPES[data?.type]) return null;
-		const uuid = String(data?.uuid ?? "").trim();
-		// Reachable, not defensive: `utils/treasure-drops.js` emits `{type: "Item", data: {…}}`
-		// with the item's data embedded and no uuid at all, and there is nothing stable in
-		// that to point at.
-		if (!uuid) {
-			this.warn("noUuid");
-			return null;
-		}
-		const doc = await fromUuid(uuid).catch(() => null);
-		return {
-			uuid,
-			type: data.type,
-			name: doc?.name || String(data?.name ?? "").trim() || this.t("unnamedEntry"),
-			note: "",
-		};
+		const read = await bundleEntryFromDrop(data, { unnamed: this.t("unnamedEntry") });
+		if (read?.refusal) this.warn(read.refusal);
+		return read?.entry ?? null;
 	}
 
 	/**
@@ -1455,7 +1536,8 @@ export class GmBundleTab {
 					name.value = this.card(id)?.name ?? "";
 					return;
 				}
-				await this.setField(id, "name", name.value);
+				// Two documents (the toolkit, and wherever the tab mirrors the name), neither waiting on the other.
+				await Promise.all([this.setField(id, "name", name.value), this.cfg.onFieldSaved?.(this, id, "name", name.value)]);
 				return;
 			}
 
@@ -1569,19 +1651,12 @@ export class GmBundleTab {
 	 * its sheet like everything else.
 	 */
 	async openEntry(uuid) {
-		if (!uuid) return this.warn("entryGone");
-		const doc = await fromUuid(uuid).catch(() => null);
-		if (!doc) return this.warn("entryGone");
-		// Per-type, off the ONE table that already says what this tab collects: a kind added
-		// there becomes droppable, iconed, labelled AND openable in one edit rather than three.
-		// A type with no `open`, and one whose `open` declines (a Scene inside a pack), both fall
-		// through to the sheet, which is the right answer for everything else.
-		return BUNDLE_DOC_TYPES[doc.documentName]?.open?.(doc) ?? doc.sheet?.render(true);
+		if (!(await openBundleDoc(uuid))) this.warn("entryGone");
 	}
 
 	/** Add an encounter from the bar, with the caret already handed to its name box. */
 	onAdd() {
-		return this.add(this.t("newName"));
+		return this.cfg.onAdd ? this.cfg.onAdd(this) : this.add(this.t("newName"));
 	}
 
 	/**

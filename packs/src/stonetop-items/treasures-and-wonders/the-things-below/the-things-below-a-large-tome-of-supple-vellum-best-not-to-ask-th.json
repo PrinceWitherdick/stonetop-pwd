@@ -1,18 +1,19 @@
 {
   "_id": "wXmFNril21hwX1At",
   "_key": "!items!wXmFNril21hwX1At",
-  "name": "A large tome of supple vellum (best not to ask the source) full of ramblings in an archaic dialect, unsettling images, and arcane diagrams",
+  "name": "A large tome of supple vellum",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>(Best not to ask the source.) Full of ramblings in an archaic dialect, unsettling images, and arcane diagrams.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-large-tome-of-supple-vellum-best-not-to-ask-the-source-full-of-ramblings-in-an-archaic-dialect-unsettling-images-and-arcane-diagrams",
+      "slug": "a-large-tome-of-supple-vellum",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

@@ -55,6 +55,22 @@ describe("applyLocationTooltips", () => {
 		expect(a.dataset.tooltip).toBeUndefined();
 	});
 
+	it("names the entry on a link to a heading inside it, for the GM alone", async () => {
+		// A player's copy of the link is flattened, and anything stamped here could ride along with it.
+		const uuid = "Compendium.x.y.JournalEntry.below";
+		global.fromUuidSync = id => (id === uuid ? { name: "The Things Below" } : null);
+		try {
+			const gm = link(uuid, { hash: "red-crystal" }), pl = link(uuid, { hash: "red-crystal" });
+			game.user = { isGM: true };
+			await applyLocationTooltips(rootWith([gm]));
+			expect(gm.dataset.tooltipText).toBe("The Things Below");
+			expect(gm.dataset.stonetopSummary).toBeUndefined();
+			game.user = { isGM: false };
+			await applyLocationTooltips(rootWith([pl]));
+			expect(pl.dataset).toEqual({ uuid, hash: "red-crystal" });
+		} finally { delete global.fromUuidSync; }
+	});
+
 	it("obeys the master switch too", async () => {
 		settings.hoverDescriptionsEnabled = false;
 		const a = link("JournalEntry.place1");

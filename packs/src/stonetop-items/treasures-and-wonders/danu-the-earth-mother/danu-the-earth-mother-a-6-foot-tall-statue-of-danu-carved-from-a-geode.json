@@ -1,17 +1,18 @@
 {
   "_id": "5Heo1OknU1vT5psv",
   "_key": "!items!5Heo1OknU1vT5psv",
-  "name": "A 6-foot tall statue of Danu, carved from a geode, the torso open and filled with amethyst crystals",
+  "name": "A 6-foot tall statue of Danu",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Carved from a geode, the torso open and filled with amethyst crystals.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-6-foot-tall-statue-of-danu-carved-from-a-geode-the-torso-open-and-filled-with-amethyst-crystals",
+      "slug": "a-6-foot-tall-statue-of-danu",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 3"

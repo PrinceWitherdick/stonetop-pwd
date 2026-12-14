@@ -1,18 +1,19 @@
 {
   "_id": "lzMD4MKIzCYYkOdr",
   "_key": "!items!lzMD4MKIzCYYkOdr",
-  "name": "A large, clear bottle; the pale liquid sealed inside rises when rain, snow, or storms approach",
+  "name": "A large, clear bottle",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "<em>fragile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The pale liquid sealed inside rises when rain, snow, or storms approach.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-large-clear-bottle-the-pale-liquid-sealed-inside-rises-when-rain-snow-or-storms-approach",
+      "slug": "a-large-clear-bottle",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

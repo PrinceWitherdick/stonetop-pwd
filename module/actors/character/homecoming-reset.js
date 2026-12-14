@@ -13,6 +13,7 @@
 
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
 import { followerDetailBase, followerDetailFlags } from "./follower-roster.js";
+import { gearLineRepacked } from "./follower-supplies.js";
 import { SUPPLY_SLUGS } from "./supply-cost.js";
 import { deletionUpdate } from "../../utils/foundry-compat.js";
 
@@ -56,8 +57,9 @@ export function followerResetData(flags, ftype, slug = "") {
 	const details = followerDetailFlags(flags, ftype, slug);
 	const out = ftype === "crew" ? crewResetData(flags) : {};
 	const gear = Array.isArray(details?.gear) ? details.gear : [];
+	// A supplies line's count goes with the tick: the food is eaten or put back, and the next ◇ packed is full.
 	if (gear.some(g => g?.checked)) {
-		out[`flags.${STONETOP_SCOPE}.${base}.gear`] = gear.map(g => ({ ...g, checked: false }));
+		out[`flags.${STONETOP_SCOPE}.${base}.gear`] = gear.map(g => gearLineRepacked(g, false));
 	}
 	if (details?.outfit && typeof details.outfit === "object") {
 		Object.assign(out, deletionUpdate(`flags.${STONETOP_SCOPE}.${base}.outfit`));

@@ -116,6 +116,29 @@ export function readInventoryItemData(itemData) {
 // nothing new. The authoring dialog shows them as fields; these two functions are the whole
 // translation between the fields and the line.
 
+/** A "Value N" clause opening a part of the tag line; "a harvested jar is Value 1" is prose, not one. */
+const HAS_VALUE = /(?:^|,)\s*Value\s+\d/i;
+
+/**
+ * Whether the ○ track prints ahead of the tag line. A thing can ask for it (`resourceFirst`), and
+ * one with a Value always does: the Value closes the tag line, and the book prints nothing after it
+ * ("3 uses, fragile, Value 1 to the right person"). The gear row, the item's own sheet, the printed
+ * card and the printed Inventory insert all order themselves by this.
+ *
+ * @param {{note?: string, resourceFirst?: boolean}} read  from readInventoryItemData
+ */
+export function usesLeadTags({ note, resourceFirst } = {}) {
+	return !!resourceFirst || HAS_VALUE.test(stripHtmlToText(note ?? ""));
+}
+
+/** `note` with `tag` (markup, one tag or a run of them) added to its tags, ahead of the Value that closes the line. */
+export function addNoteTag(note, tag) {
+	const line = note ?? "";
+	const at = line.search(HAS_VALUE);
+	const [tags, value] = at < 0 ? [line, ""] : [line.slice(0, at), line.slice(at).replace(/^,\s*/, "")];
+	return [tags, tag, value].filter(Boolean).join(", ");
+}
+
 /** One "Value N" clause, optionally qualified: "Value 2 to the right buyer". */
 const VALUE_PART = /^Value\s+(\d+)(?:\s+(.+))?$/i;
 const IMMOBILE_PART = /^immobile$/i;

@@ -7,12 +7,12 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "<em>2 armor</em>, <em>warm</em>, <em>cumbersome</em>, Value 4",
+    "note": "2 armor, <em>warm</em>, <em>cumbersome</em>, Value 4",
     "armor": {
       "base": 2
     },
     "isTreasure": true,
-    "artifactLore": "<p>utterly immune to magic</p>"
+    "artifactLore": "<p>Utterly immune to magic.</p>"
   },
   "flags": {
     "stonetop": {
@@ -20,7 +20,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "<em>2 armor</em>, <em>warm</em>, <em>cumbersome</em>, Value 4",
+      "note": "2 armor, <em>warm</em>, <em>cumbersome</em>, Value 4",
       "armor": {
         "base": 2
       }

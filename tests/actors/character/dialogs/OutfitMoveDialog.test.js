@@ -156,6 +156,18 @@ describe("OutfitMoveDialog: special-possession gear", () => {
 		expect(hbs).not.toMatch(/\{\{#unless loadLevelNone\}\}/);
 	});
 
+	it("keeps a description too long for the brackets as the row's hover help, its links as their labels", () => {
+		const lore = "<p>Climb up the <strong>@UUID[Compendium.x.JournalEntry.y]{Huffel Peaks}</strong>, chop off a branch and burn it as a ward against possession.</p>";
+		const [row, rope] = new OutfitMoveDialog({}, snapshot({
+			regularSegments: [{ items: [
+				{ slug: "hartwood", name: "Hartwood", note: "", weight: 1, artifact: { lore } },
+				{ slug: "rope", name: "Rope", note: "", weight: 1, artifact: { lore: "<p>Good rope.</p>" } },
+			] }],
+		}), null).getData().regularItems;
+		expect(row).toMatchObject({ note: "", help: "Climb up the Huffel Peaks, chop off a branch and burn it as a ward against possession." });
+		expect(rope).toMatchObject({ note: "good rope", help: "" });
+	});
+
 	it("has no possession rows for a snapshot that carries none", () => {
 		const data = new OutfitMoveDialog({}, snapshot({ possessionRegular: undefined, possessionSmall: undefined }), null).getData();
 		expect(data.possessionRegular).toEqual([]);

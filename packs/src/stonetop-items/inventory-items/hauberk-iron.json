@@ -1,17 +1,18 @@
 {
   "_id": "do0cZuzren68K4Tu",
   "_key": "!items!do0cZuzren68K4Tu",
-  "name": "Hauberk/cuirass/scale, iron or bronze",
+  "name": "Hauberk, cuirass, or scale",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Iron or bronze.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "hauberk-iron",
       "inventoryColumn": "regular",
       "sortOrder": 36,
-      "note": "<em>warm</em>, <em>cumbersome</em>",
+      "note": "2 armor, <em>warm</em>, <em>cumbersome</em>, Value 2",
       "weight": 2,
       "armor": {
         "base": 2

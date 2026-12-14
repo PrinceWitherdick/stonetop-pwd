@@ -1,18 +1,19 @@
 {
   "_id": "ohXoTH35Fz2IeEZL",
   "_key": "!items!ohXoTH35Fz2IeEZL",
-  "name": "A deep, round brass bowl, strangely resonant, the outer edges adorned with sapphires",
+  "name": "A deep, round brass bowl",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Strangely resonant, the outer edges adorned with sapphires.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-deep-round-brass-bowl-strangely-resonant-the-outer-edges-adorned-with-sapphires",
+      "slug": "a-deep-round-brass-bowl",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

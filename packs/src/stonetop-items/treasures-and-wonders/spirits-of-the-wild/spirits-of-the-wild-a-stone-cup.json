@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "<em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>A lump of limestone, big as a large man’s fist, sheared off smooth at one end and hollowed out. Water slowly seeps from the interior wall, filling the cup in about half an hour. The water is hard, mineral-rich but potable, and just a little cursed.</p><p>When you drink water produced by the cup, you’ll have troubling dreams the next time you sleep—dreams of suffocation and endless wet caverns and huge uncaring things stirring in the lightless depths. Roll 1d6: on a 1, you wake up screaming and will get no rest this evening; on a 2-6, the dreams are merely unsettling.</p>"
+    "artifactLore": "<p>A lump of limestone, big as a large man’s fist, sheared off smooth at one end and hollowed out. Water slowly seeps from the interior wall, filling the cup in about half an hour. The water is hard, mineral-rich but potable, and just a little cursed.</p><p>When you <strong><em>drink water produced by the cup</em></strong>, you’ll have troubling dreams the next time you sleep—dreams of suffocation and endless wet caverns and huge uncaring things stirring in the lightless depths. Roll 1d6: <strong>on a 1</strong>, you wake up screaming and will get no rest this evening; <strong>on a 2-6</strong>, the dreams are merely unsettling.</p>"
   },
   "flags": {
     "stonetop": {

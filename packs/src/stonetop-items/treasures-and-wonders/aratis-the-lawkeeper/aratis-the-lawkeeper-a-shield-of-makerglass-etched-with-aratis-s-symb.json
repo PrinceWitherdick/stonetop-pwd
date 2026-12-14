@@ -1,26 +1,27 @@
 {
   "_id": "3blrD92ZNMvCx5DE",
   "_key": "!items!3blrD92ZNMvCx5DE",
-  "name": "A shield of makerglass, etched with Aratis’s symbol",
+  "name": "A shield of makerglass",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "<em>indestructible</em>, <em>+1 armor</em>, +1 Readiness of a Defend 7+, Value 2",
+    "note": "<em>indestructible</em>, +1 armor, +1 Readiness of a Defend 7+, Value 2",
     "armor": {
       "modifier": 1
     },
     "shield": true,
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.rJiU3RhbILojTC2u#makerglass]{makerglass}</strong> is etched with Aratis’s symbol.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-shield-of-makerglass-etched-with-aratis-s-symbol",
+      "slug": "a-shield-of-makerglass",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "<em>indestructible</em>, <em>+1 armor</em>, +1 Readiness of a Defend 7+, Value 2",
+      "note": "<em>indestructible</em>, +1 armor, +1 Readiness of a Defend 7+, Value 2",
       "armor": {
         "modifier": 1
       },

@@ -1,5 +1,6 @@
 .idea/
 node_modules/
+__pycache__/
 
 # Compiled compendium packs — source of truth is packs/src/
 packs/*/

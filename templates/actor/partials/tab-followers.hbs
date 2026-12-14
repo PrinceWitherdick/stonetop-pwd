@@ -238,9 +238,9 @@
 					<input class="stonetop-follower-hp-input stonetop-follower-hp-octagon-input" type="number" data-follower="{{this.hpFollower}}" {{#if hpSlug}}data-slug="{{this.hpSlug}}"{{/if}} value="{{this.hpCurrent}}" min="0" max="{{this.hpMax}}">
 					{{#if edit.stats}}
 					<span class="stonetop-follower-hp-octagon-max">/</span>
-					<input class="stonetop-follower-stat-input stonetop-follower-hp-octagon-max-input" type="number" min="1" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-field="hpMax" value="{{this.hpMax}}">
+					<input class="stonetop-follower-stat-input stonetop-follower-hp-octagon-max-input" type="number" min="1" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-field="hpMax" value="{{#if hpCardMax}}{{this.hpCardMax}}{{else}}{{this.hpMax}}{{/if}}">
 					{{else}}
-					{{#if hpMax}}<span class="stonetop-follower-hp-octagon-max">/ {{this.hpMax}}</span>{{/if}}
+					{{#if hpMax}}<span class="stonetop-follower-hp-octagon-max"{{#if hpNpcNote}} data-tooltip-text="{{this.hpNpcNote}}"{{/if}}>/ {{this.hpMax}}</span>{{/if}}
 					{{/if}}
 					{{else}}
 					{{#if edit.stats}}
@@ -668,6 +668,14 @@
 								<input type="checkbox" class="stonetop-follower-gear-check" data-ftype="{{../ftype}}" data-slug="{{../slug}}" data-index="{{this.index}}" {{#if checked}}checked{{/if}}>
 								<span class="stonetop-follower-gear-name">{{this.label}}</span>
 							</label>
+							{{!-- A ticked supplies line's uses, a pip each (follower-supplies.js). Outside the label, so a
+							      pip clicked does not untick the line. --}}
+							{{#if supplyPips}}
+							<span class="stonetop-follower-supply-pips" role="group" aria-label="Uses of {{this.label}} left">{{#each supplyPips}}<span class="stonetop-crew-supply-set">{{#each this}}<input type="checkbox"
+							       class="stonetop-follower-supply-pip stonetop-crew-supplies-pip stonetop-crew-pip"
+							       data-ftype="{{../../../ftype}}" data-slug="{{../../../slug}}" data-index="{{../../index}}" data-pip="{{this.index}}"
+							       {{#if filled}}checked{{/if}}>{{/each}}</span>{{/each}}</span>
+							{{/if}}
 							{{/if}}
 						</div>
 						{{/each}}
@@ -888,8 +896,10 @@
 			{{!-- Named individuals --}}
 			{{#if individuals.length}}
 			<div class="stonetop-crew-individuals">
+				{{!-- Each roster row drags onto the map as that one member (group-member-actors.js); the rest of
+				      the card drags the whole group. No grip drawn, as on the card itself. --}}
 				{{#each individuals}}
-				<div class="stonetop-crew-individual">
+				<div class="stonetop-crew-individual" draggable="true" data-member-follower="crew-individual" data-member-slug="" data-member-index="{{this.index}}" data-member-name="{{this.name}}">
 					<div class="stonetop-crew-individual-header">
 						{{> stonetopRosterAvatar roster="crew-individual" slug=""}}
 						<span class="stonetop-crew-individual-name">{{this.name}}</span>
@@ -956,7 +966,7 @@
 			{{#if anonMembers.length}}
 			<div class="stonetop-crew-members">
 				{{#each anonMembers}}
-				<div class="stonetop-crew-member-row">
+				<div class="stonetop-crew-member-row" draggable="true" data-member-follower="crew-member" data-member-slug="" data-member-index="{{this.index}}" data-member-name="{{this.label}}">
 					{{> stonetopRosterAvatar roster="crew-member" slug=""}}
 					<span class="stonetop-crew-member-name">{{this.label}}</span>
 					<span class="stonetop-follower-hp-track stonetop-follower-hp-track--individual">
@@ -1076,7 +1086,7 @@
 			{{/if}}
 			<div class="stonetop-crew-members">
 				{{#each groupMembers}}
-				<div class="stonetop-crew-member-row{{#if dead}} is-dead{{/if}}">
+				<div class="stonetop-crew-member-row{{#if dead}} is-dead{{/if}}" draggable="true" data-member-follower="custom-member" data-member-slug="{{../slug}}" data-member-index="{{this.index}}" data-member-name="{{this.label}}">
 					{{> stonetopRosterAvatar roster="custom-member" slug=../slug}}
 					<span class="stonetop-crew-member-name">{{this.label}}</span>
 					{{#if dead}}<span class="stonetop-follower-dead-badge" data-tooltip="Marked dead: the group keeps at least two, so they stay on its roster. Set their HP above 0 to revive them."><i class="fas fa-skull-crossbones" aria-hidden="true"></i> <span class="stonetop-chip-text">Fallen</span></span>{{/if}}

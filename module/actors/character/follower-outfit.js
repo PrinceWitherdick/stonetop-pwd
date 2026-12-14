@@ -13,10 +13,22 @@
 
 import { STONETOP_SCOPE, readableFlags } from "./StonetopFlags.js";
 import { followerDetailBase, followerDetailFlags } from "./follower-roster.js";
+import { gearLineRepacked } from "./follower-supplies.js";
 import { LOAD_LEVEL_LIMITS, deriveLoadLevel, loadBandLabels } from "../../utils/load.js";
 import { clampInt } from "../../utils/clamp-int.js";
+import { RENAMED_GEAR } from "../../migration/renamed-gear.js";
 
-const sameName = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+const nameKey = name => String(name ?? "").trim().toLowerCase();
+const NAME_NOW = new Map([...RENAMED_GEAR].map(([was, now]) => [nameKey(was), nameKey(now)]));
+
+/**
+ * Whether a line on a follower's list names this catalog item. The list keeps the name the item had when it
+ * was packed, so one the catalog has since renamed ("Long spear, iron") is read as its name now.
+ */
+const namesItem = (label, item) => {
+	const key = nameKey(label);
+	return (NAME_NOW.get(key) ?? key) === nameKey(item?.name);
+};
 
 /** The catalog's rows a follower can be Outfitted from: the regular items and the small ones. PURE. */
 export function outfitCatalog(pcOutfit) {
@@ -33,7 +45,7 @@ export function outfitCatalog(pcOutfit) {
  * @param {{regular?: number, small?: number}} [reserved]  the undefined ◇/□ last confirmed
  */
 export function followerOutfitSnapshot(pcOutfit, gear = [], reserved = {}) {
-	const carried = item => (gear ?? []).some(g => g?.checked && sameName(g.label, item?.name));
+	const carried = item => (gear ?? []).some(g => g?.checked && namesItem(g.label, item));
 	const mark = item => ({ ...item, checked: carried(item) });
 	const { regular, small, smallGrid } = outfitCatalog(pcOutfit);
 	return {
@@ -62,11 +74,13 @@ export function followerOutfitSnapshot(pcOutfit, gear = [], reserved = {}) {
  */
 export function gearAfterOutfit(gear = [], catalogItems = [], checked = {}) {
 	const out = (gear ?? []).map(g => {
-		const item = catalogItems.find(i => sameName(i.name, g?.label));
-		return item ? { label: g.label, checked: !!checked[item.slug] } : { label: g?.label ?? "", checked: !!g?.checked };
+		const item = catalogItems.find(i => namesItem(g?.label, i));
+		if (!item) return { ...g, label: g?.label ?? "", checked: !!g?.checked };
+		// A supplies line carried before and after keeps its `uses`; one newly packed reads a full ◇.
+		return gearLineRepacked(g, !!checked[item.slug]);
 	});
 	for (const item of catalogItems) {
-		if (checked[item.slug] && !out.some(g => sameName(g.label, item.name))) out.push({ label: item.name, checked: true });
+		if (checked[item.slug] && !out.some(g => namesItem(g.label, item))) out.push({ label: item.name, checked: true });
 	}
 	return out;
 }
@@ -94,9 +108,9 @@ export function followerLoadMarks(gear = [], pcOutfit = null, reserved = {}) {
 	const smallItems = [...small, ...smallGrid];
 	const weigh = line => {
 		const label = String(line?.label ?? "");
-		const item = regular.find(i => sameName(i?.name, label));
+		const item = regular.find(i => namesItem(label, i));
 		if (item) return Math.max(0, Number(item.weight) || 0);
-		if (smallItems.some(i => sameName(i?.name, label))) return 0;
+		if (smallItems.some(i => namesItem(label, i))) return 0;
 		const glyphs = label.trim().match(/^[◇◆\s]+/u)?.[0]?.replace(/\s/gu, "").length ?? 0;
 		return glyphs || 1;
 	};

@@ -228,6 +228,16 @@ describe("carriedAttackWeapons — how long the ammo track is", () => {
 		const [w] = await carriedAttackWeapons(actor, LET_FLY);
 		expect(w.ammoLabel).toBe("Running low");
 	});
+
+	it("does not call a spent box by the word for the whole row", async () => {
+		const gear = [gearRow({
+			slug: "naphtha", name: "Naphtha", ammo: true, ammoMax: 3, ammoLabels: ["", "", "uses"],
+			note: "d8 damage, <em>thrown</em>",
+		})];
+		const actor = actorWith(gear, { flags: { "inventory.resources": { naphtha: 3 } } });
+		const [w] = await carriedAttackWeapons(actor, LET_FLY);
+		expect(w.ammoLabel).toBe("All out");
+	});
 });
 
 describe("carriedAttackWeapons — the legacy fallback", () => {
@@ -372,6 +382,14 @@ describe("weaponMetaFromNote", () => {
 	it("is not a weapon without a range", () => {
 		expect(weaponMetaFromNote("A gold ring", "magical, valuable")).toBeNull();
 		expect(weaponMetaFromNote("Rune-laden Scales", "2 armor, magical")).toBeNull();
+	});
+
+	it("knows a light by its name when a range is its only tag, unless it states damage", () => {
+		expect(weaponMetaFromNote("Brightberry (berries)", "hand, fragile")).toBeNull();
+		expect(weaponMetaFromNote("Brightberry (shrub)", "hand, Value 2")).toBeNull();
+		expect(weaponMetaFromNote("Bullseye lantern", "near, Value 1")).toBeNull();
+		expect(weaponMetaFromNote("Lantern on a chain", "close, +1 damage")).toMatchObject({ damageBonus: 1 });
+		expect(weaponMetaFromNote("Knife", "hand").range).toEqual(["hand"]);
 	});
 
 	it("does not read a bare 'damage' as a bonus", () => {

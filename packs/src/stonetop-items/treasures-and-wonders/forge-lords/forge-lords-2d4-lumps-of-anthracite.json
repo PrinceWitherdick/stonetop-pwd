@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "Value 1",
     "isTreasure": true,
-    "artifactLore": "<p>each able to fuel a good cookfire for a night</p>"
+    "artifactLore": "<p>Each able to fuel a good cookfire for a night.</p>"
   },
   "flags": {
     "stonetop": {

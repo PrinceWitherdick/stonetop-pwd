@@ -4,14 +4,15 @@
   "name": "Hartwood",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>A small tree with a distinctive two-pronged shape, found growing atop rocky outcrops. Climb up, chop off a branch, and burn it; apply the ashes to skin as a ward against possession.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "hartwood",
       "inventoryColumn": "regular",
       "sortOrder": 75,
-      "note": "Ashes of a burnt hartwood branch; apply them to the skin as a ward against possession.",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs"

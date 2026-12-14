@@ -4,14 +4,15 @@
   "name": "Small metal tool",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Chisel, file, nails, shears, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "small-metal-tool",
       "inventoryColumn": "small",
       "sortOrder": 43,
-      "note": "chisel, file, nails, shears, etc.",
+      "note": "Value 0",
       "smallGrid": true,
       "special": true,
       "specialCategory": "Tools & Trades"

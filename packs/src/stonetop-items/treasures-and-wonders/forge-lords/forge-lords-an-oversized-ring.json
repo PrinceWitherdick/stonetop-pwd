@@ -9,7 +9,7 @@
     "weight": 1,
     "note": "<em>beautiful</em>, <em>magical</em>, Value 4",
     "isTreasure": true,
-    "artifactLore": "<p>A fist-sized signet, large even by the Makers’ standards, made of orichalcum. It glows like a dying ember, but is cool to the touch. When anyone lies in the ring’s presence, their tongue blisters and burns. The greater the lie, the more damage is done.</p><p>Something interesting: This was the signet ring of a Forge Lord, one of great wealth and importance; the Ustrina often show keen interest in such things.</p><p>Something useful: This was the signet ring of Omelor Xonane, a storied artificer. Many of their works were said to be keyed to this signet ring. Who knows what wonders it could unlock?</p>"
+    "artifactLore": "<p>A fist-sized signet, large even by the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.eoTIBDMIzJXByPCZ]{Makers}</strong>’ standards, made of <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.raJkZVRsiVDqsgbj#orichalcum]{orichalcum}</strong>. It glows like a dying ember, but is cool to the touch. When anyone lies in the ring’s presence, their tongue blisters and burns. The greater the lie, the more damage is done.</p><p><strong>Something interesting:</strong> This was the signet ring of a Forge Lord, one of great wealth and importance; the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.MZIqm0QhN3lxNKuO]{Ustrina}</strong> often show keen interest in such things.</p><p><strong>Something useful:</strong> This was the signet ring of Omelor Xonane, a storied artificer. Many of their works were said to be keyed to this signet ring. Who knows what wonders it could unlock?</p>"
   },
   "flags": {
     "stonetop": {

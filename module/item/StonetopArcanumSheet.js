@@ -4,6 +4,8 @@ import { ITEM_FLAG_SCOPE } from "../actors/character/StonetopFlags.js";
 import { centerArcanumTracks, wrapGlyphTextContainers, wrapStonetopGlyphsInEl } from "../utils/glyphs.js";
 import { markValueTooltips } from "../utils/value-tooltips.js";
 import { markDebilityTooltips } from "../utils/debility-tooltips.js";
+import { applyTooltipsThenRestrict } from "../locations/location-tooltips.js";
+import { applyGearTermTooltips } from "../utils/gear-term-tooltips.js";
 import { enrichHTML, compendiumSourceOf } from "../utils/foundry-compat.js";
 import { isInCompendium } from "../utils/compendium-edit-guard.js";
 import { applyGuideRail } from "../utils/guide-rail.js";
@@ -394,11 +396,8 @@ export function createStonetopArcanumSheetClass(BaseItemSheet) {
 				// placeholder counts as none (isDefaultImg), so an un-illustrated item gets the
 				// plain card it had rather than a bordered panel of Foundry's bag glyph.
 				simple.img = isDefaultImg(this.item.img) ? null : this.item.img;
-				// Both rich fields go through enrichHTML so a @UUID link, an inline roll or a
-				// content link somebody typed into a write-up actually resolves. The gear row
-				// does NOT enrich its copy (it prints `system.artifactLore` verbatim) — it has
-				// a line of a column to work in, where a card has the room to render a link as
-				// a link. The shipped Book II write-ups carry no links either way.
+				// Both rich fields go through enrichHTML so the links the Book II write-ups carry
+				// (data/treasure-catalog.js), and any a GM typed, resolve.
 				[simple.description, simple.artifact.lore] = await Promise.all([
 					enrichHTML(simple.description),
 					enrichHTML(simple.artifact.lore),
@@ -609,6 +608,9 @@ export function createStonetopArcanumSheetClass(BaseItemSheet) {
 			markValueTooltips(root);
 			markDebilityTooltips(root);
 			wrapGlyphTextContainers(root);
+			// A card's prose links into the GM's journals, and a player may be reading this.
+			applyTooltipsThenRestrict(root);
+			applyGearTermTooltips(root.querySelectorAll(".stonetop-item-tags, .stonetop-inv-artifact-lore"));
 			// A stored draft's Finish / Discard (the view template's draft footer).
 			root.querySelector(".stonetop-arc-draft-finish")?.addEventListener("click", ev => {
 				ev.preventDefault();

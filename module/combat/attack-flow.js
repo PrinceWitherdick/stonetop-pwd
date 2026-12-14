@@ -23,6 +23,7 @@
 //    system has no socket relay); "suffer your enemy's attack" writes the PC's own HP, so
 //    its card is pressed by whoever can — the player, or the GM who authored it.
 
+import { trackUnit } from "../utils/resource-checks.js";
 import {STONETOP_SCOPE, readableFlags} from "../actors/character/StonetopFlags.js";
 import {crewWeaponChoices} from "./crew-weapons.js";
 import {weaponMetaFromNote} from "../data/weapon-from-note.js";
@@ -43,7 +44,7 @@ import {rollTargets, withoutDowned} from "../fight/fight-targets.js";
 // used are let go once it is (fight/fight-shots.js).
 import {recordShots, releaseSpentTargets, shotOnRecordAt} from "../fight/fight-shots.js";
 // A lone attacker's blow on a token standing for a group hits one member of it (fight/group-hits.js).
-import {isLoneBlowOnGroup, attackerIsGroup, applyMemberHit, applyRosterHit, killsFromHit, moveRosterHit, rosterGroupFor, rosterHitHolder} from "../fight/group-hits.js";
+import {isLoneBlowOnGroup, attackerIsGroup, applyMemberHit, applyRosterHit, killsFromHit, moveRosterHit, rosterGroupFor, rosterHitHolder, rosterOfOne} from "../fight/group-hits.js";
 import {halveDamage, spentOn, strikeBackAim} from "../fight/defend-spend.js";
 import { cardSettled } from "../utils/applying-mark.js";
 // Playbook moves the fight turns on: Undaunted's +1 armor and +1d6, Big Damn Hero's locked eyes
@@ -236,13 +237,14 @@ function ammoTrack(weapon) {
 }
 
 // What to CALL the state of a track with `index` boxes marked. The item's own word for that box
-// wins — "running low" on the oil, "vial" on the twisting pine — since it is the word printed
+// wins — "a few left" on the throwing blades, "vial" on the twisting pine — since it is the word printed
 // beside the box the player just marked. Unlabelled boxes fall back to the ammo wording, where
 // only the last box is "all out"; nothing marked is always "plenty". With no track given, the printed
 // ammo pair's, as a follower card's ammo track words it (follower-order-attack.js#depleteFollowerAmmo).
 export function ammoStatusLabel(index, { max = AMMO_MAX, labels = [] } = {}) {
 	if (index <= 0) return AMMO_LABELS[0];
-	const printed = labels[index - 1];
+	// A word for the whole row ("○○○ uses") is no word for a state.
+	const printed = trackUnit(labels, max) ? null : labels[index - 1];
 	if (printed) return printed.charAt(0).toUpperCase() + printed.slice(1);
 	return index >= max ? AMMO_LABELS[2] : AMMO_LABELS[1];
 }
@@ -4007,7 +4009,8 @@ async function applyOwedRows(message, damage, record) {
 		const detail = mitigationDetail({ armor, piercing, unpierceable, ignoresArmor: current.weapon?.ignoresArmor });
 		const mitigated = soaked !== raw ? ` <span class="stonetop-damage-mitigated">(${raw}${detail})</span>` : "";
 		// ONE MEMBER OF A GROUP, for one attacker's blow: see fight/group-hits.js.
-		if (!current.selfHarm && !current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, td?.parent ?? null, { attackerGroup: current.attackerGroup ?? null })) {
+		// A group follower down to one member in its token (the rest apart) takes any blow on that member.
+		if (!current.selfHarm && (rosterOfOne(targetActor) || (!current.groupBlow && isLoneBlowOnGroup(targetActor, attacker, td?.parent ?? null, { attackerGroup: current.attackerGroup ?? null })))) {
 			// A group follower's: the first member standing on its character's roster, which the card then
 			// offers to hand to another (wireRosterHitMove).
 			// An ordered member's own counter-blow lands on THAT member, named on the card (`memberKey`, round-2 audit
@@ -4540,7 +4543,10 @@ export function wireRosterHitMove(message, html, gateFor = applyGateOnce(message
 
 	for (const entry of onRoster) {
 		const token = damageRowActor(resolveSync(entry.uuid));
-		const group = rosterGroupFor(token);
+		// Counted on the scene the blow landed on (applyRosterHit's `sceneId`), as moveRosterHit counts it, not the one
+		// this viewer has open; a card from before it was recorded falls back to rosterGroupFor's own default.
+		const blowScene = entry.roster.sceneId ? globalThis.game?.scenes?.get?.(entry.roster.sceneId) : null;
+		const group = rosterGroupFor(token, blowScene ? { scene: blowScene } : {});
 		// Rows may have moved since the blow (a member struck off): select whoever has it now, not the old row.
 		const holder = rosterHitHolder(entry.roster, group);
 		const others = (group?.members ?? []).filter(m => m.key !== holder.key);

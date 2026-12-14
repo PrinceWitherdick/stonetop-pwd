@@ -1,7 +1,8 @@
 import { systemAssetVariants } from "../migration/compat.js";
 import { localMapPinNameOverride, showMapPinNamesOn } from "../settings.js";
 import { LANDMARK_ICON_SUFFIX } from "./PlaceOfInterestDrop.js";
-import { SITE_PIN_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX } from "../journal/gm-prep-page.js";
+import { SITE_PIN_PAST_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX } from "../journal/gm-prep-page.js";
+import { noteKind } from "../utils/map-pins.js";
 // Make Stonetop map-note labels legible over busy hand-drawn maps.
 //
 // Our lettered Place-of-Interest discs and GM-prep pins (threats, hazards, sites) label
@@ -30,13 +31,18 @@ import { SITE_PIN_ICON_SUFFIX, THREAT_PIN_ICON_SUFFIX } from "../journal/gm-prep
 // named exception inside _showPermanentLabel: a fifth family arrives as one more row, and the
 // roll-up every other test reads is derived from this list rather than kept beside it.
 const _NOTE_FAMILIES = [
-	// Place-of-Interest lettered discs
+	// Place-of-Interest lettered discs, and the poster maps' place markers
 	{ icons: systemAssetVariants(`${LANDMARK_ICON_SUFFIX}/`), alwaysLabel: false },
 	// threat + hazard pins
 	{ icons: systemAssetVariants(THREAT_PIN_ICON_SUFFIX), alwaysLabel: false },
-	// The GM's own sites, dropped on a scene. See _showPermanentLabel for why they never hide.
-	{ icons: systemAssetVariants(SITE_PIN_ICON_SUFFIX), alwaysLabel: true },
+	// A site pin from before sites took the place marker, until the refit redraws it.
+	{ icons: systemAssetVariants(SITE_PIN_PAST_ICON_SUFFIX), alwaysLabel: true },
 ];
+
+// The GM's own sites, dropped on a scene. See _showPermanentLabel for why they never hide. Found
+// by `noteKind` (map-pins.js) rather than by icon, because a site wears the same place marker as
+// the book's own places, which DO follow the setting.
+const _SITE_FAMILY = { alwaysLabel: true };
 
 const _OUR_NOTE_ICONS = _NOTE_FAMILIES.flatMap(family => family.icons);
 
@@ -85,6 +91,7 @@ export function isStonetopMapNote(noteDoc) {
 function _noteFamily(noteDoc) {
 	const src = noteDoc?.texture?.src;
 	if (!src) return null;
+	if (noteKind(noteDoc) === "site" && isStonetopMapNote(noteDoc)) return _SITE_FAMILY;
 	return _NOTE_FAMILIES.find((family) => family.icons.some((prefix) => src.includes(prefix))) ?? null;
 }
 

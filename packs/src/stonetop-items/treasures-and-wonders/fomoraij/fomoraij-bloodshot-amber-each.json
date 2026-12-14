@@ -1,7 +1,7 @@
 {
   "_id": "uS7XpW0fGPrVfklW",
   "_key": "!items!uS7XpW0fGPrVfklW",
-  "name": "Bloodshot amber each",
+  "name": "Bloodshot amber",
   "type": "move",
   "system": {
     "moveType": "inventory",
@@ -9,11 +9,11 @@
     "weight": 1,
     "note": "<em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>1d4 fist-sized gems, riddled with red-black intrusions.</p><p>When you drip blood onto an amber, name a manifest spirit in your presence and roll +CHA. If the spirit has an intact tether, roll with disadvantage. On a 10+, the spirit is imprisoned in the amber; on a 7-9, the amber starts to suck the spirit in, but it may yet fight back; on a 6-, the spirit wrests free and the amber shatters.</p><p>When you imprison a spirit in a bloodshot amber, it is wracked with pain and cannot manifest. Only one spirit can be imprisoned at a time. When you touch the amber with bare skin, you can communicate with the spirit within and release it if you want (even if you weren’t the one who imprisoned it).</p><p>When a bloodshot amber is found, it likely contains a spirit that has been trapped in agony for centuries.</p>"
+    "artifactLore": "<p>1d4 fist-sized gems, riddled with red-black intrusions.</p><p>When you <strong><em>drip blood onto an amber</em></strong>, name a manifest spirit in your presence and roll +CHA. If the spirit has an intact <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.6v0jqH7HrNvALpjS#regarding-spirits]{tether}</strong>, roll with disadvantage. <strong>On a 10+</strong>, the spirit is imprisoned in the amber; <strong>on a 7-9</strong>, the amber starts to suck the spirit in, but it may yet fight back; <strong>on a 6-</strong>, the spirit wrests free and the amber shatters.</p><p>When you <strong><em>imprison a spirit in a bloodshot amber</em></strong>, it is wracked with pain and cannot manifest. Only one spirit can be imprisoned at a time. When you <strong><em>touch the amber with bare skin</em></strong>, you can communicate with the spirit within and release it if you want (even if you weren’t the one who imprisoned it).</p><p>When a bloodshot amber is found, it likely contains a spirit that has been trapped in agony for centuries.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "bloodshot-amber-each",
+      "slug": "bloodshot-amber",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

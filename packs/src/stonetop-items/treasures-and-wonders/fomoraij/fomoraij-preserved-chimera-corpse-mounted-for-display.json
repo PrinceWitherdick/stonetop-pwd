@@ -1,17 +1,18 @@
 {
   "_id": "vOth1pBAgwMc6REI",
   "_key": "!items!vOth1pBAgwMc6REI",
-  "name": "Preserved chimera corpse, mounted for display",
+  "name": "Preserved chimera corpse",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Mounted for display.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "preserved-chimera-corpse-mounted-for-display",
+      "slug": "preserved-chimera-corpse",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 1"

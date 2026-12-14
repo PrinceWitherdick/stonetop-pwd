@@ -1,6 +1,8 @@
 import { getSetting, setSetting } from "../settings.js";
 import { info, error } from "../utils/logger.js";
 import { compendiumRefTail, seededSourceKeys } from "../migration/compat.js";
+import { oncePerVersion, sweepVersion } from "../migration/once-per-version.js";
+import { compendiumSourceOf } from "../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { progressSlice, SEED_FOLDER_PHASE, SEED_BULK_CREATE_FRACTION } from "../utils/progress-slice.js";
 import { ITEMS_PACK } from "../actors/character/StonetopFlags.js";
@@ -69,6 +71,89 @@ export async function seedTreasureItemsOnce({ onProgress } = {}) {
 	}
 }
 
+/**
+ * Treasures the pack gained after worlds had already imported theirs, by pack id. The import is latched
+ * (`treasureItemsSeeded`), so without a line here a new one never reaches an established world's sidebar.
+ *
+ * One batch per release, each under a sweep key of its own that is never reused: a world is offered a
+ * batch ONCE, so a treasure the GM then deletes stays deleted. tests/hooks/added-treasures.test.js fails
+ * when the pack ships a treasure that is in no batch.
+ */
+export const ADDED_TREASURES = [
+	{ sweep: "treasuresAdded-2026-12", ids: [
+		"NTQZLe0CD1evlG8Y", // A fine torc of aetherium (Barrow Builders)
+		"dA7mLh6y5YlgttSG", // 1d6 glass vials (Forge Lords)
+	] },
+];
+
+/**
+ * Put the treasures of every batch this world has not had yet into its Items sidebar, each beside the
+ * others of its section. A fresh world's import has just brought them all, so it only records the batch.
+ *
+ * @returns {Promise<string[]>} the names added
+ */
+export async function addNewTreasures() {
+	// Not imported yet (or the import failed and will be retried): that import brings these too.
+	if (!isActingPrimaryGM() || !getSetting("treasureItemsSeeded")) return [];
+	// ANY version's stamp, not this one's, which oncePerVersion alone would rerun every release.
+	const owed = ADDED_TREASURES.filter(batch => !sweepVersion(batch.sweep));
+	const pack = owed.length ? game.packs.get(ITEMS_PACK_ID) : null;
+	if (!pack) return [];
+	const added = [];
+	try {
+		const docs = (await pack.getDocuments()).filter(d => d.flags?.stonetop?.isTreasure);
+		for (const { sweep, ids } of owed) {
+			await oncePerVersion(sweep, async () => {
+				const data = newTreasureData(docs, new Set(ids));
+				if (data.length) added.push(...(await Item.createDocuments(data)).map(item => item.name));
+			});
+		}
+	} catch (err) {
+		// The batch is left unstamped, so the next load tries again.
+		error("Failed to add the new treasures to the world:", err);
+	}
+	if (added.length) {
+		info(`Added ${added.length} new treasure(s) to the Items sidebar: ${added.join("; ")}`);
+		ui.notifications?.info(`Stonetop: added new treasures to your Items sidebar: ${added.join("; ")}.`);
+	}
+	return added;
+}
+
+// The world items for the pack treasures in `ids` the sidebar does not hold. Each is filed where the GM
+// keeps the rest of its section, whatever they have renamed or moved; a section the GM has cleared out
+// gains nothing, since a folder is never made here.
+function newTreasureData(docs, ids) {
+	const sectionOf = new Map(docs.map(d => [compendiumRefTail(d.uuid), d.folder?.id ?? null]));
+	const held = new Set();
+	const folders = new Map(); // pack section id -> Map(world folder id -> how many of the section it holds)
+	for (const item of game.items) {
+		const tail = compendiumRefTail(compendiumSourceOf(item));
+		if (!sectionOf.has(tail)) continue;
+		held.add(tail);
+		const section = sectionOf.get(tail);
+		if (!folders.has(section)) folders.set(section, new Map());
+		const counts = folders.get(section);
+		const folder = item.folder?.id ?? null;
+		counts.set(folder, (counts.get(folder) ?? 0) + 1);
+	}
+	return docs.filter(d => ids.has(d.id) && !held.has(compendiumRefTail(d.uuid))).flatMap(d => {
+		const counts = folders.get(d.folder?.id ?? null);
+		if (!counts) return [];
+		const [folder] = [...counts].reduce((most, next) => (next[1] > most[1] ? next : most));
+		return [treasureWorldData(d, folder)];
+	});
+}
+
+// A pack treasure as a world item in `folder`. fromCompendium drops the id and stamps
+// `_stats.compendiumSource`; the sort is kept so the authored order is. GM-only: players must not find
+// the loot list in their Items sidebar.
+function treasureWorldData(doc, folder) {
+	const obj = game.items.fromCompendium(doc, { clearSort: false });
+	obj.folder = folder;
+	obj.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
+	return obj;
+}
+
 // Import every "Treasures & Wonders" item from `pack` into the world, recreating the
 // compendium's "Treasures & Wonders" > section subtree. Idempotent: reuses existing world
 // folders (match on name+parent) and skips items already imported (matched on
@@ -111,14 +196,8 @@ async function importTreasureItems(pack, { onProgress } = {}) {
 	const data = [];
 	for (const d of treasures) {
 		if (alreadySeeded.has(compendiumRefTail(d.uuid))) continue;
-		// fromCompendium prepares the doc for world creation (drops the id, stamps
-		// `_stats.compendiumSource`); keep sort so the authored order is preserved.
-		const obj = game.items.fromCompendium(d, { clearSort: false });
 		const pf = d.folder?.id ?? null;
-		obj.folder = (pf && worldFolderId.has(pf)) ? worldFolderId.get(pf) : rootId;
-		// GM-only content: players must not find the loot list in their Items sidebar.
-		obj.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-		data.push(obj);
+		data.push(treasureWorldData(d, (pf && worldFolderId.has(pf)) ? worldFolderId.get(pf) : rootId));
 	}
 	if (!data.length) return [];
 	onProgress?.({ fraction: SEED_BULK_CREATE_FRACTION, detail: `Creating ${data.length} treasures` });

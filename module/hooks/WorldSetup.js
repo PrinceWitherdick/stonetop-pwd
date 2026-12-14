@@ -8,7 +8,7 @@ import {
 } from "./SeedCompendiums.js";
 import { openProgressNotification } from "../utils/progress-notification.js";
 import { needsBestiaryActorSeed, seedBestiaryActorsOnce, collapseBestiaryActorSubfoldersOnce } from "./SeedActors.js";
-import { needsTreasureItemSeed, seedTreasureItemsOnce, backfillTreasureWriteups } from "./SeedItems.js";
+import { needsTreasureItemSeed, seedTreasureItemsOnce, addNewTreasures, backfillTreasureWriteups } from "./SeedItems.js";
 import { reapplyBook2ArtOnVersionChange, reapplyBook2Art } from "../book2-art/reapply.js";
 import { oncePerVersion } from "../migration/once-per-version.js";
 import { book2ArtRoot } from "../book2-art/art-root.js";
@@ -227,6 +227,8 @@ export function runWorldSetup() {
 	});
 	const treasures = runLane(pending.treasures ? dialog : null, STEP_DEFS.treasures, async report => {
 		await seedTreasureItemsOnce({ onProgress: report });
+		// The treasures shipped since this world imported its own, which the latched seed never looks for.
+		await addNewTreasures();
 		// Then a repair an already-seeded world still needs: the treasures shipped for years with
 		// only their tags, so every copy in an established world — sidebar and sheet alike — is
 		// missing the book's write-up that a freshly-seeded one now arrives with. Fills blanks

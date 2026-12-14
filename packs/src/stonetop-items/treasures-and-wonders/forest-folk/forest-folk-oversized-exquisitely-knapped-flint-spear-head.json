@@ -7,7 +7,7 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>crude</em>, <em>awkward</em>, Value 1 to a collector, Value 1",
+    "note": "<em>crude</em>, <em>awkward</em>, Value 1 to a collector",
     "isTreasure": true
   },
   "flags": {
@@ -16,7 +16,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>crude</em>, <em>awkward</em>, Value 1 to a collector, Value 1"
+      "note": "<em>crude</em>, <em>awkward</em>, Value 1 to a collector"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

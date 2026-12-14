@@ -9,7 +9,7 @@
     "weight": 1,
     "note": "<em>close</em>, <em>crude</em>, <em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>Carved from a dool tree with a silver knife, and polished with oils infused with moonlight. The grip is worn smooth but the “blade” is chipped and notched, unlikely to stand up to iron or bronze.</p><p>When you wield the sword against a manifest undead spirit, you can hurt it (deal damage normally). If you reduce it to 0 HP, the manifest form dissipates but the spirit can reform at its tether normally.</p>"
+    "artifactLore": "<p>Carved from a <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.CYaQI7gy7RjF0rPH#dool-trees]{dool tree}</strong> with a silver knife, and polished with oils infused with moonlight. The grip is worn smooth but the “blade” is chipped and notched, unlikely to stand up to iron or bronze.</p><p>When you <strong><em>wield the sword against a manifest undead spirit</em></strong>, you can hurt it (deal damage normally). If you reduce it to 0 HP, the manifest form dissipates but the spirit can reform at its <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.6v0jqH7HrNvALpjS#regarding-spirits]{tether}</strong> normally.</p>"
   },
   "flags": {
     "stonetop": {

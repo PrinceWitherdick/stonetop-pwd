@@ -11,7 +11,7 @@
       "slug": "torch",
       "inventoryColumn": "regular",
       "sortOrder": 12,
-      "note": "lasts ~1 hour; <em>reach</em>, <em>area</em>, <em>dangerous</em>",
+      "note": "lasts ~1 hour, <em>reach</em>, <em>area</em>, <em>dangerous</em>",
       "weight": 1,
       "breakBefore": true
     }

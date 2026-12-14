@@ -7,7 +7,7 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>thrown</em>, <em>magical</em>, <em>forceful</em>, loud, <em>dangerous</em>, <em>+2 damage</em>, <em>all out</em>, Value 2",
+    "note": "<em>thrown</em>, <em>magical</em>, <em>forceful</em>, <em>loud</em>, <em>dangerous</em>, +2 damage, all out, Value 2",
     "isTreasure": true
   },
   "flags": {
@@ -16,7 +16,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>thrown</em>, <em>magical</em>, <em>forceful</em>, loud, <em>dangerous</em>, <em>+2 damage</em>, <em>all out</em>, Value 2"
+      "note": "<em>thrown</em>, <em>magical</em>, <em>forceful</em>, <em>loud</em>, <em>dangerous</em>, +2 damage, all out, Value 2"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

@@ -11,7 +11,7 @@
       "slug": "glass-vial",
       "inventoryColumn": "small",
       "sortOrder": 28,
-      "note": "<em>fragile</em>",
+      "note": "<em>fragile</em>, Value 0",
       "smallGrid": true,
       "special": true,
       "specialCategory": "Exotic Stuff"

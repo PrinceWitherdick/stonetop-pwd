@@ -26,10 +26,10 @@
 		<span class="stonetop-inv-label">{{this.name}}</span>
 	</label>
 	{{> "stonetop.inv-note" note=note resource=resource resourceFirst=resourceFirst slug=slug}}
-	{{!-- A row whose own note offers provisions (butcher a goat, harvest a brightberry) gets the
+	{{!-- A row whose own note or description offers provisions (butcher a goat, harvest a brightberry) gets the
 	      button that collects them. Shown only while carried: you cannot butcher a goat you left
 	      at home. See provisions.js#readProvisionsYield for what counts as an offer. --}}
-	{{#if checked}}{{#with (provisionsYield note)}}
+	{{#if checked}}{{#with (provisionsYield note artifact.lore)}}
 	{{!-- `data-name` so the chat record names what was butchered from the scope that drew the row,
 	      rather than the handler scraping the rendered label back out of the DOM. --}}
 	<button type="button" class="stonetop-inv-harvest" data-name="{{../name}}" data-formula="{{this.formula}}"

@@ -1,17 +1,18 @@
 {
   "_id": "3CEHNJIitJZFNi2G",
   "_key": "!items!3CEHNJIitJZFNi2G",
-  "name": "A crude stone figurine of some beast, the claws and fangs exaggerated and seemingly stained with blood",
+  "name": "A crude stone figurine of some beast",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 0",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The claws and fangs are exaggerated and seemingly stained with blood.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-crude-stone-figurine-of-some-beast-the-claws-and-fangs-exaggerated-and-seemingly-stained-with-blood",
+      "slug": "a-crude-stone-figurine-of-some-beast",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 0"
