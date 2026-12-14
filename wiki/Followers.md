@@ -81,6 +81,8 @@ A crew or group follower is one card for many people. Its card adds:
 
 When members fall, they're struck off the roster (a group keeps at least two).
 
+On the map, the whole group is one token, and its sheet shows **Group HP**: one member's HP, not everyone's added up (Book I p.416). When another group hits them, damage comes off Group HP, and losing half of it means about half of them are out of the action. When a single attacker hits them, the damage goes to one member on the roster instead. To put one member on the map with their own HP, drag their row from the roster.
+
 A crew member you name gets their own character in the **Followers** folder, so they can go on the relationship map and have their own feelings about each player character. Their sheet shows what the crew card says about them: who they follow, the crew's Loyalty and Readiness, their HP, the crew's tags with their own beside them, and the crew's instinct and cost if they don't have their own. An **Order** button there opens the same window as their button on the card. To change any of this, edit the crew card.
 
 ![Hywel's own sheet: the crew's tags beside his own as chips, Following Coria with Loyalty and HP, an Order Hywel button, and the crew's instinct and cost](images/followers-crew-person.webp)

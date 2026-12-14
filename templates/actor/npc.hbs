@@ -91,7 +91,12 @@
 					<div class="cell--attributes-top flexrow">
 						<div class="cell cell--Resource cell--attr-hp">
 							<div class="stonetop-vital-inner">
+								{{!-- A group follower's NPC holds the group's pool (one member's HP), not every member's. --}}
+								{{#if stonetop.isGroupFollower}}
+								<label class="cell__title" data-tooltip='{{localize "stonetop.npc.groupHitPointsHint"}}' data-tooltip-direction="DOWN">{{localize "stonetop.npc.groupHitPoints"}}</label>
+								{{else}}
 								<label class="cell__title">{{localize "stonetop.npc.hitPoints"}}</label>
+								{{/if}}
 								<div class="cell__resource">
 									<span class="cell__value">
 										<input class="attr-value" type="number" name="system.attributes.hp.value"

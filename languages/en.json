@@ -2064,6 +2064,8 @@
       "giveStats": "Give them stats (if they might fight or take orders)",
       "stats": "Stats",
       "hitPoints": "Hit Points",
+      "groupHitPoints": "Group HP",
+      "groupHitPointsHint": "One member's HP, standing for the whole group. Lose half of it and about half of them are out of the action; at 0 the group is routed. Each member's own HP is on the group's card, on the Followers tab.",
       "armor": "Armor",
       "damage": "Damage",
       "tags": "Tags",

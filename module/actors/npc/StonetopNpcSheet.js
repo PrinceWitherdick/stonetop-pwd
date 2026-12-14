@@ -33,6 +33,7 @@ import { crewMemberOf, crewPersonTraitsFollowRoster } from "../character/crew-pe
 import { followerLoyalty, followerLoyaltyPath } from "../character/follower-bond.js";
 import { loyaltyOwnerId } from "../../data/servant-of-daagon.js";
 import { readableFlags } from "../character/StonetopFlags.js";
+import { groupPoolRow } from "../character/follower-group-pool.js";
 import { cardReadinessRef, readinessOnCard } from "../../fight/follower-readiness.js";
 import { followerOrderInfo, followerTakesOrders, openFollowerOrder, followerSwarm } from "../../fight/follower-fight.js";
 
@@ -332,6 +333,9 @@ export function createStonetopNpcSheetClass(Base) {
 			const card = followerCardFor(this.actor);
 			st.following = card ? [{ id: card.character.id, name: card.character.name }] : [];
 			st.isFollowing = st.following.length > 0;
+			// The crew or a custom group: their one actor's HP is a single member's, standing for the whole group
+			// (Book I p.416), so the box is titled and explained as that.
+			st.isGroupFollower = !!card && !!groupPoolRow(card, readableFlags(card.character));
 			// And what their card holds that a fight or an order reads: their Loyalty (a Servant of Daagon's is
 			// the Ring's, Book II p.561) and any Readiness from an ordered Defend (p.469), read off the card on
 			// the character they follow, never copied here. An Order button for whoever may order them: their
