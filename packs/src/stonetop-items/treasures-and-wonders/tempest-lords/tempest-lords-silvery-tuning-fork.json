@@ -6,16 +6,16 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>magical</em>, loud",
+    "note": "<em>magical</em>, <em>loud</em>",
     "isTreasure": true,
-    "artifactLore": "<p>When you strike this tuning fork against a hard surface, it emits a loud tone for about a minute. Nearby (reach, area) magical effects and creatures become visible: shaking, vibrating, distorted. The noise draws the attention of any spirits or magically attuned beings for miles around.</p>"
+    "artifactLore": "<p>When you <strong><em>strike this tuning fork against a hard surface</em></strong>, it emits a loud tone for about a minute. Nearby (<em>reach</em>, <em>area</em>) magical effects and creatures become visible: shaking, vibrating, distorted. The noise draws the attention of any spirits or magically attuned beings for miles around.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "silvery-tuning-fork",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>magical</em>, loud"
+      "note": "<em>magical</em>, <em>loud</em>"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

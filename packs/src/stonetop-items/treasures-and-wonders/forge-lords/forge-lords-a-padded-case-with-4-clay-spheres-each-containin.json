@@ -1,22 +1,23 @@
 {
   "_id": "Cz5Ipt1WXrinAc1B",
   "_key": "!items!Cz5Ipt1WXrinAc1B",
-  "name": "A padded case with 4 clay spheres, each containing potent naphtha that burns hot & sticky when exposed to the air",
+  "name": "A padded case with 4 clay spheres",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "damage d10, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, <em>ignores armor</em>",
-    "isTreasure": true
+    "note": "damage d10, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor",
+    "isTreasure": true,
+    "artifactLore": "<p>Each contains potent naphtha that burns hot &amp; sticky when exposed to the air.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-padded-case-with-4-clay-spheres-each-containing-potent-naphtha-that-burns-hot-sticky-when-exposed-to-the-air",
+      "slug": "a-padded-case-with-4-clay-spheres",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "damage d10, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, <em>ignores armor</em>"
+      "note": "damage d10, <em>thrown</em>, <em>area</em>, <em>dangerous</em>, ignores armor"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

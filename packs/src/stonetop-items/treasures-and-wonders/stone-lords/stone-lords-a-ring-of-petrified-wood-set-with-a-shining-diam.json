@@ -1,17 +1,18 @@
 {
   "_id": "6y6FfOuJikDekdSp",
   "_key": "!items!6y6FfOuJikDekdSp",
-  "name": "A ring of petrified wood, set with a shining diamond (?)",
+  "name": "A ring of petrified wood",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>beautiful</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Set with a shining diamond (?).</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-ring-of-petrified-wood-set-with-a-shining-diamond",
+      "slug": "a-ring-of-petrified-wood",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>beautiful</em>, Value 2"

@@ -1,10 +1,11 @@
 {
   "_id": "AQLKHu7qnQTupqzi",
   "_key": "!items!AQLKHu7qnQTupqzi",
-  "name": "Purse of silvers, ~10 handfuls",
+  "name": "Purse of silvers",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>About 10 handfuls.</p>"
   },
   "flags": {
     "stonetop": {
@@ -13,7 +14,8 @@
       "sortOrder": 57,
       "weight": 2,
       "special": true,
-      "specialCategory": "Trade Goods"
+      "specialCategory": "Trade Goods",
+      "note": "Value 2"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

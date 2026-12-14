@@ -1,7 +1,7 @@
 {
   "_id": "OhbVrpoiVgRV5IfL",
   "_key": "!items!OhbVrpoiVgRV5IfL",
-  "name": "Mace or flail, iron",
+  "name": "Mace or flail",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,7 @@
       "slug": "mace-or-flail",
       "inventoryColumn": "regular",
       "sortOrder": 28,
-      "note": "<em>iron</em>, <em>close</em>, <em>forceful</em>",
+      "note": "<em>iron</em>, <em>close</em>, <em>forceful</em>, Value 1",
       "weight": 1,
       "breakBefore": true,
       "special": true,

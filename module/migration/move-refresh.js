@@ -17,10 +17,12 @@
 //    value no release ever shipped, so it is left exactly as it is. A keyed field (a track, the roll
 //    outcomes, armor) is judged key by key: a retitled track keeps its title while its size is fixed.
 //
-// Never written: the name, moveType (a move learned from another playbook is stored as "other"), the
+// Never written: the name (but for gear the pack itself renamed, still under its former name:
+// RENAMED_GEAR), moveType (a move learned from another playbook is stored as "other"), the
 // playbook, or any flag but the made-under stamp below. A player's own move (the custom-move flag), a
 // hand-written piece of gear, and gear a special possession granted (possession-grant-repair.js
-// owns that) are never touched. Per version, from Ready: a pack only changes with a release.
+// owns that) are never touched. Catalog gear DRAGGED onto a sheet is stored as a write-in too, so it
+// is corrected only while the whole of it is still what the pack shipped (isCatalogCopy). Per version, from Ready: a pack only changes with a release.
 
 import { ITEMS_PACK, ITEM_FLAG_SCOPE } from "../system-id.js";
 import { ensurePackIndex } from "../utils/pack-index.js";
@@ -31,6 +33,7 @@ import { isPlainObject } from "../utils/strings.js";
 import { WRITEUP_EDITED_FLAG } from "../utils/inventory-item-data.js";
 import { MADE_UNDER_FLAG } from "./made-under.js";
 import { SweepFailures } from "./sweep-failures.js";
+import { RENAMED_GEAR } from "./renamed-gear.js";
 import {
 	MOVE_FIELDS, GEAR_FIELDS, SUPERSEDED_FORMAT, fieldsFor, fieldValue, isGear, sameValue, valueHash,
 	entryFingerprint, compendiumSourceParts, loadGenerated,
@@ -54,14 +57,16 @@ export function packMovesByName(entries = []) {
  * The pack entry a held copy was taken from, or null.
  *
  * Only within its own kind: a move is matched to a move and gear to gear, so a write-in called
- * "Shield" is never read as the catalog's. Then a post-death Consequence's or Mark's move by its lore
+ * "Shield" is never read as the catalog's. Gear still under a name the pack has since changed is
+ * looked up under the new one. Then a post-death Consequence's or Mark's move by its lore
  * option, then by playbook where two entries share a name. A copy with no playbook (the post-death
  * moves are made that way) matches a shared name only when every entry of that name is the same
  * move (the Ghost's and the Revenant's Unliving).
  */
 export function packEntryFor(item, byName) {
 	const gear = isGear(item);
-	const entries = (byName.get(item?.name) ?? []).filter(entry => isGear(entry) === gear);
+	const name = (gear && RENAMED_GEAR.get(item?.name)) || item?.name;
+	const entries = (byName.get(name) ?? []).filter(entry => isGear(entry) === gear);
 	if (entries.length <= 1) return entries[0] ?? null;
 	const lore = item.system?.loreOption;
 	if (lore) {
@@ -79,8 +84,8 @@ export function packEntryFor(item, byName) {
 }
 
 /**
- * Whether a held item is the refresh's to touch at all: never a player's own move, never a piece of
- * hand-written gear (an `inventory-custom` that is not a treasure), never the gear a special
+ * Whether a held item is the refresh's to touch on sight: never a player's own move, never a write-in
+ * (an `inventory-custom` that is not a treasure; isCatalogCopy tells a dragged one apart), never the gear a special
  * possession made (possession-grant-repair.js keeps that in step with the playbook). PURE.
  */
 export function refreshable(item) {
@@ -90,6 +95,37 @@ export function refreshable(item) {
 		return !!(item.system?.isTreasure || item.flags?.[ITEM_FLAG_SCOPE]?.isTreasure);
 	}
 	return true;
+}
+
+// Compared below as a drop stores them, not field for field.
+const DROP_SHAPED = new Set(["inventoryColumn", "weight"]);
+
+/**
+ * Whether a write-in is ordinary catalog gear dragged off the compendium, which
+ * StonetopCharacter#addDroppedInventoryItem stores exactly as it stores gear a player typed in, with
+ * nothing to say where it came from. It is a copy only when:
+ *  - EVERY field holds what the pack ships or once shipped, so one edit makes the whole item theirs;
+ *  - and something about it is the catalog's own: a name the pack has since changed, tags, a track or
+ *    armor. A bare "Rope" a player typed holds nothing the pack did not once ship, and is left.
+ * PURE.
+ */
+function isCatalogCopy(item, entry, wasShipped) {
+	const sys = item.system ?? {};
+	if (item.type !== "move" || sys.moveType !== "inventory-custom" || sys.sourcePossession || isPlayerAuthoredMove(item)) return false;
+	if (entry.system?.isTreasure || entry.flags?.[ITEM_FLAG_SCOPE]?.isTreasure) return false;
+	const itsOwn = RENAMED_GEAR.has(item.name)
+		|| ["note", "resource", "armor"].some(field => GEAR_FIELDS[field].has(fieldValue(item, field, GEAR_FIELDS)));
+	if (!itsOwn) return false;
+	// A drop makes every column but "regular" small, and stores no weight for a small item (the model's
+	// default stands there).
+	const column = it => (fieldValue(it, "inventoryColumn", GEAR_FIELDS) === "regular" ? "regular" : "small");
+	if (column(item) !== column(entry)) return false;
+	const asShipped = field => {
+		const held = fieldValue(item, field, GEAR_FIELDS);
+		return sameValue(held, fieldValue(entry, field, GEAR_FIELDS)) || wasShipped(field, valueHash(held));
+	};
+	return Object.keys(GEAR_FIELDS).every(field => DROP_SHAPED.has(field) || asShipped(field))
+		&& (column(item) === "small" || asShipped("weight"));
 }
 
 /**
@@ -165,10 +201,11 @@ function formerSets(former) {
  * @param {object} [former]   that entry's former values, `{ [path]: hash[] }` (SUPERSEDED[entry._id])
  */
 export function heldRefresh(item, entry, former = {}) {
-	if (!entry || !refreshable(item) || isGear(entry) !== isGear(item)) return null;
+	if (!entry || isGear(entry) !== isGear(item)) return null;
 	const spec = fieldsFor(item);
 	const sets = formerSets(former);
 	const wasShipped = (path, hash) => !!sets.get(path)?.has(hash);
+	if (!refreshable(item) && !isCatalogCopy(item, entry, wasShipped)) return null;
 	const mirrored = item.flags?.[ITEM_FLAG_SCOPE] ?? {};
 	const update = {};
 	// An object is MERGED into what is stored, at every depth, so a key the new value no longer has
@@ -178,6 +215,7 @@ export function heldRefresh(item, entry, former = {}) {
 		update[path] = value;
 		deleteStaleKeys(update, path, stored, value);
 	};
+	if (isGear(item) && RENAMED_GEAR.get(item.name) === entry.name) update.name = entry.name;
 	let trackMax = null;
 	for (const [field, fieldSpec] of Object.entries(spec)) {
 		// A write-up the GM wrote or edited is theirs (inventory-item-data.js WRITEUP_EDITED_FLAG).

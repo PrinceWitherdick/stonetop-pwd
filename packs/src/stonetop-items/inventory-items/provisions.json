@@ -4,21 +4,35 @@
   "name": "Provisions",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Food taken from the wild. Substitutes for supplies when you Make Camp, 1-for-1, but is likelier to spoil or draw beasts.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "provisions",
       "inventoryColumn": "regular",
       "sortOrder": 4,
-      "note": "food taken from the wild; substitutes for supplies when you <em>Make Camp</em>, 1-for-1, but is likelier to spoil or draw beasts",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs",
       "resource": {
         "max": 12,
         "title": null,
-        "labels": []
+        "labels": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "uses"
+        ]
       }
     }
   },

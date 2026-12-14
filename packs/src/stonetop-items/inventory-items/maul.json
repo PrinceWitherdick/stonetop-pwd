@@ -1,7 +1,7 @@
 {
   "_id": "yGB3bnmYPmqiUflB",
   "_key": "!items!yGB3bnmYPmqiUflB",
-  "name": "Maul, iron",
+  "name": "Maul",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,8 +11,9 @@
       "slug": "maul",
       "inventoryColumn": "regular",
       "sortOrder": 18.5,
-      "note": "<em>close</em>, <em>forceful</em>, <em>awkward</em>",
-      "weight": 2
+      "note": "<em>iron</em>, <em>close</em>, <em>forceful</em>, <em>awkward</em>",
+      "weight": 2,
+      "insertName": "Maul, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

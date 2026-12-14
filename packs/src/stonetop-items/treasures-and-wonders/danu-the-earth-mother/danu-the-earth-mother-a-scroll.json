@@ -7,9 +7,9 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>fragile</em>, Value 4 to the right buyer, Value 4",
+    "note": "<em>fragile</em>, Value 4 to the right buyer",
     "isTreasure": true,
-    "artifactLore": "<p>with cryptic instructions on how to create a Redwood Effigy</p>"
+    "artifactLore": "<p>With cryptic instructions on how to create a <strong>@UUID[Compendium.stonetop-pwd.stonetop-arcana.Item.JbD3F19zQs3ph0SC]{Redwood Effigy}</strong>.</p>"
   },
   "flags": {
     "stonetop": {
@@ -17,7 +17,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>fragile</em>, Value 4 to the right buyer, Value 4"
+      "note": "<em>fragile</em>, Value 4 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

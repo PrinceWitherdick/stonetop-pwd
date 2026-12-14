@@ -1,17 +1,18 @@
 {
   "_id": "0mS2QMfhI6iWNUwm",
   "_key": "!items!0mS2QMfhI6iWNUwm",
-  "name": "A few menhirs atop a high place, with carvings that map the movements of certain auspicious stars",
+  "name": "A few menhirs atop a high place",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>With carvings that map the movements of certain auspicious stars.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-few-menhirs-atop-a-high-place-with-carvings-that-map-the-movements-of-certain-auspicious-stars",
+      "slug": "a-few-menhirs-atop-a-high-place",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>"

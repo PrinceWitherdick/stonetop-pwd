@@ -947,3 +947,24 @@ describe("the print window's landscape warning sets its icon on the first line's
 			/<p class="stonetop-print-dialog-landscape" role="note">\s*<i class="fas fa-triangle-exclamation" aria-hidden="true"><\/i>\s*<span><strong>/);
 	});
 });
+
+// The item card's ◇ load, ○ uses and tags. As a line of text the words sat up to 1.6px off the circles
+// and 1.8px off each other's baseline; trimmed and centred, within 0.45px in Signika and Libre Caslon at
+// 1x/1.25x/1.5x, over all 287 items in the pack.
+describe("the item card's stats line centres its words on the diamonds and circles", () => {
+	const ROW = ".stonetop-arcanum-card--readout .stonetop-arcanum-weight-note-row";
+
+	it("is a centred row that moves tags that do not fit down whole", () => {
+		expect(declared(declarations(MAIN, ROW), "display")).toBe("flex");
+		expect(declared(declarations(MAIN, ROW), "gap")).toBeTruthy();
+		const base = declarations(MAIN, ".stonetop-arcanum-weight-note-row");
+		expect(declared(base, "align-items")).toBe("center");
+		expect(declared(base, "flex-wrap")).toBe("wrap");
+	});
+
+	it("trims every run of words in it", () => {
+		const rule = MAIN.slice(MAIN.indexOf(`${ROW} :is(`)).match(/:is\(([^)]*)\)\s*\{([^}]*)\}/);
+		expect(rule[2]).toMatch(TRIM);
+		for (const cls of ["item-tags", "arcanum-note", "resource-label", "arcanum-resource-title"]) expect(rule[1], cls).toContain(`.stonetop-${cls}`);
+	});
+});

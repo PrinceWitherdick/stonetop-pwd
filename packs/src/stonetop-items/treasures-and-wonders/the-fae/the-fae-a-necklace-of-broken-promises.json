@@ -6,7 +6,7 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>fragile</em>, Value 2 to the right buyer, Value 2",
+    "note": "<em>fragile</em>, Value 2 to the right buyer",
     "isTreasure": true
   },
   "flags": {
@@ -14,7 +14,7 @@
       "slug": "a-necklace-of-broken-promises",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>fragile</em>, Value 2 to the right buyer, Value 2"
+      "note": "<em>fragile</em>, Value 2 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

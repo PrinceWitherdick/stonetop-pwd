@@ -1,18 +1,19 @@
 {
   "_id": "cLkZ0ueiXY6tFHrr",
   "_key": "!items!cLkZ0ueiXY6tFHrr",
-  "name": "A helm set with a “jewel” of dark ice, grants advantage to resist mind-affecting magic",
+  "name": "A helm set with a “jewel” of dark ice",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>magical</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.oi5Mg2wPABRjvHri#dark-ice]{dark ice}</strong> grants advantage to resist mind-affecting magic.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-helm-set-with-a-jewel-of-dark-ice-grants-advantage-to-resist-mind-affecting-magic",
+      "slug": "a-helm-set-with-a-jewel-of-dark-ice",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

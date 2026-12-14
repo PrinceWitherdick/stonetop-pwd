@@ -1,7 +1,7 @@
 {
   "_id": "jht3X13npgW2zMj5",
   "_key": "!items!jht3X13npgW2zMj5",
-  "name": "Spear, iron",
+  "name": "Spear",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,8 +11,9 @@
       "slug": "spear",
       "inventoryColumn": "regular",
       "sortOrder": 20,
-      "note": "<em>close</em>, <em>thrown</em>, x <em>piercing</em>",
-      "weight": 1
+      "note": "<em>iron</em>, <em>close</em>, <em>thrown</em>, x <em>piercing</em>",
+      "weight": 1,
+      "insertName": "Spear, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

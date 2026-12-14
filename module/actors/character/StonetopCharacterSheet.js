@@ -135,6 +135,7 @@ import {readInventoryItemData} from "../../utils/inventory-item-data.js";
 import {getStonetopSteadingActor} from "../../utils/world.js";
 import {openChroniclePageForActor} from "../../utils/chronicle.js";
 import {getDragEventData, deletionEntry, enrichHTML, imagePopout, renderTemplate, currentChatMode} from "../../utils/foundry-compat.js";
+import { enrichWriteup } from "../../utils/enrich-writeup.js";
 import {STEADING_DEFAULTS, StonetopSteading} from "../steading/StonetopSteading.js";
 import {settleSteadingRoll} from "../steading/steading-roll.js";
 import {readCurrentSeason, readCurrentYear} from "../../seasons/current-season.js";
@@ -1798,8 +1799,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			};
 			// The write-up on a gear row folds, and unlike the sections above it defaults SHUT
 			// (a treasure carries the book's whole sidebar, several paragraphs down a column of
-			// one-line rows), so we stamp the rows this user has OPENED. Every list the two row
-			// partials draw from is here; the rows the equipment tab writes out by hand (the
+			// one-line rows), so we stamp the rows this user has OPENED. Every row the two row
+			// partials draw is here (regularSegments holds the regularItems again); the rows the equipment tab writes out by hand (the
 			// two-column grid, possession gear) render no write-up, so they have none to fold.
 			const openLore = this._expandedItemLore ?? new Set();
 			const outfit   = context.stonetop.inventory?.outfit ?? {};
@@ -1808,11 +1809,13 @@ export function createStonetopCharacterSheetClass(Base) {
 				...(outfit.smallItems ?? []),
 				...(outfit.treasureRegular ?? []),
 				...(outfit.treasureSmall ?? []),
-				...(outfit.regularSegments ?? []).flatMap(seg => seg.items ?? []),
 			];
-			for (const row of loreRows) {
-				if (row?.artifact?.lore) row.artifact.loreExpanded = openLore.has(row.ownedId);
-			}
+			await Promise.all(loreRows.filter(row => row?.artifact?.lore).map(async row => {
+				row.artifact.loreExpanded = openLore.has(row.slug);
+				// The write-ups link what the journals describe; RenderActorSheet.js takes the links
+				// a player can't follow back out.
+				row.artifact.lore = await enrichWriteup(row.artifact.lore);
+			}));
 			// Whether the whole moves sidebar is collapsed (defaults to expanded),
 			// persisted per-actor, per-user.
 			context.stonetop.sidebarCollapsed = getSidebarCollapsed(this.actor?.id);

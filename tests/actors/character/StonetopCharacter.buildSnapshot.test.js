@@ -13,6 +13,7 @@ function makeOutfitItem(overrides = {}) {
 		.withName(overrides.name ?? "Test Item")
 		.withWeight(overrides.weight ?? 1)
 		.withNote(overrides.note ?? null)
+		.withLore(overrides.lore ?? null)
 		.withInventoryColumn(overrides.inventoryColumn ?? "regular")
 		.withResource(overrides.resource ?? null)
 		.withTwoCol(overrides.twoCol ?? false)
@@ -1553,7 +1554,7 @@ describe("buildSnapshot — inventory: possession-derived special items", () => 
 	// crossbow and composite bow, which the improvement does not make common.
 	it("makes only the named weapons common, and gives battleaxes and swords x piercing", async () => {
 		const weapons = [
-			makeOutfitItem({ slug: "battleaxe", name: "Battleaxe, iron", weight: 1, note: "<em>iron</em>, <em>close</em>, <em>messy</em>", special: true, specialCategory: "Weapons of War" }),
+			makeOutfitItem({ slug: "battleaxe", name: "Battleaxe, iron", weight: 1, note: "<em>iron</em>, <em>close</em>, <em>messy</em>, Value 1", lore: "<p>An axe.</p>", special: true, specialCategory: "Weapons of War" }),
 			makeOutfitItem({ slug: "warhammer", name: "Warhammer, iron", weight: 1, note: "<em>iron</em>, <em>close</em>, 2 piercing", special: true, specialCategory: "Weapons of War" }),
 			makeOutfitItem({ slug: "crossbow", name: "Crossbow", weight: 1, special: true, specialCategory: "Weapons of War" }),
 		];
@@ -1570,7 +1571,10 @@ describe("buildSnapshot — inventory: possession-derived special items", () => 
 			.build().buildSnapshot();
 		const regular = snap.inventory.outfit.regularItems;
 		expect(regular.some(i => i.slug === "crossbow")).toBe(false);
-		expect(regular.find(i => i.slug === "battleaxe").note).toBe("<em>iron</em>, <em>close</em>, <em>messy</em>, 1 <em>piercing</em>");
+		expect(regular.find(i => i.slug === "battleaxe").note).toBe("<em>iron</em>, <em>close</em>, <em>messy</em>, 1 <em>piercing</em>, Value 1");
+		// And a catalog item's description reaches its row, as a treasure's write-up does.
+		expect(regular.find(i => i.slug === "battleaxe").artifact).toMatchObject({ lore: "<p>An axe.</p>", isArtifact: false, concealed: false });
+		expect(regular.find(i => i.slug === "warhammer").artifact.lore).toBe("");
 		// A warhammer already pierces; it is not one of the weapons the improvement names.
 		expect(regular.find(i => i.slug === "warhammer").note).toBe("<em>iron</em>, <em>close</em>, 2 piercing");
 	});

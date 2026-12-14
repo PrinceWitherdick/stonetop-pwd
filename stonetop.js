@@ -112,7 +112,7 @@ import { isZeroHpMoveCard } from "./module/actors/character/deaths-door.js";
 import { registerRollRewrite } from "./module/utils/roll-rewrite.js";
 import { ROLL_CARD_QUERY, handleRollCardQuery, pressRollCard, registerRollCardAction, writeCardRoll } from "./module/utils/roll-card-writer.js";
 import { inCardTurn } from "./module/utils/card-queue.js";
-import { formatOutcomeDetail, escHtml } from "./module/utils/strings.js";
+import { formatOutcomeDetail, escHtml, stripHtmlToText } from "./module/utils/strings.js";
 import { moveChatCard, canRewriteCard, canUserWriteCard, rolledTotalCard, cardMoveName } from "./module/utils/chat.js";
 import { grantsWholeList, paintPickTally, pickLimitFor, releaseOverLimit, tierOffersPicks } from "./module/utils/pick-tally.js";
 import { wireUndoXpMark, missXpTakenByLift, missXpChoice, MISS_XP_CHOICE_FLAG } from "./module/utils/undo-xp-mark.js";
@@ -467,12 +467,12 @@ Hooks.once("init", () => {
 
 	Handlebars.registerHelper("times", n => Array.from({ length: n ?? 0 }, (_, i) => i));
 
-	// Whether an inventory row's own parenthetical offers provisions, and how many — a goat's
+	// Whether an inventory row's own parenthetical or description offers provisions, and how many — a goat's
 	// "butcher for ◇ Provisions (6 uses)", a brightberry's "(3 uses)", snowembers' "1d4+4".
 	// A helper rather than a snapshot field because the answer is already written on the row: it
 	// is the book's sentence, read where it is shown, so a GM-written beast whose note says the
 	// same thing grows the same button without being taught to.
-	Handlebars.registerHelper("provisionsYield", note => readProvisionsYield(note));
+	Handlebars.registerHelper("provisionsYield", (note, lore) => readProvisionsYield(note) ?? readProvisionsYield(stripHtmlToText(lore)));
 
 	Handlebars.registerHelper("repeatChecks", move => {
 		if (!move?.repeat) return [];

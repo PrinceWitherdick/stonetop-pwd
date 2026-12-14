@@ -1,22 +1,23 @@
 {
   "_id": "IZJe06QLrZ4asbVT",
   "_key": "!items!IZJe06QLrZ4asbVT",
-  "name": "A maul of black iron, utterly immune to magic",
+  "name": "A maul of black iron",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "<em>close</em>, <em>forceful</em>, <em>awkward</em>, <em>+1 damage</em>, Value 2",
-    "isTreasure": true
+    "note": "<em>close</em>, <em>forceful</em>, <em>awkward</em>, +1 damage, Value 2",
+    "isTreasure": true,
+    "artifactLore": "<p>The <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.KOxL3hYNPHDnN26V#black-iron]{black iron}</strong> is utterly immune to magic.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-maul-of-black-iron-utterly-immune-to-magic",
+      "slug": "a-maul-of-black-iron",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "<em>close</em>, <em>forceful</em>, <em>awkward</em>, <em>+1 damage</em>, Value 2"
+      "note": "<em>close</em>, <em>forceful</em>, <em>awkward</em>, +1 damage, Value 2"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

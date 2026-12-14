@@ -4,14 +4,15 @@
   "name": "Sleeping Elksheart",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>A giant mushroom, sometimes big as a house, found in dark forests. Fills the air with paralytic spores (<em>inhaled</em>); the mycelium digest the victims. Carefully collect spores to use as a poison (<em>dangerous</em>, Value 1). Burn the cap to destroy the spores, cut it up, and feed a town with it (1d4 Surplus, <em>immobile</em>, Value 2).</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "sleeping-elksheart",
       "inventoryColumn": "regular",
       "sortOrder": 71,
-      "note": "A house-sized mushroom with paralytic spores (<em>inhaled</em>). Collect the spores as a poison (<em>dangerous</em>, Value 1); or burn the cap, cut it up, and feed a town — 1d4 Surplus (<em>immobile</em>, Value 2).",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs"

@@ -1,17 +1,18 @@
 {
   "_id": "BcbfnoGMbJmTPSIA",
   "_key": "!items!BcbfnoGMbJmTPSIA",
-  "name": "Battleaxe, iron",
+  "name": "Battleaxe",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "battleaxe",
       "inventoryColumn": "regular",
       "sortOrder": 29,
-      "note": "<em>iron</em>, <em>close</em>, <em>messy</em>",
+      "note": "<em>iron</em>, <em>close</em>, <em>messy</em>, Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Weapons of War"

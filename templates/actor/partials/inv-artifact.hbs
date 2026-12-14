@@ -1,5 +1,5 @@
 {{!-- The identification affordances on an artifact's inventory row (Book I, Discoveries
-      pp.430-431). Renders nothing on ordinary gear, so the two column partials can include it
+      pp.430-431). Renders nothing on gear with no description, so the two column partials can include it
       unconditionally.
 
       The row's tags/Value and ○ uses were already withheld upstream (see
@@ -42,7 +42,7 @@
       something to toggle, and that wrapper is boxless (`display: contents`) because the two
       belong to different lines of the row: see the CSS. --}}
 {{#if artifact.lore}}
-<div class="stonetop-inv-artifact-fold{{#unless artifact.loreExpanded}} is-collapsed{{/unless}}" data-section="{{this.ownedId}}">
+<div class="stonetop-inv-artifact-fold{{#unless artifact.loreExpanded}} is-collapsed{{/unless}}" data-section="{{this.slug}}">
 	<a class="stonetop-inv-lore-toggle" role="button" tabindex="0"
 	   aria-expanded="{{#if artifact.loreExpanded}}true{{else}}false{{/if}}"
 	   aria-label="{{localize 'stonetop.artifact.loreToggle'}}"
@@ -61,7 +61,7 @@
 	<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
 </a>
 {{/if}}
-{{#if @root.stonetop.isGM}}
+{{#if (and @root.stonetop.isGM deletable)}}
 <a class="stonetop-inv-artifact-gm{{#if artifact.isArtifact}} is-hidden-artifact{{/if}}"
    data-owned-id="{{this.ownedId}}" data-state="{{artifact.state}}"
    data-tooltip="{{localize 'stonetop.artifact.gmTooltip'}}" aria-label="{{localize 'stonetop.artifact.gmTooltip'}}">

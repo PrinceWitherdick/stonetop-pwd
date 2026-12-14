@@ -4,14 +4,15 @@
   "name": "Twisting Pine",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>An evergreen that rotates as it grows, resulting in twisting trunks. The sap flows freely when tapped, but hardens quickly unless bottled up and protected from air. Use a vial in lieu of supplies to Recover (seals wounds, flakes away days later). Harvest a jar (Value 1) to use as a sealant or a pottery glaze.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "twisting-pine",
       "inventoryColumn": "regular",
       "sortOrder": 73,
-      "note": "A vial of its quick-hardening sap, used in lieu of supplies to Recover (seals wounds, flakes away days later). A harvested jar is Value 1 as a sealant or pottery glaze.",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs",

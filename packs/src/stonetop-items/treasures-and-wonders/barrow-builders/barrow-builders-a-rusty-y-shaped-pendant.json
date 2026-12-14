@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "Value 0",
     "isTreasure": true,
-    "artifactLore": "<p>symbol of the cult who fed the Voice of the Eternal Maw</p>"
+    "artifactLore": "<p>Symbol of the cult who fed the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Mt6MCzNsS6khASpi]{Voice of the Eternal Maw}</strong>.</p>"
   },
   "flags": {
     "stonetop": {

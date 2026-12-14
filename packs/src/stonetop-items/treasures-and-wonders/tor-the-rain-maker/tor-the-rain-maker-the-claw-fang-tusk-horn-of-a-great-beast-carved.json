@@ -1,17 +1,18 @@
 {
   "_id": "6uaMwe0Ak8xS02Qo",
   "_key": "!items!6uaMwe0Ak8xS02Qo",
-  "name": "The claw/fang/tusk/horn of a great beast, carved with prayers to Tor",
+  "name": "The claw/fang/tusk/horn of a great beast",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 0",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Carved with prayers to Tor.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "the-claw-fang-tusk-horn-of-a-great-beast-carved-with-prayers-to-tor",
+      "slug": "the-claw-fang-tusk-horn-of-a-great-beast",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 0"

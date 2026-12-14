@@ -24,7 +24,7 @@
 // Pure: no Foundry calls, nothing read beyond the plain object handed in, so the rule is
 // unit-testable on its own. The sheet enriches the HTML and does the DOM.
 
-import { readInventoryItemData } from "../utils/inventory-item-data.js";
+import { readInventoryItemData, splitInventoryNote, usesLeadTags } from "../utils/inventory-item-data.js";
 import { fitTrackLabels } from "../utils/resource-checks.js";
 import { concealArtifactFields, artifactVisibility } from "../actors/character/artifact-identify.js";
 
@@ -91,7 +91,7 @@ function armorChip(armor, note) {
  * @param {object}  [options]
  * @param {boolean} [options.viewerIsGM=false]  the GM sees a concealed artifact whole; defaults
  *        to false so a caller that forgets to say conceals rather than leaks.
- * @returns {object} `{ name, isGear, small, isTreasure, weight, note, uses, armor, artifact, description }`
+ * @returns {object} `{ name, isGear, small, weight, note, uses, armor, statsFirst, artifact, description }`
  */
 export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 	const sys   = item?.system ?? {};
@@ -100,7 +100,8 @@ export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 	// (utils/inventory-item-data.js) — so an item carrying both resolves to the same values here
 	// as it does once it has been dropped onto a sheet.
 	const read  = readInventoryItemData(item);
-	const small = gear && read.column === "small";
+	// An immobile thing is stored in the small column for want of a ◇ load, but it is not small.
+	const small = gear && read.column === "small" && !splitInventoryNote(read.note, { column: "small" }).immobile;
 
 	const artifact = concealArtifactFields({
 		state:    read.artifact.state,
@@ -115,7 +116,7 @@ export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 	// concealed, even on an unidentified artifact: p.428 has the PCs accounting for a thing's
 	// load the moment they pick it up (see artifactVisibility).
 	const rawWeight = Number(read.weight);
-	const weight = (gear && !small && Number.isFinite(rawWeight)) ? Math.max(0, Math.trunc(rawWeight)) : 0;
+	const weight = (gear && read.column !== "small" && Number.isFinite(rawWeight)) ? Math.max(0, Math.trunc(rawWeight)) : 0;
 
 	// The last two readouts are GEAR ones, gated on `gear` the same way the load and the "small"
 	// chip are. A move can carry a resource track of its own — Piety's Blessing, the Logbook's
@@ -134,11 +135,12 @@ export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 		name:        item?.name ?? "",
 		isGear:      gear,
 		small,
-		isTreasure:  read.isTreasure,
 		weight,
 		note:        artifact.note ?? "",
 		uses:        gear ? usesTrack(artifact.resource) : null,
 		armor:       (gear && showsTags) ? armorChip(read.armor, read.note) : null,
+		// The uses and armor go ahead of the tags, so a Value stays the last thing on the line.
+		statsFirst:  usesLeadTags(read),
 		artifact,
 		description: sys.description ?? "",
 	};

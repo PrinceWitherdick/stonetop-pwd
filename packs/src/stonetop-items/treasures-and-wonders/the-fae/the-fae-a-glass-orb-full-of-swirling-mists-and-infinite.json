@@ -1,18 +1,19 @@
 {
   "_id": "Jy6a2IqhCk11C5tw",
   "_key": "!items!Jy6a2IqhCk11C5tw",
-  "name": "A glass orb, full of swirling mists and infinite depth; fills the heart with cathartic, yearning sorrow",
+  "name": "A glass orb",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>fragile</em>, <em>beautiful</em>, Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Full of swirling mists and infinite depth; fills the heart with cathartic, yearning sorrow.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-glass-orb-full-of-swirling-mists-and-infinite-depth-fills-the-heart-with-cathartic-yearning-sorrow",
+      "slug": "a-glass-orb",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

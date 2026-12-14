@@ -1,7 +1,7 @@
 {
   "_id": "AnHTmt9OBGhnuKon",
   "_key": "!items!AnHTmt9OBGhnuKon",
-  "name": "Sledge/litter/travois, roll-out",
+  "name": "Roll-out sledge/litter/travois",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -12,7 +12,8 @@
       "inventoryColumn": "regular",
       "sortOrder": 10,
       "weight": 2,
-      "twoCol": true
+      "twoCol": true,
+      "insertName": "Sledge/litter/travois, roll-out"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

@@ -4,14 +4,15 @@
   "name": "Instrument",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Harp, lute, fiddle, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "instrument",
       "inventoryColumn": "regular",
       "sortOrder": 39,
-      "note": "harp, lute, fiddle, etc.",
+      "note": "Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Exotic Stuff"

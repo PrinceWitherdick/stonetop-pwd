@@ -1,18 +1,19 @@
 {
   "_id": "LERW7CYftD1ESbtP",
   "_key": "!items!LERW7CYftD1ESbtP",
-  "name": "A makerglass jar with a threaded lid, seals airtight",
+  "name": "A makerglass jar with a threaded lid",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>indestructible</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Seals airtight.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-makerglass-jar-with-a-threaded-lid-seals-airtight",
+      "slug": "a-makerglass-jar-with-a-threaded-lid",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

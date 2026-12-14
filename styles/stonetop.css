@@ -12143,10 +12143,25 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    card rather than left bare: several of these chips also carry `.stonetop-arcanum-note`,
    and the reused `.stonetop-inv-*` artifact classes are written for a flex ROW, so scoping
    settles which rule wins by specificity instead of by where the block happens to sit. */
-/* The chips need real air between them or "◇ draughts ○○○○ empty" reads as one run; the
-   header row's own 3px gap is sized for adjacent words, not for adjacent readouts. */
+/* A thing the book only names and tags has no body: the header is the whole card. */
+.stonetop-arcanum-card--readout .stonetop-arcanum-header:last-child {
+	flex: 1;
+	border-bottom: none;
+	border-radius: var(--st-radius-sm);
+}
+/* The ◇ load, the ○ uses and the tags, on one line and centred on each other. The chips need real
+   air between them or "◇ ○○○ uses fragile" reads as one run. Tags that do not fit beside the rest
+   move down whole, and only break where they are wider than the card: a tag list that starts beside
+   the circles and ends under them reads as two lists. */
 .stonetop-arcanum-card--readout .stonetop-arcanum-weight-note-row {
-	gap: 10px;
+	display: flex;
+	gap: 7px 9px;
+	margin: 4px 0 5px;
+}
+/* CENTRED BY TRIMMING, as the chips are: each run of words is its capitals' height, so the row centres
+   the capitals on the ◇ and ○. The row's margin and gap give back the room the trim took. */
+.stonetop-arcanum-card--readout .stonetop-arcanum-weight-note-row :is(.stonetop-item-tags, .stonetop-arcanum-note, .stonetop-resource-label, .stonetop-arcanum-resource-title) {
+	text-box: trim-both cap alphabetic;
 }
 .stonetop-arcanum-card--readout .stonetop-item-load,
 .stonetop-arcanum-card--readout .stonetop-item-uses {
@@ -12178,13 +12193,10 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .stonetop-arcanum-card--readout .stonetop-item-uses .stonetop-glyph {
 	font-size: 1.07em;
 }
-.stonetop-arcanum-card--readout .stonetop-item-treasure {
-	color: var(--st-gold-text, #8a6d12);
-}
-/* The tags-and-Value line. Part of the item's name rather than the sheet talking about it,
-   so it keeps the body's own type — unlike the artifact lines below. */
+/* Size, tags and Value, at the size of the write-up beneath them. */
 .stonetop-arcanum-card--readout .stonetop-item-tags {
 	color: var(--color-text-dark-secondary, #666);
+	font-size: calc(0.85rem * var(--stonetop-font-scale, 1));
 }
 /* The "?" chip that stands in for what an unidentified artifact is still withholding. On
    the gear row it is a bare glyph with the explanation in a tooltip; a card has room to
@@ -12376,8 +12388,11 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .stonetop-arcanum-body h3:first-child { margin-top: 0; }
 
 /* Each move/spell entry — a paragraph led by its bolded name — is divided from the
-   preceding block by a thin rule, matching the ruled divisions on the cards. */
-.stonetop-arcanum-body p:has(> strong:first-child) {
+   preceding block by a thin rule, matching the ruled divisions on the cards. Not in a
+   treasure's write-up: that is prose, its first bold may be a link or a trigger halfway down
+   the paragraph, and the book rules nothing between them. `:where` keeps the exception from
+   outranking the rule below. */
+.stonetop-arcanum-body p:not(:where(.stonetop-inv-artifact-lore p)):has(> strong:first-child) {
 	border-top: 1px solid var(--color-border-light, #ccc);
 	margin-top: 6px;
 	padding-top: 6px;
@@ -12388,7 +12403,6 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	margin-top: 0;
 	padding-top: 0;
 }
-
 .stonetop-arcanum-footer {
 	padding: 4px 6px;
 	border-top: 1px solid var(--color-border-dark);
@@ -32168,9 +32182,10 @@ li.question-bullet::before {
    entry on click. No underline affordance — the hover background is the only
    hint — per author preference. Covers journal page content, the Setting
    Overview dialog (a renderer over that same journal), the Welcome guide's
-   premise lead, and the NPC and monster sheets — they share this chip-stripping
-   reset (the lead and the two sheets override the affordance to bold below). */
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link {
+   premise lead, the NPC and monster sheets, and a treasure's write-up — they share
+   this chip-stripping reset (the lead and the two sheets override the affordance to
+   bold below; a write-up's links are bold in its own markup). */
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link {
 	background: none;
 	border: none;
 	border-radius: 0;
@@ -32179,23 +32194,26 @@ li.question-bullet::before {
 	color: inherit;
 	text-decoration: none;
 	white-space: normal;
+	/* Core breaks a link between any two letters ("Huffel Pe|aks"), which suits a chip and not prose. */
+	word-break: normal;
+	overflow-wrap: break-word;
 	cursor: pointer;
 }
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link:hover {
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link:hover {
 	background-color: rgba(0, 0, 0, 0.07);
 	text-shadow: none;
 }
 /* Hide the leading document/book icon that Foundry injects into the chip. */
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link > i {
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link > i {
 	display: none;
 }
 /* A broken link (target missing) keeps Foundry's warning treatment so it's still
    obviously broken rather than masquerading as a normal cross-reference. */
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link.broken {
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link.broken {
 	border-bottom: 1px dashed var(--color-text-bad, #aa2222);
 	color: var(--color-text-bad, #aa2222);
 }
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link.broken > i {
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link.broken > i {
 	display: inline;
 }
 /* A cross-link a player can't open (a Location or Lore entry they haven't been
@@ -32204,7 +32222,7 @@ li.question-bullet::before {
    (restrict-content-links.js). It reads as normal prose; the help cursor is the
    only hint there's a description on hover. The bestiary codex is flattened to
    bare text instead, so it gets no such treatment. */
-:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet) .content-summary[data-tooltip] {
+:is(.journal-page-content, .stonetop-so-entry-body, .stonetop-welcome-lead, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) .content-summary[data-tooltip] {
 	cursor: help;
 }
 
@@ -33033,6 +33051,8 @@ li.question-bullet::before {
 .stonetop-value-term[data-tooltip] {
 	font-weight: bold;
 	cursor: help;
+	/* "Value" never ends a line with its number on the next. */
+	white-space: nowrap;
 }
 
 /* --- Book II treasure drops -------------------------------------------------
@@ -59099,7 +59119,7 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
 
 /* A broken cross-link on our own sheets. Core's `--color-text-bad` fallback is a #aa2222 pitched
    for paper (about 2:1 here). Journal pages are left out: they keep core's paper and its theme. */
-:where(:root.stonetop-dark) :is(.stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link.broken {
+:where(:root.stonetop-dark) :is(.stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link.broken {
 	border-bottom-color: var(--st-on-dark-danger);
 	color: var(--st-on-dark-danger);
 }

@@ -11,7 +11,7 @@ import { STEADING_ACTOR_TYPES } from "../utils/actor-types.js";
 // Apply gear-term tooltips only to the containers we know hold gear-tag <em>
 // elements. Applying to html[0] wholesale reaches into PBTA system partials
 // and other structural elements we shouldn't touch.
-const GEAR_TAG_SELECTORS = ".stonetop-inv-note, .stonetop-item-description";
+const GEAR_TAG_SELECTORS = ".stonetop-inv-note, .stonetop-item-description, .stonetop-inv-artifact-lore";
 
 // Read-mode prose containers on the monster sheet that hold
 // damage/quality/instinct/move text worth cross-linking and tagging.
@@ -68,8 +68,10 @@ export function onRenderActorSheet(sheet, html) {
 		return;
 	}
 
-	if (!getHoverDescriptionSetting("hoverDescriptionsGearTags")) return;
-	root.querySelectorAll(GEAR_TAG_SELECTORS).forEach(el => applyGearTermTooltips(el));
+	// A treasure's write-up on the gear row links into the GM's journals.
+	for (const lore of root.querySelectorAll(".stonetop-inv-artifact-lore")) applyTooltipsThenRestrict(lore);
+
+	applyGearTermTooltips(root.querySelectorAll(GEAR_TAG_SELECTORS));
 }
 
 async function _enrichBestiarySheet(sheet, root) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { followerOutfitSnapshot, gearAfterOutfit, followerOutfitLoad, FollowerOutfitter } from "../../../module/actors/character/follower-outfit.js";
+import { followerOutfitSnapshot, gearAfterOutfit, followerOutfitLoad, followerLoadMarks, FollowerOutfitter } from "../../../module/actors/character/follower-outfit.js";
 import { SYSTEM_ID } from "../../../module/system-id.js";
 
 // "Followers need to Outfit, too!" (Book I p.306), "just like PCs" (p.310): the character's own Outfit window
@@ -37,6 +37,28 @@ describe("gearAfterOutfit", () => {
 			{ label: "Shield", checked: false },
 			{ label: "Rope", checked: true },
 		]);
+	});
+});
+
+// Their list keeps the name an item had when it was packed (migration/renamed-gear.js).
+describe("a follower outfitted before the catalog renamed their gear", () => {
+	const CATALOG = {
+		regularSegments: [{ items: [{ slug: "long-spear", name: "Long spear", weight: 2 }] }],
+		smallItems: [{ slug: "sack", name: "Empty sack" }],
+	};
+	const gear = [{ label: "Long spear, iron", checked: true }, { label: "Sack (empty)", checked: true }];
+
+	it("still shows it carried, and packs no second one", () => {
+		const snap = followerOutfitSnapshot(CATALOG, gear);
+		expect([...snap.regularSegments[0].items, ...snap.smallItems].map(i => i.checked)).toEqual([true, true]);
+		const items = [...CATALOG.regularSegments[0].items, ...CATALOG.smallItems];
+		expect(gearAfterOutfit(gear, items, { "long-spear": true, sack: false })).toEqual([
+			{ label: "Long spear, iron", checked: true }, { label: "Sack (empty)", checked: false },
+		]);
+	});
+
+	it("weighs it as the item it is", () => {
+		expect(followerLoadMarks(gear, CATALOG)).toBe(2);
 	});
 });
 

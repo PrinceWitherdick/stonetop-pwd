@@ -8,152 +8,195 @@ export const SUPERSEDED = {
 	"01UA4ZuDsxa5arhC": {"description":["55bf3078d4b939cc"],"resource":["9b55e0da69fcb93a"]}, // A Safe Place (The Ranger)
 	"0Anwq4thCWajgrth": {"description":["e2c5c4a5d2d17c64"],"requirement":["9b55e0da69fcb93a"]}, // Like an Open Book (The Marshal)
 	"0BKyyBfg2NUq47ye": {"description":["f18babf5baf88456"],"resource":["6546a42d6f61db23","9b55e0da69fcb93a"],"resource.max":["81ce0c1089814216"]}, // Chronicler of Stonetop (The Judge)
+	"0izRGuMOfvnZWT1T": {"artifactLore":["9b55e0da69fcb93a"],"note":["17607a33cc243487"]}, // Small metal tool
+	"0mS2QMfhI6iWNUwm": {"artifactLore":["9b55e0da69fcb93a"]}, // A few menhirs atop a high place
 	"0SmPOUjmjSeZaiuV": {"description":["babc551d7a0720d1"]}, // Intimidating (The Heavy)
 	"0USAQRNUfWPsfLpN": {"description":["fe0bbdbbe6c85725"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Wards & Bindings (The Blessed)
+	"0Wobtqn62tOy4Cqp": {"artifactLore":["9b55e0da69fcb93a"],"note":["366f0e4289e5594c"]}, // Bedroll
 	"10Wj109bGTru5eui": {"description":["4560d9853c0cce0b"],"hpBonus":["9b55e0da69fcb93a"]}, // Carved Out of Wood (The Heavy)
 	"16b6TyBeA1rOlKcQ": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["6a9b1541244151d6"],"requirement":["9b55e0da69fcb93a"]}, // Worldly (The Ranger)
-	"18Y2bTu5X1YqWg21": {"weight":["ed2546d8e4fa6648"]}, // Long spear, iron
+	"18Y2bTu5X1YqWg21": {"note":["b1c71c46c2ec4ed1"],"weight":["ed2546d8e4fa6648"]}, // Long spear
 	"1hoLIyWeaJT5Nwtl": {"description":["378b27eaf11611e5","b6d10932afcd340a"]}, // Take the Measure (The Marshal)
 	"1MldFLfHyiXe6Vvv": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["21dad3494793a5da"],"requirement":["9b55e0da69fcb93a"]}, // Dabbler (The Fox)
 	"1vuFnusfStLGlzF2": {"note":["b4a3630baf4cd302"]}, // A 1-inch cube of dark ice
+	"1Y5W7YdjhQLc0Eky": {"artifactLore":["9b55e0da69fcb93a"],"note":["7ee8d125d6a73244"]}, // A stack of engraved ceramic tiles
+	"2dgHPEoaU4k2x9DF": {"artifactLore":["9b55e0da69fcb93a"]}, // A pouch of runes
 	"2LqULEz1AMm0Dn9p": {"description":["b5ebd9f37613132b"]}, // Crew (The Marshal)
 	"2Tjmi9U3zO5OIOTr": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["48d8583bb586e107"],"requirement":["9b55e0da69fcb93a"]}, // Initiate of the Secret Arts (The Seeker)
+	"2TztqcASVr0a8aBC": {"artifactLore":["9b55e0da69fcb93a"]}, // A Stone Lord’s cleft skull
 	"2uwkn9oY8EMYkc7k": {"description":["6a6ab31f4b84fac4"]}, // Make Camp
 	"2x5w75H7aWQwxYve": {"description":["52a10f11320d7f40"]}, // Well-Read (The Judge)
 	"2Zc5rnXszosPZ785": {"description":["494a2019fea1831e"],"resource":["5f1cb3140ed654ce","9b55e0da69fcb93a"],"resource.spendOptions":["9b55e0da69fcb93a"]}, // Safety First (The Seeker)
 	"323WfNSMtirlr5RR": {"description":["96f31e46290e3592"]}, // Trackless Step (The Blessed)
 	"32JHguboRFVpyVBk": {"description":["2cad7736cb8da053"]}, // Situational Awareness (The Heavy)
-	"3blrD92ZNMvCx5DE": {"armor":["9b55e0da69fcb93a"],"note":["c2e3bdaf8158ea5d"],"shield":["9b55e0da69fcb93a"]}, // A shield of makerglass, etched with Aratis’s symbol
+	"3blrD92ZNMvCx5DE": {"armor":["9b55e0da69fcb93a"],"artifactLore":["9b55e0da69fcb93a"],"note":["9b4eab3acf7248f2","c2e3bdaf8158ea5d"],"shield":["9b55e0da69fcb93a"]}, // A shield of makerglass
+	"3CEHNJIitJZFNi2G": {"artifactLore":["9b55e0da69fcb93a"]}, // A crude stone figurine of some beast
 	"3G1wDVhZzVqPQIKb": {"description":["2446022bc12b9648","73ec70fd0625946d","f4dc836bc897ba9a"],"markBudget":["9b55e0da69fcb93a"],"markOptions":["9b55e0da69fcb93a","ea8558ad786b7c26","eb67591a19edecf1"],"requirement":["9b55e0da69fcb93a"]}, // Beast of Legend (The Ranger)
-	"3XFZfjT5yxuZm93A": {"artifactLore":["9b55e0da69fcb93a"]}, // Holy relics
-	"43ANVj77p3kZZl4A": {"note":["b21231e7b29cef05"]}, // Candle
-	"4bSRQeIK5J6R4tni": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A fossilized horn
+	"3XFZfjT5yxuZm93A": {"artifactLore":["8895d90eba7132c9","9b55e0da69fcb93a"],"note":["d2eea4c53475c990"],"resource":["9b55e0da69fcb93a"]}, // Holy relics
+	"43ANVj77p3kZZl4A": {"note":["b21231e7b29cef05","d89d3c68e44258ed"]}, // Candle
+	"4bSRQeIK5J6R4tni": {"artifactLore":["2492591d9de3429e","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A fossilized horn
 	"4ihXGTa5XJfBSpEa": {"description":["425df1b3b87009a9"]}, // Heed My Words (The Blessed)
 	"4mfUZcGxLIXAVOtC": {"description":["56270118335d86dd"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Everything Burns (The Seeker)
 	"4OMWZTjyVJsnJDHf": {"description":["13ab01ec3f0ebfa7"]}, // Resourceful (The Would-Be Hero)
 	"4SOx8I1meuwKd4q9": {"description":["817a8e5e803a72df"]}, // Aegis of Faith (The Judge)
 	"4zBFgT03JvHjHG4S": {"description":["ca7069891d126b54"],"requirement":["9b55e0da69fcb93a"]}, // Battlefield Grace (The Marshal)
-	"5jNCHQrD2uKAwlOd": {"note":["029a3ecee41367ea"]}, // A makerglass sword
-	"6lSofasXWuvRjkas": {"artifactLore":["9b55e0da69fcb93a"]}, // A pouch of shimmering powder
+	"5cDAPbuVDpXBwFo3": {"artifactLore":["9b55e0da69fcb93a"],"note":["7f86e3a38a57b477"]}, // A felled dool tree
+	"5Heo1OknU1vT5psv": {"artifactLore":["9b55e0da69fcb93a"]}, // A 6-foot tall statue of Danu
+	"5jNCHQrD2uKAwlOd": {"note":["029a3ecee41367ea","4d192c0012a573a1"]}, // A makerglass sword
+	"5lNKtzJ1atsnBYLM": {"artifactLore":["9b55e0da69fcb93a"],"note":["9b55e0da69fcb93a"]}, // Salt
+	"6lSofasXWuvRjkas": {"artifactLore":["0b884c2cbea54906","9b55e0da69fcb93a"],"note":["5541038c1a0f551a"],"resource":["d73e654c10500a41"],"resource.labels":["4a3de984b13f384d"]}, // A pouch of shimmering powder
 	"6SRZw60BPjpwX7TE": {"description":["04fb8b44aa5a1835"],"requirement":["9b55e0da69fcb93a"]}, // Proof Against Detection (The Seeker)
+	"6uaMwe0Ak8xS02Qo": {"artifactLore":["9b55e0da69fcb93a"]}, // The claw/fang/tusk/horn of a great beast
 	"6vdEgrfQnQmEYTc0": {"description":["63c4aed2e685acc3"]}, // Purifying Flames (The Lightbearer)
-	"6y6FfOuJikDekdSp": {"note":["ea06f396b7b78e43"]}, // A ring of petrified wood, set with a shining diamond (?)
+	"6y6FfOuJikDekdSp": {"artifactLore":["9b55e0da69fcb93a"],"note":["ea06f396b7b78e43"]}, // A ring of petrified wood
 	"714hELFnXdNGxDxD": {"description":["83c9daab52ce1a2d"],"requirement":["9b55e0da69fcb93a"]}, // Mind Over Magic (The Seeker)
 	"71dhhVqqYLOlAuwZ": {"description":["ac8b0eaf98c27956"]}, // Iron Will (The Would-Be Hero)
 	"77Rzr0tWxVLoNC7g": {"armorBonus":["9b55e0da69fcb93a"],"description":["5639da0242ab6b9f","7ee6aa3d8b5f917c"],"hpBonus":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"]}, // Cut from Granite (The Heavy)
-	"77x03kD1l7x9q6J4": {"artifactLore":["9b55e0da69fcb93a"],"note":["734a2cdbbe3c8968"]}, // A fist-sized ruby
+	"77x03kD1l7x9q6J4": {"artifactLore":["4f610bf558633540","9b55e0da69fcb93a"],"note":["734a2cdbbe3c8968"]}, // A fist-sized ruby
 	"7bca6bQFy7MnqYKB": {"description":["7f09c0aa85642554"],"requirement":["9b55e0da69fcb93a"]}, // But I Get Up Again (The Would-Be Hero)
 	"7ic93Sd5zsk3ue84": {"description":["5200244378795372","9e16dde0797e08f7"],"resource":["9b55e0da69fcb93a","a89a35eaff04bfb2","f72957335a3a003f"],"resource.spendOptions":["3baff191bb8198a0","9b55e0da69fcb93a"]}, // Anger is a Gift (The Would-Be Hero)
-	"7JO0LmvZBnEs2RY8": {"artifactLore":["9b55e0da69fcb93a"]}, // A crown of white gold, that shines with holy light
+	"7JO0LmvZBnEs2RY8": {"artifactLore":["6eaf7fb807932f60","9b55e0da69fcb93a"],"note":["71d7cbb74bd01805"]}, // A crown of white gold
+	"84S5jIc1xLJjBict": {"note":["199668c70ac7ca4d"]}, // Mule
 	"85beNnZ2KBav2y05": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Seeker)
+	"8aRUhR4IWrXPvhsB": {"artifactLore":["9b55e0da69fcb93a"],"note":["9b55e0da69fcb93a"]}, // Hand-held mirror
 	"8kDdDVArsGPANnHn": {"description":["80e8bb905f29b395"],"requirement":["9b55e0da69fcb93a"]}, // Empowered Invocations (The Lightbearer)
-	"8Os95px6ZVwbmsW7": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // An obsidian pendant
+	"8Os95px6ZVwbmsW7": {"artifactLore":["9b55e0da69fcb93a","c226a9816f3b1e6d"],"note":["a135501fd171ddae"]}, // An obsidian pendant
 	"8pdvBJpnPOW6S4C2": {"description":["add833eddbebc9d1"]}, // Keep the Home-Fires Burning (The Lightbearer)
+	"8PiJj6DTihBa8IlP": {"artifactLore":["9b55e0da69fcb93a"]}, // A very large sapphire
 	"8V7Cl4kwyfj1uFIm": {"description":["cdd11431928269d3"],"moveResults":["9b55e0da69fcb93a"],"resource":["24d0f90f8f4f4abf","9b55e0da69fcb93a","c5013a8414c14597"],"resource.holdOnRoll":["9b55e0da69fcb93a"],"resource.spendOptions":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Silver Tongued (The Fox)
 	"8y1VU6xTwuJ5FX95": {"description":["d516a1ce198ce938"],"requirement":["9b55e0da69fcb93a"],"resource":["870bfbc9ac24d95a","9b55e0da69fcb93a"],"resource.max":["fdf51f506af94a1e"]}, // Unstoppable (The Heavy)
 	"92hjysJMCuuRFrry": {"description":["e61ce28b65d7def1"],"requirement":["9b55e0da69fcb93a"]}, // A Bundle of Sticks Unbroken (The Judge)
-	"9dBbIzB3KED00xMw": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae","a42a43af0ba1a168"]}, // A sturdy, banded box
+	"95ZhkBt14sPTvXZV": {"artifactLore":["9b55e0da69fcb93a"],"note":["b87ac870f2513b85"]}, // Bronze weapon of war
+	"9dBbIzB3KED00xMw": {"artifactLore":["6624047ce4bac6ce","9b55e0da69fcb93a"],"note":["a135501fd171ddae","a42a43af0ba1a168"]}, // A sturdy, banded box
+	"9G81aSQHqNgAC72q": {"note":["9b55e0da69fcb93a"]}, // Rope
 	"9MsJ2PRpOEQBkC76": {"description":["23770a0484ccc99b"],"requirement":["9b55e0da69fcb93a"]}, // Mirrorshield (The Judge)
 	"9Qc040PxXiPITBd6": {"description":["1d3d3586b93e0059"]}, // Polyglot (The Seeker)
 	"9tUk2CNWO7PXOj2e": {"description":["f9cf8c908f648c2f"]}, // Relentless (The Heavy)
 	"9vaR2JsZjm4XRjyG": {"description":["22c6ff0ed8923b21"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // All is Illuminated (The Lightbearer)
-	"9Wvgfygw2wMqZcUD": {"note":["d852a443ca8423de"]}, // Sword, iron
+	"9Wvgfygw2wMqZcUD": {"artifactLore":["9b55e0da69fcb93a"],"note":["576ee5b012d20971","d852a443ca8423de"]}, // Sword
+	"a5HSUPwePut0Sstz": {"note":["38fef06a0f4fdfe9"]}, // A few javelins
 	"adMx5sWi2flZIkxp": {"moveResults":["1f53a3cabd8c9be7","9b55e0da69fcb93a","deed57b49634ed12"],"moveResults.failure":["4e7ff338fcf752ab","86d3135f4e3dae97"],"moveResults.partial":["7a53bf56aea1c8da"],"moveResults.success":["6b137f725a7615a5"],"rollType":["9b55e0da69fcb93a"]}, // Persuade (vs. PCs)
 	"aG2lARep6mTB5C1n": {"moveResults":["2fcad04ee692273d","9b55e0da69fcb93a","9c63f16b5725b703"],"moveResults.failure":["10379b2ae56c305e","966da6b534cadc41"],"moveResults.partial":["d250ce98c23bb971"],"moveResults.success":["7dce9b974bd6d354"],"rollType":["9b55e0da69fcb93a"]}, // Defy Danger
 	"aGHBpr0zIvFX5DLz": {"description":["c0d2384bfd608124"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Amulets & Talismans (The Blessed)
 	"AgnpFjMQjutRPVS8": {"description":["21e9dd11cb0db805"]}, // Lamplighter (The Lightbearer)
 	"aIwjViWGSmhFXetV": {"description":["11afaffae979838d","bdffd85058631d98"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Danu's Grasp (The Blessed)
-	"AJCGVWcg5Z6REi6r": {"note":["2f09103b8b587f35"]}, // A thumb-sized topaz, set in bronze on a… belt (?); fills you with dread to look at it
+	"AJCGVWcg5Z6REi6r": {"artifactLore":["9b55e0da69fcb93a"],"note":["2f09103b8b587f35","3161fa1d65f0c151"]}, // A thumb-sized topaz
 	"AK0o8taBKJ2MNFiq": {"description":["bee63731ed5c5a2c"]}, // Into the Lion's Den (The Blessed)
 	"aLJEtNpDpcaOAhqV": {"description":["5f23ae26c31c7fa1"],"requirement":["9b55e0da69fcb93a"]}, // Glorious Servant (The Lightbearer)
+	"Am77tbqDxPaIrwuk": {"artifactLore":["9b55e0da69fcb93a"]}, // A wall-sized bronze plaque
 	"amB7jTLdiV8kS5n0": {"asterisk":["3426242cbd81dc48"],"description":["83f3d90a995167be"],"requirement":["9b55e0da69fcb93a"]}, // Voice of Experience (The Would-Be Hero)
 	"amjhUff1NhMHmn3p": {"description":["82892171d4ee575a"],"requirement":["9b55e0da69fcb93a"]}, // Call the Spirits (The Blessed)
 	"aMTTEPwmuEaVrjnx": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["960bda705db4d076"],"requirement":["9b55e0da69fcb93a"]}, // Seasoned Warrior (The Heavy)
+	"aMuFbh7x41Ztpdp4": {"artifactLore":["9b55e0da69fcb93a"],"note":["fbaa803c65a4947f"]}, // Specialized trade tools
 	"anUbm73QNd8A0aai": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Marshal)
 	"AO32oNSm4l0H3dKv": {"description":["315fd21b4dab8711"],"requirement":["9b55e0da69fcb93a"]}, // Like a Dog with a Bone (The Judge)
+	"aoMKzkCOxvFUZF8O": {"artifactLore":["9b55e0da69fcb93a"]}, // A spinning wheel from your youth
 	"apBTuwKXNYmtl8rX": {"description":["03399025a116f61c"],"noXpOnMiss":["9b55e0da69fcb93a"]}, // Death's Door
+	"AQLKHu7qnQTupqzi": {"artifactLore":["9b55e0da69fcb93a"],"note":["9b55e0da69fcb93a"]}, // Purse of silvers
 	"AR5P7VaOPdVb2sKD": {"description":["22640f6cbc0b7208"]}, // Sir, Permission to Die, Sir (The Marshal)
 	"atAXBUvL5QvA5W4X": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Fox)
 	"AujuxbJNCUfpFP5s": {"description":["495ade05b306aece"]}, // Everything Bleeds (The Seeker)
+	"avXiOqkVCJTBJahe": {"note":["7fb87281cf0ea0bf"]}, // Donkey
 	"b1jOqCZQiser1Gcw": {"description":["2b8b8a21bc245ece"]}, // Countermeasures (The Seeker)
-	"b8NUZU6lWyHBhvmP": {"artifactLore":["9b55e0da69fcb93a"]}, // A rusty Y-shaped pendant
-	"b8YWFRTDHTJQba1K": {"artifactLore":["9b55e0da69fcb93a"],"note":["b02166fe7e492d2f"]}, // A dark ice knife
-	"b9D5nBAGoe3lpsMZ": {"artifactLore":["9b55e0da69fcb93a"],"note":["c4a04ff9fb125bc8"]}, // Pale metal gauntlets
-	"bACMaC9vnJ7Y7bg8": {"artifactLore":["9b55e0da69fcb93a"]}, // Artificial limb
+	"b8NUZU6lWyHBhvmP": {"artifactLore":["68d994473c99c590","9b55e0da69fcb93a"]}, // A rusty Y-shaped pendant
+	"b8YWFRTDHTJQba1K": {"artifactLore":["48b3c54b9852b93b","9b55e0da69fcb93a"],"note":["b02166fe7e492d2f"]}, // A dark ice knife
+	"b9D5nBAGoe3lpsMZ": {"artifactLore":["4a6da482517a2256","9b55e0da69fcb93a"],"note":["8ef3fca1edafe90e","c4a04ff9fb125bc8"]}, // Pale metal gauntlets
+	"bACMaC9vnJ7Y7bg8": {"artifactLore":["9b55e0da69fcb93a"],"note":["607fdadc455e8914"]}, // Artificial limb
 	"BAeRG9KcTb7bjrcD": {"description":["c636c80926feeaf5"],"requirement":["9b55e0da69fcb93a"]}, // Light, More Light (The Lightbearer)
 	"bbzbqY1hmgwSAP7H": {"description":["05236a221cc09c39"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Cryptologist (The Seeker)
-	"BcbfnoGMbJmTPSIA": {"note":["576ee5b012d20971"]}, // Battleaxe, iron
+	"BcbfnoGMbJmTPSIA": {"artifactLore":["9b55e0da69fcb93a"],"note":["576ee5b012d20971","cdb9749d98e0af35"]}, // Battleaxe
+	"bdBjGSgyv6Z0NhoX": {"artifactLore":["9b55e0da69fcb93a"],"note":["f23a71758e0d489d"]}, // A bronze blade from a metal construct’s limb
 	"BDbLi7Yb8jnQdbDQ": {"description":["b8bf5b57c72474bc"]}, // Break Bread (The Judge)
-	"be8pnM4IOaOty4fg": {"artifactLore":["9b55e0da69fcb93a"]}, // An old book
+	"be8pnM4IOaOty4fg": {"artifactLore":["3971bf1510eccf7e","9b55e0da69fcb93a"]}, // An old book
 	"BimI7FEmyjmgznOW": {"description":["a5ec3fd1e243c0f7"],"moveResults":["1b46d69178b9e344","4ee464824f91dbd5","5f7feb98bf96686e","9b55e0da69fcb93a"],"moveResults.failure":["0a7a0cc51ace9a38","e3b8ba7519cb383f"],"moveResults.partial":["a6a6246423748d6b"],"moveResults.success":["842ab056a60b5658","f954b2d5d3ea1c5f"],"rollType":["9b55e0da69fcb93a"]}, // Clash
+	"bjhPInRVkLUhY7gb": {"resource":["a4053e9598d0078c"],"resource.labels":["2df2a9e132d30ad6"]}, // Skin of whisky
 	"bK78SrGnEuuB3WCI": {"description":["805bb7b4bfda9636"],"resource":["9b55e0da69fcb93a"]}, // Logbook (The Seeker)
 	"bkeKpfWmmrNBiQeZ": {"description":["1f92aa569201dcd2","b829ece8a4520885","dc06c419668ff8dd"],"shieldLoadReduction":["9b55e0da69fcb93a"]}, // Armored (The Marshal)
 	"BLoC4JmoaeBjRsPa": {"description":["c7646ce2ad17e4e5"],"moveResults":["9b55e0da69fcb93a","a8d9d3fc7e23c758","ae7f38343d7acb79"],"moveResults.failure":["a4b9f3a121af46a8","dce9543be27aea8b"],"moveResults.partial":["c5035d8120a8bdbb","e27d1834ff12d598"],"moveResults.success":["6c3bfcfbe9eb504d","786796168f874420"],"noXpOnMiss":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Hard to Kill (The Heavy)
+	"BlrDp37eCZ32JgdP": {"artifactLore":["9b55e0da69fcb93a"],"note":["52af828116e25730"]}, // Exotic root
+	"blV7vY7AZQ3VZprk": {"note":["9b55e0da69fcb93a"],"resource":["081d7fa9011c3c02"],"resource.labels":["8865c741d898c6cd"],"resource.title":["b35c3bde00075ab1"]}, // Lantern
+	"BmilQ2fXyyvk9gFR": {"artifactLore":["9b55e0da69fcb93a"]}, // An oversized drinking horn
 	"BnD3XkfFNuYUPnmb": {"armor":["9b55e0da69fcb93a"],"weight":["ed2546d8e4fa6648"]}, // Thick hides
 	"BOqUT1pEWftUJjJt": {"description":["315e0a8fd664326a","9a24a7e7893b63a2"],"requirement":["9b55e0da69fcb93a"]}, // Mighty Thews (The Heavy)
-	"bs6OBMVJuPq78W7V": {"artifactLore":["9b55e0da69fcb93a"]}, // Self-burning lamp
+	"bs6OBMVJuPq78W7V": {"artifactLore":["9b55e0da69fcb93a"],"note":["f1f202da81191107"],"resource":["106b043129800a89"],"resource.labels":["4a3de984b13f384d"],"resource.title":["2a46e237f4190e5d"]}, // Self-burning lamp
 	"bUTwuyZY9GIiiajc": {"description":["bbc6833b74af2302"],"moveResults":["9b55e0da69fcb93a"],"requirement":["606a449125ea17d4","9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Alpha (The Ranger)
 	"C58T2Yy7kk1oYnp2": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Lightbearer)
 	"C6V4HMUywhVEiFZ4": {"description":["b05de21d215f43ef"],"moveResults":["9b55e0da69fcb93a","eddb59954a1c8403"],"moveResults.failure":["598ed0e225d798ad"],"rollType":["9b55e0da69fcb93a"]}, // Spring's First Thaw (The Lightbearer)
 	"C70UmxASoSAuVSF5": {"description":["ca5b252deb42c016"],"moveResults":["9b55e0da69fcb93a","abfd1af9034216bf"],"moveResults.success":["abcbe5173043c7ae"],"noXpOnMiss":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Battle Joy (The Heavy)
-	"CBfeTcDb9Qngxln8": {"artifactLore":["9b55e0da69fcb93a"],"note":["fc7c0fe665f76d32"]}, // A serpentine armband
+	"CBfeTcDb9Qngxln8": {"artifactLore":["9b55e0da69fcb93a","cfa9906f37dc66a8"],"note":["fc7c0fe665f76d32"]}, // A serpentine armband
+	"cgMBwUYuBMGhy5Km": {"note":["9b55e0da69fcb93a"]}, // Slate & chalk
 	"CiwIA2fMJ1GckHYZ": {"description":["3934e31fc74a76e6"]}, // Set-Up Strike (The Marshal)
-	"cLkZ0ueiXY6tFHrr": {"note":["b6d22d33cf16f5f1"]}, // A helm set with a “jewel” of dark ice, grants advantage to resist mind-affecting magic
-	"CPSzjD3lvoGNRjx8": {"artifactLore":["9b55e0da69fcb93a"],"note":["c539709f76b27376"]}, // Orichalcum spear
+	"cLkZ0ueiXY6tFHrr": {"artifactLore":["9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"]}, // A helm set with a “jewel” of dark ice
+	"CPSzjD3lvoGNRjx8": {"artifactLore":["26c9a0355eb1adea","9b55e0da69fcb93a"],"note":["c539709f76b27376","f2a5a259f2ade523"]}, // Orichalcum spear
 	"cR3gic7apZWVkqPm": {"description":["29d38de6c4bce2b5"]}, // I Get Knocked Down (The Would-Be Hero)
 	"CSu0g2BVmxnhndtH": {"description":["1084afbf9e9a4b1c"]}, // Attuned (The Seeker)
 	"CtBtLt4df9wE3zc1": {"asterisk":["bd18d37818101287"],"description":["7fb730f5f9e003e5"],"requirement":["9b55e0da69fcb93a"]}, // A Force to Be Reckoned With (The Would-Be Hero)
 	"CWNfx1weqEt9kS0g": {"description":["fa69a0586f58c018"]}, // Let's Make a Deal (The Seeker)
 	"cy3VNzRbakrhoy4t": {"description":["619776406d256b58"],"isStartingMove":["9b55e0da69fcb93a"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Ambush (The Fox)
-	"cZwMCrElrqNuap8B": {"note":["d383dde25d324c40"]}, // A single makerglass arrowhead
-	"D1WYv6GzbSbiXjTF": {"artifactLore":["9b55e0da69fcb93a"],"note":["a8fdcd42ea8e1a13"]}, // A column of ice
+	"Cz5Ipt1WXrinAc1B": {"artifactLore":["9b55e0da69fcb93a"],"note":["1bcedc0267edf55b"]}, // A padded case with 4 clay spheres
+	"cZwMCrElrqNuap8B": {"note":["9b8b02f340561672","d383dde25d324c40"]}, // A single makerglass arrowhead
+	"D1WYv6GzbSbiXjTF": {"artifactLore":["9b55e0da69fcb93a","ffa33fd0d1cc67e0"],"note":["a8fdcd42ea8e1a13"]}, // A column of ice
 	"D8TVcndRokgBBOgp": {"description":["da3388f464f20c7d"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Wielder of the White Flame (The Lightbearer)
 	"DbAN6W9aHkgejOqf": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Ranger)
-	"DErgbl1qOvFqa8pP": {"artifactLore":["9b55e0da69fcb93a"],"note":["7622d1d5de728b75"]}, // An old bronze dagger
-	"dfHr8JFgI5cWohso": {"artifactLore":["9b55e0da69fcb93a"]}, // An oversized orichalcum spearhead
+	"ddLEG62Hkd9Gf2le": {"note":["72ef05f0883fd167"]}, // Barrel of common whisky
+	"DErgbl1qOvFqa8pP": {"artifactLore":["9b55e0da69fcb93a","e93a65448e31e716"],"note":["7622d1d5de728b75"]}, // An old bronze dagger
+	"dfHr8JFgI5cWohso": {"artifactLore":["696f9e224d92908f","9b55e0da69fcb93a"]}, // An oversized orichalcum spearhead
 	"dGmCRaXtMXu4Si6g": {"description":["ee0d5b2fe01c1412"],"requirement":["9b55e0da69fcb93a"]}, // Stone Cold (The Heavy)
 	"dHWRKGqDkx8SJFUH": {"description":["642badec3703b868"]}, // Irresistible (The Fox)
 	"dimcng6SQV2LBLYF": {"description":["f9a69f7d48ca92f8"]}, // Warden of the Wild (The Ranger)
-	"dmuZr5xk198orfJb": {"artifactLore":["9b55e0da69fcb93a"]}, // Rocks with fossilized sea shells
-	"do0cZuzren68K4Tu": {"armor":["63ff56ca08cf6783"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["508c6d5b50db4c54"],"note":["0d7c36deb5b712ef"]}, // Hauberk/cuirass/scale, iron or bronze
+	"dKF0j7elKPoh3pKM": {"artifactLore":["9b55e0da69fcb93a"],"note":["2e345f5be3f84455"]}, // Firewood
+	"dkyayq7YYDsBS9UY": {"note":["2c1fc72e450b75d7"]}, // Silver-alloy dagger
+	"DLQa6cE6hTOKelO4": {"artifactLore":["9b55e0da69fcb93a"],"note":["6652392921edb981"]}, // A box holding a clockwork diorama
+	"dmuZr5xk198orfJb": {"artifactLore":["9b55e0da69fcb93a","a7ef411f7d20d562"]}, // Rocks with fossilized sea shells
+	"do0cZuzren68K4Tu": {"armor":["63ff56ca08cf6783"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["508c6d5b50db4c54"],"artifactLore":["9b55e0da69fcb93a"],"note":["0d7c36deb5b712ef","94349e3eb5897b09"]}, // Hauberk, cuirass, or scale
 	"Do4Zez2vxT78gdtQ": {"description":["13d86026065dd7d7"]}, // Bulwark (The Judge)
-	"dqU1dFXy8VwidQqW": {"artifactLore":["9b55e0da69fcb93a"],"note":["d0915d582b3da441"]}, // An iron spider
+	"dqU1dFXy8VwidQqW": {"artifactLore":["9b55e0da69fcb93a","dfdd05fa8455703a"],"note":["d0915d582b3da441"]}, // An iron spider
 	"Ds3f9bqRWmAi9LIW": {"description":["27aabc3da22dd153","3af9e952f229b1db","b854a65278abe5f0"],"requirement":["9b55e0da69fcb93a"]}, // Arcane Adept (The Seeker)
 	"DSnXoG3x4ONl6Xy4": {"description":["45505a84b1b83e78","55b91c9bd7e33dc4"],"requirement":["9b55e0da69fcb93a"]}, // Constant Vigilance (The Ranger)
+	"dvMCnNr9hsIEZrfc": {"artifactLore":["9b55e0da69fcb93a"],"note":["3c41d79d9aeef3b3"],"resource":["a4053e9598d0078c"],"resource.labels":["2df2a9e132d30ad6"]}, // Skin of fine whisky
+	"DxZGj9rzrlLQkuYo": {"artifactLore":["9b55e0da69fcb93a"]}, // A beautiful silk shirt
 	"dZzzlcBeLwrL3wDX": {"description":["d2b807c51199c3b3","f37b31d21d534880"]}, // On the Hoof (The Ranger)
 	"E0jVUUfpJ844ZPzj": {"description":["8ffcaad1d209af04"],"requirement":["9b55e0da69fcb93a"]}, // Proclamation (The Judge)
+	"ecQoXsf2o3gyrDO1": {"note":["ae51b35bbf5d010f"]}, // Crossbow
 	"EH3YkpP6LX9sCrW3": {"description":["4228572d3e18dede"],"moveResults":["9b55e0da69fcb93a","e58462a3984d72fe"],"moveResults.success":["3189f39de02acccd"],"rollType":["9b55e0da69fcb93a"]}, // Expert Tracker (The Ranger)
+	"eijjQ5rkPVBwjE1T": {"note":["6750b93cec8a2646"]}, // A few tarnished silver coins from the Tempest Lords’ empire
 	"EiXEgOB7s3xWaXJM": {"description":["d946ee9c650d92ba"]}, // Under Your Skin (The Fox)
 	"eKFhwqCpQe28C7S7": {"description":["6371cd805a3ff28c"]}, // Unfettered (The Heavy)
 	"elrB8OZc6zCdvJxq": {"description":["6b8530122bde9601"]}, // Bear Witness (The Judge)
 	"En9E3sIeWpuC2Ly6": {"description":["8dbdca7b7d60cd27"]}, // Struggle as One
-	"enq522wjZRL9OaYs": {"note":["2c1fc72e450b75d7"]}, // Mattock, iron
+	"enq522wjZRL9OaYs": {"note":["2c1fc72e450b75d7","de321301e75b5353"]}, // Mattock
 	"EOOO0ZMBCnhzgSPQ": {"description":["94f2e7ebf18fa107"]}, // Radiant Countenance (The Lightbearer)
-	"EPoCAJqEoXuV5vYz": {"note":["762684dc50cfe432"]}, // A… spearhead (?), wedged deep into bedrock, shining with eternal starlight
+	"EPoCAJqEoXuV5vYz": {"artifactLore":["9b55e0da69fcb93a"],"note":["762684dc50cfe432"]}, // A… spearhead (?)
 	"eSjpyoVvJFzTfO8T": {"artifactLore":["9b55e0da69fcb93a"],"note":["6b5f86ce8419a325"]}, // Ever-burning ember
+	"EZAmggQBwBAD3UdR": {"note":["265469dc20f57252"]}, // Wagon
 	"f5RbDWq6MTNRB6Ka": {"description":["29366dde0cf386c9"]}, // Spirit Tongue (The Blessed)
 	"F6DL7kwC3pdZPBo4": {"description":["5380d48db8bb65ed"],"requirement":["9b55e0da69fcb93a"]}, // The Tower Eternal (The Judge)
 	"fa10ZgsDz0zcpg3H": {"description":["78e51a18c7196512","e3c324b7f66d182f"]}, // Healer's Arts (The Blessed)
-	"FbUvm1xB9h37bDSu": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A silken noose
+	"FbUvm1xB9h37bDSu": {"artifactLore":["4517387921a240f8","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A silken noose
 	"fbyPP4HHWXiLH386": {"description":["a766db4875a4b2d3"],"requirement":["9b55e0da69fcb93a"]}, // Hungry Flames (The Lightbearer)
 	"FctYtfhqMYQH3kSY": {"moveResults":["d23553a6b54940ed"],"moveResults.failure":["4e58f4327232a9b0"]}, // Pull Together
-	"fdNbGcf6wOK1RTCA": {"artifactLore":["9b55e0da69fcb93a"],"note":["7b8f7d3fbe86f50f"]}, // A spear
-	"FdTsBAZZ3oiIVqI7": {"artifactLore":["9b55e0da69fcb93a"],"note":["6e574085d69379ef"]}, // Two mirrors (Small, humble)
+	"fdNbGcf6wOK1RTCA": {"artifactLore":["9b55e0da69fcb93a","f39615fb7c9402bb"],"note":["7b8f7d3fbe86f50f","dbed725e08bd4782"]}, // A spear
+	"FdTsBAZZ3oiIVqI7": {"artifactLore":["9b55e0da69fcb93a","f857460add5194fe"],"note":["6e574085d69379ef"]}, // Two mirrors (Small, humble)
 	"Fm5tHmtxPS45mBfi": {"description":["e08266e2741f8fa1"]}, // Rapier Wit (The Fox)
 	"FollowersFights1": {"description":["ab93ca86f46c1e74","c590f763ba4e8a4f"]}, // Followers in Fights
-	"FTLvRodHcrBLF0Xv": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"]}, // A sealed amphora
+	"fsGQONvf08WpRtoZ": {"artifactLore":["9b55e0da69fcb93a"],"note":["29bd17ec452d8cc1"]}, // Bezoar
+	"FTLvRodHcrBLF0Xv": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"],"resource":["27e991406bc00e4a"],"resource.labels":["d8c46d255e812572"]}, // A sealed amphora
 	"FwUVq3rdBaR0HWh6": {"description":["7e77ecca1bc0707a"]}, // Barkskin (The Blessed)
 	"FWVLx9a3n0rOXPYQ": {"description":["7b1f45349dcc1da5"],"requirement":["9b55e0da69fcb93a"]}, // Castigate (The Judge)
-	"Fx27b50t4ryZYn9J": {"artifactLore":["9b55e0da69fcb93a"]}, // A map
+	"Fx27b50t4ryZYn9J": {"artifactLore":["3740af8472b3b803","9b55e0da69fcb93a"]}, // A map
+	"fYTB6grLlBL4IWYm": {"artifactLore":["9b55e0da69fcb93a"]}, // A silver sarcophagus
+	"fzaXA1kmS0UyFfmF": {"artifactLore":["9b55e0da69fcb93a"]}, // A codex of thin, metallic sheets
 	"FZsIHmroLP9ZolZd": {"description":["39aaf89e44c34ed3"]}, // Denouement
+	"gAACTP9gyv1plBAr": {"note":["6adbf3429e8df049"]}, // Torch
 	"GBZbLNvtSFHNoZlI": {"description":["431bdae20b9d7187","4a2f47353d457bf3"],"requirement":["9b55e0da69fcb93a"]}, // Trailblazer (The Ranger)
 	"gfHFqhRArEVbHK8o": {"description":["7d8a7f8abae7953e"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Eye on the Door (The Fox)
 	"GjhQj5mA8vxTE6bY": {"description":["1d0b612f4c8f0546"]}, // Chart a Course
 	"gkP4gna46JRes1hz": {"description":["203f951c95f1b034","bca8ca137a98e18d"]}, // Logistics (The Marshal)
-	"GoS1b7zbJJBX251i": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A fur-lined bedroll
+	"GoS1b7zbJJBX251i": {"artifactLore":["43044ff7963f7c7d","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A fur-lined bedroll
+	"GprQFnIiU74KKEpY": {"note":["c30b13463db0b8f0"]}, // Cart or sleigh
 	"gQ5vKm8xNrPy3wTL": {"moveResults":["0ebc310ee7092183"],"moveResults.failure":["72f224a550bfdb14"],"moveResults.partial":["eaae21a362934de0"],"moveResults.success":["a8aed06dae6cd282"]}, // Urges (thrall)
-	"GUVuz9LxRSMwLUMi": {"artifactLore":["9b55e0da69fcb93a"]}, // A gold neck torc
-	"GwnHmrCgOhMIj2HT": {"artifactLore":["9b55e0da69fcb93a"]}, // A pair of what seem to be rubies
+	"GUVuz9LxRSMwLUMi": {"artifactLore":["774c4a7708946d15","9b55e0da69fcb93a"]}, // A gold neck torc
+	"GwnHmrCgOhMIj2HT": {"artifactLore":["9b55e0da69fcb93a","c149f8a683820ebb"]}, // A pair of what seem to be rubies
 	"gXOVgpBzplsnHGdy": {"description":["beaad6e3b0a42074"]}, // Quick Study (The Seeker)
 	"GXYBGoH8i9aMTF8z": {"asterisk":["e7fd6ff57393f2ba"],"description":["3ddaaa72baa0b98d"],"requirement":["9b55e0da69fcb93a"]}, // Big Damn Hero (The Would-Be Hero)
 	"Gyz9SfEqj5h3s48S": {"description":["bb2a86bcba7ea1ae"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Formidable (The Heavy)
@@ -162,216 +205,297 @@ export const SUPERSEDED = {
 	"H77ulbc9LtKpNELZ": {"description":["87440be0373ccf07","8cdb1968595b605e"],"resource":["0ac3f5c05bd3ddf2","22de6488e0555a46","9b55e0da69fcb93a"],"resource.title":["9b55e0da69fcb93a","d9bbcadb728d47e4"]}, // Rites of the Land (The Blessed)
 	"H7WxKSfZDGArjTrX": {"description":["7329a2ec24528afe"],"requirement":["9b55e0da69fcb93a"]}, // Slippery (The Fox)
 	"HaDlDOzZjNT2jUSb": {"description":["62bef5a79465dac7"],"requirement":["9b55e0da69fcb93a"]}, // Dangerous (The Heavy)
-	"hdcwAAB2rz7Nf5Yg": {"artifactLore":["9b55e0da69fcb93a"],"note":["104553f91ea6a5c6"]}, // Bronze ring
+	"hdcwAAB2rz7Nf5Yg": {"artifactLore":["80a06327187050bd","9b55e0da69fcb93a"],"note":["104553f91ea6a5c6","21eb4f68d8c0a2bf"],"resource":["307b5c323ac5a5b9"],"resource.labels":["d8c46d255e812572"],"resource.title":["2a46e237f4190e5d"]}, // Bronze ring
 	"Hfpdz9YXksUfEBav": {"description":["2ec07f686c776455"],"moveResults":["8242f2b48bc8c277","9b55e0da69fcb93a","e5a59808f2eca6ed"],"moveResults.failure":["4e7ff338fcf752ab","86d3135f4e3dae97"],"moveResults.partial":["5198786ed03cfb2c"],"moveResults.success":["c3516a201d94c0ab"],"rollType":["9b55e0da69fcb93a"]}, // Persuade (vs. NPCs)
 	"HioRRdzHzmA4KR1V": {"note":["30b9afabdb66b8dd"]}, // Rushlight
 	"hj6cVWzgdltbxr6k": {"description":["aea02852ac522d9f","fa0be6177f5b301f"],"markBudget":["9b55e0da69fcb93a"],"markOptions":["9b55e0da69fcb93a","e6826047b25d15fc"],"requirement":["9b55e0da69fcb93a"]}, // Heroes to the Last (The Marshal)
-	"hrckTmjSZ8Rna3w7": {"artifactLore":["9b55e0da69fcb93a"],"note":["c4135c651bbfeedc"]}, // A blackened splinter
+	"hrckTmjSZ8Rna3w7": {"artifactLore":["0ebd1c9479defe98","9b55e0da69fcb93a"],"note":["afabf3ac3ea981f2","c4135c651bbfeedc"]}, // A blackened splinter
 	"HrKAI6EucqaicITc": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Would-Be Hero)
 	"hS6vKm9xNqRy4wTL": {"description":["f5dc2fea93e64d03"]}, // Dark Succor (thrall)
 	"hTcheRc8Pk3kJxuW": {"description":["ac0231932bb3f5ee"],"moveResults":["498a2194d6f634a3"],"moveResults.failure":["ee08fcd1885a4e4d"],"moveResults.partial":["6556f43320d6b27a"],"moveResults.success":["d60823596141bc90"]}, // Undying (revenant)
 	"HygfXt5IKoz27IIv": {"description":["630d8e79a41def39","72c314f6955d8d7e"]}, // Shield Wall (The Marshal)
-	"HYv5QfuN7wa6uEo3": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A cracked femur
+	"HYv5QfuN7wa6uEo3": {"artifactLore":["16a3a2f15b728b25","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A cracked femur
+	"I1af7W2pkAFEn3z5": {"artifactLore":["9b55e0da69fcb93a"],"note":["9eae55f58de4b5dd"],"resource":["2b73614f98bf4f50"],"resource.labels":["2df2a9e132d30ad6"]}, // Naphtha
 	"i1WrUcmOTM4li8Qt": {"description":["092127303cf8b641"],"resource":["8d6b6cefa6ef74d7","9b55e0da69fcb93a"],"resource.spendOptions":["9b55e0da69fcb93a"]}, // Up With People (The Would-Be Hero)
-	"i7yl1CCpsPHL3doM": {"artifactLore":["9b55e0da69fcb93a"],"note":["d6dc84b92329dd96"]}, // A lantern
+	"i7yl1CCpsPHL3doM": {"artifactLore":["9b55e0da69fcb93a","c82542818740d73d"],"note":["5650e0530c589574","d6dc84b92329dd96"]}, // A lantern
+	"Ih7yfJs1ON43xKmT": {"note":["63ea1209e6b9097a"]}, // Warhammer
 	"ihACAISSKV2nIYTy": {"description":["5abb3f480ac7c854"],"isStartingMove":["9b55e0da69fcb93a"],"moveResults":["9b55e0da69fcb93a"],"noXpOnMiss":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Danger Sense (The Fox)
 	"iOqv5jLvmBVcdOKk": {"description":["864faad3fd8b28db"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Rise Like the Sun (The Lightbearer)
 	"Ip3LS7VT6yQczlh0": {"description":["422ccf8d38620040"]}, // Mental Map (The Ranger)
+	"iqh4gVJjrsMnTvnR": {"artifactLore":["9b55e0da69fcb93a"],"note":["fa65a0c49fbb1c3e"]}, // Sheep
 	"isHDlP9j3OEKCHkn": {"description":["b59b0f0667d101ef"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Suck the Poison Out (The Blessed)
 	"iv2q1JFvZ8iOmdlx": {"description":["f1ac6aec3dd9d16b"]}, // Hound of Aratis (The Judge)
 	"IWCVS4eWhMtWD8Ry": {"description":["f557e12c62e348f4"]}, // Big Magic (The Blessed)
-	"j1r2vdgzBCa2IbJa": {"note":["b4a3630baf4cd302"]}, // A 2-foot length of chain, the links made of stone-hard dark ice, bronze clasps at either end
-	"J6d3hF9dyP7Ijr4V": {"artifactLore":["9b55e0da69fcb93a"],"note":["940459d9f0c2193d"]}, // Power-crystal
+	"IZJe06QLrZ4asbVT": {"artifactLore":["9b55e0da69fcb93a"],"note":["a615e67cc262931d"]}, // A maul of black iron
+	"j1r2vdgzBCa2IbJa": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4a3630baf4cd302"]}, // A 2-foot length of chain
+	"J6d3hF9dyP7Ijr4V": {"artifactLore":["0273c84d9486199e","9b55e0da69fcb93a"],"note":["940459d9f0c2193d"]}, // Power-crystal
 	"jGkxPPkiENIBym14": {"moveResults":["58847b3f4193e06c"],"moveResults.failure":["c37fae82cd8d4dd4"]}, // Deploy
 	"JGpWqPlx9AtQ40ZM": {"description":["63befaaf86fbebb0"],"requirement":["9b55e0da69fcb93a"]}, // Giant Slayer (The Ranger)
-	"Jjj9sY0abWg5nBgj": {"artifactLore":["9b55e0da69fcb93a"]}, // A severed, three-fingered hand of a stone construct
+	"jht3X13npgW2zMj5": {"note":["f47c929056ac8436"]}, // Spear
+	"Jjj9sY0abWg5nBgj": {"artifactLore":["798638bff8131d6e","9b55e0da69fcb93a"]}, // A severed, three-fingered hand of a stone construct
+	"JkqH3MB9n7IWUSmT": {"note":["4b6c34998c8038f1"]}, // Empty book of parchment
 	"JNA1F4i37RPxn4lt": {"description":["6ed6a5fe819297cc"]}, // Inquiring Minds (The Would-Be Hero)
-	"JwWgdnhgE93HJcOa": {"artifactLore":["9b55e0da69fcb93a"],"note":["ea06f396b7b78e43"]}, // A silver mirror
-	"JwwUTcaL6pLqY7om": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae","f0c2159f2083d026"]}, // Length of braided leather
+	"jOkYRBMeyyMDHqJ3": {"artifactLore":["9b55e0da69fcb93a"],"note":["92b4f6b2cda2c97d"]}, // Instrument
+	"JoLoaeTOdoe5c3ve": {"note":["9b55e0da69fcb93a"]}, // Wheelbarrow
+	"jpfvxg3PYwfO8Zlu": {"artifactLore":["9b55e0da69fcb93a"]}, // An oversized aetherium spear-head
+	"JQTFjmsn9dLVIdVu": {"artifactLore":["9b55e0da69fcb93a"],"note":["9b55e0da69fcb93a"]}, // Purse of coppers
+	"JwWgdnhgE93HJcOa": {"artifactLore":["095338384177ed6b","9b55e0da69fcb93a"],"note":["ea06f396b7b78e43"]}, // A silver mirror
+	"JwwUTcaL6pLqY7om": {"artifactLore":["9b55e0da69fcb93a","f6ce571d52779aeb"],"note":["a135501fd171ddae","f0c2159f2083d026"]}, // Length of braided leather
 	"jwxIrxcbhxccd8XZ": {"description":["2d02fec4cfbf17c4"],"isStartingMove":["9b55e0da69fcb93a"]}, // Skill at Arms (The Fox)
 	"jXJdbY3uAAjM69C7": {"description":["18b15376fea2bd28"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Borrow Power (The Blessed)
-	"Jy6a2IqhCk11C5tw": {"note":["e49801a027bb8f49"]}, // A glass orb, full of swirling mists and infinite depth; fills the heart with cathartic, yearning sorrow
+	"Jy6a2IqhCk11C5tw": {"artifactLore":["9b55e0da69fcb93a"],"note":["e49801a027bb8f49"]}, // A glass orb
 	"jyPjlIlYSYhJ1h5B": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["a388ce00cef42a88"],"requirement":["9b55e0da69fcb93a"]}, // Arts of War (The Marshal)
+	"K2AGlqAXk8olzTQf": {"artifactLore":["9b55e0da69fcb93a"],"note":["812a5b19b5636367"]}, // A human(ish) skull
 	"k3Gxvq9DqVfRwh4n": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["14d86d7d0883b08c"],"requirement":["9b55e0da69fcb93a"]}, // Wild Soul (The Blessed)
-	"K5JeYLF05a5msPJU": {"artifactLore":["9b55e0da69fcb93a"],"note":["9a1c2a8e32e2678b","b0334e0309868824"]}, // A chalky potion
-	"K6isqsLs6AOOGziv": {"artifactLore":["38af26721bdf9eed","9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"]}, // A wooden mask
+	"K5JeYLF05a5msPJU": {"artifactLore":["41a270864cca9f0e","9b55e0da69fcb93a"],"note":["9a1c2a8e32e2678b","b0334e0309868824"]}, // A chalky potion
+	"K6isqsLs6AOOGziv": {"artifactLore":["38af26721bdf9eed","9b55e0da69fcb93a","b1d7872fe5d613a6"],"note":["b4f5296a3f26b8bd"]}, // A wooden mask
+	"k7Gdp0CXP9K63LSF": {"note":["2c1fc72e450b75d7"]}, // Knife or dagger
+	"K8ffUF0eWIXiiQE8": {"note":["9b55e0da69fcb93a"]}, // Vial of ink and quills
 	"KAM6qSIf50NlmciP": {"description":["aaabb84ef35c9dce"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Veil (The Blessed)
-	"kfXwdOzhnvm3MPuk": {"artifactLore":["9b55e0da69fcb93a"]}, // A silver-alloy dagger
+	"kDa9U4UqGWlG6g3O": {"artifactLore":["9b55e0da69fcb93a"],"note":["bd2bcc39b896826f"]}, // Common trade tools
+	"kfXwdOzhnvm3MPuk": {"artifactLore":["9b55e0da69fcb93a","9fc05f2fb1b32bd4"]}, // A silver-alloy dagger
+	"kkGeVEL2ADQnwEht": {"artifactLore":["9b55e0da69fcb93a"],"note":["dd5840b855e63c6d"]}, // Common bronze weapons
 	"klmn4WX8Hvl1HRzk": {"description":["ef771fe5601af408"],"requirement":["9b55e0da69fcb93a"]}, // Speak Truth to Power (The Would-Be Hero)
-	"KpZojY1cQCj96etf": {"artifactLore":["9b55e0da69fcb93a"],"note":["a8fdcd42ea8e1a13"]}, // A black menhir
-	"Ksu11EkTtXjzYGdx": {"artifactLore":["9b55e0da69fcb93a"]}, // A pot full of dust
+	"KmKo3wiIY5dst3fs": {"note":["70a83694a89e521d"]}, // A small lump of aetherium
+	"KpZojY1cQCj96etf": {"artifactLore":["1fd03decb1add076","9b55e0da69fcb93a"],"note":["a8fdcd42ea8e1a13"]}, // A black menhir
+	"Ksu11EkTtXjzYGdx": {"artifactLore":["730fbabea1aad096","9b55e0da69fcb93a"],"note":["5ad13378d3892fb9"],"resource":["27e991406bc00e4a"],"resource.labels":["d8c46d255e812572"]}, // A pot full of dust
 	"KvYIvFDmYMqh6Pi7": {"description":["e7f433a543c0a721"],"requirement":["9b55e0da69fcb93a"]}, // Parry & Riposte (The Fox)
-	"kXF8rkngqh16VAsd": {"artifactLore":["9b55e0da69fcb93a"],"note":["9249c9dc54be485d"]}, // A tightly-woven net
+	"kXF8rkngqh16VAsd": {"artifactLore":["9b55e0da69fcb93a","a7b524f9c428230b"],"note":["9249c9dc54be485d"]}, // A tightly-woven net
 	"L3QH1rp2s7LSwP2p": {"description":["98f8ab8f5850b8dd"]}, // Aid
 	"lBhOp1aubXnwRNU6": {"description":["bd49a25886d3b54d"]}, // A Candle Against the Dark (The Lightbearer)
 	"lBkGJR5gEULf7Lp3": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Lightbearer)
 	"lcl9yVmc6rXMpZGL": {"description":["9e2604142dcd1db8"]}, // Truth or Consequences (The Judge)
 	"leb4lnFqHnuw8njh": {"description":["41daee7a04b43e79"]}, // Terror on the Field (The Heavy)
-	"LERW7CYftD1ESbtP": {"note":["860d1e12721f7ef1"]}, // A makerglass jar with a threaded lid, seals airtight
+	"LERW7CYftD1ESbtP": {"artifactLore":["9b55e0da69fcb93a"],"note":["860d1e12721f7ef1"]}, // A makerglass jar with a threaded lid
 	"Lg2Ad25RoYTQsG7C": {"description":["3bd621518e2ce897","7a2eefb07cbbc982"],"requirement":["9b55e0da69fcb93a"]}, // Binding Arbitration (The Judge)
 	"LKNID0cck5DZ96aq": {"description":["1586ef08acd9d0e3"]}, // Magpie (The Seeker)
 	"LMXfwKNXw4TnUrgb": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Heavy)
-	"ln2rXVGKgLIQkMsB": {"artifactLore":["9b55e0da69fcb93a"]}, // A tall, thick, gnarled tree bearing large, delicious fruits in early autumn. Provides as many provisions
+	"ln2rXVGKgLIQkMsB": {"artifactLore":["9b55e0da69fcb93a","d438bc38c11ba906"],"resource":["02d137faf158ab76"],"resource.labels":["6d4e86868b07128c"]}, // A tall, thick, gnarled tree
 	"lR7rI0JjOeBXBeBM": {"description":["17a992b18f6b0193"]}, // Consecrated Flame (The Lightbearer)
 	"LTBDS0OkamjdjUJ5": {"description":["14bb9036e17a216b"]}, // Frosty (The Heavy)
 	"lTKIGlPlxr8DuGH0": {"description":["5888561464807c6d"],"maxLoad":["9b55e0da69fcb93a"],"requiresUnarmored":["9b55e0da69fcb93a"]}, // Uncanny Reflexes (The Heavy)
 	"ltSljHfKBrI72uiz": {"description":["c7ac20cd792d3b67"],"resource":["9b55e0da69fcb93a"]}, // Conduit of Power (The Seeker)
+	"lvjpuQKOS9e1Sg2X": {"artifactLore":["9b55e0da69fcb93a"]}, // An ingot of pure aetherium
 	"LwKIwb1tIM0J80f3": {"description":["1a3925ff9f5662c6"]}, // Seasons Change
-	"LZDdB5JJFPUPkcF4": {"note":["5f74d3aaf0927457"]}, // A few bolts of linen, dyed the color of rain
-	"M0pLwtHqqQqvEj9q": {"artifactLore":["9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"]}, // A hunk of amber
+	"LZDdB5JJFPUPkcF4": {"artifactLore":["9b55e0da69fcb93a"],"note":["5f74d3aaf0927457"]}, // A few bolts of linen
+	"lzMD4MKIzCYYkOdr": {"artifactLore":["9b55e0da69fcb93a"]}, // A large, clear bottle
+	"M0pLwtHqqQqvEj9q": {"artifactLore":["502efd6396cd6a5e","9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"]}, // A hunk of amber
 	"m7dxJTPCmAMPrznh": {"description":["af0ad1ec2d416119"]}, // Animal Companion (The Ranger)
+	"m8zr4fY0kCw69ZhJ": {"artifactLore":["9b55e0da69fcb93a"]}, // A big brass locket
 	"mcS781Jz8M34DhJZ": {"description":["05289d71d45c5beb"],"requirement":["9b55e0da69fcb93a"]}, // Potent Workings (The Blessed)
+	"MeR3pzh84KpLMcNf": {"note":["72ef05f0883fd167"]}, // Barrel of fine whisky
+	"mhcOqzmNknUsR8t6": {"artifactLore":["9b55e0da69fcb93a"],"note":["c2cb702c9de42710"]}, // A drum
 	"MJBjm8a0y7pWD3ad": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Ranger)
+	"mMGQPdBMfuvXOnP8": {"artifactLore":["9b55e0da69fcb93a"]}, // A few bolts of canvas
 	"Mo24cH3bCYVLBQAQ": {"description":["5fc470346b8d10b7"],"requirement":["9b55e0da69fcb93a"],"resource":["9b55e0da69fcb93a"]}, // Walk It Off (The Ranger)
 	"MOzUO2QGbfaRFQAT": {"description":["4131fba2932d85b2"]}, // Censure (The Judge)
 	"MwKVWwhhZJBqEbyl": {"description":["3e0b4f7661aa8052"]}, // In Over Your Head (The Would-Be Hero)
 	"MY4XeeKb79OIXVkI": {"resource":["9b55e0da69fcb93a"]}, // Bolster
 	"MyDxD5e0USjuy7eQ": {"description":["97eada97530893f3"]}, // Many Hands Make Light Work (The Judge)
-	"N3UcKa29JzFmOTZj": {"note":["b6d22d33cf16f5f1"]}, // A sacred pouch of rune-stitched drakeskin; when sealed, nothing within can be detected or found by magic, nor can anything within escape or affect the outside world
+	"N3UcKa29JzFmOTZj": {"artifactLore":["9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"]}, // A sacred pouch of rune-stitched drakeskin
 	"ndKDbZu2HBCLBYlO": {"description":["79392f637c618a4e"],"resource":["063e87896b04f06c","9b55e0da69fcb93a"],"resource.spendOptions":["9b55e0da69fcb93a"]}, // Front Line Leader (The Marshal)
 	"nDLCu4Z1SRjfmPo8": {"description":["3110d5368021b3bc"],"requirement":["9b55e0da69fcb93a"]}, // Deep Insight (The Seeker)
-	"nDqdBjKauPeeHSJo": {"note":["06f405a922b7f599"]}, // Aetherium-tipped javelins
+	"nDqdBjKauPeeHSJo": {"note":["06f405a922b7f599","79700eb1af6b9c89"]}, // Aetherium-tipped javelins
 	"neGpOwh9eu4Tysvz": {"description":["d3cb025c488b6de0"]}, // Big Game Hunter (The Ranger)
 	"nEjSief73nqQ530K": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Blessed)
-	"nejYNfn0HsBlKb9Q": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A tattered standard
+	"nejYNfn0HsBlKb9Q": {"artifactLore":["9b55e0da69fcb93a","9ff717aef87b70cd"],"note":["a135501fd171ddae"]}, // A tattered standard
 	"NEnTApDVxnz1IBX6": {"description":["e7b271ab5eaadade"],"maxLoad":["9b55e0da69fcb93a"]}, // Stalker (The Ranger)
 	"nGlaIZnRGe8UWy5X": {"description":["0ef7ce5aae25af6f","231c2059d82a6868","b6176a14fdca1fb9"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Improvise (The Seeker)
+	"nGqi7w4e4pxskC1I": {"artifactLore":["9b55e0da69fcb93a"],"note":["e93795dff59dc623"]}, // Dog
 	"NIzfTEDyTEujEV6M": {"description":["cdb87940e439e300"],"moveResults":["9b55e0da69fcb93a","a4c1c999bee5335a","f34e17437125ec0c"],"moveResults.failure":["1ead896994706904","f9081e938505b209"],"moveResults.partial":["0100cee476551cf5"],"moveResults.success":["d5b679e8f5e72003"],"rollType":["9b55e0da69fcb93a"]}, // Interfere
-	"nPFz46PDjqipVJIq": {"armor":["63ff56ca08cf6783"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["508c6d5b50db4c54"]}, // Vest, brigandine, or fancy gambeson
+	"nPFz46PDjqipVJIq": {"armor":["63ff56ca08cf6783"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["508c6d5b50db4c54"],"note":["cc8c68294bcfd780"]}, // Vest, brigandine, or fancy gambeson
 	"NtXeW4sxW5Emf6SM": {"description":["0791c4a8f60ffa68"],"requirement":["9b55e0da69fcb93a"]}, // Noble Mien (The Marshal)
-	"NUBiXOlvgzuXe9Kx": {"note":["34937880fbd2c8dd"]}, // A bronze ring with an emerald the size of an acorn; its wearer ages not, but the years catch up all at once if removed
+	"NUBiXOlvgzuXe9Kx": {"artifactLore":["9b55e0da69fcb93a"],"note":["34937880fbd2c8dd"]}, // A bronze ring with an emerald the size of an acorn
 	"NVLXosgPtJr4Mf0D": {"description":["224262dde67c12cf"],"requirement":["9b55e0da69fcb93a"]}, // Overchannel (The Seeker)
+	"Nwwmq6OLkTkx9NIQ": {"artifactLore":["9b55e0da69fcb93a"],"note":["e58cb2b0daca75dc"]}, // Mess kit
 	"nx8sG4nnyJvAxi9q": {"description":["7eae017dfedbdcdd"]}, // Survivalist (The Ranger)
-	"Nygqnt75BujFxWXg": {"artifactLore":["9b55e0da69fcb93a"]}, // Bright-sticks
-	"oBWE6BKGw664x2SW": {"note":["c30befd54358df97"]}, // A circle of bronze sigils two paces wide, inlaid into a stone floor; blessed by Helior, a ward against spirits of darkness
+	"Nygqnt75BujFxWXg": {"artifactLore":["9b55e0da69fcb93a","c1aeb70d6bac21aa"]}, // Bright-sticks
+	"O2qGFq562dfOB1rc": {"artifactLore":["9b55e0da69fcb93a"],"note":["bb91a3fab96e67c8"]}, // Pig
+	"oBWE6BKGw664x2SW": {"artifactLore":["9b55e0da69fcb93a"],"note":["c30befd54358df97"]}, // A circle of bronze sigils two paces wide
 	"Oce11ed2mcbje82N": {"description":["6ba09784808ceee7"],"moveResults":["eebbb92bd29ac308"],"moveResults.failure":["90c30a0b86272d53"]}, // Trade & Barter
+	"oCLrZ3aWZkSBvrjn": {"artifactLore":["9b55e0da69fcb93a"],"note":["07cd1a4f21814986"]}, // Short sword
 	"OfRcEbjujQyVhOlK": {"description":["2c4fba4721b22172","8f48766b55c4db42"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Shake It Off (The Marshal)
 	"oGyDrbBHspOoVvUP": {"description":["a412282ba8dfb97d"],"requirement":["9b55e0da69fcb93a","a5e17973decd1057","eac5dd1efa477c00"]}, // Musclebound (The Heavy)
+	"OhbVrpoiVgRV5IfL": {"note":["b2c3b6d230cb1f73"]}, // Mace or flail
+	"ohQJuoELiPbHIh6g": {"note":["9b55e0da69fcb93a"]}, // Firkin of fine whisky
 	"OHUi25JGAmSYUGYZ": {"description":["d852431f526bd48d"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Work With What You've Got (The Seeker)
+	"ohXoTH35Fz2IeEZL": {"artifactLore":["9b55e0da69fcb93a"]}, // A deep, round brass bowl
 	"OkB4j911pvrUlzrb": {"description":["6d95b21da652761f"]}, // Laugh at Danger (The Fox)
+	"On9lgMyDW0xTrzCN": {"artifactLore":["9b55e0da69fcb93a"]}, // Fine funerary goods
 	"Oq3u7Yggws0bML9j": {"description":["a12187bca96dba19"],"resource":["35b54538bf70d268"],"resource.max":["ed2546d8e4fa6648"],"resource.title":["66138dab1026951a"]}, // Guardian (The Heavy)
-	"osG8mD4RoTBQtyft": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A forked stick of redwood
+	"osG8mD4RoTBQtyft": {"artifactLore":["9b55e0da69fcb93a","c549e5f08e80cfb2"],"note":["a135501fd171ddae"]}, // A forked stick of redwood
 	"p5B1Id9Z850kEnyd": {"resourceFirst":["9b55e0da69fcb93a"]}, // Oil lamp
-	"Pa96NbtVWydsPPxA": {"artifactLore":["9b55e0da69fcb93a"],"note":["c4375bd2fd395914"]}, // A bejeweled helm
-	"PdplNc1dfxjdHMUp": {"artifactLore":["9b55e0da69fcb93a"],"note":["266cb4906302176a"]}, // A large urn
+	"P6ihgIqLSmNqE40f": {"artifactLore":["9b55e0da69fcb93a"]}, // Mallet
+	"Pa96NbtVWydsPPxA": {"artifactLore":["676a70714e087aec","9b55e0da69fcb93a"],"note":["7060142c70775244","c4375bd2fd395914"]}, // A bejeweled helm
+	"PdplNc1dfxjdHMUp": {"artifactLore":["773f8fabd57a3d75","9b55e0da69fcb93a"],"note":["266cb4906302176a"]}, // A large urn
 	"pFtnrGUmaBTMeRl6": {"description":["db6eff463432b234"]}, // Lightning Rod (The Blessed)
+	"PGzR1Iv8bh4qlL9q": {"artifactLore":["9b55e0da69fcb93a"],"note":["47e62504b7319f7d"]}, // Metal tools
+	"pHNwzHxEoWdg6vhj": {"artifactLore":["9b55e0da69fcb93a"],"note":["7b68a42032a89c35"]}, // 2d4 vials of misty liquid
 	"pJjxxwiK9dCJ3ibx": {"description":["f9c888175e0c1b82"]}, // Predator (The Ranger)
 	"PoIWU6Qdplkm9Dd0": {"description":["bacd441dab33cac3"]}, // Vision Unclouded (The Judge)
+	"PPgdzUvZ3gpmmICi": {"artifactLore":["9b55e0da69fcb93a"],"note":["26fae864d5146a1f"],"resource":["2b73614f98bf4f50"],"resource.labels":["2df2a9e132d30ad6"]}, // Spare parts for wagon/cart/sleigh
 	"Pq4wRt7yUz2xNv8K": {"resource":["8da8ea0f30995fa1"],"resource.uncapped":["9b55e0da69fcb93a"]}, // Poltergeist (ghost)
+	"PuDCCRnGEY59YVkQ": {"note":["9b55e0da69fcb93a"]}, // Handful of silvers
+	"PysepsFvW8qJGPHy": {"artifactLore":["9b55e0da69fcb93a"],"note":["4d348becfdc1496b"]}, // A chunk of red crystal
 	"PYXUWkHmFT4B9HcH": {"description":["b665d5d41ec3ced8"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Burgle (The Fox)
 	"PzaeSTkTKEUy9CHN": {"description":["abd57c96c1e47b77"]}, // Underestimated (The Would-Be Hero)
 	"pZIRgdcOK60QDeAw": {"asterisk":["25857b07fb89e481"],"description":["31e1081629aac7bc"],"requirement":["9b55e0da69fcb93a"]}, // Undaunted (The Would-Be Hero)
-	"q4BINPFQRpY3I3lU": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // Floating sash
+	"q4BINPFQRpY3I3lU": {"artifactLore":["6f900bd5820fd6be","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // Floating sash
+	"qcTBaH7ZIRU8VVQm": {"note":["9b55e0da69fcb93a"]}, // Wax tablet & stylus
 	"qeSBw9LJgFxbdZaO": {"description":["1df6fb1cf55babde"],"requirement":["9b55e0da69fcb93a"]}, // Nemesis (The Heavy)
-	"QkbEOpk1UQFbCLsx": {"artifactLore":["9b55e0da69fcb93a"]}, // A wooden idol of the Lady of Crows
+	"QkbEOpk1UQFbCLsx": {"artifactLore":["9b55e0da69fcb93a","f2147e95dfeabafa"]}, // A wooden idol of the Lady of Crows
 	"qnCMIiMtAgXR9osX": {"description":["147363c8942a19a4"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Call the Shot (The Ranger)
+	"QNGhdONwepef4tEJ": {"note":["58dd2f7079d894ec"]}, // A necklace of broken promises
 	"qNgmBPFXTI5apdh8": {"description":["fbe7866326ec9c7f"],"requirement":["9b55e0da69fcb93a"]}, // Armistice (The Judge)
-	"qsTKKwn5DEshIkvS": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"]}, // A crown of flowers
+	"QPtDu7W7eaDNKgeI": {"note":["72ef05f0883fd167"]}, // Surplus of trade goods
+	"qsTKKwn5DEshIkvS": {"artifactLore":["9b55e0da69fcb93a","e2ada4d80e1d49d0"],"note":["b4f5296a3f26b8bd"]}, // A crown of flowers
 	"QuDZOteoIaKUSNqk": {"description":["1b79c1050006732e"],"moveResults":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"],"resource":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Prepare a Welcome (The Marshal)
-	"QVPaTksadQS0KERp": {"artifactLore":["9b55e0da69fcb93a"],"note":["3974ed64b21a0881"]}, // Crystal knife
+	"QVPaTksadQS0KERp": {"artifactLore":["6b0f5c6da4cf3f3e","9b55e0da69fcb93a"],"note":["3974ed64b21a0881"]}, // Crystal knife
+	"qx5yJjCzMCRTaDGo": {"artifactLore":["9b55e0da69fcb93a"]}, // A pouch of pink salt
 	"RbvyaxuR9UQDLXPY": {"description":["0c58f537ecb36613"]}, // Wild Speech (The Ranger)
+	"RHi5fWUQBGMHYipw": {"artifactLore":["9b55e0da69fcb93a"],"note":["4fe619955e7acfe8"]}, // Giant-sized robes of strange silk
 	"rkjm68zDt8E9Sq1K": {"crossPlaybook":["9b55e0da69fcb93a"],"description":["dc170dfd50a1710f"],"requirement":["9b55e0da69fcb93a"]}, // Versatile (The Would-Be Hero)
 	"RktcnT4RufsMLv2D": {"description":["2d6279626396d278","5f475d4a94815097"],"moveResults":["1e73e7ff41664eb4","434f878ef3697949","67da03ed7cf8a9e4","8b5a0de788baa6fa","9b55e0da69fcb93a"],"moveResults.failure":["4e7ff338fcf752ab","86d3135f4e3dae97"],"moveResults.partial":["157a0300b792ab55","2a16aec09dfd6aac","e4502454048a8e8f"],"moveResults.success":["75bba95f5f10655a"],"rollType":["9b55e0da69fcb93a"]}, // Let Fly
-	"rkvsXJuf2j5LwYZY": {"artifactLore":["9b55e0da69fcb93a"]}, // A Maker-era gold coin
-	"rLLH7zAcy5tnkelu": {"artifactLore":["9b55e0da69fcb93a"]}, // A scroll
+	"rkvsXJuf2j5LwYZY": {"artifactLore":["9b55e0da69fcb93a","d594f0b9e4b635b0"]}, // A Maker-era gold coin
+	"rLLH7zAcy5tnkelu": {"artifactLore":["9b55e0da69fcb93a","b8c2e17f37c00741"],"note":["e221eb8cb43336da"]}, // A scroll
 	"RMiLpt70Zmh8Dx6K": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Seeker)
+	"rO4McC8zqolO3VoN": {"artifactLore":["9b55e0da69fcb93a"]}, // A coat of scale armor for someone 20 feet tall
 	"RSU9hi365AvbQklT": {"description":["99cb3e2672f81a4a"]}, // Pathfinder (The Ranger)
-	"rTiXmSsshKDN5Ngp": {"artifactLore":["9b55e0da69fcb93a"],"note":["7dd175f6ab7e07cd"]}, // A small black sphere
+	"rTiXmSsshKDN5Ngp": {"artifactLore":["4faa4decb6fc5dee","9b55e0da69fcb93a"],"note":["7dd175f6ab7e07cd"]}, // A small black sphere
 	"RUVgl5y0aHLgsBY3": {"description":["439dea9075408879","b83d69004386c29d"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // We Happy Few (The Marshal)
+	"S3fldzk1NfCl6UMZ": {"artifactLore":["9b55e0da69fcb93a"]}, // A fulgurite
 	"s4llKpnGl7a1tMkH": {"description":["542fc9b95f6261e6","866255112227cff6"],"markBudget":["9b55e0da69fcb93a"],"markOptions":["9b55e0da69fcb93a"]}, // Well Versed (The Seeker)
-	"sDrBfbwodHRYgU6x": {"artifactLore":["9b55e0da69fcb93a"],"note":["372462cf987e0b3d"]}, // A flawless vase
+	"SaiiuRnFRbXyLG9Z": {"artifactLore":["9b55e0da69fcb93a"],"note":["9a6ff973442faa53"]}, // A pouch of odd, white coins
+	"sDrBfbwodHRYgU6x": {"artifactLore":["805d0df3eeecae2f","9b55e0da69fcb93a"],"note":["372462cf987e0b3d"]}, // A flawless vase
 	"seBhScpyvpVBa1K7": {"description":["47ad5955f7e2ceb8"],"requirement":["9b55e0da69fcb93a"]}, // Peace Through Strength (The Marshal)
 	"SFAAwxxxevJg4CVw": {"description":["39a86ea771f1eb0a"],"requirement":["9b55e0da69fcb93a"]}, // Magnificent Specimen (The Ranger)
-	"skbSQydkqZXwhWuo": {"artifactLore":["9b55e0da69fcb93a"]}, // A pile of coins, jewelry, art, and wonders
-	"srhgC5AzWoIslin2": {"artifactLore":["9b55e0da69fcb93a"],"note":["940459d9f0c2193d"]}, // Aetherium urn
+	"skbSQydkqZXwhWuo": {"artifactLore":["9b55e0da69fcb93a","e464e850bc69bf48"]}, // A pile of coins, jewelry, art, and wonders
+	"Sn7AAvoSh3IKrqy5": {"artifactLore":["9b55e0da69fcb93a"]}, // Mostly-buried skeleton of an elephant-sized beast
+	"sRGkJfIYaoivsn0H": {"artifactLore":["9b55e0da69fcb93a"],"note":["474e532f85e2c323"]}, // A stack of tin plates
+	"srhgC5AzWoIslin2": {"artifactLore":["9b55e0da69fcb93a","fdcf7580f130c5e5"],"note":["940459d9f0c2193d"]}, // Aetherium urn
 	"sSB6pBMcoXLLUigI": {"artifactLore":["9b55e0da69fcb93a"],"note":["6b5f86ce8419a325"]}, // Clockwork bird
-	"stFloraTwistPine": {"resource":["9b55e0da69fcb93a"]}, // Twisting Pine
-	"SzHhmB2AK2blfffl": {"artifactLore":["9b55e0da69fcb93a"],"note":["4613e45e7f9cb06a"]}, // A scarred slab of marble
-	"t2bcpuOgjybWnIWB": {"artifactLore":["9b55e0da69fcb93a"],"note":["79bb7911f1a21bd5"]}, // A pale wooden sword
+	"stFloraBrightbry": {"artifactLore":["9b55e0da69fcb93a"],"note":["21e2b1a71f3f0b3e"]}, // Brightberry
+	"stFloraElksheart": {"artifactLore":["9b55e0da69fcb93a"],"note":["3584ada576fb0155"]}, // Sleeping Elksheart
+	"stFloraHartwood1": {"artifactLore":["9b55e0da69fcb93a"],"note":["7a383fbcc1b4083b"]}, // Hartwood
+	"stFloraSnowember": {"artifactLore":["9b55e0da69fcb93a"],"note":["9bd072651abb9393"]}, // Snowembers
+	"stFloraTwistPine": {"artifactLore":["9b55e0da69fcb93a"],"note":["54df2475dd7c8f83"],"resource":["9b55e0da69fcb93a"]}, // Twisting Pine
+	"stFloraVantaBlad": {"artifactLore":["9b55e0da69fcb93a"],"note":["ef94ba39a1e304bf"]}, // Vanta's Blade
+	"stFloraVioletLot": {"artifactLore":["9b55e0da69fcb93a"],"note":["a14d480c0b9d9ff7"]}, // Violet Lotus
+	"stGearProvisions": {"artifactLore":["9b55e0da69fcb93a"],"note":["e8c5a27f15254e71"],"resource":["00fa747dd44eb4b4"],"resource.labels":["9b55e0da69fcb93a"]}, // Provisions
+	"SzHhmB2AK2blfffl": {"artifactLore":["0859694df4b10565","9b55e0da69fcb93a"],"note":["4613e45e7f9cb06a"]}, // A scarred slab of marble
+	"t1OGMmjxWkI9X7H6": {"artifactLore":["9b55e0da69fcb93a"],"note":["94a4049959f3d75a"]}, // Uncommon trade tools
+	"t2bcpuOgjybWnIWB": {"artifactLore":["4607ee6d47fa339f","9b55e0da69fcb93a"],"note":["79bb7911f1a21bd5"]}, // A pale wooden sword
 	"T55Yc4AOq4v4Vr1L": {"description":["193ec17b6fa195c4"],"requirement":["9b55e0da69fcb93a"]}, // Steadfast Guardian (The Heavy)
 	"tBzlVJepsoDqRKgf": {"description":["1f92aa569201dcd2","b829ece8a4520885","dc06c419668ff8dd"],"shieldLoadReduction":["9b55e0da69fcb93a"]}, // Armored (The Heavy)
-	"TFEZOP6vJhVW4NPE": {"artifactLore":["9b55e0da69fcb93a"],"note":["e21e4dac6d8a7c59"]}, // Moonlight raiment
+	"TFEZOP6vJhVW4NPE": {"artifactLore":["9b55e0da69fcb93a","a4bfc3d3687b0992"],"note":["e21e4dac6d8a7c59"]}, // Moonlight raiment
 	"TIfL2r5pLPr54qrC": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Judge)
 	"tJWX5L9afuwMf4Mv": {"description":["80caa0711918d650"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // The Hammer and the Book (The Judge)
 	"tk70WRp9TDpkGjOX": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Judge)
 	"TkrE2Vlk4IBONrpw": {"description":["e6d1f333427be4ee"],"resource":["92e9aa72b3564702","9b55e0da69fcb93a"],"resource.spendOptions":["9b55e0da69fcb93a"]}, // Stentorian (The Marshal)
+	"TlhM7L0sBcoGojAj": {"artifactLore":["9b55e0da69fcb93a"]}, // Big wooden bowl and lid
 	"tLTyWFFkpaiArJLS": {"description":["ea302b78ad88bfce"],"moveResults":["1cf59fd866245065","203463773265e4d4","6d5fb1769efaa074","9b55e0da69fcb93a"],"moveResults.failure":["0a7a0cc51ace9a38","4d567b8e3e8a3878","e3b8ba7519cb383f"],"moveResults.partial":["a6d30d56cd0e8afd","c10197e344a23f39"],"moveResults.success":["fdad8793c36bf62d"],"rollType":["2bb07176aee9f990","9b55e0da69fcb93a"]}, // Know Things
-	"TMCC3v4X3buuneRA": {"artifactLore":["9b55e0da69fcb93a"],"note":["4613e45e7f9cb06a"]}, // A big stone coffer
-	"TmZSufEIWe4jCbJc": {"artifactLore":["9b55e0da69fcb93a"],"note":["bb98789f0663905c"]}, // A fang-dagger
-	"tr43tf4n1Uw4rwQn": {"artifactLore":["9b55e0da69fcb93a"],"note":["399b10081e2c8cd8"]}, // Storm-cloud potion
+	"TMCC3v4X3buuneRA": {"artifactLore":["4ddee0306702118c","9b55e0da69fcb93a"],"note":["4613e45e7f9cb06a"]}, // A big stone coffer
+	"TmZSufEIWe4jCbJc": {"artifactLore":["9b55e0da69fcb93a","e2ea70d07fe7ed9e"],"note":["333eb61f71d2f180","bb98789f0663905c"]}, // A fang-dagger
+	"tQAuzSsJimAQ8yRV": {"note":["4b6c34998c8038f1"]}, // A few sheets of fine vellum
+	"tr43tf4n1Uw4rwQn": {"artifactLore":["2d584671264d37c5","9b55e0da69fcb93a"],"note":["399b10081e2c8cd8"]}, // Storm-cloud potion
+	"TtNZPHaQ0Jt7Qg84": {"artifactLore":["9b55e0da69fcb93a"],"note":["fa65a0c49fbb1c3e"]}, // Goat
 	"tueXTjs3ajqeueb7": {"description":["8810f3d5158a7663"],"requirement":["9b55e0da69fcb93a"]}, // Voice of the Earth Mother (The Blessed)
 	"twimWuMSalss6cbe": {"description":["1680c1b4e9c91406","4f0e6497f7f41fe3"],"moveResults":["6fc6eeffb00efd30","b914df7b477aafbc"],"moveResults.failure":["b9f4c66d9d30ccbf"],"moveResults.partial":["c016b91d19905417"],"moveResults.success":["a9a42ce0ea187ba1"]}, // Seek Insight
+	"tzQPxC5HChpoevbL": {"note":["9b55e0da69fcb93a"]}, // Empty book of fine vellum
 	"U0ROqji2xSlw9FH0": {"description":["4549b50c94c88e17","6f89bee9f1b2adb3"],"markBudget":["9b55e0da69fcb93a"],"markOptions":["9b55e0da69fcb93a","b14c9786f55bccd6","f50a5216b9968726"],"requirement":["9b55e0da69fcb93a"]}, // Veteran Crew (The Marshal)
 	"u1pWwmVhFAQKpk2w": {"description":["b5975fe18055a0f2"]}, // Read the Land (The Marshal)
 	"u2nkZprP7QB1WAK4": {"description":["5c875182cc3ebe6a"],"requirement":["9b55e0da69fcb93a"]}, // Burn Twice as Bright (The Lightbearer)
-	"uaci0Y9LpPjxDkVV": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A stone cup
+	"uaci0Y9LpPjxDkVV": {"artifactLore":["980fe5a86c571daf","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A stone cup
 	"ubSXS6wzd9cDwBeb": {"description":["7afc89be64358dcd"],"requirement":["9b55e0da69fcb93a"]}, // Pants on Fire (The Fox)
 	"uDPisWIHZoHzYIdU": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A spindle of fine thread
-	"UpkDyr7OSJoRu1XX": {"armor":["ba5b002b88788c2a"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["ed2546d8e4fa6648"]}, // Cuirass, boiled leather
-	"uS7XpW0fGPrVfklW": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae","f6ac61117efd0650"]}, // Bloodshot amber each
+	"UGT10stU8MfkduhV": {"artifactLore":["9b55e0da69fcb93a"]}, // A little jar of honeyed words
+	"UpkDyr7OSJoRu1XX": {"armor":["ba5b002b88788c2a"],"armor.base":["9b55e0da69fcb93a"],"armor.modifier":["ed2546d8e4fa6648"],"note":["9b55e0da69fcb93a"]}, // Boiled leather cuirass
+	"uS7XpW0fGPrVfklW": {"artifactLore":["9b55e0da69fcb93a","cafece2c1e879e01"],"note":["a135501fd171ddae","f6ac61117efd0650"]}, // Bloodshot amber
 	"uUcQjFQ0cXVXM1Nh": {"description":["b503df6505217849"]}, // Sage Advice (The Seeker)
 	"UUeb7pJzGvgvwTtk": {"description":["594a3b54f5ba4d44"]}, // For the Greater Good (The Judge)
+	"uuQBVifMufJzXkpi": {"artifactLore":["9b55e0da69fcb93a"],"note":["76390ada25b7ad8e"]}, // Bendis root
 	"UXaZl9wsxRd0enVl": {"description":["1f92aa569201dcd2","b829ece8a4520885","dc06c419668ff8dd"],"shieldLoadReduction":["9b55e0da69fcb93a"]}, // Armored (The Judge)
-	"V1Tu6v3njniLagvY": {"artifactLore":["9b55e0da69fcb93a"]}, // A silver chalice
+	"V1Tu6v3njniLagvY": {"artifactLore":["9b55e0da69fcb93a","d0c2597348635039"]}, // A silver chalice
+	"V5pTwtPawmvd8w8a": {"artifactLore":["9b55e0da69fcb93a"]}, // A pair of mammoth tusks
 	"VcOmrYAfzlW920BT": {"description":["22658893776e3041"],"requirement":["9b55e0da69fcb93a"]}, // Cheap Shot (The Fox)
 	"vDNYfMHNsDZlsV3z": {"description":["0e618e237c5ca90f"]}, // Something to Remember Me By (The Would-Be Hero)
-	"VFCznG68HQZZimTO": {"artifactLore":["9b55e0da69fcb93a"],"note":["088d6d70cf9a593f"]}, // A child-sized golden statue
+	"VFCznG68HQZZimTO": {"artifactLore":["2e71c14d2f9f87ac","9b55e0da69fcb93a"],"note":["088d6d70cf9a593f"]}, // A child-sized golden statue
 	"VKEd6LtQz2hWXLPt": {"description":["f350066f933e340b"],"maxLoad":["9b55e0da69fcb93a"]}, // Free Running (The Fox)
 	"VKpXZNF9sOweyGZc": {"description":["0da5e85883eb29bc"],"replaces":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"]}, // A Mighty Rampart (The Judge)
-	"VLB5LzxoiGFfWd3h": {"resourceFirst":["9b55e0da69fcb93a"]}, // Bullseye lantern
-	"VmEYGVmHclpw05nB": {"artifactLore":["9b55e0da69fcb93a"],"note":["bfb130690c70e2b6"]}, // Two mirrors (Flawless, silvered)
-	"VMmX9HLx1M7lkAj4": {"artifactLore":["9b55e0da69fcb93a"],"note":["b58e84f4d71946a0"]}, // The Three-star Crown
+	"VLB5LzxoiGFfWd3h": {"note":["0c3a84963ed2232e"],"resource":["081d7fa9011c3c02"],"resource.labels":["8865c741d898c6cd"],"resource.title":["b35c3bde00075ab1"],"resourceFirst":["9b55e0da69fcb93a"]}, // Bullseye lantern
+	"VmEYGVmHclpw05nB": {"artifactLore":["9b55e0da69fcb93a","f857460add5194fe"],"note":["bfb130690c70e2b6"]}, // Two mirrors (Flawless, silvered)
+	"VMmX9HLx1M7lkAj4": {"artifactLore":["9b55e0da69fcb93a","d1b55f242253983e"],"note":["b58e84f4d71946a0"]}, // The Three-star Crown
 	"vogvBKXKC2HC91aW": {"description":["cc4058298691635d"]}, // Fire Within (The Lightbearer)
+	"VoKENFFKBTABEMJV": {"artifactLore":["9b55e0da69fcb93a"]}, // An 8’ statue of an unknown goddess
+	"vOth1pBAgwMc6REI": {"artifactLore":["9b55e0da69fcb93a"]}, // Preserved chimera corpse
 	"VQeZJR3H4YBMiBol": {"description":["8c44660260afaa95"],"moveResults":["9b55e0da69fcb93a","c6098abf7e4976ff"],"moveResults.partial":["2797ae41aec95003"],"moveResults.success":["e10b2864c1dda1b2"],"rollType":["9b55e0da69fcb93a"]}, // Invoke the Sun God (The Lightbearer)
 	"Vt36ifwYDUmPeHtd": {"description":["7d4fbdee99b90bd8"],"requirement":["9b55e0da69fcb93a"]}, // Berserker (The Heavy)
+	"vupm7wkY3lSS0mQ2": {"artifactLore":["9b55e0da69fcb93a"]}, // A polished slice of agate the size of a dinner table
 	"VWdXUBBBlRm8BMaE": {"description":["5593030c7d023d22"]}, // Knowledge is Power (The Judge)
-	"vzdm7katNuvtlsFo": {"artifactLore":["9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"]}, // Brass sphere
+	"vzdm7katNuvtlsFo": {"artifactLore":["9144d93c4c094da1","9b55e0da69fcb93a"],"note":["b6d22d33cf16f5f1"],"resource":["307b5c323ac5a5b9"],"resource.labels":["d8c46d255e812572"],"resource.title":["2a46e237f4190e5d"]}, // Brass sphere
 	"w2qRwpajiqJ3y2md": {"description":["846214752cb283e4"],"requirement":["9b55e0da69fcb93a"]}, // Battle Dancer (The Fox)
 	"wevnxo6YBGFZvIWK": {"description":["e61d42ec7298e292"],"resource":["9b55e0da69fcb93a"]}, // Never Gonna Keep Me Down (The Would-Be Hero)
 	"wIewKvVsGhfgt8Ox": {"description":["d902a2aee0b3e4e3"],"resource":["9b55e0da69fcb93a"]}, // Piety (The Lightbearer)
 	"WJGspSDnBiZuCg1a": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Blessed)
-	"wjylT4EalkXAout7": {"note":["6e574085d69379ef"]}, // A lit oil lamp that consumes no oil; it will burn forever unless snuffed, blown out, or spilled
+	"wjylT4EalkXAout7": {"artifactLore":["9b55e0da69fcb93a"],"note":["6e574085d69379ef"]}, // A lit oil lamp that consumes no oil
 	"WlccEsJCVa5UhYSp": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Marshal)
-	"Woz8jXTOeG1I9Xqw": {"armor":["9b55e0da69fcb93a"],"artifactLore":["9b55e0da69fcb93a"]}, // A black iron hauberk
+	"Woz8jXTOeG1I9Xqw": {"armor":["9b55e0da69fcb93a"],"artifactLore":["1406341c96b1ceb3","9b55e0da69fcb93a"],"note":["babfe3308fc803ec"]}, // A black iron hauberk
 	"wPIleDw8aM1SUkxC": {"description":["63eac302b7eae0d9","9f05f1ee049ea9ee"],"markOptions":["9b55e0da69fcb93a"],"requirement":["9b55e0da69fcb93a"]}, // Potential for Greatness (The Would-Be Hero)
-	"wPm1IkZ34RpERvWK": {"artifactLore":["9b55e0da69fcb93a"]}, // A huge bronze gong
+	"wPm1IkZ34RpERvWK": {"artifactLore":["0692da21dcaa6b4e","9b55e0da69fcb93a"]}, // A huge bronze gong
 	"WtCBFPrCc3JBAA9x": {"description":["61bab6ce64445806"]}, // Home on the Range (The Ranger)
 	"WuRtCv5rbifk2xBH": {"description":["718ed62bb14ef01b"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Guiding Light (The Lightbearer)
 	"WVrZ7CG2K2JNZLCc": {"description":["28f5eae103082272"],"isStartingMove":["9b55e0da69fcb93a"]}, // Perceptive (The Fox)
+	"wXmFNril21hwX1At": {"artifactLore":["9b55e0da69fcb93a"]}, // A large tome of supple vellum
 	"wYF4teh4xGOoHFfk": {"description":["e538b972c2425a2d"]}, // Better Part of Valor (The Would-Be Hero)
-	"x9qWCA79ISjs8JHU": {"resource":["44d6150f9ef31df1"],"resource.labels":["a4924603168cc6bc"],"resource.max":["fc5e632af4b3646d"],"resourceFirst":["9b55e0da69fcb93a"]}, // Extra oil
+	"x57Y3c5wnRpQgwXJ": {"note":["981d3b2d37a626d0"]}, // Horse
+	"x9qWCA79ISjs8JHU": {"artifactLore":["9b55e0da69fcb93a"],"note":["8c269adcc712f70f"],"resource":["44d6150f9ef31df1"],"resource.labels":["a4924603168cc6bc"],"resource.max":["fc5e632af4b3646d"],"resourceFirst":["9b55e0da69fcb93a"]}, // Extra oil
+	"xavU07zUHLnnBbuQ": {"note":["72ae96003d91c868"]}, // Tinderbox
+	"xBe8Q6vNuQ2hU5tG": {"note":["4b6c34998c8038f1"]}, // A few sheets of parchment
 	"XCqrSE7HO2lfVr7R": {"description":["cbc47abb47cccca5"]}, // Never at a Loss (The Seeker)
 	"XExKIdtw8pn4pimC": {"description":["33518f6fd0d0397c"],"moveResults":["9b55e0da69fcb93a"],"rollType":["9b55e0da69fcb93a"]}, // Light Fingers (The Fox)
+	"xkLSucumhX9wzjsP": {"artifactLore":["9b55e0da69fcb93a"]}, // A thunderstorm trapped in a big makerglass bottle
 	"XkVfibXSYujc3JHK": {"moveResults":["14d9025ffaa26ac4"],"moveResults.failure":["9b57d81948973f1e"]}, // Muster
-	"xkxwnQrS7RPeMOkI": {"note":["7db9d4ecf4fa4e7e"]}, // Composite bow
+	"xkxwnQrS7RPeMOkI": {"note":["7db9d4ecf4fa4e7e","f4105a3eb3c3863c"]}, // Composite bow
 	"XohqPOcGI4WlQc2c": {"description":["eb2f22203ced7675"],"requirement":["9b55e0da69fcb93a"]}, // Shared Souls (The Blessed)
-	"XuhN99cgZK0x7uRf": {"artifactLore":["9b55e0da69fcb93a"]}, // Barrel of anthracite
+	"XuhN99cgZK0x7uRf": {"artifactLore":["9b55e0da69fcb93a","aeeac7bac757e60d"]}, // Barrel of anthracite
 	"xzni4vWmpe9q0DS7": {"description":["d5a6aebbe7d25bc2"]}, // Naturalist (The Ranger)
 	"Y0fq5ahxS1UrNI8S": {"description":["022aa577a88064de"],"moveResults":["8becfc69745667e5","9b55e0da69fcb93a"],"moveResults.partial":["cd924d97789b5326"],"moveResults.success":["de18c036f2102f9d"],"rollType":["9b55e0da69fcb93a"]}, // Helior's Unblinking Eye (The Lightbearer)
-	"Y5V7OqjL0VlltjvK": {"artifactLore":["9b55e0da69fcb93a"],"note":["0e088aa1cfd4b875"]}, // Silvery tuning fork
+	"Y3oobQmzvr3e9Xrw": {"note":["9b55e0da69fcb93a"]}, // Block & tackle
+	"Y5V7OqjL0VlltjvK": {"artifactLore":["9b55e0da69fcb93a","f1239ba7eab8cacd"],"note":["0e088aa1cfd4b875","4b3ba70b55f690c8"]}, // Silvery tuning fork
 	"YaFJvDpAdEaAVjdN": {"description":["c520acbdb379d288"]}, // Speak Softly (The Marshal)
-	"YBV9lSLWLpy2Ggyq": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4a3630baf4cd302"]}, // A lead bracelet
+	"yANjMiO5QktoOuRA": {"artifactLore":["9b55e0da69fcb93a"]}, // Ancient grains in wax-sealed jugs
+	"YBV9lSLWLpy2Ggyq": {"artifactLore":["852f55ab0a1c5470","9b55e0da69fcb93a"],"note":["b4a3630baf4cd302"]}, // A lead bracelet
 	"yDspEvCm7WRAiR6y": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["301d43c934872f0d","5a4ef494ce52948c","9b55e0da69fcb93a"]}, // Superior Stat (The Would-Be Hero)
+	"yGB3bnmYPmqiUflB": {"note":["0d00b2ff9616ac81"]}, // Maul
 	"ygHcZLPe4OgRvvGf": {"description":["c16949b0adc1d9a8"],"requirement":["9b55e0da69fcb93a"]}, // Nature's Wrath (The Blessed)
 	"YGHMECc6Tdl7X1u4": {"description":["8c6f0e2e78f409d8"],"requirement":["9b55e0da69fcb93a"]}, // Focus Fire (The Marshal)
-	"yilM0h9xW30o6Uk2": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A pot of “gold”
+	"YGQYMJEIYMRjw9Y0": {"artifactLore":["9b55e0da69fcb93a"]}, // 12 beeswax candles
+	"yilM0h9xW30o6Uk2": {"artifactLore":["7e142444a467c686","9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A pot of “gold”
 	"YjCn8M4gXMq825jF": {"description":["7d624782779d5411"]}, // Tough Love (The Would-Be Hero)
+	"YpenadC2rTi5AIFi": {"note":["6dff85ec16a63abc"]}, // A blanket woven in the knot-language of a long-dead sect of Aratis’s
 	"ypIEWjzm4kkkp4Lu": {"description":["717ce6233aa2c55d"],"resource":["9b55e0da69fcb93a"]}, // All in the Wrist (The Fox)
 	"YQ53Py0uchIoRbNk": {"description":["c01225324b2c4718"]}, // And Behold a Pale Horse (The Lightbearer)
-	"YRwd7mjOrvZb6umq": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"]}, // A vine in a rune-carved pot
+	"YRwd7mjOrvZb6umq": {"artifactLore":["9b55e0da69fcb93a","fc749f5a9ee3224d"],"note":["a135501fd171ddae"]}, // A vine in a rune-carved pot
+	"YSgy3c2Eom06Dwt0": {"note":["4b6c34998c8038f1"]}, // Glass vial
 	"yshA6P3MsHarAJOC": {"armor":["9b55e0da69fcb93a"],"shield":["9b55e0da69fcb93a"]}, // Shield
 	"ysYF8MgrzFRW9CLM": {"description":["615d27e9b6c94f8b"]}, // Order Followers
-	"yxbz9Rz5PYlgZbTy": {"artifactLore":["9b55e0da69fcb93a"]}, // 2d4 lumps of anthracite
+	"Yutsf31Vwirg7q86": {"note":["6b116de5dae845a7"]}, // A vial of lethal poison
+	"yxbz9Rz5PYlgZbTy": {"artifactLore":["2d08bcaca297f91b","9b55e0da69fcb93a"]}, // 2d4 lumps of anthracite
 	"YZjJH1cVngAt9Lpr": {"description":["010a141169efb22d"],"requirement":["9b55e0da69fcb93a"]}, // Condemn (The Judge)
+	"Z04Z8UmctmpmTIaC": {"artifactLore":["9b55e0da69fcb93a"]}, // A gem of blue, crystallized flame
+	"z2dtNncFyiz0rKqV": {"note":["759c0111d02c19fa"]}, // Oversized, exquisitely knapped flint spear head
+	"Z6uHOJWW0idhFJjo": {"artifactLore":["9b55e0da69fcb93a"]}, // Stacks of raw, unworked timber
 	"z9NE9OuR0B1uN8e3": {"description":["005858a0543060bd"],"requirement":["9b55e0da69fcb93a"]}, // Second Intent (The Fox)
 	"Zc9O0TiMFyiRsN0o": {"cap":["9b55e0da69fcb93a"],"description":["4dfb43e86d92d6b3"],"requirement":["9b55e0da69fcb93a"]}, // Superior Stat (The Heavy)
-	"zcdoSnbv2jqpy1kb": {"artifactLore":["9b55e0da69fcb93a"],"note":["a135501fd171ddae"],"resource":["27e991406bc00e4a"],"resource.title":["9b55e0da69fcb93a"]}, // The Red Pennant
+	"zcdoSnbv2jqpy1kb": {"artifactLore":["0a51a91329a83372","9b55e0da69fcb93a"],"note":["a135501fd171ddae"],"resource":["27e991406bc00e4a"],"resource.title":["9b55e0da69fcb93a"]}, // The Red Pennant
+	"zE79HRCdkVP0Gkup": {"artifactLore":["9b55e0da69fcb93a"],"note":["5de92dc19241fde5"]}, // A number of corroded bronze hatchets of ancient make
 	"ZfP2OenimH3bb5PJ": {"description":["f69d11b3c57a8dd3"]}, // Payback (The Heavy)
 	"zGVGUYD0qCCYWtN4": {"description":["c9726ef8e9a21cc2","e87944ad4d636d2c"],"loadBonus":["9b55e0da69fcb93a"]}, // Pack Horse (The Ranger)
 	"ZhoZIdWQAuCbz9YR": {"cap":["9b55e0da69fcb93a"],"description":["5b85a2b845c10f51"]}, // Improved Stat (The Fox)
+	"zKG5mSoyPstUeC99": {"note":["e04dad238d695776"]}, // Hatchet
 	"ZmGI9G0EiVXqtpP3": {"description":["607d4d930e5bafdd","f33fe702ccd1cf3e"],"moveResults":["05b4d7949d6af533","1b961783500a6239","9b55e0da69fcb93a"],"moveResults.failure":["44e87c86f692cdae","78cf56fb1d837ceb"],"moveResults.partial":["036734093ffc0b23"],"moveResults.success":["9019fc95b42f914c"],"rollType":["9b55e0da69fcb93a"]}, // Defend
-	"ZmhfrQdO9zqZDdWh": {"artifactLore":["9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"]}, // Small clay jars
-	"zncvwY65OAmf1AMX": {"artifactLore":["9b55e0da69fcb93a"],"note":["34937880fbd2c8dd"]}, // An oversized ring
+	"ZmhfrQdO9zqZDdWh": {"artifactLore":["25b056717724a2c7","9b55e0da69fcb93a"],"note":["b4f5296a3f26b8bd"]}, // Small clay jars
+	"zncvwY65OAmf1AMX": {"artifactLore":["9948655fdad7aae9","9b55e0da69fcb93a"],"note":["34937880fbd2c8dd"]}, // An oversized ring
 	"ZR7pKmcd5zxFOrtD": {"description":["5757226d34400832"]}, // Sniff Out Corruption (The Ranger)
 	"zsUtUH50HBrTHaxz": {"description":["a5486cda4d1b6c9a"],"moveResults":["5c426cd6113bc77d","6c3377424b268b41"],"moveResults.failure":["2d3973f29f49a90a","9e8caeae259dd8de"]}, // Forage
 	"ZU6p9lBMvSjWuXJi": {"description":["3721bdca17c7f4b8"]}, // Blot Out the Sun (The Ranger)
@@ -383,25 +507,25 @@ export const CURRENT_FINGERPRINTS = {
 	"01UA4ZuDsxa5arhC": "63ee36519f3f9e63",
 	"0Anwq4thCWajgrth": "e4d559b54c7d80c9",
 	"0BKyyBfg2NUq47ye": "77b798a7a1dc950f",
-	"0izRGuMOfvnZWT1T": "1652c6a3d8f241c0",
+	"0izRGuMOfvnZWT1T": "fc196d0251e479cb",
 	"0KK4AYzYSkOoCdEu": "e5c7b3e203cbf1d0",
-	"0mS2QMfhI6iWNUwm": "0e9cefca03a849c7",
+	"0mS2QMfhI6iWNUwm": "477494eff68b3b1f",
 	"0SmPOUjmjSeZaiuV": "ca12b3f5a3cc4073",
 	"0USAQRNUfWPsfLpN": "4f9eac90186f7a93",
-	"0Wobtqn62tOy4Cqp": "f8a475948e356892",
+	"0Wobtqn62tOy4Cqp": "91a840925c5a1630",
 	"10Wj109bGTru5eui": "46f1db8946c6cc59",
 	"16b6TyBeA1rOlKcQ": "f42e7a2e988340dc",
-	"18Y2bTu5X1YqWg21": "83abddc0cbe16659",
+	"18Y2bTu5X1YqWg21": "661d9bba9dfa4d7b",
 	"1hoLIyWeaJT5Nwtl": "41fe89d7ece6c0b0",
 	"1MldFLfHyiXe6Vvv": "bdabb2b0cb79643a",
 	"1UUu8l0L7TPa5C94": "8105f43e6bc8d130",
 	"1vuFnusfStLGlzF2": "78d20af197527d03",
-	"1Y5W7YdjhQLc0Eky": "389b95f71ddf33ca",
-	"2dgHPEoaU4k2x9DF": "319e73f7a72bb1ab",
+	"1Y5W7YdjhQLc0Eky": "1a72cb4f9388afb0",
+	"2dgHPEoaU4k2x9DF": "7bd1d1bd7e313811",
 	"2LqULEz1AMm0Dn9p": "db091b58ae6c9e4b",
 	"2r67wKbvELzQJn21": "307f911682365de1",
 	"2Tjmi9U3zO5OIOTr": "34de83d40367d761",
-	"2TztqcASVr0a8aBC": "3b4732b521d27e01",
+	"2TztqcASVr0a8aBC": "e83f1e60318b14e5",
 	"2uwkn9oY8EMYkc7k": "c9ef30854626cff9",
 	"2wqOfcEjUI0o8UPe": "02f3c44df41e2ee4",
 	"2x5w75H7aWQwxYve": "b2b3a61e52e64398",
@@ -409,198 +533,199 @@ export const CURRENT_FINGERPRINTS = {
 	"2Ztd26fEeVVhDIq2": "a13dc3520fe79666",
 	"323WfNSMtirlr5RR": "88d876e6fe8f83d8",
 	"32JHguboRFVpyVBk": "665ccb7831c8be05",
-	"3blrD92ZNMvCx5DE": "bb116196f713c080",
-	"3CEHNJIitJZFNi2G": "319e73f7a72bb1ab",
+	"3blrD92ZNMvCx5DE": "747910263c914e37",
+	"3CEHNJIitJZFNi2G": "28cbd864c93d9b9c",
 	"3G1wDVhZzVqPQIKb": "1a6555bcb93388bf",
-	"3XFZfjT5yxuZm93A": "e1657d0a69fe2131",
-	"43ANVj77p3kZZl4A": "00dc75a16168774c",
-	"4bSRQeIK5J6R4tni": "71161cf4110db7b1",
+	"3XFZfjT5yxuZm93A": "2cf44897f34b090d",
+	"43ANVj77p3kZZl4A": "3b3d69f602e674c0",
+	"4bSRQeIK5J6R4tni": "fb68a3758d2ca94a",
 	"4ihXGTa5XJfBSpEa": "b0a9958f920ca86f",
 	"4mfUZcGxLIXAVOtC": "34e164658fd29c8b",
 	"4OMWZTjyVJsnJDHf": "00e3adcfd810a113",
 	"4SOx8I1meuwKd4q9": "aaf5ef487bdb74c6",
 	"4zBFgT03JvHjHG4S": "9007b8e3e6270818",
 	"4ZMyQBfKnyAXsJEq": "a3f66b7c02c07461",
-	"5cDAPbuVDpXBwFo3": "e58d8f7559c7c8dc",
-	"5Heo1OknU1vT5psv": "fdb95809e52de4d1",
-	"5jNCHQrD2uKAwlOd": "22fe4e7bf34cf41e",
-	"5lNKtzJ1atsnBYLM": "5e24dc1170c951b3",
+	"5cDAPbuVDpXBwFo3": "6f514ab3e7382856",
+	"5Heo1OknU1vT5psv": "a96068cb6a97960a",
+	"5jNCHQrD2uKAwlOd": "6df29ba8356c8103",
+	"5lNKtzJ1atsnBYLM": "d0f3d3de1d6ca868",
 	"65VhO33gJUowm5uu": "082e7fe72c6447bd",
 	"66zgtyhE16hnAR1i": "e8aede07a143e140",
 	"6h8l7qgATtLFxJpR": "e1230a14b62ef5a6",
 	"6L9Bk2ymFDAOM1F9": "5f64d74f4ca11078",
-	"6lSofasXWuvRjkas": "79a8522140a0034d",
+	"6lSofasXWuvRjkas": "a57e634c512f3d95",
 	"6SRZw60BPjpwX7TE": "bdb78e064c3e138d",
-	"6uaMwe0Ak8xS02Qo": "319e73f7a72bb1ab",
+	"6uaMwe0Ak8xS02Qo": "11aa8b465533d970",
 	"6URYhO9W6qZX1Clf": "319e73f7a72bb1ab",
 	"6vdEgrfQnQmEYTc0": "2c93e88156daa742",
-	"6y6FfOuJikDekdSp": "91edc458d26efe74",
+	"6y6FfOuJikDekdSp": "4b5b3fb15fcc2179",
 	"714hELFnXdNGxDxD": "d2d5f468be3419ae",
 	"71dhhVqqYLOlAuwZ": "222d95a23ab04707",
 	"77Rzr0tWxVLoNC7g": "a2ed7ba415802433",
-	"77x03kD1l7x9q6J4": "b24be56adc004c8c",
+	"77x03kD1l7x9q6J4": "3acfbbd5d883121e",
 	"7bca6bQFy7MnqYKB": "5a27398e35e9027c",
 	"7ic93Sd5zsk3ue84": "92aacafb6a4f1ce4",
-	"7JO0LmvZBnEs2RY8": "0344e7d77f8271ec",
-	"84S5jIc1xLJjBict": "70a0db5ad814a8fa",
+	"7JO0LmvZBnEs2RY8": "01faf11ec512d2b3",
+	"84S5jIc1xLJjBict": "fb6c8d8fb15bed42",
 	"85beNnZ2KBav2y05": "40ecb288378dc47f",
-	"8aRUhR4IWrXPvhsB": "a13dc3520fe79666",
+	"8aRUhR4IWrXPvhsB": "5edf9fdde8426e5d",
 	"8IRh1E2JDBld6DYy": "5e24dc1170c951b3",
 	"8kDdDVArsGPANnHn": "2f06b5b3c7eac180",
-	"8Os95px6ZVwbmsW7": "4db926bfca28c613",
+	"8Os95px6ZVwbmsW7": "054d7523a7c38fd5",
 	"8pdvBJpnPOW6S4C2": "1b3c80b0eeee8dcf",
-	"8PiJj6DTihBa8IlP": "5da021d068ea8b84",
+	"8PiJj6DTihBa8IlP": "286ee12d1ab819ab",
 	"8rkHWoVtDM2iiZv7": "c8f0b54acda68f44",
 	"8V7Cl4kwyfj1uFIm": "dcbd1c2e5b6b18da",
 	"8y1VU6xTwuJ5FX95": "e864dcf437546bb4",
 	"92hjysJMCuuRFrry": "21929345947c6a43",
-	"95ZhkBt14sPTvXZV": "480fd15779e8c102",
+	"95ZhkBt14sPTvXZV": "4ff8ba5127bea151",
 	"9b3r40mamzlrmJ76": "d7d0c65bbaf5bf0a",
-	"9dBbIzB3KED00xMw": "8fae9dbd8fb5f3f3",
-	"9G81aSQHqNgAC72q": "a13dc3520fe79666",
+	"9dBbIzB3KED00xMw": "22dfad03ff530a77",
+	"9G81aSQHqNgAC72q": "85c1693ebb23f50c",
 	"9MsJ2PRpOEQBkC76": "a3b94e006e69ba12",
 	"9Qc040PxXiPITBd6": "08f09d58f130a7d5",
 	"9sMLT6mnOjkeaBKs": "5e24dc1170c951b3",
 	"9tUk2CNWO7PXOj2e": "481ac2bd645399ae",
 	"9vaR2JsZjm4XRjyG": "eb62260475a74dab",
-	"9Wvgfygw2wMqZcUD": "2e2b66509424b3aa",
-	"a5HSUPwePut0Sstz": "66a0347e44bd1352",
+	"9Wvgfygw2wMqZcUD": "ddee6d2fcfebf7b7",
+	"a5HSUPwePut0Sstz": "01c24e3aa4efa91a",
 	"adMx5sWi2flZIkxp": "160e95fb78e05862",
 	"aG2lARep6mTB5C1n": "5018aea756d80ba4",
 	"aGHBpr0zIvFX5DLz": "2c389b3987cfd95b",
 	"AgnpFjMQjutRPVS8": "ce89842eaa616ee8",
 	"aIwjViWGSmhFXetV": "a1ec57f8fb5b8a47",
-	"AJCGVWcg5Z6REi6r": "e9512817fa5e3621",
+	"AJCGVWcg5Z6REi6r": "95a602ce83eb5038",
 	"AK0o8taBKJ2MNFiq": "cd4188ed07e1f456",
 	"aLJEtNpDpcaOAhqV": "1ad816ba8a203f94",
-	"Am77tbqDxPaIrwuk": "6459a3406bc2606f",
+	"Am77tbqDxPaIrwuk": "615c5ee0ca91e564",
 	"amB7jTLdiV8kS5n0": "197c2b829588ca36",
 	"amjhUff1NhMHmn3p": "10abb0cc861acf5e",
 	"aMTTEPwmuEaVrjnx": "4f299a6877539926",
-	"aMuFbh7x41Ztpdp4": "8d5f5aa216e737f8",
+	"aMuFbh7x41Ztpdp4": "2198fbcb6b6e7475",
 	"AnHTmt9OBGhnuKon": "335514fd70a2b70a",
 	"anUbm73QNd8A0aai": "40ecb288378dc47f",
 	"AO32oNSm4l0H3dKv": "b7acd447851774b1",
-	"aoMKzkCOxvFUZF8O": "16fabbe14eded51d",
+	"aoMKzkCOxvFUZF8O": "a8da92ccf6dcc52c",
 	"apBTuwKXNYmtl8rX": "504716c0c8cd3c33",
-	"AQLKHu7qnQTupqzi": "335514fd70a2b70a",
+	"AQLKHu7qnQTupqzi": "91b17a8fb85bc95d",
 	"AR5P7VaOPdVb2sKD": "5b511f4083341090",
 	"AraVNqTIAae24HZK": "7857efe967972cd5",
 	"atAXBUvL5QvA5W4X": "40ecb288378dc47f",
 	"AujuxbJNCUfpFP5s": "3cef1e856fd062bc",
-	"avXiOqkVCJTBJahe": "6fd36161381ce4a6",
+	"avXiOqkVCJTBJahe": "4851b8a323acd9ae",
 	"AwFv0Yg7NZRBT7qY": "5e24dc1170c951b3",
 	"b1jOqCZQiser1Gcw": "5292ef0e77af6bcf",
 	"B5OzQJ8mX2sv6jsG": "4f52e42ad189fee2",
-	"b8NUZU6lWyHBhvmP": "e6c61b28acf9290c",
-	"b8YWFRTDHTJQba1K": "f51aee8c42b9433e",
-	"b9D5nBAGoe3lpsMZ": "ad310c382478adaf",
-	"bACMaC9vnJ7Y7bg8": "497273d43b633f8f",
+	"b8NUZU6lWyHBhvmP": "fee2c075f0798fb2",
+	"b8YWFRTDHTJQba1K": "dc23c8aec74b1dab",
+	"b9D5nBAGoe3lpsMZ": "0e08933b38d7d500",
+	"bACMaC9vnJ7Y7bg8": "9e9442205e778909",
 	"BAeRG9KcTb7bjrcD": "080b791cd5a013e5",
 	"bbzbqY1hmgwSAP7H": "0160f4a0ded57fcb",
-	"BcbfnoGMbJmTPSIA": "c1793bc1b5d0e50e",
-	"bdBjGSgyv6Z0NhoX": "63434637b79e2a87",
+	"BcbfnoGMbJmTPSIA": "6f06143a23596664",
+	"bdBjGSgyv6Z0NhoX": "dd58cf8326f60d22",
 	"BDbLi7Yb8jnQdbDQ": "33197efdec2b51b1",
-	"be8pnM4IOaOty4fg": "7bfb3b5e055e3fa2",
+	"be8pnM4IOaOty4fg": "3aaf7ec4806b18bf",
 	"BEzYLYEKsMzLVSMm": "c1edf94cd56a78b2",
 	"BimI7FEmyjmgznOW": "70eddd222a9ed575",
-	"bjhPInRVkLUhY7gb": "fe6c86a9c14500c2",
+	"bjhPInRVkLUhY7gb": "5d027674ea889996",
 	"bK78SrGnEuuB3WCI": "d463f90f8ae99d19",
 	"bkeKpfWmmrNBiQeZ": "82bf6617a6fd69ae",
 	"BLoC4JmoaeBjRsPa": "1da4b795a8e1b8a8",
-	"BlrDp37eCZ32JgdP": "aeb4d6af898b4cec",
-	"blV7vY7AZQ3VZprk": "69f954274ec181d8",
-	"BmilQ2fXyyvk9gFR": "23c9edc20069ebac",
+	"BlrDp37eCZ32JgdP": "cec835a32a0d33fc",
+	"blV7vY7AZQ3VZprk": "2bdf8cad98cc1ffd",
+	"BmilQ2fXyyvk9gFR": "14fb7b27eede3139",
 	"BnD3XkfFNuYUPnmb": "eb3b666c8b83ac73",
 	"BOqUT1pEWftUJjJt": "855b6f91cb4b88a2",
 	"Bs5nKd9mWq3vLp6T": "198d1524e1357270",
-	"bs6OBMVJuPq78W7V": "fa147d443c6a8b74",
+	"bs6OBMVJuPq78W7V": "a20646b6ba5fdeff",
 	"bUTwuyZY9GIiiajc": "3a884f8916317716",
 	"C58T2Yy7kk1oYnp2": "40ecb288378dc47f",
 	"C6V4HMUywhVEiFZ4": "b6dac2855cd7e12a",
 	"C70UmxASoSAuVSF5": "e5687a049f54ee87",
-	"CBfeTcDb9Qngxln8": "5696dda4dfea7b59",
-	"cgMBwUYuBMGhy5Km": "5e24dc1170c951b3",
+	"CBfeTcDb9Qngxln8": "8f182190fff93113",
+	"cgMBwUYuBMGhy5Km": "319e73f7a72bb1ab",
 	"CiwIA2fMJ1GckHYZ": "3375c6f6c4ed6ada",
-	"cLkZ0ueiXY6tFHrr": "7a7ff3aaa6b24aeb",
-	"CPSzjD3lvoGNRjx8": "035907b3f9cbd3bb",
+	"cLkZ0ueiXY6tFHrr": "46709947b14d4083",
+	"CPSzjD3lvoGNRjx8": "2d7635cc204f5ad2",
 	"cR3gic7apZWVkqPm": "869bd6f3459f9584",
 	"CSu0g2BVmxnhndtH": "791e72b7b1a6a727",
 	"CtBtLt4df9wE3zc1": "f88a44464fa6974b",
 	"CWNfx1weqEt9kS0g": "eb399463f53d9b46",
 	"cy3VNzRbakrhoy4t": "db3ee6862b2bc5b2",
-	"Cz5Ipt1WXrinAc1B": "5675e8f066d2f1b1",
-	"cZwMCrElrqNuap8B": "67207092ee78f7a7",
-	"D1WYv6GzbSbiXjTF": "5117aa84f1f1740d",
+	"Cz5Ipt1WXrinAc1B": "9b34f488305fd80d",
+	"cZwMCrElrqNuap8B": "b44531b9f3bb13ad",
+	"D1WYv6GzbSbiXjTF": "9bfb1c5c514f2402",
 	"D8TVcndRokgBBOgp": "96358d1a0c485c9b",
+	"dA7mLh6y5YlgttSG": "b647beb730f36708",
 	"DbAN6W9aHkgejOqf": "40ecb288378dc47f",
-	"ddLEG62Hkd9Gf2le": "703609644f2c0009",
-	"DErgbl1qOvFqa8pP": "aec3b2aa1b52ac3c",
-	"dfHr8JFgI5cWohso": "1d9e196f967d935d",
+	"ddLEG62Hkd9Gf2le": "3ccdb05b1c5a590e",
+	"DErgbl1qOvFqa8pP": "f5066187ed6a6e92",
+	"dfHr8JFgI5cWohso": "d64349d574b785e1",
 	"dGmCRaXtMXu4Si6g": "fd164452ccff320f",
 	"dHWRKGqDkx8SJFUH": "63e8de7560168ccd",
 	"dimcng6SQV2LBLYF": "2b05b46f4b83513b",
-	"dKF0j7elKPoh3pKM": "46154ab910f9f1b9",
-	"dkyayq7YYDsBS9UY": "e34db84cd5a7ddd8",
-	"DLQa6cE6hTOKelO4": "07183da5712822ed",
-	"dmuZr5xk198orfJb": "96f5ca91f0f4dffe",
-	"do0cZuzren68K4Tu": "65808b7be0b9cc3b",
+	"dKF0j7elKPoh3pKM": "c43b6610310b9ec3",
+	"dkyayq7YYDsBS9UY": "572a1c63310a394e",
+	"DLQa6cE6hTOKelO4": "ece5055b25a4de13",
+	"dmuZr5xk198orfJb": "51ea714ff0ea695a",
+	"do0cZuzren68K4Tu": "658a024d6fd2fad6",
 	"Do4Zez2vxT78gdtQ": "b954dc28d28eef94",
-	"dqU1dFXy8VwidQqW": "0851af2b7d183981",
+	"dqU1dFXy8VwidQqW": "965b3ecf1ee801c0",
 	"Ds3f9bqRWmAi9LIW": "b7872771fdcd8459",
 	"DSnXoG3x4ONl6Xy4": "44b552dff9e77009",
-	"dvMCnNr9hsIEZrfc": "0afd7319ec76c030",
+	"dvMCnNr9hsIEZrfc": "895520b928143c53",
 	"DxlhTaPPfpzbYr0o": "1e6c3545b691596f",
-	"DxZGj9rzrlLQkuYo": "b4b3f5730adf1a23",
+	"DxZGj9rzrlLQkuYo": "a8cf3eae06f7a631",
 	"dZzzlcBeLwrL3wDX": "25b01cfcfb0cdca3",
 	"E0jVUUfpJ844ZPzj": "dd4eb6f921bcecb1",
-	"ecQoXsf2o3gyrDO1": "9d4f61d02fc39449",
+	"ecQoXsf2o3gyrDO1": "39abf56538c900f1",
 	"EfvuP1uRr6YICtu8": "5e24dc1170c951b3",
 	"EH3YkpP6LX9sCrW3": "083583ced9b5382a",
-	"eijjQ5rkPVBwjE1T": "8bda6143df062af5",
+	"eijjQ5rkPVBwjE1T": "c064eef6a217b8ac",
 	"EiXEgOB7s3xWaXJM": "3979c40e5eb2074f",
 	"eKFhwqCpQe28C7S7": "b1ece11a16d016a3",
 	"elrB8OZc6zCdvJxq": "a35f5c169d21254b",
 	"En9E3sIeWpuC2Ly6": "c6c4f7a7020ca248",
 	"eNdjIs9hVLXnGBB1": "5e24dc1170c951b3",
 	"eNo41eoPni6JDWYl": "a13dc3520fe79666",
-	"enq522wjZRL9OaYs": "d4cdfa3d384d365d",
+	"enq522wjZRL9OaYs": "3dcc7d146b06c7bd",
 	"EOOO0ZMBCnhzgSPQ": "acbebe9b2575b25b",
-	"EPoCAJqEoXuV5vYz": "75530b0ed7212490",
+	"EPoCAJqEoXuV5vYz": "bc36adfcd762339f",
 	"eSjpyoVvJFzTfO8T": "d024516217e340b1",
-	"EZAmggQBwBAD3UdR": "1632cabcd79343de",
+	"EZAmggQBwBAD3UdR": "dc9a26d76e2d9ce7",
 	"f5RbDWq6MTNRB6Ka": "e0b3b5a4f0668bfc",
 	"F6DL7kwC3pdZPBo4": "ce86bef6762d9176",
 	"f7ZJ69PqcUDO4lKN": "5e24dc1170c951b3",
 	"fa10ZgsDz0zcpg3H": "002c080b49937333",
-	"FbUvm1xB9h37bDSu": "544537f1ca3adb10",
+	"FbUvm1xB9h37bDSu": "7f1a37492fa1b60c",
 	"fbyPP4HHWXiLH386": "d277ab3e3bd59111",
 	"FctYtfhqMYQH3kSY": "7721434a34c83c30",
-	"fdNbGcf6wOK1RTCA": "92295d964589aabc",
-	"FdTsBAZZ3oiIVqI7": "400586255534eadd",
+	"fdNbGcf6wOK1RTCA": "97c79ee72078e6e0",
+	"FdTsBAZZ3oiIVqI7": "f114774f1d3eb6ad",
 	"Fl41sNLjVHWGaub5": "a13dc3520fe79666",
 	"Fm5tHmtxPS45mBfi": "97f274a0a01eb4d4",
 	"fnQsKDGAUuRqphlh": "5e24dc1170c951b3",
 	"FollowersFights1": "5bc030e226121f6a",
 	"fR4vKm8xNqPy2wTL": "f2b42598a030c5f1",
-	"fsGQONvf08WpRtoZ": "06c446d258a0c8a2",
-	"FTLvRodHcrBLF0Xv": "b0de9a5dfa99eda2",
+	"fsGQONvf08WpRtoZ": "3cd6fcd50904c62c",
+	"FTLvRodHcrBLF0Xv": "3097e27ee53b1c74",
 	"FwUVq3rdBaR0HWh6": "65294d085e2c370e",
 	"FWVLx9a3n0rOXPYQ": "f67fd8abb596e891",
-	"Fx27b50t4ryZYn9J": "a6dabe79f9c130bb",
-	"fYTB6grLlBL4IWYm": "6459a3406bc2606f",
-	"fzaXA1kmS0UyFfmF": "d349b48d76376574",
+	"Fx27b50t4ryZYn9J": "3be4c3f317a2e6aa",
+	"fYTB6grLlBL4IWYm": "9303b1b86ed5b34c",
+	"fzaXA1kmS0UyFfmF": "d7ac02ca05666c7a",
 	"FZsIHmroLP9ZolZd": "795cbf36351870c0",
-	"gAACTP9gyv1plBAr": "ef3a2fa30c6ae4d5",
+	"gAACTP9gyv1plBAr": "a8ed489db5e3a107",
 	"GBZbLNvtSFHNoZlI": "c0ed34ce59fe5706",
 	"gfHFqhRArEVbHK8o": "1d09ec52df82e43f",
 	"GjhQj5mA8vxTE6bY": "1eee14565c0fafd8",
 	"gkP4gna46JRes1hz": "d8acfc90059b8230",
-	"GoS1b7zbJJBX251i": "360fca111aa80891",
-	"GprQFnIiU74KKEpY": "fd599572601a331a",
+	"GoS1b7zbJJBX251i": "7f36f10fa3dd8937",
+	"GprQFnIiU74KKEpY": "7f53eca6d664216a",
 	"gQ5vKm8xNrPy3wTL": "91cf77fe38738049",
-	"GUVuz9LxRSMwLUMi": "337897f6894d5c04",
-	"GwnHmrCgOhMIj2HT": "dd2fb42ef55d8bc2",
+	"GUVuz9LxRSMwLUMi": "b60269cec074dbc4",
+	"GwnHmrCgOhMIj2HT": "bf639799f7d1a71c",
 	"gXOVgpBzplsnHGdy": "feeb318e04e272b5",
 	"GXYBGoH8i9aMTF8z": "19808c77a70acdb9",
 	"Gyz9SfEqj5h3s48S": "1a8373863680c5b7",
@@ -612,11 +737,11 @@ export const CURRENT_FINGERPRINTS = {
 	"H8xIZM1JRcoreogr": "295c124c7200d89c",
 	"HaDlDOzZjNT2jUSb": "14b3c965f6bfcb6f",
 	"HDBTq0Zf2pCLxb0l": "5e24dc1170c951b3",
-	"hdcwAAB2rz7Nf5Yg": "96f9bae764f85346",
+	"hdcwAAB2rz7Nf5Yg": "6063bc4cc225384a",
 	"Hfpdz9YXksUfEBav": "1149df45f4418b59",
 	"HioRRdzHzmA4KR1V": "647ac72728e77cd7",
 	"hj6cVWzgdltbxr6k": "e1d626761acba140",
-	"hrckTmjSZ8Rna3w7": "8565f6e4ba031d15",
+	"hrckTmjSZ8Rna3w7": "2b3ccd224344a792",
 	"HrKAI6EucqaicITc": "fd26baa8f7fa7033",
 	"hS6vKm9xNqRy4wTL": "193b8c72e620a2a2",
 	"HSX80FbieOMeq7e8": "67c68052d0b42962",
@@ -624,312 +749,313 @@ export const CURRENT_FINGERPRINTS = {
 	"HTsn87eUZI7vVOny": "eb4c29cf635a9ff7",
 	"HVlnES8GrgmolaHr": "5e24dc1170c951b3",
 	"HygfXt5IKoz27IIv": "f05a97276f47e554",
-	"HYv5QfuN7wa6uEo3": "bf6fbcd335c1b0cb",
-	"I1af7W2pkAFEn3z5": "ce87b381d146a66e",
+	"HYv5QfuN7wa6uEo3": "16a87bc09835c010",
+	"I1af7W2pkAFEn3z5": "d53fb10a044dbde1",
 	"i1WrUcmOTM4li8Qt": "bec7e8384ce358dc",
-	"i7yl1CCpsPHL3doM": "52090565990cf462",
+	"i7yl1CCpsPHL3doM": "878c5f377f884b31",
 	"IAFNBSfrKL5WEFt7": "a5f958178b0b9e18",
-	"Ih7yfJs1ON43xKmT": "7945d0cc8774424b",
+	"Ih7yfJs1ON43xKmT": "4397cf0debc8f54a",
 	"ihACAISSKV2nIYTy": "d5d355ad1e2a1acc",
 	"iOqv5jLvmBVcdOKk": "8715cdd6a4d5a5f5",
 	"Ip3LS7VT6yQczlh0": "b2a63bfb0249afca",
-	"iqh4gVJjrsMnTvnR": "0d557c9ac552dbea",
+	"iqh4gVJjrsMnTvnR": "e59536093b249d03",
 	"IqK3yn9FfcgMXAdx": "c6df23cd39d91a66",
 	"isHDlP9j3OEKCHkn": "f6a450415c772061",
 	"iv2q1JFvZ8iOmdlx": "88e6a2ce83a8970b",
 	"IWCVS4eWhMtWD8Ry": "964abe4efcec9a77",
-	"IZJe06QLrZ4asbVT": "86303a54a9ab13aa",
-	"j1r2vdgzBCa2IbJa": "196a4711a772042c",
-	"J6d3hF9dyP7Ijr4V": "feb2e1080f423fa0",
+	"IZJe06QLrZ4asbVT": "c2c90c54482ecb20",
+	"j1r2vdgzBCa2IbJa": "aef27ace98b31248",
+	"J6d3hF9dyP7Ijr4V": "1fd1a283ef572016",
 	"jGkxPPkiENIBym14": "75b13d26b407e74f",
 	"JGpWqPlx9AtQ40ZM": "09233f5b7b811228",
-	"jht3X13npgW2zMj5": "b42f2a780d5a0d60",
-	"Jjj9sY0abWg5nBgj": "71fea29d90c80322",
-	"JkqH3MB9n7IWUSmT": "4a4c157fc3ef6dd6",
+	"jht3X13npgW2zMj5": "b274b8b236bba792",
+	"Jjj9sY0abWg5nBgj": "206518b56f190281",
+	"JkqH3MB9n7IWUSmT": "d0076089d01ac2c6",
 	"JNA1F4i37RPxn4lt": "459292dd41c40803",
-	"jOkYRBMeyyMDHqJ3": "73ad89e4e914f64f",
-	"JoLoaeTOdoe5c3ve": "a13dc3520fe79666",
-	"jpfvxg3PYwfO8Zlu": "7d9a875b72a0d589",
-	"JQTFjmsn9dLVIdVu": "a13dc3520fe79666",
+	"jOkYRBMeyyMDHqJ3": "fb9eb1ebbac9aa15",
+	"JoLoaeTOdoe5c3ve": "b4bbc13ad2f89990",
+	"jpfvxg3PYwfO8Zlu": "1c67a05109fce6a7",
+	"JQTFjmsn9dLVIdVu": "59959da1b6de8c36",
 	"jT7vKm0xNqRy5wSL": "23a6afaaddd93b49",
 	"Jt9BnJuu1SgylKwT": "4079c9feb9661f4e",
-	"JwWgdnhgE93HJcOa": "e62fd4a7acb2b7e9",
-	"JwwUTcaL6pLqY7om": "6106a1c3774b1db5",
+	"JwWgdnhgE93HJcOa": "fc5f08375d630d43",
+	"JwwUTcaL6pLqY7om": "3ad1508ff268e43e",
 	"jwxIrxcbhxccd8XZ": "a90ecdae0ded4fb2",
 	"jXJdbY3uAAjM69C7": "fcb9177e5f65da1a",
-	"Jy6a2IqhCk11C5tw": "30ea8968cbf40a52",
+	"Jy6a2IqhCk11C5tw": "4fe25ea939a0ddb6",
 	"jyPjlIlYSYhJ1h5B": "e2dce5b641fa4d1e",
-	"K2AGlqAXk8olzTQf": "51c3ba6f53b6485f",
+	"K2AGlqAXk8olzTQf": "00f908b77a16f5be",
 	"k3Gxvq9DqVfRwh4n": "c9f6a4a1130b1250",
-	"K5JeYLF05a5msPJU": "e75b5bb87f307b18",
-	"K6isqsLs6AOOGziv": "054d6388cda1ca99",
-	"k7Gdp0CXP9K63LSF": "386a408fe5b888cf",
-	"K8ffUF0eWIXiiQE8": "a13dc3520fe79666",
+	"K5JeYLF05a5msPJU": "3bec4924d47dbd3f",
+	"K6isqsLs6AOOGziv": "3ba28807b80d74a7",
+	"k7Gdp0CXP9K63LSF": "4118deb58f31a346",
+	"K8ffUF0eWIXiiQE8": "b4bbc13ad2f89990",
 	"KAM6qSIf50NlmciP": "bfa2513d4257fe57",
-	"kDa9U4UqGWlG6g3O": "3e45c7b94038f4a6",
-	"kfXwdOzhnvm3MPuk": "c06f371d37f5e71c",
-	"kkGeVEL2ADQnwEht": "0690f37bf6abd685",
+	"kDa9U4UqGWlG6g3O": "e58a044a80615ac2",
+	"kfXwdOzhnvm3MPuk": "4f376658b97152bb",
+	"kkGeVEL2ADQnwEht": "b099bc7c5e511028",
 	"klmn4WX8Hvl1HRzk": "d03d01ce9422da4b",
-	"KmKo3wiIY5dst3fs": "9fa3529ca672fea9",
-	"KpZojY1cQCj96etf": "4587b8bf99fec9f0",
-	"Ksu11EkTtXjzYGdx": "feacac9570faeecf",
+	"KmKo3wiIY5dst3fs": "4af6d687975372b0",
+	"KpZojY1cQCj96etf": "f43ad9a1b754edc4",
+	"Ksu11EkTtXjzYGdx": "611ec9d62cd23e79",
 	"ktUJrhQR6FEecAtp": "5e24dc1170c951b3",
 	"KvYIvFDmYMqh6Pi7": "645dd82787504fb6",
-	"kXF8rkngqh16VAsd": "ef41d3b14c368ef1",
+	"kXF8rkngqh16VAsd": "0008c2eac0cc304c",
 	"kZftZrYAEpB9GOaa": "5c652c05037c6ebf",
 	"L3QH1rp2s7LSwP2p": "57c1129d12f499dc",
 	"lBhOp1aubXnwRNU6": "0505c430f2b18af3",
 	"lBkGJR5gEULf7Lp3": "fd26baa8f7fa7033",
 	"lcl9yVmc6rXMpZGL": "549240764d0871a6",
 	"leb4lnFqHnuw8njh": "0a8eb6cc5b601e1d",
-	"LERW7CYftD1ESbtP": "d0a44c229a41e5d4",
+	"LERW7CYftD1ESbtP": "859e078231b3bf2d",
 	"LFRRyMHGdDmiYEDQ": "319e73f7a72bb1ab",
 	"Lg2Ad25RoYTQsG7C": "15103e75ea231b51",
 	"LhrRuxBi2RGI2MDd": "169e317fe82ed55f",
 	"LKNID0cck5DZ96aq": "6a7e7c8754f2a209",
 	"LMXfwKNXw4TnUrgb": "fd26baa8f7fa7033",
-	"ln2rXVGKgLIQkMsB": "ee0d528b0f307a77",
+	"ln2rXVGKgLIQkMsB": "a41fec9718d98b2a",
 	"lR7rI0JjOeBXBeBM": "62bc10ddb5b4e589",
 	"LTBDS0OkamjdjUJ5": "574004feeded93d1",
 	"lTKIGlPlxr8DuGH0": "62c42aa2b9633148",
 	"ltSljHfKBrI72uiz": "9a7e0ef51333ec2d",
-	"lvjpuQKOS9e1Sg2X": "b4b3f5730adf1a23",
+	"lvjpuQKOS9e1Sg2X": "257422ea78b39b69",
 	"LwKIwb1tIM0J80f3": "156b972fbed5823e",
 	"Lxgjs0ejCPx4fNmk": "70132d4f344f42ba",
-	"LZDdB5JJFPUPkcF4": "de6989cdef081617",
-	"lzMD4MKIzCYYkOdr": "b3d97143ee1edfdb",
-	"M0pLwtHqqQqvEj9q": "30e795c5a6ef0b6c",
+	"LZDdB5JJFPUPkcF4": "07bef7c728571642",
+	"lzMD4MKIzCYYkOdr": "8d6fc8df0610ddc4",
+	"M0pLwtHqqQqvEj9q": "b5ad3591f1f98752",
 	"m24ItNztNpqyFkWd": "b4b3f5730adf1a23",
 	"m7dxJTPCmAMPrznh": "18c5ecdea4063b9a",
-	"m8zr4fY0kCw69ZhJ": "e8aede07a143e140",
+	"m8zr4fY0kCw69ZhJ": "fb72fc45e7fa7466",
 	"mcS781Jz8M34DhJZ": "4cf38f100872d801",
-	"MeR3pzh84KpLMcNf": "3829764f44c379b9",
-	"mhcOqzmNknUsR8t6": "f0b78ddd74dc3333",
+	"MeR3pzh84KpLMcNf": "78c012c313af2b99",
+	"mhcOqzmNknUsR8t6": "9040b181686f71b7",
 	"MJBjm8a0y7pWD3ad": "fd26baa8f7fa7033",
-	"mMGQPdBMfuvXOnP8": "50151f4ac23b6a94",
+	"mMGQPdBMfuvXOnP8": "067f1ab2a3b4180e",
 	"Mo24cH3bCYVLBQAQ": "76614440a0433d46",
 	"MOzUO2QGbfaRFQAT": "9897a77bb67853ad",
 	"MwKVWwhhZJBqEbyl": "f37da7a59ebe29a4",
 	"MY4XeeKb79OIXVkI": "575966c9d03d42c9",
 	"MyDxD5e0USjuy7eQ": "f4e4d500a7c32d3c",
-	"N3UcKa29JzFmOTZj": "7a7ff3aaa6b24aeb",
+	"N3UcKa29JzFmOTZj": "c033b2c3a75d9106",
 	"NbrnTP3fAbnFbmOH": "295c124c7200d89c",
 	"ndKDbZu2HBCLBYlO": "c8fd22bf04d808c2",
 	"nDLCu4Z1SRjfmPo8": "156560ecc0633511",
-	"nDqdBjKauPeeHSJo": "2338adca8206595d",
+	"nDqdBjKauPeeHSJo": "103ab4eb4b3ad0a3",
 	"neGpOwh9eu4Tysvz": "c7ff942ce0eb579c",
 	"nEjSief73nqQ530K": "fd26baa8f7fa7033",
-	"nejYNfn0HsBlKb9Q": "abcf923943fa15c9",
+	"nejYNfn0HsBlKb9Q": "a2d8c11c75015eee",
 	"NEnTApDVxnz1IBX6": "0c373cf415d1a313",
 	"nGlaIZnRGe8UWy5X": "97b18ffd57797d01",
-	"nGqi7w4e4pxskC1I": "fef3250c3d25ce5a",
+	"nGqi7w4e4pxskC1I": "469aa5daadc945ea",
 	"NIzfTEDyTEujEV6M": "e01f77e934bcb75a",
 	"nKYaXRvj7uff0LYT": "295c124c7200d89c",
-	"nPFz46PDjqipVJIq": "a9e0b9e4f51003c4",
+	"nPFz46PDjqipVJIq": "ad2d8ffbf2712aa5",
+	"NTQZLe0CD1evlG8Y": "323f7d2329ba6b70",
 	"NtXeW4sxW5Emf6SM": "67b3c16941bff3a0",
-	"NUBiXOlvgzuXe9Kx": "874fa216feffb39a",
+	"NUBiXOlvgzuXe9Kx": "f4b15cb2e73d05ed",
 	"NVLXosgPtJr4Mf0D": "89ddd138ada5d831",
-	"Nwwmq6OLkTkx9NIQ": "1e69f2dbc9cf05b1",
+	"Nwwmq6OLkTkx9NIQ": "e702f02302f1a39a",
 	"nx8sG4nnyJvAxi9q": "bd25afa317aa4193",
 	"nXv2Rra6fSEVQOEX": "5e24dc1170c951b3",
 	"nYCsXoblu17rNy8H": "5dd3c9b00da4f3ca",
-	"Nygqnt75BujFxWXg": "c71c7b35d68a21bf",
-	"O2qGFq562dfOB1rc": "30c8f9c96b52d3fc",
-	"oBWE6BKGw664x2SW": "43e7927a5a724686",
+	"Nygqnt75BujFxWXg": "21e1d5d37ce798b0",
+	"O2qGFq562dfOB1rc": "17230b0ad0ffe58e",
+	"oBWE6BKGw664x2SW": "5e6766013d2242f6",
 	"Oce11ed2mcbje82N": "5f861cc8744dc3ed",
-	"oCLrZ3aWZkSBvrjn": "a132003b5e65400d",
+	"oCLrZ3aWZkSBvrjn": "31ee0aa0a232ae47",
 	"OETQ2jgpv0wiZAge": "0b5bea3adb256021",
 	"OfRcEbjujQyVhOlK": "b7ec60ac32b3c330",
 	"oGyDrbBHspOoVvUP": "9ddf70a25b626afa",
-	"OhbVrpoiVgRV5IfL": "7ebb36d4ce78da1c",
-	"ohQJuoELiPbHIh6g": "a13dc3520fe79666",
+	"OhbVrpoiVgRV5IfL": "57d9d265319cb188",
+	"ohQJuoELiPbHIh6g": "b4bbc13ad2f89990",
 	"OHUi25JGAmSYUGYZ": "7ac269a877d7107a",
-	"ohXoTH35Fz2IeEZL": "d349b48d76376574",
+	"ohXoTH35Fz2IeEZL": "9d82fa933c57d2cb",
 	"OkB4j911pvrUlzrb": "ab33e15b3a74983f",
-	"On9lgMyDW0xTrzCN": "50151f4ac23b6a94",
+	"On9lgMyDW0xTrzCN": "fa83f7b46a0b7dfe",
 	"Oq3u7Yggws0bML9j": "535f80520c89d4b8",
 	"oRRCQ5WMO5AHO4Ze": "5e24dc1170c951b3",
-	"osG8mD4RoTBQtyft": "a5a6edf165db14d2",
+	"osG8mD4RoTBQtyft": "d8c905f9d8373e31",
 	"p5B1Id9Z850kEnyd": "ff624257a4f4739a",
-	"P6ihgIqLSmNqE40f": "4747d3ac265a5e53",
-	"Pa96NbtVWydsPPxA": "60f8da6b9fb7addd",
+	"P6ihgIqLSmNqE40f": "434e245733ac1943",
+	"Pa96NbtVWydsPPxA": "38cf4381141a9dc5",
 	"pD0ezNmREpOaUVgA": "c6df23cd39d91a66",
-	"PdplNc1dfxjdHMUp": "5480a944e28d4bc5",
+	"PdplNc1dfxjdHMUp": "e59df03e56f6d076",
 	"pFtnrGUmaBTMeRl6": "02bfdee44182c36d",
-	"PGzR1Iv8bh4qlL9q": "fd56dcca8264a7b2",
-	"pHNwzHxEoWdg6vhj": "b79f3c6d03bca230",
+	"PGzR1Iv8bh4qlL9q": "138afc75cfc87b0b",
+	"pHNwzHxEoWdg6vhj": "6619a7761bf3d1f7",
 	"pJjxxwiK9dCJ3ibx": "81e84e9ea8068546",
 	"PoIWU6Qdplkm9Dd0": "36d0ba4b00ee10f7",
-	"PPgdzUvZ3gpmmICi": "5e3e84d385d942b3",
+	"PPgdzUvZ3gpmmICi": "13a2000398b96d14",
 	"Pq4wRt7yUz2xNv8K": "c3dfe329bef2a3ad",
 	"PqlQqc82Ww7z97Nr": "69120f947b49198c",
-	"PuDCCRnGEY59YVkQ": "5e24dc1170c951b3",
-	"PysepsFvW8qJGPHy": "ada52c122d1ebdb5",
+	"PuDCCRnGEY59YVkQ": "b4b3f5730adf1a23",
+	"PysepsFvW8qJGPHy": "dc4dc5da8f444c58",
 	"PYXUWkHmFT4B9HcH": "61a2c2f90a0691dd",
 	"PzaeSTkTKEUy9CHN": "277e0e38826d5fe6",
 	"pZIRgdcOK60QDeAw": "9304895ec938a812",
-	"q4BINPFQRpY3I3lU": "ed6dc7e09a76a8c7",
+	"q4BINPFQRpY3I3lU": "81499c8896f43755",
 	"qaR7wCUKEKmvhvTD": "30faeb2c1a32918b",
-	"qcTBaH7ZIRU8VVQm": "5e24dc1170c951b3",
+	"qcTBaH7ZIRU8VVQm": "319e73f7a72bb1ab",
 	"qeSBw9LJgFxbdZaO": "4e0e1ba1c21d57a6",
-	"QkbEOpk1UQFbCLsx": "45a8c6b0f7062953",
+	"QkbEOpk1UQFbCLsx": "bd16e74104147ba7",
 	"qnCMIiMtAgXR9osX": "50617a19902fb457",
-	"QNGhdONwepef4tEJ": "a1c3da678fae2d74",
+	"QNGhdONwepef4tEJ": "e264c74c75094c14",
 	"qNgmBPFXTI5apdh8": "8ad63689090fb408",
-	"QPtDu7W7eaDNKgeI": "3829764f44c379b9",
-	"qsTKKwn5DEshIkvS": "82e852858c25757c",
+	"QPtDu7W7eaDNKgeI": "78c012c313af2b99",
+	"qsTKKwn5DEshIkvS": "9020eddaed0efdcd",
 	"QuDZOteoIaKUSNqk": "d9df33f41caf42fa",
-	"QVPaTksadQS0KERp": "bcf722955477c6b8",
-	"qx5yJjCzMCRTaDGo": "b4bbc13ad2f89990",
+	"QVPaTksadQS0KERp": "bd4894c05fd9c3cd",
+	"qx5yJjCzMCRTaDGo": "2bd686733c346507",
 	"qZ8pIx5F21rWz5FY": "5e24dc1170c951b3",
 	"RbvyaxuR9UQDLXPY": "e03e8587e2799fc8",
 	"RhbJ1HyhIdihmq7n": "ba377e49cd59f7bf",
-	"RHi5fWUQBGMHYipw": "15403dc1c61fd776",
+	"RHi5fWUQBGMHYipw": "5bd4478d848b2877",
 	"rkjm68zDt8E9Sq1K": "45ffeb43c02d91f9",
 	"RktcnT4RufsMLv2D": "c678d300781cea4e",
-	"rkvsXJuf2j5LwYZY": "e6670d4409311f30",
-	"rLLH7zAcy5tnkelu": "f8c37a1c9deae5ed",
+	"rkvsXJuf2j5LwYZY": "aa6ab0ee905fa385",
+	"rLLH7zAcy5tnkelu": "2d0c507bc00b724b",
 	"RMiLpt70Zmh8Dx6K": "fd26baa8f7fa7033",
-	"rO4McC8zqolO3VoN": "1e2a06c0e47b0396",
+	"rO4McC8zqolO3VoN": "8560933c1013224a",
 	"Rs5pjcVkJQzKTY4H": "d4faea15307ae1a7",
 	"rsK9EjHvIHCtlRJo": "5e24dc1170c951b3",
 	"RSU9hi365AvbQklT": "f1ae5eb0c5294276",
-	"rTiXmSsshKDN5Ngp": "d1bf5a36c89f05d0",
+	"rTiXmSsshKDN5Ngp": "de54a3dd4a8136d3",
 	"RUVgl5y0aHLgsBY3": "6eb56c1f721fb65d",
 	"Rw2hFt8kQz5mNx4J": "54340c8c49612b6d",
-	"S3fldzk1NfCl6UMZ": "d4faea15307ae1a7",
+	"S3fldzk1NfCl6UMZ": "2443fabd67ec1690",
 	"s4llKpnGl7a1tMkH": "45b2db79752a7e5a",
-	"SaiiuRnFRbXyLG9Z": "8c8048b4aa14b398",
-	"sDrBfbwodHRYgU6x": "a46eb29dd2ca87da",
+	"SaiiuRnFRbXyLG9Z": "672fc71de724edca",
+	"sDrBfbwodHRYgU6x": "0343cf8a93b21c17",
 	"seBhScpyvpVBa1K7": "bb212b65db3cb843",
 	"SFAAwxxxevJg4CVw": "91e382387fd35c11",
-	"skbSQydkqZXwhWuo": "c271c8a5598cc050",
-	"Sn7AAvoSh3IKrqy5": "1e2a06c0e47b0396",
-	"sRGkJfIYaoivsn0H": "31b6a3773ee29ba4",
-	"srhgC5AzWoIslin2": "19c91e05c0467fc4",
+	"skbSQydkqZXwhWuo": "974dfeb6f60b1fdf",
+	"Sn7AAvoSh3IKrqy5": "79f639907d7a8f46",
+	"sRGkJfIYaoivsn0H": "9d66773fcb00e6a4",
+	"srhgC5AzWoIslin2": "b1b8b2a44ac1c049",
 	"sSB6pBMcoXLLUigI": "a8e45088675f92cd",
-	"stFloraBrightbry": "1201220daa057450",
-	"stFloraElksheart": "a2783957363610d9",
-	"stFloraHartwood1": "b8d0cf424b3d3560",
-	"stFloraSnowember": "5a8a991ac1395f2f",
-	"stFloraTwistPine": "f618ced2b83a6e92",
-	"stFloraVantaBlad": "50e124f67f844637",
-	"stFloraVioletLot": "c69256ab680b4b90",
-	"stGearProvisions": "ffae5ec4cff886f4",
-	"SzHhmB2AK2blfffl": "b4d48fcce96cdf99",
-	"t1OGMmjxWkI9X7H6": "17ab3761bfee44bd",
-	"t2bcpuOgjybWnIWB": "98fd8025821395bd",
+	"stFloraBrightbry": "3e907a8459e1d3c3",
+	"stFloraElksheart": "4de7f7ed12eae959",
+	"stFloraHartwood1": "649395b105704d49",
+	"stFloraSnowember": "1cb984c73fd24cd8",
+	"stFloraTwistPine": "5606af37eaeae5d8",
+	"stFloraVantaBlad": "9ba18b06bf930c3e",
+	"stFloraVioletLot": "1ccbc94d4f00a1c5",
+	"stGearProvisions": "9b75c6bbb3a0fa6b",
+	"SzHhmB2AK2blfffl": "b3e73b2d8897eebc",
+	"t1OGMmjxWkI9X7H6": "2646cabef30ac08b",
+	"t2bcpuOgjybWnIWB": "49840cac900abb2f",
 	"T55Yc4AOq4v4Vr1L": "0a64d1fcf1e9ee4c",
 	"Tb7mGs3pVx9kLw2Q": "a14f8300a7658b09",
 	"tBzlVJepsoDqRKgf": "4c9ad0c1341bcd00",
-	"TFEZOP6vJhVW4NPE": "1586394c90c2f134",
+	"TFEZOP6vJhVW4NPE": "15f7f4cb6b478991",
 	"TIfL2r5pLPr54qrC": "fd26baa8f7fa7033",
 	"tJWX5L9afuwMf4Mv": "fea8d5baf7133ed7",
 	"tk70WRp9TDpkGjOX": "40ecb288378dc47f",
 	"TkrE2Vlk4IBONrpw": "0d77745950d3f89c",
-	"TlhM7L0sBcoGojAj": "50151f4ac23b6a94",
+	"TlhM7L0sBcoGojAj": "c6f084a742f386e8",
 	"tLTyWFFkpaiArJLS": "68398812450bc7f5",
-	"TMCC3v4X3buuneRA": "bd4730d0f26b6f7e",
-	"TmZSufEIWe4jCbJc": "6c6fd8d950946e2e",
+	"TMCC3v4X3buuneRA": "6ef09f8ab1e5df1a",
+	"TmZSufEIWe4jCbJc": "56d3452b7fbd9f66",
 	"tP7ySeQMgV0Lh8Wv": "5e24dc1170c951b3",
-	"tQAuzSsJimAQ8yRV": "529e0ec8b151aaaa",
-	"tr43tf4n1Uw4rwQn": "7163dae59a27094b",
-	"TtNZPHaQ0Jt7Qg84": "0d557c9ac552dbea",
+	"tQAuzSsJimAQ8yRV": "568180c27986b726",
+	"tr43tf4n1Uw4rwQn": "2185f6170970d3ae",
+	"TtNZPHaQ0Jt7Qg84": "e59536093b249d03",
 	"tueXTjs3ajqeueb7": "953a3b86c1968b3e",
 	"twimWuMSalss6cbe": "9fbc1134900537a2",
-	"tzQPxC5HChpoevbL": "335514fd70a2b70a",
+	"tzQPxC5HChpoevbL": "b3d97143ee1edfdb",
 	"U0ROqji2xSlw9FH0": "3ea10ec982b7f887",
 	"u1pWwmVhFAQKpk2w": "178a70a19e272a8b",
 	"u2nkZprP7QB1WAK4": "3f8598e439bb68b7",
-	"uaci0Y9LpPjxDkVV": "fc4f9dc7f67b14b8",
+	"uaci0Y9LpPjxDkVV": "2979fdd044db6ccf",
 	"ubSXS6wzd9cDwBeb": "4994ccae9f510819",
 	"uDPisWIHZoHzYIdU": "434b6dc4fac133d3",
-	"UGT10stU8MfkduhV": "568180c27986b726",
-	"UpkDyr7OSJoRu1XX": "46275c384855c693",
-	"uS7XpW0fGPrVfklW": "fa5a073977e038e3",
+	"UGT10stU8MfkduhV": "dcd35a7b007c67a6",
+	"UpkDyr7OSJoRu1XX": "93b94ef9679cf3f5",
+	"uS7XpW0fGPrVfklW": "a262cefb42cc7864",
 	"uUcQjFQ0cXVXM1Nh": "1e658031a0e84883",
 	"UUeb7pJzGvgvwTtk": "1bba349df6905d7f",
-	"uuQBVifMufJzXkpi": "9083d4bdf0445298",
+	"uuQBVifMufJzXkpi": "1ff28df4a12bfa27",
 	"UXaZl9wsxRd0enVl": "82bf6617a6fd69ae",
-	"V1Tu6v3njniLagvY": "453ee861c8171b07",
-	"V5pTwtPawmvd8w8a": "fdb95809e52de4d1",
+	"V1Tu6v3njniLagvY": "0951cc258fd53373",
+	"V5pTwtPawmvd8w8a": "791b327f9d8c2f71",
 	"VcOmrYAfzlW920BT": "5c6d6d63964f5f2e",
 	"vDNYfMHNsDZlsV3z": "56ec2b9437d56226",
-	"VFCznG68HQZZimTO": "69fe7182e196fdc8",
+	"VFCznG68HQZZimTO": "b461cd3529aafe1e",
 	"VKEd6LtQz2hWXLPt": "a74ad2da23aff755",
 	"VKpXZNF9sOweyGZc": "6fcf74f7ff61865d",
-	"VLB5LzxoiGFfWd3h": "9556ae0efaec3373",
-	"VmEYGVmHclpw05nB": "898a37cddf2a5f16",
-	"VMmX9HLx1M7lkAj4": "74bf4326a5a3a85b",
+	"VLB5LzxoiGFfWd3h": "92cb98737ad65946",
+	"VmEYGVmHclpw05nB": "54cdd146bbc009de",
+	"VMmX9HLx1M7lkAj4": "dee409aec502d479",
 	"vogvBKXKC2HC91aW": "4c2ba3ee1192ea68",
-	"VoKENFFKBTABEMJV": "b00d59971ee0156f",
-	"vOth1pBAgwMc6REI": "3a5c84eac1493cdc",
+	"VoKENFFKBTABEMJV": "79a6b140ec520ae0",
+	"vOth1pBAgwMc6REI": "d3fe375b1037f4c9",
 	"VQeZJR3H4YBMiBol": "9bd517c3c6df5449",
 	"Vt36ifwYDUmPeHtd": "625ca71628ec047c",
-	"vupm7wkY3lSS0mQ2": "1e2a06c0e47b0396",
+	"vupm7wkY3lSS0mQ2": "2e3520ff2b76f5ed",
 	"VWdXUBBBlRm8BMaE": "eda36d1c039f2f11",
 	"VxUZpfbH9vOWOU6m": "5e24dc1170c951b3",
-	"vzdm7katNuvtlsFo": "6e583ce360ffe5f0",
+	"vzdm7katNuvtlsFo": "26b7b283027e9feb",
 	"w2qRwpajiqJ3y2md": "886f9d88640fb315",
 	"WcURYxPY8EcFK12B": "5e24dc1170c951b3",
 	"wevnxo6YBGFZvIWK": "2a3d3e375d47363e",
 	"wIewKvVsGhfgt8Ox": "2e831701b8cd411c",
 	"WJGspSDnBiZuCg1a": "40ecb288378dc47f",
-	"wjylT4EalkXAout7": "6e95af2cd0036cf1",
+	"wjylT4EalkXAout7": "9c0d6e3df64c70ca",
 	"WlccEsJCVa5UhYSp": "fd26baa8f7fa7033",
 	"woEiF3kHSFxzgcpS": "a63821d86514ffc5",
-	"Woz8jXTOeG1I9Xqw": "a252a91a7b26f3f5",
+	"Woz8jXTOeG1I9Xqw": "f94abf9991f3d516",
 	"wPIleDw8aM1SUkxC": "442f9560d1541995",
-	"wPm1IkZ34RpERvWK": "46ce81917a17ef49",
+	"wPm1IkZ34RpERvWK": "53d9e43be3845324",
 	"WtCBFPrCc3JBAA9x": "98a3e1868be90a0a",
 	"WuRtCv5rbifk2xBH": "4f61435b0d8c7ddc",
 	"WVrZ7CG2K2JNZLCc": "2d1eb316d2b6216c",
-	"wXmFNril21hwX1At": "50151f4ac23b6a94",
+	"wXmFNril21hwX1At": "db7ec26f50a4dd83",
 	"wYF4teh4xGOoHFfk": "56744b088c9280a0",
-	"x57Y3c5wnRpQgwXJ": "c30b23f571850a5c",
-	"x9qWCA79ISjs8JHU": "2246a85c898aba84",
-	"xavU07zUHLnnBbuQ": "1d70a9b51b773294",
-	"xBe8Q6vNuQ2hU5tG": "529e0ec8b151aaaa",
+	"x57Y3c5wnRpQgwXJ": "8f9d1b060a328f79",
+	"x9qWCA79ISjs8JHU": "d5ac73efb90eb4db",
+	"xavU07zUHLnnBbuQ": "71ccd84f819e6966",
+	"xBe8Q6vNuQ2hU5tG": "7db5d5b5104b9c7e",
 	"XCqrSE7HO2lfVr7R": "ff700da617b693b0",
 	"XExKIdtw8pn4pimC": "b0e305b984c65e6c",
-	"xkLSucumhX9wzjsP": "610ed16809f3c186",
+	"xkLSucumhX9wzjsP": "91204e4ae2662467",
 	"XkVfibXSYujc3JHK": "4ed7822688a40549",
-	"xkxwnQrS7RPeMOkI": "e66428deaefa7c07",
+	"xkxwnQrS7RPeMOkI": "adb9880cf32ea8b1",
 	"xM4LHckX4YnHez8p": "580ac9340af8b385",
 	"XohqPOcGI4WlQc2c": "7a09d19d713f5e43",
-	"XuhN99cgZK0x7uRf": "82e7dd3bb8fd67ff",
+	"XuhN99cgZK0x7uRf": "45065d18b52aebf3",
 	"xzni4vWmpe9q0DS7": "962cf88e9662f484",
 	"Y0fq5ahxS1UrNI8S": "32430d4b3ec60994",
 	"Y2YvMufSfZxk9imc": "74f0cc3d2c1a1fc6",
-	"Y3oobQmzvr3e9Xrw": "5e24dc1170c951b3",
-	"Y5V7OqjL0VlltjvK": "5949aa5dd771270f",
+	"Y3oobQmzvr3e9Xrw": "319e73f7a72bb1ab",
+	"Y5V7OqjL0VlltjvK": "b634d2377fc9807a",
 	"YaFJvDpAdEaAVjdN": "b7d3b0f617ac84e3",
-	"yANjMiO5QktoOuRA": "0e9cefca03a849c7",
-	"YBV9lSLWLpy2Ggyq": "9b524519d00d0d6f",
+	"yANjMiO5QktoOuRA": "dff4553e7c610029",
+	"YBV9lSLWLpy2Ggyq": "0f8b51b8854c54f0",
 	"yDspEvCm7WRAiR6y": "2d48f754323bcf5d",
-	"yGB3bnmYPmqiUflB": "9d92e8ed3b0dd1ef",
+	"yGB3bnmYPmqiUflB": "ee507781ac2819eb",
 	"ygHcZLPe4OgRvvGf": "207697be9d6edda8",
 	"YGHMECc6Tdl7X1u4": "112ad00a7ab2cacd",
-	"YGQYMJEIYMRjw9Y0": "5061d44b4f99c71c",
-	"yilM0h9xW30o6Uk2": "244535167338b82a",
+	"YGQYMJEIYMRjw9Y0": "bc21d040cfaeedb3",
+	"yilM0h9xW30o6Uk2": "e8f82acc2972be30",
 	"YjCn8M4gXMq825jF": "d0e9d1b04559c6d3",
-	"YpenadC2rTi5AIFi": "7c91eb05d9071225",
+	"YpenadC2rTi5AIFi": "9afc2040ee7b3807",
 	"ypIEWjzm4kkkp4Lu": "ac67494c244c1e5f",
 	"YQ53Py0uchIoRbNk": "544d658ddd14d7f4",
-	"YRwd7mjOrvZb6umq": "34f1dcbaa83f8989",
-	"YSgy3c2Eom06Dwt0": "529e0ec8b151aaaa",
+	"YRwd7mjOrvZb6umq": "499cb931e2432c6d",
+	"YSgy3c2Eom06Dwt0": "7db5d5b5104b9c7e",
 	"yshA6P3MsHarAJOC": "9137ca13aace66c8",
 	"ysYF8MgrzFRW9CLM": "91352c0e59242b40",
-	"Yutsf31Vwirg7q86": "d9ed106aa138a924",
-	"yxbz9Rz5PYlgZbTy": "331364d84eb0f5c2",
+	"Yutsf31Vwirg7q86": "7b326fb91795fe8d",
+	"yxbz9Rz5PYlgZbTy": "8413fbb05c5e818c",
 	"YZjJH1cVngAt9Lpr": "0e73ccc1aa94bf7b",
-	"Z04Z8UmctmpmTIaC": "760a94c72c65d0a8",
-	"z2dtNncFyiz0rKqV": "61458d32d529556a",
-	"Z6uHOJWW0idhFJjo": "1e2a06c0e47b0396",
+	"Z04Z8UmctmpmTIaC": "de32af854c55ce83",
+	"z2dtNncFyiz0rKqV": "f834689cdb9bdd73",
+	"Z6uHOJWW0idhFJjo": "dcb1ca4d22eb9194",
 	"z9NE9OuR0B1uN8e3": "75a47c4e752ef9ce",
 	"Zc9O0TiMFyiRsN0o": "40ecb288378dc47f",
-	"zcdoSnbv2jqpy1kb": "fb337718dd9704b1",
-	"zE79HRCdkVP0Gkup": "ea6abb641e36663e",
+	"zcdoSnbv2jqpy1kb": "e505ec6b669948c1",
+	"zE79HRCdkVP0Gkup": "7b7aa20cff137b5f",
 	"zF9OHzlwUMVmI5BR": "5e24dc1170c951b3",
 	"ZfP2OenimH3bb5PJ": "b5542b804652e3be",
 	"zGVGUYD0qCCYWtN4": "e76be4ee144d6a7a",
@@ -937,10 +1063,10 @@ export const CURRENT_FINGERPRINTS = {
 	"ZhoZIdWQAuCbz9YR": "fd26baa8f7fa7033",
 	"zIsxcgaf6aucrYiC": "ba377e49cd59f7bf",
 	"zkChMbyIbNiCdxnu": "5e24dc1170c951b3",
-	"zKG5mSoyPstUeC99": "f91a9c6f1319f36f",
+	"zKG5mSoyPstUeC99": "f49c75f65021fc3d",
 	"ZmGI9G0EiVXqtpP3": "1017fedde9477142",
-	"ZmhfrQdO9zqZDdWh": "43a73ab88062632d",
-	"zncvwY65OAmf1AMX": "46314d845131fc8f",
+	"ZmhfrQdO9zqZDdWh": "b8d2545676ea7e45",
+	"zncvwY65OAmf1AMX": "2ce2d49aa5490310",
 	"ZR7pKmcd5zxFOrtD": "41d5c81c4d8c2e16",
 	"zsUtUH50HBrTHaxz": "2a934dd2074e811e",
 	"ZU6p9lBMvSjWuXJi": "25b3b545184117a9",

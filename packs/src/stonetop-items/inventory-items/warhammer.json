@@ -1,7 +1,7 @@
 {
   "_id": "Ih7yfJs1ON43xKmT",
   "_key": "!items!Ih7yfJs1ON43xKmT",
-  "name": "Warhammer, iron",
+  "name": "Warhammer",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,7 @@
       "slug": "warhammer",
       "inventoryColumn": "regular",
       "sortOrder": 32,
-      "note": "<em>iron</em>, <em>close</em>, 2 piercing",
+      "note": "<em>iron</em>, <em>close</em>, 2 <em>piercing</em>, Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Weapons of War"

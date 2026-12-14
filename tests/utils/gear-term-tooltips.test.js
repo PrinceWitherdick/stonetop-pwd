@@ -22,12 +22,12 @@ describe("applyGearTermTooltips", () => {
 	};
 
 	it("explains the italic tags and the upright counts of one tag line", () => {
-		const { el, terms } = hovers("<em>close</em>, <em>fragile</em>, +1 damage, 2 piercing, Value 1");
-		expect(terms).toEqual(["close", "fragile", "+1 damage", "2 piercing"]);
+		const { el, terms } = hovers("<em>close</em>, <em>fireproof</em>, +1 damage, 2 piercing, Value 1");
+		expect(terms).toEqual(["close", "fireproof", "+1 damage", "2 piercing"]);
 		const damage = el.querySelectorAll(".stonetop-gear-term")[2];
 		expect(damage.dataset.tooltip).toBe(GEAR_TERMS.damage);
 		expect(damage.className).toContain("stonetop-gear-term--no-italic");
-		expect(el.textContent).toBe("close, fragile, +1 damage, 2 piercing, Value 1");
+		expect(el.textContent).toBe("close, fireproof, +1 damage, 2 piercing, Value 1");
 	});
 
 	it("explains a list in brackets, and leaves the same words in a sentence alone", () => {

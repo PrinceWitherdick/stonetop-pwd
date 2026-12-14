@@ -58,7 +58,7 @@ describe("splitInventoryNote", () => {
 
 describe("inventoryItemFormValues", () => {
 	it("opens a dragged Book II treasure whole, from its flags", () => {
-		const entry = TREASURE_CATALOG.find(e => e.usesLabel === "Blood");
+		const entry = TREASURE_CATALOG.find(e => e.usesTitle === "Blood");
 		const values = inventoryItemFormValues(treasureItemData(entry));
 		expect(values.name).toBe(entry.name);
 		expect(values.uses).toBe(entry.uses);

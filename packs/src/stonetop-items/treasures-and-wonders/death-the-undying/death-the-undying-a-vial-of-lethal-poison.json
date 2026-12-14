@@ -6,7 +6,7 @@
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>1 use</em>, ingested, <em>dangerous</em>, Value 1",
+    "note": "1 use, <em>ingested</em>, <em>dangerous</em>, Value 1",
     "isTreasure": true
   },
   "flags": {
@@ -14,7 +14,7 @@
       "slug": "a-vial-of-lethal-poison",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>1 use</em>, ingested, <em>dangerous</em>, Value 1"
+      "note": "1 use, <em>ingested</em>, <em>dangerous</em>, Value 1"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

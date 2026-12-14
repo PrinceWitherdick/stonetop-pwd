@@ -1,17 +1,18 @@
 {
   "_id": "Z6uHOJWW0idhFJjo",
   "_key": "!items!Z6uHOJWW0idhFJjo",
-  "name": "Stacks of raw, unworked timber with a metallic sheen to the grain; incredibly strong but incredibly difficult to work",
+  "name": "Stacks of raw, unworked timber",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>With a metallic sheen to the grain; incredibly strong but incredibly difficult to work.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "stacks-of-raw-unworked-timber-with-a-metallic-sheen-to-the-grain-incredibly-strong-but-incredibly-difficult-to-work",
+      "slug": "stacks-of-raw-unworked-timber",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 2"

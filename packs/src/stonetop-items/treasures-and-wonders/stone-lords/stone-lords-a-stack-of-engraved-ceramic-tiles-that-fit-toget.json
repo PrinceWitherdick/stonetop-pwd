@@ -1,22 +1,23 @@
 {
   "_id": "1Y5W7YdjhQLc0Eky",
   "_key": "!items!1Y5W7YdjhQLc0Eky",
-  "name": "A stack of engraved ceramic tiles that fit together like a jigsaw puzzle; properly assembled, the engravings form a potent ring of runes for binding demons",
+  "name": "A stack of engraved ceramic tiles",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "or Value 3 to the right person, Value 1",
-    "isTreasure": true
+    "note": "Value 1, or Value 3 to the right person",
+    "isTreasure": true,
+    "artifactLore": "<p>They fit together like a jigsaw puzzle; properly assembled, the engravings form a potent ring of runes for binding demons.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-stack-of-engraved-ceramic-tiles-that-fit-together-like-a-jigsaw-puzzle-properly-assembled-the-engravings-form-a-potent-ring-of-runes-for-binding-demons",
+      "slug": "a-stack-of-engraved-ceramic-tiles",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "or Value 3 to the right person, Value 1"
+      "note": "Value 1, or Value 3 to the right person"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

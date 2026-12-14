@@ -1,18 +1,19 @@
 {
   "_id": "BmilQ2fXyyvk9gFR",
   "_key": "!items!BmilQ2fXyyvk9gFR",
-  "name": "An oversized drinking horn, gold and amber fused into the horn in impossible ways",
+  "name": "An oversized drinking horn",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Gold and amber are fused into the horn in impossible ways.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "an-oversized-drinking-horn-gold-and-amber-fused-into-the-horn-in-impossible-ways",
+      "slug": "an-oversized-drinking-horn",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

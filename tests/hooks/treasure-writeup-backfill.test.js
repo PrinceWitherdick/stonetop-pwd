@@ -68,6 +68,14 @@ describe("backfillTreasureWriteups", () => {
 		], { stonetopLedger: true });
 	});
 
+	it("fills the flora a character dragged out of the journal before its write-ups shipped", async () => {
+		const pc = holder("Ivar", [treasure("lotus", "Violet lotus", { moveType: "inventory-custom" })]);
+		install(world({ actors: [pc] }));
+
+		expect(await backfillTreasureWriteups()).toBe(1);
+		expect(pc.updateEmbeddedDocuments.mock.calls[0][1][0]["system.artifactLore"]).toContain("Seek Insight");
+	});
+
 	it("never overwrites a write-up the GM wrote themselves", async () => {
 		const w = world({ items: [treasure("a", "An old bronze dagger", { artifactLore: "<p>Mine, actually.</p>" })] });
 		install(w);

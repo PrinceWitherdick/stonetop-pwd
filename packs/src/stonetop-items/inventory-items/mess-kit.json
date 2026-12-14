@@ -4,14 +4,15 @@
   "name": "Mess kit",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Requires fire &amp; water; makes Supplies last longer.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "mess-kit",
       "inventoryColumn": "regular",
       "sortOrder": 4,
-      "note": "requires fire & water; makes Supplies last longer",
+      "note": "",
       "weight": 1,
       "breakBefore": true
     }

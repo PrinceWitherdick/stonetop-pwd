@@ -9,7 +9,7 @@
     "weight": 2,
     "note": "Value 2",
     "isTreasure": true,
-    "artifactLore": "<p>too big to use but a smith might recast it</p>"
+    "artifactLore": "<p>Too big to use but a smith might recast it.</p>"
   },
   "flags": {
     "stonetop": {

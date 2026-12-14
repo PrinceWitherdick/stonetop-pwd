@@ -1,0 +1,21 @@
+{
+  "_id": "NTQZLe0CD1evlG8Y",
+  "_key": "!items!NTQZLe0CD1evlG8Y",
+  "name": "A fine torc of aetherium",
+  "type": "move",
+  "system": {
+    "moveType": "inventory",
+    "inventoryColumn": "small",
+    "isTreasure": true,
+    "artifactLore": "<p>Found around a skeleton’s neck; the <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.wsIFXTjnJFgO6vnI#aetherium]{aetherium}</strong> shocks its wearer if they try to remove it or engage in any sort of violence.</p>"
+  },
+  "flags": {
+    "stonetop": {
+      "slug": "a-fine-torc-of-aetherium",
+      "inventoryColumn": "small",
+      "isTreasure": true
+    }
+  },
+  "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",
+  "folder": "cqytTI64lyGXgj8r"
+}

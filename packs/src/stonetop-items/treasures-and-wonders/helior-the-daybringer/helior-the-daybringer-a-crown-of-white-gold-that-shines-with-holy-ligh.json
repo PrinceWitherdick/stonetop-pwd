@@ -1,23 +1,23 @@
 {
   "_id": "7JO0LmvZBnEs2RY8",
   "_key": "!items!7JO0LmvZBnEs2RY8",
-  "name": "A crown of white gold, that shines with holy light",
+  "name": "A crown of white gold",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>reach</em>, <em>area</em>, Value 4",
+    "note": "<em>reach</em>, <em>area</em>, <em>magical</em>, Value 4",
     "isTreasure": true,
-    "artifactLore": "<p>when worn by one with a pure soul</p>"
+    "artifactLore": "<p>Shines with holy light when worn by one with a pure soul.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-crown-of-white-gold-that-shines-with-holy-light",
+      "slug": "a-crown-of-white-gold",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>reach</em>, <em>area</em>, Value 4"
+      "note": "<em>reach</em>, <em>area</em>, <em>magical</em>, Value 4"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

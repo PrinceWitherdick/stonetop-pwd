@@ -3279,9 +3279,7 @@
       "loadTooltip": "Load {weight} ◇. Counts against what whoever carries it can carry.",
       "small": "small",
       "smallTooltip": "A small item: fits in a pocket, pouch, or boot, and carries no ◇ load.",
-      "usesTooltip": "○ uses. The circles are ticked on the sheet of whoever is carrying it, not here.",
-      "treasure": "Treasure",
-      "treasureTooltip": "A Book II treasure. Dropped onto a character, it lands under the Gear tab's Treasures heading."
+      "usesTooltip": "○ uses. The circles are ticked on the sheet of whoever is carrying it, not here."
     },
     "oaths": {
       "heading": "The Sworn",

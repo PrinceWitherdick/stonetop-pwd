@@ -1,18 +1,19 @@
 {
   "_id": "aoMKzkCOxvFUZF8O",
   "_key": "!items!aoMKzkCOxvFUZF8O",
-  "name": "A spinning wheel from your youth (how do you know?) that was lost in a fire",
+  "name": "A spinning wheel from your youth",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "<em>cumbersome</em>, Value 0",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>(How do you know?) It was lost in a fire.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-spinning-wheel-from-your-youth-how-do-you-know-that-was-lost-in-a-fire",
+      "slug": "a-spinning-wheel-from-your-youth",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

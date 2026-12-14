@@ -1,18 +1,19 @@
 {
   "_id": "YGQYMJEIYMRjw9Y0",
   "_key": "!items!YGQYMJEIYMRjw9Y0",
-  "name": "12 beeswax candles, their scent pleasing to the spirits of plants, trees, and bugs",
+  "name": "12 beeswax candles",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "~1 hour, <em>close</em>, Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Their scent is pleasing to the spirits of plants, trees, and bugs.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "12-beeswax-candles-their-scent-pleasing-to-the-spirits-of-plants-trees-and-bugs",
+      "slug": "12-beeswax-candles",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

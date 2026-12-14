@@ -1,17 +1,18 @@
 {
   "_id": "yANjMiO5QktoOuRA",
   "_key": "!items!yANjMiO5QktoOuRA",
-  "name": "Ancient grains in wax-sealed jugs, still good and worth 1 Surplus",
+  "name": "Ancient grains in wax-sealed jugs",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Still good and worth 1 Surplus.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "ancient-grains-in-wax-sealed-jugs-still-good-and-worth-1-surplus",
+      "slug": "ancient-grains-in-wax-sealed-jugs",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>"

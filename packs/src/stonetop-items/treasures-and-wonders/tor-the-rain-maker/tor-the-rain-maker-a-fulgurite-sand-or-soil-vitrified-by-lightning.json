@@ -1,18 +1,19 @@
 {
   "_id": "S3fldzk1NfCl6UMZ",
   "_key": "!items!S3fldzk1NfCl6UMZ",
-  "name": "A fulgurite, sand or soil vitrified by lightning, sacred to Tor",
+  "name": "A fulgurite",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>fragile</em>, Value 0",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Sand or soil vitrified by lightning, sacred to Tor.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-fulgurite-sand-or-soil-vitrified-by-lightning-sacred-to-tor",
+      "slug": "a-fulgurite",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

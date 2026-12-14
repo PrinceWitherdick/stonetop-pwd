@@ -7,18 +7,18 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>fragile</em>, Value 1 to the right person, Value 1",
+    "note": "<em>fragile</em>, Value 1 to the right person",
     "resource": {
       "max": 3,
       "title": null,
       "labels": [
         "",
         "",
-        ""
+        "uses"
       ]
     },
     "isTreasure": true,
-    "artifactLore": "<p>that causes a racking cough, weakness, maybe even paralysis</p>"
+    "artifactLore": "<p>Causes a racking cough, weakness, maybe even paralysis.</p>"
   },
   "flags": {
     "stonetop": {
@@ -26,14 +26,14 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>fragile</em>, Value 1 to the right person, Value 1",
+      "note": "<em>fragile</em>, Value 1 to the right person",
       "resource": {
         "max": 3,
         "title": null,
         "labels": [
           "",
           "",
-          ""
+          "uses"
         ]
       }
     }

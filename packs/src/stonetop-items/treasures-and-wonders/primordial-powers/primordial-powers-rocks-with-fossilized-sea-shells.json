@@ -9,7 +9,7 @@
     "weight": 1,
     "note": "Value 0",
     "isTreasure": true,
-    "artifactLore": "<p>found far from any water</p>"
+    "artifactLore": "<p>Found far from any water.</p>"
   },
   "flags": {
     "stonetop": {

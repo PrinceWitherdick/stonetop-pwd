@@ -1,17 +1,18 @@
 {
   "_id": "DxZGj9rzrlLQkuYo",
   "_key": "!items!DxZGj9rzrlLQkuYo",
-  "name": "A beautiful silk shirt, embroidered with vine-like patterns",
+  "name": "A beautiful silk shirt",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Embroidered with vine-like patterns.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-beautiful-silk-shirt-embroidered-with-vine-like-patterns",
+      "slug": "a-beautiful-silk-shirt",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 1"

@@ -100,6 +100,7 @@ export class InventoryItemSnapshot {
 		this.resourceSuffix = b._resourceSuffix ?? null;
 		this.isCustom    = b._isCustom;
 		this.ownedId     = b._ownedId;
+		this.insertName  = b._insertName ?? null;
 		this.twoCol      = b._twoCol;
 		this.breakBefore = b._breakBefore;
 		this.isAddedSpecial = b._isAddedSpecial ?? false;
@@ -121,6 +122,7 @@ export class InventoryItemSnapshotBuilder {
 	withResourceSuffix(v) { this._resourceSuffix = v; return this; }
 	withIsCustom(v)    { this._isCustom    = v; return this; }
 	withOwnedId(v)     { this._ownedId     = v; return this; }
+	withInsertName(v)  { this._insertName  = v; return this; }
 	withTwoCol(v)      { this._twoCol      = v; return this; }
 	withBreakBefore(v) { this._breakBefore = v; return this; }
 	withIsAddedSpecial(v) { this._isAddedSpecial = v; return this; }

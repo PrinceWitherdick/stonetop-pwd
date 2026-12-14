@@ -1,18 +1,19 @@
 {
   "_id": "fzaXA1kmS0UyFfmF",
   "_key": "!items!fzaXA1kmS0UyFfmF",
-  "name": "A codex of thin, metallic sheets, stamped with star charts and Tempest Lord ideographs",
+  "name": "A codex of thin, metallic sheets",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Stamped with star charts and Tempest Lord ideographs.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-codex-of-thin-metallic-sheets-stamped-with-star-charts-and-tempest-lord-ideographs",
+      "slug": "a-codex-of-thin-metallic-sheets",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

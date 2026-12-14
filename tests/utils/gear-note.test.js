@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { GEAR_TERMS } from "../../module/data/gear-terms.js";
 import { gearNoteChips, wrapGearNoteTerms, buildUsesResource } from "../../module/utils/gear-note.js";
+import { findGearTerm } from "../../module/utils/gear-term-tooltips.js";
 
 describe("wrapGearNoteTerms", () => {
-	it("wraps each recognised comma-separated tag in <em>", () => {
-		expect(wrapGearNoteTerms("near, +1 damage, reload"))
-			.toBe("<em>near</em>, <em>+1 damage</em>, <em>reload</em>");
+	it("wraps each recognised comma-separated quality in <em>", () => {
+		expect(wrapGearNoteTerms("near, fragile, reload"))
+			.toBe("<em>near</em>, <em>fragile</em>, <em>reload</em>");
 	});
 
-	it("keeps the count outside <em> for piercing so the steading transform still matches", () => {
+	// As the shipped gear has them: else changing a treasure's Value restyled its whole tag line.
+	it("leaves what the book sets upright as it is: a count, and \"ignores armor\"", () => {
+		const upright = "+1 damage, 2 piercing, 2 armor, +1 armor, 5 hours, 1 use, ignores armor";
+		expect(wrapGearNoteTerms(upright)).toBe(upright);
+	});
+
+	it("saves x piercing in the one shape the steading transform matches", () => {
 		expect(wrapGearNoteTerms("x piercing")).toBe("x <em>piercing</em>");
-		expect(wrapGearNoteTerms("2 piercing")).toBe("2 <em>piercing</em>");
+		expect(wrapGearNoteTerms("X piercing")).toBe("x <em>piercing</em>");
 	});
 
 	it("leaves prose that isn't a known term untouched", () => {
@@ -46,10 +53,10 @@ describe("gearNoteChips", () => {
 		expect(piercing.tooltip).toBe(GEAR_TERMS.piercing);
 	});
 
-	it("gives every chip a tooltip, so each one it inserts is also wrapped as a term", () => {
+	it("gives every chip a tooltip, and each one it inserts is a term the sheet knows", () => {
 		for (const chip of gearNoteChips()) {
 			expect(chip.tooltip, chip.insert).not.toBe("");
-			expect(wrapGearNoteTerms(chip.insert), chip.insert).toContain("<em>");
+			expect(findGearTerm(chip.insert), chip.insert).not.toBeNull();
 		}
 	});
 

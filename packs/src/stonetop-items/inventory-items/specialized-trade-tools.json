@@ -4,14 +4,15 @@
   "name": "Specialized trade tools",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>For smithing, glassblowing, scribing, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "specialized-trade-tools",
       "inventoryColumn": "regular",
       "sortOrder": 43,
-      "note": "smithing, glassblowing, scribing, etc.; <em>immobile</em>",
+      "note": "<em>immobile</em>, Value 3",
       "weight": 3,
       "special": true,
       "specialCategory": "Tools & Trades"

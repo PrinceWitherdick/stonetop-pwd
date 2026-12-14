@@ -1,17 +1,18 @@
 {
   "_id": "EPoCAJqEoXuV5vYz",
   "_key": "!items!EPoCAJqEoXuV5vYz",
-  "name": "A… spearhead (?), wedged deep into bedrock, shining with eternal starlight",
+  "name": "A… spearhead (?)",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>hand</em>, <em>magical</em>, <em>beautiful</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Wedged deep into bedrock, shining with eternal starlight.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-spearhead-wedged-deep-into-bedrock-shining-with-eternal-starlight",
+      "slug": "a-spearhead",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>hand</em>, <em>magical</em>, <em>beautiful</em>, Value 2"

@@ -9,7 +9,7 @@
     "weight": 1,
     "note": "<em>magical</em>",
     "isTreasure": true,
-    "artifactLore": "<p>This bedroll is decorated with Forest Folk beadwork and lined with the softest rabbit fur. It tethers a nurturing, protective spirit, one that is quiet and comforting.</p><p>When you Make Camp in the fur-lined bedroll, you regain 1d6 (extra) HP and gain advantage on your next roll.</p>"
+    "artifactLore": "<p>This bedroll is decorated with <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.wxslMExj4dQkTPfw]{Forest Folk}</strong> beadwork and lined with the softest rabbit fur. It tethers a nurturing, protective spirit, one that is quiet and comforting.</p><p>When you <strong><em>Make Camp in the fur-lined bedroll</em></strong>, you regain 1d6 (extra) HP and gain advantage on your next roll.</p>"
   },
   "flags": {
     "stonetop": {

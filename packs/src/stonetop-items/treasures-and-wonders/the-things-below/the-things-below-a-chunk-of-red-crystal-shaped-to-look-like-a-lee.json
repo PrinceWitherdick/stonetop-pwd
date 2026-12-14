@@ -1,20 +1,21 @@
 {
   "_id": "PysepsFvW8qJGPHy",
   "_key": "!items!PysepsFvW8qJGPHy",
-  "name": "A chunk of red crystal, shaped to look like a leering skull",
+  "name": "A chunk of red crystal",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "Value 1 to the right person, Value 1",
-    "isTreasure": true
+    "note": "Value 1 to the right person",
+    "isTreasure": true,
+    "artifactLore": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.5Kym1qDHTmM8XUQ6#red-crystal]{Red crystal}</strong>, shaped to look like a leering skull.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-chunk-of-red-crystal-shaped-to-look-like-a-leering-skull",
+      "slug": "a-chunk-of-red-crystal",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "Value 1 to the right person, Value 1"
+      "note": "Value 1 to the right person"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

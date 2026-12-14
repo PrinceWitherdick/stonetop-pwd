@@ -1,22 +1,23 @@
 {
   "_id": "5cDAPbuVDpXBwFo3",
   "_key": "!items!5cDAPbuVDpXBwFo3",
-  "name": "A felled dool tree, its wood valuable to the right person",
+  "name": "A felled dool tree",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "for a bundle for a cartload, Value 1",
-    "isTreasure": true
+    "note": "Value 1 for a bundle, Value 2 for a cartload",
+    "isTreasure": true,
+    "artifactLore": "<p>A <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.CYaQI7gy7RjF0rPH#dool-trees]{dool tree}</strong>’s wood is valuable to the right person.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-felled-dool-tree-its-wood-valuable-to-the-right-person",
+      "slug": "a-felled-dool-tree",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "for a bundle for a cartload, Value 1"
+      "note": "Value 1 for a bundle, Value 2 for a cartload"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

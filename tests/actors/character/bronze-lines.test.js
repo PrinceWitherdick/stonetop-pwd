@@ -68,8 +68,8 @@ describe("bronze weapons, one line each", () => {
 		expect(ash.createEmbeddedDocuments).not.toHaveBeenCalled();
 		await settleTradeItem(ash, ROW, "buy");
 		expect(ash.createEmbeddedDocuments).toHaveBeenCalledWith("Item", [expect.objectContaining({
-			name: "Common weapons, bronze",
-			system: expect.objectContaining({ moveType: "inventory-custom", weight: 1 }),
+			name: "Common bronze weapons",
+			system: expect.objectContaining({ moveType: "inventory-custom", weight: 1, note: "Value 0" }),
 			flags: { [ITEM_FLAG_SCOPE]: { [BRONZE_COPY_FLAG]: ROW } },
 		})]);
 		// Any other special item is still one row.
@@ -81,7 +81,7 @@ describe("bronze weapons, one line each", () => {
 	it("sells the line the player names, and forgets that line's weapon", async () => {
 		const wren = character("Wren", { added: [ROW], bronzeAs: { [ROW]: "spear", item1: "hatchet" }, items: [copy("item1")] });
 		const inventory = new CharacterInventory(new StonetopFlags(wren, "inventory"));
-		expect(bronzeLines(wren, ROW, inventory, "Common weapons, bronze").map(l => l.label)).toEqual(["Bronze spear", "Bronze hatchet"]);
+		expect(bronzeLines(wren, ROW, inventory).map(l => l.label)).toEqual(["Bronze spear", "Bronze hatchet"]);
 		expect(tradeCandidates("sell", ROW, [wren, character("Ash")]).map(a => a.id)).toEqual(["Wren"]);
 		const ask = vi.fn(async ({ buttons }) => buttons.find(b => b.label === "Bronze hatchet").value);
 		const line = await pickSoldLine(wren, ROW, { ask });

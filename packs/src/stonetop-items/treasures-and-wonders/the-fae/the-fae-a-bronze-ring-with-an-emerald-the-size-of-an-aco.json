@@ -1,17 +1,18 @@
 {
   "_id": "NUBiXOlvgzuXe9Kx",
   "_key": "!items!NUBiXOlvgzuXe9Kx",
-  "name": "A bronze ring with an emerald the size of an acorn; its wearer ages not, but the years catch up all at once if removed",
+  "name": "A bronze ring with an emerald the size of an acorn",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>beautiful</em>, <em>magical</em>, Value 4",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Its wearer ages not, but the years catch up all at once if removed.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-bronze-ring-with-an-emerald-the-size-of-an-acorn-its-wearer-ages-not-but-the-years-catch-up-all-at-once-if-removed",
+      "slug": "a-bronze-ring-with-an-emerald-the-size-of-an-acorn",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>beautiful</em>, <em>magical</em>, Value 4"

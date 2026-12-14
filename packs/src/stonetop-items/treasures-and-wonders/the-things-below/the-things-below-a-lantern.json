@@ -7,9 +7,9 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>5 hours</em>, <em>reach</em>, <em>area</em>, <em>magical</em>, Value 1",
+    "note": "5 hours, <em>reach</em>, <em>area</em>, <em>magical</em>, Value 1",
     "isTreasure": true,
-    "artifactLore": "<p>made of twisted black metal; its flame casts pale light that leaches color and chills the air</p>"
+    "artifactLore": "<p>Made of twisted black metal; its flame casts pale light that leaches color and chills the air.</p>"
   },
   "flags": {
     "stonetop": {
@@ -17,7 +17,7 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>5 hours</em>, <em>reach</em>, <em>area</em>, <em>magical</em>, Value 1"
+      "note": "5 hours, <em>reach</em>, <em>area</em>, <em>magical</em>, Value 1"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

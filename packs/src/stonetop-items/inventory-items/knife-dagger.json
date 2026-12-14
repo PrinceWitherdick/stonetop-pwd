@@ -1,7 +1,7 @@
 {
   "_id": "k7Gdp0CXP9K63LSF",
   "_key": "!items!k7Gdp0CXP9K63LSF",
-  "name": "Knife or dagger, iron",
+  "name": "Knife or dagger",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,8 @@
       "slug": "knife-dagger",
       "inventoryColumn": "small",
       "sortOrder": 1,
-      "note": "<em>hand</em>"
+      "note": "<em>iron</em>, <em>hand</em>",
+      "insertName": "Knife or dagger, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

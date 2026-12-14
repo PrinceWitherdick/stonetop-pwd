@@ -60,7 +60,7 @@
 				<span class="stonetop-outfit-item-diamonds">
 					{{#each (times weight)}}<span class="stonetop-outfit-diamond"></span>{{/each}}
 				</span>
-				<span class="stonetop-outfit-item-name">{{this.name}}</span>
+				<span class="stonetop-outfit-item-name"{{#if help}} data-tooltip-text="{{this.help}}"{{/if}}>{{this.name}}</span>
 				{{#if note}}<span class="stonetop-outfit-item-note">({{{this.note}}})</span>{{/if}}
 			</label>
 			{{/each}}
@@ -98,7 +98,7 @@
 			<label class="stonetop-outfit-item stonetop-outfit-item-small{{#if checked}} is-checked{{/if}}">
 				<input type="checkbox" class="stonetop-outfit-item-check" data-slug="{{this.slug}}" {{#if checked}}checked{{/if}}>
 				<span class="stonetop-outfit-square"></span>
-				<span class="stonetop-outfit-item-name">{{this.name}}</span>
+				<span class="stonetop-outfit-item-name"{{#if help}} data-tooltip-text="{{this.help}}"{{/if}}>{{this.name}}</span>
 				{{#if note}}<span class="stonetop-outfit-item-note">({{{this.note}}})</span>{{/if}}
 			</label>
 			{{/each}}
@@ -110,7 +110,7 @@
 				<label class="stonetop-outfit-item stonetop-outfit-item-small{{#if checked}} is-checked{{/if}}">
 					<input type="checkbox" class="stonetop-outfit-item-check" data-slug="{{this.slug}}" {{#if checked}}checked{{/if}}>
 					<span class="stonetop-outfit-square"></span>
-					<span class="stonetop-outfit-item-name">{{this.name}}</span>
+					<span class="stonetop-outfit-item-name"{{#if help}} data-tooltip-text="{{this.help}}"{{/if}}>{{this.name}}</span>
 				</label>
 				{{/each}}
 			</div>

@@ -1,24 +1,25 @@
 {
   "_id": "dvMCnNr9hsIEZrfc",
   "_key": "!items!dvMCnNr9hsIEZrfc",
-  "name": "Whisky, skin, fine",
+  "name": "Skin of fine whisky",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Share a use with someone to get advantage on Persuade.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "whisky-skin-fine",
       "inventoryColumn": "regular",
       "sortOrder": 44,
-      "note": "share a use with someone to get advantage on Persuade",
+      "note": "Value 0",
       "weight": 1,
       "resource": {
         "max": 2,
         "title": null,
         "labels": [
           "",
-          ""
+          "uses"
         ]
       },
       "special": true,

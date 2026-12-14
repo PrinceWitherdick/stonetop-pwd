@@ -1,11 +1,12 @@
 import { StonetopDialog } from "../../../utils/stonetop-dialog.js";
-import { getHoverDescriptionSetting } from "../../../settings.js";
 import { applyGearTermTooltips } from "../../../utils/gear-term-tooltips.js";
 import { wrapStonetopGlyphsInEl } from "../../../utils/glyphs.js";
 import { wireTabSearch } from "../../../utils/tab-search.js";
 import { mountScrollerFrost } from "../../../utils/scroll-frost.js";
 import { LOAD_LEVEL_LIMITS, deriveLoadLevel, loadBandLabels, poolCountFromClick, poolAtLimitKey } from "../../../utils/load.js";
-import { attrValue } from "../../../utils/strings.js";
+import { noteWithDescription } from "../../../utils/gear-note.js";
+import { attrValue, linksToLabels, stripHtmlToText } from "../../../utils/strings.js";
+import { getHoverDescriptionSetting } from "../../../settings.js";
 
 /** The window's id, one per character (perDocumentOptions). */
 export const OUTFIT_ID_PREFIX = "stonetop-outfit-dialog";
@@ -106,12 +107,19 @@ export class OutfitMoveDialog extends StonetopDialog {
 	}
 
 	getData() {
-		const smallRow = item => ({
-			slug:    item.slug,
-			name:    item.name,
-			note:    item.note,
-			checked: this._checked[item.slug] ?? false,
-		});
+		// A short description goes in the brackets with the tags, as the insert prints it. This window
+		// has no fold for a longer one, so that is the name's hover help.
+		const showHelp = getHoverDescriptionSetting("hoverDescriptionsGearTags");
+		const smallRow = item => {
+			const { note, more } = noteWithDescription(item);
+			return {
+				slug:    item.slug,
+				name:    item.name,
+				note,
+				help:    showHelp ? stripHtmlToText(linksToLabels(more)) : "",
+				checked: this._checked[item.slug] ?? false,
+			};
+		};
 		// A regular row carries its weight too.
 		const regularRow = item => ({ ...smallRow(item), weight: item.weight });
 		const regularItems = this._regularItems.map(regularRow);
@@ -207,9 +215,7 @@ export class OutfitMoveDialog extends StonetopDialog {
 		// Gear-term hover descriptions (e.g. "near", "forceful", "x piercing") on
 		// item notes — the dialog isn't an actor sheet, so onRenderActorSheet's
 		// hook never reaches it; apply them here instead.
-		if (getHoverDescriptionSetting("hoverDescriptionsGearTags")) {
-			html[0].querySelectorAll(".stonetop-outfit-item-note").forEach(el => applyGearTermTooltips(el));
-		}
+		applyGearTermTooltips(html[0].querySelectorAll(".stonetop-outfit-item-note"));
 
 		// Skin any raw ○/◇/□ glyphs in the item notes to the same SVG marks the
 		// sheets use; the tree-walker skips the template's already-classed glyph

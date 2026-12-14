@@ -1,22 +1,23 @@
 {
   "_id": "sRGkJfIYaoivsn0H",
   "_key": "!items!sRGkJfIYaoivsn0H",
-  "name": "A stack of tin plates, with punchedout stencils; arranged correctly, they lay out the sigils of a specific portal",
+  "name": "A stack of tin plates",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "or 3 to the right buyer, Value 1",
-    "isTreasure": true
+    "note": "Value 1, or 3 to the right buyer",
+    "isTreasure": true,
+    "artifactLore": "<p>With punched-out stencils; arranged correctly, they lay out the sigils of a specific portal.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-stack-of-tin-plates-with-punchedout-stencils-arranged-correctly-they-lay-out-the-sigils-of-a-specific-portal",
+      "slug": "a-stack-of-tin-plates",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "or 3 to the right buyer, Value 1"
+      "note": "Value 1, or 3 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

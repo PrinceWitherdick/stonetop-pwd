@@ -146,6 +146,12 @@ describe("a treasure's card", () => {
 		expect(JSON.stringify(card)).not.toContain('fill=\\"currentColor\\"');
 	});
 
+	it("prints the uses above the tags when they end in a Value, so the Value comes last", () => {
+		const [, uses, tags] = treasureCard(treasure(TREASURES.find(d => d.name === "A pot full of dust"))).faces[0].blocks;
+		expect(uses.html).toContain("circle");
+		expect(tags.html).toContain("Value 1 to the right person");
+	});
+
 	it("keeps back what an unidentified artifact keeps back, unless a GM asked for it", () => {
 		const hidden = { ...PENNANT, system: { ...PENNANT.system, identifyState: "unknown", artifactHint: "It hangs heavy." } };
 		const asPlayer = faceText(treasureCard(treasure(hidden)).faces[0]);

@@ -1,17 +1,18 @@
 {
   "_id": "95ZhkBt14sPTvXZV",
   "_key": "!items!95ZhkBt14sPTvXZV",
-  "name": "Weapon of war, bronze",
+  "name": "Bronze weapon of war",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>As the iron weapons of war, but bronze weapons do not have “x <em>piercing</em>.”</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "bronze-weapon-of-war",
       "inventoryColumn": "regular",
       "sortOrder": 42,
-      "note": "as the iron weapons of war, but no <em>x piercing</em>",
+      "note": "Value 1",
       "weight": 1,
       "special": true,
       "specialCategory": "Bronze Weapons"

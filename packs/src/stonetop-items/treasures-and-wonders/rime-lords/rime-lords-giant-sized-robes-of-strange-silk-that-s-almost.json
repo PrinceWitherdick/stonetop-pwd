@@ -1,22 +1,23 @@
 {
   "_id": "RHi5fWUQBGMHYipw",
   "_key": "!items!RHi5fWUQBGMHYipw",
-  "name": "Giant-sized robes of strange silk that’s almost impossible to cut/tear; quickly frays and unravels with even minor damage",
+  "name": "Giant-sized robes of strange silk",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
-    "note": "<em>warm</em>, clumsy, Value 2",
-    "isTreasure": true
+    "note": "<em>warm</em>, <em>clumsy</em>, Value 2",
+    "isTreasure": true,
+    "artifactLore": "<p>The silk is almost impossible to cut/tear; quickly frays and unravels with even minor damage.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "giant-sized-robes-of-strange-silk-that-s-almost-impossible-to-cut-tear-quickly-frays-and-unravels-with-even-minor-damage",
+      "slug": "giant-sized-robes-of-strange-silk",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,
-      "note": "<em>warm</em>, clumsy, Value 2"
+      "note": "<em>warm</em>, <em>clumsy</em>, Value 2"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

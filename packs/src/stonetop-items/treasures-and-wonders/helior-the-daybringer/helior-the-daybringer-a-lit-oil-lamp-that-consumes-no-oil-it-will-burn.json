@@ -1,18 +1,19 @@
 {
   "_id": "wjylT4EalkXAout7",
   "_key": "!items!wjylT4EalkXAout7",
-  "name": "A lit oil lamp that consumes no oil; it will burn forever unless snuffed, blown out, or spilled",
+  "name": "A lit oil lamp that consumes no oil",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>magical</em>, <em>fragile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>It will burn forever unless snuffed, blown out, or spilled.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-lit-oil-lamp-that-consumes-no-oil-it-will-burn-forever-unless-snuffed-blown-out-or-spilled",
+      "slug": "a-lit-oil-lamp-that-consumes-no-oil",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

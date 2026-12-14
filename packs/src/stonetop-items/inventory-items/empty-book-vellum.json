@@ -1,7 +1,7 @@
 {
   "_id": "tzQPxC5HChpoevbL",
   "_key": "!items!tzQPxC5HChpoevbL",
-  "name": "Empty book, fine vellum pages",
+  "name": "Empty book of fine vellum",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -13,7 +13,8 @@
       "sortOrder": 46,
       "weight": 2,
       "special": true,
-      "specialCategory": "Writing Implements"
+      "specialCategory": "Writing Implements",
+      "note": "<em>fragile</em>, Value 2"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

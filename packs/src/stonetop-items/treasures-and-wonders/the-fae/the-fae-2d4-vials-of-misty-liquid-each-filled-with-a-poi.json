@@ -1,22 +1,23 @@
 {
   "_id": "pHNwzHxEoWdg6vhj",
   "_key": "!items!pHNwzHxEoWdg6vhj",
-  "name": "2d4 vials of misty liquid, each filled with a poignant memory",
+  "name": "2d4 vials of misty liquid",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>fragile</em>, Value 1 to the right buyer, Value 1",
-    "isTreasure": true
+    "note": "<em>fragile</em>, Value 1 to the right buyer",
+    "isTreasure": true,
+    "artifactLore": "<p>Each is filled with a poignant memory.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "2d4-vials-of-misty-liquid-each-filled-with-a-poignant-memory",
+      "slug": "2d4-vials-of-misty-liquid",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>fragile</em>, Value 1 to the right buyer, Value 1"
+      "note": "<em>fragile</em>, Value 1 to the right buyer"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

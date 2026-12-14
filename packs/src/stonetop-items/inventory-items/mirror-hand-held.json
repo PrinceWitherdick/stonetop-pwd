@@ -1,10 +1,11 @@
 {
   "_id": "8aRUhR4IWrXPvhsB",
   "_key": "!items!8aRUhR4IWrXPvhsB",
-  "name": "Mirror, hand-held, polished bronze",
+  "name": "Hand-held mirror",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Polished bronze.</p>"
   },
   "flags": {
     "stonetop": {
@@ -13,7 +14,8 @@
       "sortOrder": 40,
       "weight": 1,
       "special": true,
-      "specialCategory": "Tools & Trades"
+      "specialCategory": "Tools & Trades",
+      "note": "Value 1"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

@@ -51,7 +51,7 @@ describe("a wash under a panel", () => {
 	// journal page core paints. A wash of the ink would be bone on a light ground there.
 	const KEPT = new Set([
 		".stonetop-lore-arcana-img",
-		":is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet) a.content-link:hover",
+		":is(.journal-page-content, .stonetop-so-entry-body, .stonetop-npc-sheet, .stonetop-monster-sheet, .stonetop-inv-artifact-lore) a.content-link:hover",
 		".stonetop-monster-ref:hover",
 	]);
 	const BLACK_WASH = /rgba?\(\s*0[\s,]+0[\s,]+0\s*[,/]\s*(0?\.\d+|\d+%)\s*\)/g;

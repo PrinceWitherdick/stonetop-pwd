@@ -4,14 +4,15 @@
   "name": "Vanta's Blade",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>A low, herbaceous plant with broad, blade-shaped leaves that absorb light. Patches of the plant look like holes in reality. A pouch can be made into a rich dye, ink, or paint (Value 2), but <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.NS2bhYMi23m0eWao]{Hillfolk}</strong> and Manmarchers consider it cursed and will burn patches (and bearers) of it on sight.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "vantas-blade",
       "inventoryColumn": "regular",
       "sortOrder": 74,
-      "note": "Light-drinking leaves that look like holes in reality. A pouch makes a rich dye, ink, or paint (Value 2). Hillfolk and Manmarchers think it cursed and will burn patches — and bearers — on sight.",
+      "note": "",
       "weight": 1,
       "special": true,
       "specialCategory": "Flora & Herbs"

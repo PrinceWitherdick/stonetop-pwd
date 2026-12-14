@@ -1,7 +1,7 @@
 {
   "_id": "MeR3pzh84KpLMcNf",
   "_key": "!items!MeR3pzh84KpLMcNf",
-  "name": "Barrel of whisky, fine",
+  "name": "Barrel of fine whisky",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,7 @@
       "slug": "barrel-whisky-fine",
       "inventoryColumn": "regular",
       "sortOrder": 56,
-      "note": "<em>immobile</em>",
+      "note": "<em>immobile</em>, Value 2",
       "weight": 2,
       "special": true,
       "specialCategory": "Trade Goods"

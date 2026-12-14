@@ -4,6 +4,11 @@ export class OutfitItem {
 		this.name               = b._name;
 		this.weight             = b._weight;
 		this.note               = b._note;
+		// What describes the thing, as a treasure's write-up does (system.artifactLore), apart from
+		// the tags and Value in `note`.
+		this.lore               = b._lore ?? null;
+		// Its name as the book's Inventory insert prints it ("Hatchet, iron"), where that differs.
+		this.insertName         = b._insertName ?? null;
 		this.inventoryColumn    = b._inventoryColumn;
 		this.resource           = b._resource;
 		this.resourceFirst      = b._resourceFirst ?? false;
@@ -32,6 +37,8 @@ export class OutfitItemBuilder {
 	withName(v)               { this._name               = v; return this; }
 	withWeight(v)             { this._weight             = v; return this; }
 	withNote(v)               { this._note               = v; return this; }
+	withLore(v)               { this._lore               = v; return this; }
+	withInsertName(v)         { this._insertName         = v; return this; }
 	withInventoryColumn(v)    { this._inventoryColumn    = v; return this; }
 	withResource(v)           { this._resource           = v; return this; }
 	withResourceFirst(v)      { this._resourceFirst      = v; return this; }

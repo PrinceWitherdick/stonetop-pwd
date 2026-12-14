@@ -1,18 +1,19 @@
 {
   "_id": "N3UcKa29JzFmOTZj",
   "_key": "!items!N3UcKa29JzFmOTZj",
-  "name": "A sacred pouch of rune-stitched drakeskin; when sealed, nothing within can be detected or found by magic, nor can anything within escape or affect the outside world",
+  "name": "A sacred pouch of rune-stitched drakeskin",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
     "note": "<em>magical</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>When sealed, nothing within can be detected or found by magic, nor can anything within escape or affect the outside world.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-sacred-pouch-of-rune-stitched-drakeskin-when-sealed-nothing-within-can-be-detected-or-found-by-magic-nor-can-anything-within-escape-or-affect-the-outside-world",
+      "slug": "a-sacred-pouch-of-rune-stitched-drakeskin",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,

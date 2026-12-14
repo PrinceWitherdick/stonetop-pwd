@@ -8,9 +8,10 @@ import { ITEM_FLAG_SCOPE, ITEMS_PACK } from "../StonetopFlags.js";
 // Readiness on a Defend 7+. The tests' fake pack only indexes what is asked for, to catch that.
 const FIELDS = [
 	"system.moveType",
+	"system.artifactLore",
 	...["slug", "inventoryColumn", "sortOrder", "weight", "note", "resource",
 	    "resourceFirst", "prosperityResource", "breakBefore", "smallGrid", "twoCol", "armor",
-	    "shield", "special", "specialCategory", "isTreasure"]
+	    "shield", "special", "specialCategory", "isTreasure", "insertName"]
 		.map(f => `flags.${ITEM_FLAG_SCOPE}.${f}`),
 ];
 
@@ -35,6 +36,8 @@ export function outfitItemsFromEntries(entries) {
 				.withName(item.name)
 				.withWeight(st.weight ?? 0)
 				.withNote(st.note ?? null)
+				.withLore(item.system?.artifactLore || null)
+				.withInsertName(st.insertName ?? null)
 				.withInventoryColumn(st.inventoryColumn ?? null)
 				.withResource(st.resource ?? null)
 				.withResourceFirst(st.resourceFirst ?? false)

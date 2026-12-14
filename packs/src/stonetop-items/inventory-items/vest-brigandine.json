@@ -11,7 +11,7 @@
       "slug": "vest-brigandine",
       "inventoryColumn": "regular",
       "sortOrder": 37,
-      "note": "<em>warm</em>",
+      "note": "2 armor, <em>warm</em>, Value 3",
       "weight": 1,
       "armor": {
         "base": 2

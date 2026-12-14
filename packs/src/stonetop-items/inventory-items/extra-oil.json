@@ -4,14 +4,15 @@
   "name": "Extra oil",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>For lamp/lantern, useless as a weapon.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "extra-oil",
       "inventoryColumn": "regular",
       "sortOrder": 14,
-      "note": "for lamp/lantern, useless as a weapon",
+      "note": "",
       "resourceFirst": true,
       "weight": 1,
       "resource": {

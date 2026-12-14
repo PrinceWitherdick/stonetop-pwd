@@ -1,18 +1,19 @@
 {
   "_id": "xkLSucumhX9wzjsP",
   "_key": "!items!xkLSucumhX9wzjsP",
-  "name": "A thunderstorm trapped in a big makerglass bottle, capped with aetherium",
+  "name": "A thunderstorm trapped in a big makerglass bottle",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 2,
     "note": "<em>dangerous</em>, Value 3",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.rJiU3RhbILojTC2u#makerglass]{makerglass}</strong> is capped with <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.wsIFXTjnJFgO6vnI#aetherium]{aetherium}</strong>.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-thunderstorm-trapped-in-a-big-makerglass-bottle-capped-with-aetherium",
+      "slug": "a-thunderstorm-trapped-in-a-big-makerglass-bottle",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 2,

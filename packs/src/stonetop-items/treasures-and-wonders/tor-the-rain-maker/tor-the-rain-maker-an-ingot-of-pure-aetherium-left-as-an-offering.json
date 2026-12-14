@@ -1,17 +1,18 @@
 {
   "_id": "lvjpuQKOS9e1Sg2X",
   "_key": "!items!lvjpuQKOS9e1Sg2X",
-  "name": "An ingot of pure aetherium, left as an offering",
+  "name": "An ingot of pure aetherium",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "Value 1",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.wsIFXTjnJFgO6vnI#aetherium]{Aetherium}</strong>, left as an offering.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "an-ingot-of-pure-aetherium-left-as-an-offering",
+      "slug": "an-ingot-of-pure-aetherium",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "Value 1"

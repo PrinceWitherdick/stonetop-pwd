@@ -1,17 +1,18 @@
 {
   "_id": "Am77tbqDxPaIrwuk",
   "_key": "!items!Am77tbqDxPaIrwuk",
-  "name": "A wall-sized bronze plaque, showing a map of the entire Tempest Lord empire",
+  "name": "A wall-sized bronze plaque",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 4",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Shows a map of the entire Tempest Lord empire.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-wall-sized-bronze-plaque-showing-a-map-of-the-entire-tempest-lord-empire",
+      "slug": "a-wall-sized-bronze-plaque",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 4"

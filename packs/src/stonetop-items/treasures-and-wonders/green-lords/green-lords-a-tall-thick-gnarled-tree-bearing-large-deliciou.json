@@ -1,7 +1,7 @@
 {
   "_id": "ln2rXVGKgLIQkMsB",
   "_key": "!items!ln2rXVGKgLIQkMsB",
-  "name": "A tall, thick, gnarled tree bearing large, delicious fruits in early autumn. Provides as many provisions",
+  "name": "A tall, thick, gnarled tree",
   "type": "move",
   "system": {
     "moveType": "inventory",
@@ -14,15 +14,15 @@
         "",
         "",
         "",
-        ""
+        "uses"
       ]
     },
     "isTreasure": true,
-    "artifactLore": "<p>Provides as many provisions as the PCs care to take, and could be cultivated into a rhoillyg orchard.</p>"
+    "artifactLore": "<p>Bears large, delicious fruits in early autumn. Provides as many provisions as the PCs care to take, and could be cultivated into a rhoillyg orchard.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-tall-thick-gnarled-tree-bearing-large-delicious-fruits-in-early-autumn-provides-as-many-provisions",
+      "slug": "a-tall-thick-gnarled-tree",
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
@@ -33,7 +33,7 @@
           "",
           "",
           "",
-          ""
+          "uses"
         ]
       }
     }

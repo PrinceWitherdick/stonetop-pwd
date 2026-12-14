@@ -11,7 +11,7 @@
       "slug": "wagon",
       "inventoryColumn": "regular",
       "sortOrder": 49,
-      "note": "requires mule or horse",
+      "note": "requires mule/horse, Value 3",
       "weight": 3,
       "special": true,
       "specialCategory": "Transport"

@@ -177,10 +177,15 @@ async function buildInventoryJournal() {
         const st    = item.flags?.stonetop ?? {};
         const tags  = st.note  ? ` ${st.note}` : "";
         const wt    = st.weight != null ? st.weight : "";
-        const res   = st.resource?.labels?.length
-            ? ` (${st.resource.labels.map(l => `○ ${l}`).join(", ")})`
-            : st.resource?.max ? ` (${Array(st.resource.max).fill("○").join("")})` : "";
-        return `<tr><td>${item.name}${tags}</td><td style="text-align:center">${wt}</td><td>${res}</td></tr>`;
+        // "○ low ammo, ○ all out" where each circle has a word, "○○○○○ hours" where the row has one.
+        const track = Array.from({ length: st.resource?.max ?? 0 }, (_, i) => {
+            const label = st.resource.labels?.[i];
+            return label ? `○ ${label}, ` : "○";
+        }).join("").replace(/, $/, "");
+        const res   = track ? ` (${track})` : "";
+        // A description is a treasure's write-up field: after the tags, as a line of its own.
+        const lore  = item.system?.artifactLore ?? "";
+        return `<tr><td>${item.name}${tags}${lore}</td><td style="text-align:center">${wt}</td><td>${res}</td></tr>`;
     }
 
     function table(items) {

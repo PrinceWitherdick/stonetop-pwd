@@ -1,17 +1,18 @@
 {
   "_id": "rO4McC8zqolO3VoN",
   "_key": "!items!rO4McC8zqolO3VoN",
-  "name": "A coat of scale armor for someone 20 feet tall. The scales are strange, organic, semi-translucent and iridescent around the edges. Thick, twisting vines grow from the armor where a body should be; nothing else grows nearby. The armor is impractical and creepy, but if extracted intact, it could fetch a decent price",
+  "name": "A coat of scale armor for someone 20 feet tall",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>The scales are strange, organic, semi-translucent and iridescent around the edges. Thick, twisting vines grow from the armor where a body should be; nothing else grows nearby. The armor is impractical and creepy, but if extracted intact, it could fetch a decent price to a collector.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-coat-of-scale-armor-for-someone-20-feet-tall-the-scales-are-strange-organic-semi-translucent-and-iridescent-around-the-edges-thick-twisting-vines-grow-from-the-armor-where-a-body-should-be-nothing-else-grows-nearby-the-armor-is-impractical-and-creepy-but-if-extracted-intact-it-could-fetch-a-decent-price",
+      "slug": "a-coat-of-scale-armor-for-someone-20-feet-tall",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 2"

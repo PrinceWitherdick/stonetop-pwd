@@ -201,7 +201,7 @@ function cleanItem(doc) {
         tags:   st.note   ?? "",
     };
     if (st.resource?.max) out.resource = cleanResource(st.resource);
-    if (st.description)   out.description = st.description;
+    if (doc.system?.artifactLore) out.description = doc.system.artifactLore;
     // Armor and the special-item markers are part of what an item IS, not Foundry plumbing, so
     // they belong in the clean export. Leaving them out made this file actively misleading: it
     // lists every armor in the game with no armor on any of them, so anything auditing gear from

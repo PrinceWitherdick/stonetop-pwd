@@ -1,17 +1,18 @@
 {
   "_id": "vupm7wkY3lSS0mQ2",
   "_key": "!items!vupm7wkY3lSS0mQ2",
-  "name": "A polished slice of agate the size of a dinner table, bringing nightmares and dark thoughts to those who linger in its presence",
+  "name": "A polished slice of agate the size of a dinner table",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
     "note": "<em>immobile</em>, Value 2",
-    "isTreasure": true
+    "isTreasure": true,
+    "artifactLore": "<p>Brings nightmares and dark thoughts to those who linger in its presence.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-polished-slice-of-agate-the-size-of-a-dinner-table-bringing-nightmares-and-dark-thoughts-to-those-who-linger-in-its-presence",
+      "slug": "a-polished-slice-of-agate-the-size-of-a-dinner-table",
       "inventoryColumn": "small",
       "isTreasure": true,
       "note": "<em>immobile</em>, Value 2"

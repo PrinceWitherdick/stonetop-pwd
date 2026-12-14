@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "Value 2",
     "isTreasure": true,
-    "artifactLore": "<p>found in a mass grave, the tether for a ghost</p>"
+    "artifactLore": "<p>Found in a mass grave, the tether for a <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.CYaQI7gy7RjF0rPH#ghosts]{ghost}</strong>.</p>"
   },
   "flags": {
     "stonetop": {

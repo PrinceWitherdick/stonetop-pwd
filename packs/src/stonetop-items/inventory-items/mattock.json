@@ -1,7 +1,7 @@
 {
   "_id": "enq522wjZRL9OaYs",
   "_key": "!items!enq522wjZRL9OaYs",
-  "name": "Mattock, iron",
+  "name": "Mattock",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,8 +11,9 @@
       "slug": "mattock",
       "inventoryColumn": "regular",
       "sortOrder": 18,
-      "note": "<em>close</em>, x <em>piercing</em>, <em>messy</em>, <em>awkward</em>",
-      "weight": 1
+      "note": "<em>iron</em>, <em>close</em>, x <em>piercing</em>, <em>messy</em>, <em>awkward</em>",
+      "weight": 1,
+      "insertName": "Mattock, iron"
     }
   },
   "folder": "OL1lTSyCryWm3Xez"

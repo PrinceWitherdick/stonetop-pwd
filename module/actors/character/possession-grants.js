@@ -11,7 +11,7 @@
 
 import { deletionEntry } from "../../utils/foundry-compat.js";
 import { wrapGearNoteTerms } from "../../utils/gear-note.js";
-import { buildInventoryItemData, composeInventoryNote } from "../../utils/inventory-item-data.js";
+import { addNoteTag, buildInventoryItemData, composeInventoryNote } from "../../utils/inventory-item-data.js";
 import { SPECIAL_ITEM_CATALOG } from "../../data/special-items.js";
 import { stripHtmlToText } from "../../utils/strings.js";
 
@@ -26,7 +26,7 @@ function grantNote(grant) {
 
 /**
  * The note an item a grant made should carry: what it carries now, with any of the grant's tags it
- * lacks added on the end, or null when it has them all. ADDITIVE only. The repair sweep adopts gear
+ * lacks added (ahead of a Value, which closes the line), or null when it has them all. ADDITIVE only. The repair sweep adopts gear
  * a player wrote by hand (StonetopCharacter#repairPossessionGrants), and that gear can have a note
  * the player typed in the Add Item form ("Value 2, patched"); a tag the grant never authored is
  * theirs and stays. Tags compare as plain text, case-blind, so "<em>immobile</em>" has "immobile".
@@ -38,8 +38,7 @@ function repairedNote(itemNote, grant) {
 	const haveTags = new Set(stripHtmlToText(have).split(",").map(t => t.trim().toLowerCase()).filter(Boolean));
 	const missing = tags.filter(t => !haveTags.has(t.toLowerCase()));
 	if (!missing.length) return null;
-	const added = wrapGearNoteTerms(missing.join(", "));
-	return have.trim() ? `${have.trim()}, ${added}` : added;
+	return addNoteTag(have.trim(), wrapGearNoteTerms(missing.join(", ")));
 }
 
 /**

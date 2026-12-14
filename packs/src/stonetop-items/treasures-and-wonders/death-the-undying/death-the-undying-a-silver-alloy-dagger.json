@@ -8,7 +8,7 @@
     "inventoryColumn": "small",
     "note": "Value 2",
     "isTreasure": true,
-    "artifactLore": "<p>useful against the undead</p>"
+    "artifactLore": "<p>Useful against the undead.</p>"
   },
   "flags": {
     "stonetop": {

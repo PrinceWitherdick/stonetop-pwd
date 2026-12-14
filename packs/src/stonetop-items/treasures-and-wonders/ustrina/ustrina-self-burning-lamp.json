@@ -7,16 +7,16 @@
     "moveType": "inventory",
     "inventoryColumn": "regular",
     "weight": 1,
-    "note": "<em>reach</em>, <em>area</em>, <em>hours</em>, Value 2",
+    "note": "<em>reach</em>, <em>area</em>, Value 2",
     "resource": {
       "max": 5,
-      "title": "hours",
+      "title": null,
       "labels": [
         "",
         "",
         "",
         "",
-        ""
+        "hours"
       ]
     },
     "isTreasure": true,
@@ -28,16 +28,16 @@
       "inventoryColumn": "regular",
       "isTreasure": true,
       "weight": 1,
-      "note": "<em>reach</em>, <em>area</em>, <em>hours</em>, Value 2",
+      "note": "<em>reach</em>, <em>area</em>, Value 2",
       "resource": {
         "max": 5,
-        "title": "hours",
+        "title": null,
         "labels": [
           "",
           "",
           "",
           "",
-          ""
+          "hours"
         ]
       }
     }

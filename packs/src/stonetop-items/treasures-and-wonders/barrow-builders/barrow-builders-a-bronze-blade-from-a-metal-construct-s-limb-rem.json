@@ -1,20 +1,21 @@
 {
   "_id": "bdBjGSgyv6Z0NhoX",
   "_key": "!items!bdBjGSgyv6Z0NhoX",
-  "name": "A bronze blade from a metal construct’s limb, remade into a brutal axe",
+  "name": "A bronze blade from a metal construct’s limb",
   "type": "move",
   "system": {
     "moveType": "inventory",
     "inventoryColumn": "small",
-    "note": "<em>close</em>, <em>messy</em>, <em>awkward</em>, <em>+1 damage</em>, Value 1",
-    "isTreasure": true
+    "note": "<em>close</em>, <em>messy</em>, <em>awkward</em>, +1 damage, Value 1",
+    "isTreasure": true,
+    "artifactLore": "<p>The <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.raJkZVRsiVDqsgbj#metal-constructs]{metal construct}</strong>’s limb was remade into a brutal axe.</p>"
   },
   "flags": {
     "stonetop": {
-      "slug": "a-bronze-blade-from-a-metal-construct-s-limb-remade-into-a-brutal-axe",
+      "slug": "a-bronze-blade-from-a-metal-construct-s-limb",
       "inventoryColumn": "small",
       "isTreasure": true,
-      "note": "<em>close</em>, <em>messy</em>, <em>awkward</em>, <em>+1 damage</em>, Value 1"
+      "note": "<em>close</em>, <em>messy</em>, <em>awkward</em>, +1 damage, Value 1"
     }
   },
   "img": "systems/stonetop-pwd/assets/icons/treasures/vase.svg",

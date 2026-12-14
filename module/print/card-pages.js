@@ -176,10 +176,11 @@ function treasureFace({ name, readout = {}, concealed = "" }) {
 		readout.small ? "small" : "",
 		readout.armor ? escHtml(readout.armor) : "",
 	].filter(Boolean).join(", ");
+	const tags = stripHtmlToText(readout.note ?? "") ? note(printHtml(readout.note)) : null;
+	const uses = readout.uses ? trackBlock({ title: readout.uses.title, max: readout.uses.max, labels: readout.uses.marks?.map(m => m.label) }) : null;
 	return flat([
 		cardHead(name, head),
-		stripHtmlToText(readout.note ?? "") ? note(printHtml(readout.note)) : null,
-		readout.uses ? trackBlock({ title: readout.uses.title, max: readout.uses.max, labels: readout.uses.marks?.map(m => m.label) }) : null,
+		...(readout.statsFirst ? [uses, tags] : [tags, uses]),
 		art.concealed && concealed ? note(`<em>${escHtml(concealed)}</em>`) : null,
 		art.hint ? note(`<em>${printText(art.hint)}</em>`) : null,
 		stripHtmlToText(art.lore ?? "") ? prose(art.lore) : null,

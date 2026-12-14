@@ -11,7 +11,7 @@
       "slug": "cart-or-sleigh",
       "inventoryColumn": "regular",
       "sortOrder": 48,
-      "note": "requires donkey, mule, or horse",
+      "note": "requires donkey/mule/horse, Value 2",
       "weight": 2,
       "special": true,
       "specialCategory": "Transport"

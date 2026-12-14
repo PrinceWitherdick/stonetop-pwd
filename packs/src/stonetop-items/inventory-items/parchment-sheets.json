@@ -1,7 +1,7 @@
 {
   "_id": "xBe8Q6vNuQ2hU5tG",
   "_key": "!items!xBe8Q6vNuQ2hU5tG",
-  "name": "Parchment, a few sheets",
+  "name": "A few sheets of parchment",
   "type": "move",
   "system": {
     "moveType": "inventory"
@@ -11,7 +11,7 @@
       "slug": "parchment-sheets",
       "inventoryColumn": "small",
       "sortOrder": 33,
-      "note": "<em>fragile</em>",
+      "note": "<em>fragile</em>, Value 0",
       "smallGrid": true,
       "special": true,
       "specialCategory": "Writing Implements"

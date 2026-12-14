@@ -1,12 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { headName, liftLength, rawEndOfNorm, treasureItemData } from "../../module/utils/treasure-drops.js";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { Window } from "happy-dom";
+import { applyTreasureDrops, liftLength, rawEndOfNorm, treasureItemData } from "../../module/utils/treasure-drops.js";
 import { TREASURE_CATALOG } from "../../module/data/treasure-catalog.js";
+import { loadPackDocs } from "../fakes/sourcePack.js";
 
 // The journal enhancer rebuilds each treasure line as a drag-cell: the name is lifted
 // out of the book's prose into a header, the rest becomes the cell body. The lift is
 // index arithmetic against a NORMALIZED match, so these guard the mapping back onto
 // the real text — an off-by-one there silently eats or duplicates the rulebook's words.
-// (The DOM assembly itself is verified in the browser; this suite runs in node.)
+// (The DOM assembly has its own suite at the foot of this file.)
 
 /** What decorate() slices out of a line: everything up to the end of the origin. */
 const lift = (line, origin) => line.slice(0, liftLength(line, origin));
@@ -74,31 +76,6 @@ describe("liftLength", () => {
 	});
 });
 
-describe("headName", () => {
-	it("keeps a short name whole", () => {
-		expect(headName("Brass sphere")).toBe("Brass sphere");
-	});
-
-	it("keeps a long-but-nameable phrase whole rather than cutting it", () => {
-		const phrase = "A bronze blade from a metal construct’s limb, remade into a brutal axe";
-		expect(headName(phrase)).toBe(phrase);
-	});
-
-	it("gives no header to an entry the book only describes at length", () => {
-		const paragraph = "A coat of scale armor for someone 20 feet tall. The scales are strange, "
-			+ "organic, semi-translucent and iridescent around the edges. Thick, twisting vines grow "
-			+ "from the armor where a body should be; nothing else grows nearby.";
-		expect(headName(paragraph)).toBeNull();
-	});
-
-	it("never returns a truncated fragment — a header is the whole origin or nothing", () => {
-		for (const entry of TREASURE_CATALOG) {
-			const head = headName(entry.origin);
-			if (head !== null) expect(head).toBe(entry.origin);
-		}
-	});
-});
-
 describe("the catalog against the cell builder", () => {
 	it("lifts every origin back out of its own text exactly", () => {
 		// The origin is by definition the line's prefix, so lifting it out of itself must
@@ -107,20 +84,35 @@ describe("the catalog against the cell builder", () => {
 			expect(lift(entry.origin, entry.origin)).toBe(entry.origin);
 		}
 	});
-
-	it("still names most treasures, and only falls back for a minority", () => {
-		// Guards the NAME_MAX choice: if a re-extraction of the catalog shifted origins
-		// long, cells would quietly lose their headers en masse.
-		const named = TREASURE_CATALOG.filter(e => headName(e.origin) !== null).length;
-		expect(named / TREASURE_CATALOG.length).toBeGreaterThan(0.7);
-	});
 });
 
 describe("treasureItemData", () => {
-	it("drags the item's FULL name, not the shortened cell header", () => {
-		const entry = TREASURE_CATALOG.find(e => e.origin.length > 80);
-		expect(headName(entry.origin)).toBeNull();          // header-less cell...
-		expect(treasureItemData(entry).name).toBe(entry.name);  // ...still drags the real item
+	// The Value is either the entry's own (appended to the note) or stated in the note, where the book
+	// says whom it is worth that to. Both at once printed it twice, or out of order.
+	it("states each treasure's Value in one place", () => {
+		for (const e of TREASURE_CATALOG) {
+			if (e.value != null) expect(e.note, e.name).not.toMatch(/\bValue\b|\bor \d|maybe/i);
+		}
+	});
+
+	it("says what a treasure's circles count: a unit after them, or a pool's name before", () => {
+		const resource = name => treasureItemData(TREASURE_CATALOG.find(e => e.name === name)).system.resource;
+		expect(resource("Self-burning lamp")).toEqual({ max: 5, title: null, labels: ["", "", "", "", "hours"] });
+		expect(resource("A pouch of shimmering powder").labels.at(-1)).toBe("doses");
+		expect(resource("A sealed amphora").labels.at(-1)).toBe("uses");
+		expect(resource("The Red Pennant")).toEqual({ max: 3, title: "Blood", labels: ["", "", ""] });
+	});
+
+	it("gives Holy relics the three uses its rule marks (Book II p.227)", () => {
+		expect(treasureItemData(TREASURE_CATALOG.find(e => e.name === "Holy relics")).system.resource.max).toBe(3);
+	});
+
+	it("gives the felled dool tree its short name, and both Values with what each buys (Book II p.74)", () => {
+		const data = treasureItemData(TREASURE_CATALOG.find(e => e.name === "A felled dool tree"));
+		expect(data.system.artifactLore).toContain("valuable to the right person");
+		expect(data.system.note).toBe("Value 1 for a bundle, Value 2 for a cartload");
+		expect(data.flags.stonetop.note).toBe(data.system.note);
+		expect(data.system.weight).toBe(2);  // the book's ◇◇ is the bundle's
 	});
 });
 
@@ -141,13 +133,13 @@ describe("a treasure's write-up", () => {
 
 	it("carries the WHOLE entry — the move, its questions and the GM's note, not just the flavour", () => {
 		const lore = treasureItemData(DAGGER).system.artifactLore;
-		expect(lore).toContain("When you Seek Insight about someone while carrying the dagger");
+		expect(lore).toContain("When you <strong><em>Seek Insight about someone while carrying the dagger</em></strong>");
 		expect(lore).toContain('<li class="question-bullet">What of mine do they most want?</li>');
-		expect(lore).toContain("treat it as a threat (a MacGuffin; Instinct to cause paranoia)");
+		expect(lore).toContain("treat it as a threat (a <em>MacGuffin</em>; <strong>Instinct</strong> to cause paranoia)");
 	});
 
 	it("leaves the field off a treasure the book prints no prose for", () => {
-		// 82 of the 168 are a name and its tags and nothing else. An empty artifactLore would
+		// Some are a name and its tags and nothing else. An empty artifactLore would
 		// still satisfy `{{#if artifact.lore}}`-free markup badly; absent is the resting state.
 		const bare = TREASURE_CATALOG.find(e => e.name === "A gold mobius strip on a chain");
 		expect(bare.writeup).toBeUndefined();
@@ -161,13 +153,11 @@ describe("a treasure's write-up", () => {
 		expect(treasureItemData(DAGGER).system.identifyState).toBeUndefined();
 	});
 
-	it("is renderable as-is by a template that does not enrich", () => {
-		// inv-artifact.hbs prints `{{{artifact.lore}}}` raw, and `.stonetop-inv-artifact-lore`
-		// is `white-space: pre-wrap`. So: no `@UUID[…]` links (they'd show as bracket noise)
-		// and no newlines between tags (they'd render as blank lines down the gear column).
+	it("arrives on one line, opening on a block", () => {
+		// `.stonetop-inv-artifact-lore` is `white-space: pre-wrap`, so a newline between tags
+		// renders as a blank line down the gear column.
 		for (const entry of TREASURE_CATALOG) {
 			if (!entry.writeup) continue;
-			expect(entry.writeup, entry.slug).not.toContain("@UUID[");
 			expect(entry.writeup, entry.slug).not.toContain("\n");
 			expect(entry.writeup, entry.slug).toMatch(/^<p>|^<ul>/);
 		}
@@ -279,5 +269,97 @@ describe("treasure item art", () => {
 		for (const entry of TREASURE_CATALOG) {
 			expect(treasureItemData(entry).img).toBeUndefined();
 		}
+	});
+});
+
+// Where the book sets a treasure's name on a line of its own, the journals hold a `<br>` after it,
+// and `textContent` has nothing for a `<br>`: "Brass spheremagical" matches no name.
+describe("the drag cells in a journal", () => {
+	let window;
+	beforeEach(() => {
+		window = new Window();
+		vi.stubGlobal("document", window.document);
+	});
+	afterEach(async () => {
+		vi.unstubAllGlobals();
+		await window.happyDOM.close();
+	});
+
+	/** Decorate `html` as `section`'s journal; each cell as its name and its description's markup. */
+	const decorated = (html, section) => {
+		const root = window.document.createElement("div");
+		root.innerHTML = html;
+		applyTreasureDrops(root, section);
+		const cells = [...root.querySelectorAll(".st-treasure-line")].map(line => ({
+			name: line.querySelector(".st-treasure-name")?.textContent ?? null,
+			desc: line.querySelector(".st-treasure-desc")?.innerHTML ?? null,
+		}));
+		return { root, cells };
+	};
+
+	it("takes a name that a line break ends, and leaves neither the break nor an empty <strong>", () => {
+		const { root, cells } = decorated(
+			"<p><strong>Brass sphere</strong><br><em>magical, Value 2</em></p><p>A heavy lump of smooth metal.</p>", "Ustrina");
+		expect(cells).toEqual([{ name: "Brass sphere", desc: "<em>magical, Value 2</em>" }]);
+		// The write-up under it is its own paragraph still, not swallowed into the cell.
+		expect(root.lastElementChild.outerHTML).toBe("<p>A heavy lump of smooth metal.</p>");
+	});
+
+	it("drops a separator and a break together, and keeps a later break", () => {
+		expect(decorated("<p><strong>Brass sphere</strong>,<br> magical<br>Value 2</p>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: "magical<br>Value 2" }]);
+	});
+
+	it("takes a name that the end of a paragraph ends, or a break falls inside", () => {
+		expect(decorated("<ul><li><p>Brass sphere</p><p>A heavy lump</p></li></ul>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: "<p>A heavy lump</p>" }]);
+		expect(decorated("<p><strong>Brass<br>sphere</strong><br>magical</p>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: "magical" }]);
+	});
+
+	it("still takes a name with its tags in the same line", () => {
+		expect(decorated("<ul><li>Brass sphere, <em>magical</em></li></ul>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: "<em>magical</em>" }]);
+	});
+
+	it("absorbs the next line under a bare name, unless that line is a treasure", () => {
+		expect(decorated("<p><strong>Brass sphere</strong><br></p><p>A heavy lump</p>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: "A heavy lump" }]);
+		expect(decorated("<p>Brass sphere</p><p><strong>Clockwork bird</strong><br><em>fragile</em></p>", "Ustrina").cells)
+			.toEqual([{ name: "Brass sphere", desc: null }, { name: "Clockwork bird", desc: "<em>fragile</em>" }]);
+	});
+
+	it("keeps a link that is part of a name, and drops no words around it", () => {
+		const { root, cells } = decorated(
+			'<ul><li>A maul of <strong><a class="content-link">black iron</a></strong>, utterly immune to magic</li></ul>', "Aratis, the Lawkeeper");
+		expect(cells).toEqual([{ name: "A maul of black iron", desc: "utterly immune to magic" }]);
+		expect(root.querySelector(".st-treasure-name a.content-link").textContent).toBe("black iron");
+	});
+
+	it("does not take a longer word that a name begins", () => {
+		expect(decorated("<p>Brass spheres<br>are common here</p>", "Ustrina").cells).toEqual([]);
+	});
+
+	it("finds every catalog treasure once in the shipped journals, and nothing else", () => {
+		const key = (section, name) => `${section.toLowerCase()}: ${name}`;
+		const sections = new Set(TREASURE_CATALOG.map(e => e.section.toLowerCase()));
+		const richText = v => typeof v === "string" ? (v.includes("<") ? [v] : [])
+			: v && typeof v === "object" ? Object.values(v).flatMap(richText) : [];
+
+		const found = [];
+		for (const entry of ["stonetop-lore", "stonetop-locations", "stonetop-bestiary-journal"].flatMap(loadPackDocs)) {
+			if (!sections.has(String(entry.name).toLowerCase())) continue;
+			for (const html of richText(entry.pages)) {
+				// As the page draws it: core has made each `@UUID[…]{label}` a link by then.
+				const drawn = html.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, '<a class="content-link">$1</a>');
+				for (const cell of decorated(drawn, entry.name).cells) {
+					found.push(key(entry.name, cell.name));
+					expect(cell.desc ?? "", cell.name).not.toMatch(/^\s*<br|<strong><\/strong>/);
+				}
+			}
+		}
+		// A compound treasure is one line for its two items, so by origin.
+		const printed = [...new Set(TREASURE_CATALOG.map(e => key(e.section, e.origin)))];
+		expect(found.sort()).toEqual(printed.sort());
 	});
 });
