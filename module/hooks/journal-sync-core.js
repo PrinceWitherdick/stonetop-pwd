@@ -9,8 +9,11 @@ import { compendiumRefTail, systemLinkPattern } from "../migration/compat.js";
 // we last wrote to it (`flags.stonetop-pwd.journalSync.hash`). On a version bump we
 // recompute that fingerprint; if it still matches, the GM hasn't touched the entry
 // and we may safely refresh it to the newly-shipped version. If it differs, the GM
-// has edited it — we leave it alone. The fingerprint is order-independent and id-
-// independent so cosmetic churn (page ids, key order) never reads as an edit.
+// has edited it — we leave it alone. The fingerprint ignores page ids and key order, so
+// cosmetic churn never reads as an edit. It does follow the order of the entry's pages array,
+// which a refresh cannot rearrange, so the stamp is always taken of the entry as it stands and
+// "has the release changed this entry?" is asked with managedContentHash, which ignores that
+// order (journal-version-sync.test.js "stays pristine after a refresh that adds a page").
 
 // Any @UUID into one of this system's compendiums, under ANY id this system has shipped
 // under — prose written before an id rename still names the old one.
@@ -99,12 +102,33 @@ export function hashString(str) {
 // only authored content drives the hash. Pass content already remapped to world
 // links, so a seeded copy and the freshly-remapped shipped version compare equal.
 export function managedHash(entryData) {
-	const projection = (entryData.pages ?? []).map(p => ({
+	return hashString(stableStringify(managedProjection(entryData)));
+}
+
+// managedHash with the pages taken in the order a reader sees them, for comparing two entries'
+// content. A reader sees the pages in `sort` order, not in the order of the pages array, which
+// a refresh cannot rearrange; pages of equal `sort` are taken in no particular order. A release
+// that only reorders pages changes it, since that order is part of what ships.
+//
+// Stored as `journalSync.shipped` and `journalSync.kept.shipped`, so its format is frozen like
+// managedHash's: changing it would read every stored one as a new release. managedHash cannot
+// take this shape instead: every stamped baseline is one, and the Import Book Art macro compares
+// against it, so changing it would read every pristine world entry as edited.
+// Guarded by journal-sync-core.test.js "managedContentHash".
+export function managedContentHash(entryData) {
+	const pages = entryData.pages ?? [];
+	const ranked = managedProjection(entryData)
+		.map((page, i) => ({ sort: Number(pages[i]?.sort) || 0, key: stableStringify(page) }))
+		.sort((a, b) => (a.sort - b.sort) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+	return hashString(stableStringify(ranked.map(r => r.key)));
+}
+
+function managedProjection(entryData) {
+	return (entryData.pages ?? []).map(p => ({
 		name: p.name,
 		type: p.type,
 		content: p.type === "text" ? (p.text?.content ?? "") : (p.system ?? null),
 	}));
-	return hashString(stableStringify(projection));
 }
 
 // Reader state that must survive a content refresh. Checkbox ticks
@@ -119,23 +143,80 @@ export function managedHash(entryData) {
 export function carryOverPageState(newPages, oldPages) {
 	const checksByName = new Map();
 	for (const p of oldPages ?? []) {
-		const checks = p?.flags?.stonetop?.checks;
-		if (checks && typeof checks === "object" && Object.keys(checks).length) {
-			checksByName.set(p.name, checks);
-		}
+		const checks = checksOf(p);
+		if (checks) checksByName.set(p.name, checks);
 	}
 	if (!checksByName.size) return newPages ?? [];
-	return (newPages ?? []).map(p => {
-		const checks = checksByName.get(p.name);
-		if (!checks) return p;
-		return {
-			...p,
-			flags: {
-				...(p.flags ?? {}),
-				stonetop: { ...(p.flags?.stonetop ?? {}), checks: { ...checks } },
-			},
-		};
+	return (newPages ?? []).map(p => withChecks(p, checksByName.get(p.name)));
+}
+
+/** A page's checkbox ticks, or null when it has none. */
+function checksOf(page) {
+	const checks = page?.flags?.stonetop?.checks;
+	return checks && typeof checks === "object" && Object.keys(checks).length ? checks : null;
+}
+
+/** `page` holding `checks` as its ticks, or `page` itself when there are none to give it. */
+function withChecks(page, checks) {
+	if (!checks) return page;
+	return {
+		...page,
+		flags: {
+			...(page.flags ?? {}),
+			stonetop: { ...(page.flags?.stonetop ?? {}), checks: { ...checks } },
+		},
+	};
+}
+
+// How a content refresh turns an entry's pages into the shipped ones without giving any page
+// that survives a new id. A page's id is in every link to it (`@UUID[JournalEntry.<e>.
+// JournalEntryPage.<p>]`) and in every scene pin on it, and none of those can be found and
+// rewritten from here, so a refresh that recreated the pages broke them all.
+//
+// Each shipped page is joined to a world page of its type and becomes an update to it, under the
+// world page's id. The join takes the page of the same id first: the one a fresh seed made from
+// it, whatever the release has since renamed it to. Then the page of the same name, for worlds
+// whose pages an older refresh gave fresh ids. Type is part of both because a page's type is not
+// something an update may change. A shipped page with no partner is created under its own
+// shipped id when the entry has no page by that id, otherwise with none; a world page with no
+// partner is deleted.
+//
+// Updates leave out `type` (equal by the join), `_stats` (the server's) and `ownership`: who
+// may see a page is the GM's call, not authored content, and managedHash does not read it.
+// The cost: a release cannot hide a page it still ships, since a GM's reveal and a shipped
+// change look the same from here. A newly created page does take its shipped ownership.
+// An update takes its partner's checkbox ticks, which is what carries them across a rename;
+// `newPages` are expected to carry what a name join finds already (carryOverPageState).
+//
+// Kept pages stay where they are in the entry's pages array and created ones go at its end,
+// so the result's array order can differ from the shipped one; see managedContentHash.
+// Guarded by journal-sync-core.test.js "planPageRefresh".
+export function planPageRefresh(newPages, oldPages) {
+	const shipped = newPages ?? [];
+	const unmatched = [...(oldPages ?? [])];
+	const taken = new Set(unmatched.map(p => p._id));
+	const partners = new Map();
+	const join = (same) => shipped.forEach((page, i) => {
+		if (partners.has(i)) return;
+		const at = unmatched.findIndex(old => old.type === page.type && same(old, page));
+		if (at >= 0) partners.set(i, unmatched.splice(at, 1)[0]);
 	});
+	join((old, page) => !!page._id && old._id === page._id);
+	join((old, page) => old.name === page.name);
+
+	const update = [], create = [];
+	shipped.forEach((page, i) => {
+		const old = partners.get(i);
+		if (old) {
+			const { _id, _stats, type, ownership, ...content } = withChecks(page, checksOf(old));
+			update.push({ ...content, _id: old._id });
+			return;
+		}
+		const { _id, ...rest } = page;
+		if (_id && !taken.has(_id)) { taken.add(_id); create.push({ ...rest, _id }); }
+		else create.push(rest);
+	});
+	return { update, create, delete: unmatched.map(p => p._id) };
 }
 
 // Plan the `_stats.compendiumSource` re-stamp for world journals that arrived without

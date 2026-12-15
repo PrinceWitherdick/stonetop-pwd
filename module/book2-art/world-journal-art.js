@@ -306,9 +306,9 @@ export function textPageWithManagedMap(content, src, name, replaceSrcs = []) {
 
 // Find the page within a world JournalEntry that corresponds to a compendium page.
 // Match by id first (stable on a fresh seed, where fromCompendium keeps embedded ids)
-// then fall back to name + type: the managed-journal refresh recreates pages with
-// fresh ids (SeedCompendiums.js createEmbeddedDocuments … keepId:false), so id-matching
-// alone would miss a world whose entry has been refreshed. `pages` may be an array or a
+// then fall back to name + type: a refresh keeps each world page's id (planPageRefresh),
+// but worlds refreshed before it did hold pages under fresh ids, so id-matching alone
+// would miss them. `pages` may be an array or a
 // Foundry EmbeddedCollection. Returns the page doc or null.
 export function matchWorldPage(pages, pageId, pageName, pageType) {
 	const list = Array.isArray(pages) ? pages : (pages?.contents ?? (pages ? Array.from(pages) : []));
