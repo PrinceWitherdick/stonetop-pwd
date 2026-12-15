@@ -102,6 +102,16 @@ describe("needsJournalSync", () => {
 		global.game.user.isGM = false;
 		expect(needsJournalSync()).toBe(false);
 	});
+
+	// Two GMs loading after the same release would each plan against the old pages and write
+	// over each other, so only the one core names as active runs it.
+	it("is a job for one GM", () => {
+		harness();
+		global.game.users = { activeGM: { isSelf: false } };
+		expect(needsJournalSync()).toBe(false);
+		global.game.users.activeGM.isSelf = true;
+		expect(needsJournalSync()).toBe(true);
+	});
 });
 
 describe("the version sync, compare then write", () => {
@@ -134,7 +144,7 @@ describe("the version sync, compare then write", () => {
 
 		expect(updateDocuments.mock.calls[0][0][0]).toEqual({
 			_id: "a",
-			"flags.stonetop-pwd.journalSync": { hash: expect.anything(), version: VERSION },
+			"flags.stonetop-pwd.journalSync": { hash: expect.anything(), version: VERSION, shipped: expect.any(String), name: "a" },
 		});
 	});
 
@@ -226,7 +236,7 @@ describe("the version sync, compare then write", () => {
 	});
 
 	it("leaves a journal the GM has edited alone", async () => {
-		const entry = seeded("a");
+		const entry = seeded("a", { content: "the GM's own words" });
 		// A baseline recording content that is no longer what the entry holds: the GM typed
 		// into it since we last wrote it.
 		entry.getFlag = vi.fn(() => ({ hash: "not-the-current-content", version: "0.0.0" }));
@@ -287,6 +297,20 @@ describe("the version sync, compare then write", () => {
 
 		expect(global.ui.notifications.info).not.toHaveBeenCalled();
 		expect(store.journalSyncVersion).toBe(VERSION);
+	});
+
+	// Core's Duplicate keeps the compendium source and adds `_stats.duplicateSource`. An untouched
+	// copy would otherwise be refreshed like the seeded one and renamed back to the shipped name.
+	it("leaves a GM's duplicate of a seeded journal alone", async () => {
+		const original = seeded("a");
+		const copy = Object.assign(seeded("a"), { id: "a2", name: "a (Copy)", uuid: "JournalEntry.a2" });
+		copy._stats.duplicateSource = "JournalEntry.a";
+		harness({ journals: [original, copy], packDocs: [shipped("a", { content: "new wording" })] });
+
+		const plan = await planJournalSync();
+
+		expect(plan.refresh.map(r => r.entry)).toEqual([original]);
+		expect(plan.stamps).toEqual([]);
 	});
 
 	it("ignores journals that did not come from our compendium", async () => {
@@ -354,6 +378,43 @@ describe("planJournalSync", () => {
 	// Seeded before baselines existed and different from what ships: left alone like an edit,
 	// but with no baseline there is no telling whether this version changed it, so it must not
 	// be announced as "also changed" on every release.
+	// A refresh whose pages landed but whose stamp did not leaves a baseline that no longer
+	// matches. The entry holds exactly what ships, so there is no edit to keep: it is stamped
+	// afresh rather than frozen out of the channel as an edit.
+	it("takes back an entry whose refresh landed unstamped", async () => {
+		const entry = seeded("a", { content: "new wording" });
+		entry.getFlag = vi.fn(() => ({ hash: "the content before the refresh", version: "0.0.0" }));
+		harness({ journals: [entry], packDocs: [shipped("a", { content: "new wording" })] });
+
+		const plan = await planJournalSync();
+
+		expect(plan.keptEdits).toEqual([]);
+		expect(plan.refresh).toEqual([]);
+		expect(plan.stamps).toEqual([{ _id: "a", "flags.stonetop-pwd.journalSync": expect.objectContaining({ hash: managedHash(entry.toObject()) }) }]);
+	});
+
+	it("renames an entry the release renamed, even when its content is unchanged", async () => {
+		const entry = seeded("a");
+		entry.getFlag = vi.fn(() => ({ hash: managedHash(entry.toObject()), version: "0.0.0", name: "a" }));
+		const source = shipped("a");
+		const renamed = { ...source, toObject: () => ({ ...source.toObject(), name: "Aye" }) };
+		harness({ journals: [entry], packDocs: [renamed] });
+
+		expect((await planJournalSync()).refresh.map(r => r.entry)).toEqual([entry]);
+	});
+
+	// The entry's own name is no evidence of a release rename: it may be the GM's.
+	it("leaves an entry the GM renamed alone while what ships is unchanged", async () => {
+		const entry = Object.assign(seeded("a"), { name: "Our village" });
+		entry.getFlag = vi.fn(() => ({ hash: managedHash(entry.toObject()), version: "0.0.0", name: "a" }));
+		harness({ journals: [entry], packDocs: [shipped("a")] });
+
+		const plan = await planJournalSync();
+
+		expect(plan.refresh).toEqual([]);
+		expect(plan.stamps).toHaveLength(1);
+	});
+
 	it("keeps a differing entry with no baseline out of the kept-edits list", async () => {
 		const entry = seeded("a", { content: "the GM's own words", baseline: "none" });
 		harness({ journals: [entry], packDocs: [shipped("a")] });
@@ -371,14 +432,75 @@ describe("applyJournalSync", () => {
 	/** A pristine seeded entry that can have its pages rewritten. */
 	function refreshable(id, { failWith = null } = {}) {
 		const entry = seeded(id);
-		entry.createEmbeddedDocuments = vi.fn(async () => {
+		const write = () => vi.fn(async () => {
 			if (failWith) throw failWith;
 			return [];
 		});
-		entry.deleteEmbeddedDocuments = vi.fn(async () => []);
+		entry.createEmbeddedDocuments = write();
+		entry.updateEmbeddedDocuments = write();
+		entry.deleteEmbeddedDocuments = write();
 		entry.update = vi.fn(async () => {});
 		return entry;
 	}
+
+	const page = (id, name, content) => ({ _id: id, name, type: "text", text: { content } });
+
+	/**
+	 * A pristine seeded entry of several pages whose writes land on its own pages and flags, as
+	 * Foundry's would: created pages go at the end of the array, and `failOn` makes one kind
+	 * of write throw, once. `writes` records the order the writes came in.
+	 */
+	function liveEntry(id, pages, { failOn = null, flag = {} } = {}) {
+		let source = structuredClone(pages);
+		const flags = { journalSync: { hash: managedHash({ pages: source }), version: "0.0.0", ...flag } };
+		const writes = [];
+		const write = (op, apply) => vi.fn(async (_type, data) => {
+			writes.push(op);
+			if (failOn === op) { failOn = null; throw new Error(`${op} refused`); }
+			apply(structuredClone(data));
+			return data;
+		});
+		const entry = {
+			id, name: id, uuid: `JournalEntry.${id}`, writes,
+			_stats: { compendiumSource: `Compendium.${PACK}.JournalEntry.${id}` },
+			get pages() { return source; },
+			toObject: () => ({ name: id, pages: structuredClone(source) }),
+			getFlag: vi.fn((_scope, key) => structuredClone(flags[key])),
+			setFlag: vi.fn(async (_scope, key, value) => { flags[key] = structuredClone(value); }),
+			update: vi.fn(async (data) => {
+				if ("name" in data) {
+					writes.push("rename");
+					if (failOn === "rename") { failOn = null; throw new Error("rename refused"); }
+					entry.name = data.name;
+				}
+				for (const [key, value] of Object.entries(data)) {
+					const flag = key.match(/^flags\.stonetop-pwd\.journalSync\.(\w+)$/);
+					if (flag) flags.journalSync[flag[1]] = value;
+				}
+			}),
+			createEmbeddedDocuments: write("create", docs => source.push(...docs)),
+			updateEmbeddedDocuments: write("update", changes => {
+				for (const change of changes) Object.assign(source.find(p => p._id === change._id), change);
+			}),
+			deleteEmbeddedDocuments: write("delete", ids => { source = source.filter(p => !ids.includes(p._id)); }),
+		};
+		return entry;
+	}
+
+	function shippedPages(id, pages, name = id) {
+		return { uuid: `Compendium.${PACK}.JournalEntry.${id}`, toObject: () => ({ name, pages: structuredClone(pages) }) };
+	}
+
+	/** The next release's first load, over the same world. */
+	function nextLoad() {
+		store.journalSyncVersion = "0.0.1";
+		return planJournalSync();
+	}
+
+	beforeEach(() => {
+		let n = 0;
+		global.foundry = { utils: { randomID: () => `fresh${++n}` } };
+	});
 
 	it("refreshes an untouched entry and records the version", async () => {
 		const entry = refreshable("a");
@@ -387,8 +509,136 @@ describe("applyJournalSync", () => {
 		const result = await syncJournals();
 
 		expect(result).toEqual({ stamped: true, updated: ["a"], failed: [] });
-		expect(entry.createEmbeddedDocuments).toHaveBeenCalled();
+		expect(entry.updateEmbeddedDocuments).toHaveBeenCalled();
+		expect(entry.createEmbeddedDocuments).not.toHaveBeenCalled();
 		expect(store.journalSyncVersion).toBe(VERSION);
+	});
+
+	it("creates an added page under its shipped id before deleting a dropped one", async () => {
+		const entry = liveEntry("a", [page("w1", "Kept", "old"), page("w2", "Dropped", "d")]);
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("s1", "Kept", "new"), page("s2", "Added", "n")])] });
+
+		await syncJournals();
+
+		expect(entry.writes).toEqual(["create", "update", "delete"]);
+		expect(entry.createEmbeddedDocuments).toHaveBeenCalledWith("JournalEntryPage", [page("s2", "Added", "n")], { keepId: true });
+		expect(entry.deleteEmbeddedDocuments).toHaveBeenCalledWith("JournalEntryPage", ["w2"]);
+		expect(entry.pages.map(p => [p._id, p.text.content])).toEqual([["w1", "new"], ["s2", "n"]]);
+	});
+
+	it("gives a fresh id to an added page whose shipped id the entry already uses", async () => {
+		const entry = liveEntry("a", [{ _id: "same", name: "A", type: "location", system: {} }]);
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("same", "A", "x")])] });
+
+		await syncJournals();
+
+		expect(entry.pages.map(p => [p._id, p.type])).toEqual([["fresh1", "text"]]);
+	});
+
+	it("keeps the id of a page the release renamed", async () => {
+		const entry = liveEntry("a", [page("same", "Old name", "x")]);
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("same", "New name", "x2")])] });
+
+		await syncJournals();
+
+		expect(entry.pages.map(p => [p._id, p.name])).toEqual([["same", "New name"]]);
+		expect(entry.writes).toEqual(["update"]);
+	});
+
+	// The pages all landed and the rename threw. The content is right, so without the name
+	// stamped beside it the next load would only re-stamp the entry and never rename it.
+	it("finishes a rename that failed after the pages landed", async () => {
+		const entry = liveEntry("a", [page("w1", "A", "old")], { failOn: "rename" });
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("w1", "A", "new")], "Aye")] });
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		expect(await syncJournals()).toMatchObject({ stamped: false, failed: ["a"] });
+		expect(entry.name).toBe("a");
+
+		const retry = await nextLoad();
+		expect(retry.refresh.map(r => r.entry)).toEqual([entry]);
+		expect(await applyJournalSync(retry)).toMatchObject({ stamped: true, updated: ["Aye"] });
+		expect(entry.name).toBe("Aye");
+		expect((await nextLoad()).refresh).toEqual([]);
+	});
+
+	// Code review 2026-12-14: the baseline was the shipped pages' fingerprint, which follows the
+	// order of the pages array, but a refresh appends what it creates. A page added before an
+	// existing one left the entry in another order than the baseline, and the next load took it
+	// for a GM edit and never refreshed it again.
+	it("stays pristine after a refresh that adds a page", async () => {
+		const entry = liveEntry("a", [page("w1", "B", "b")]);
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("s0", "A", "a"), page("w1", "B", "b2")])] });
+
+		await syncJournals();
+		const next = await nextLoad();
+
+		expect(entry.pages.map(p => p.name)).toEqual(["B", "A"]);
+		expect(next.keptEdits).toEqual([]);
+		expect(next.refresh).toEqual([]);
+		expect(next.stamps).toEqual([expect.objectContaining({ _id: "a" })]);
+	});
+
+	// Two pages that swap places are updated where they stand, so the entry keeps its old order.
+	it("stays pristine after a release that swaps two pages", async () => {
+		const entry = liveEntry("a", [page("w1", "A", "a"), page("w2", "B", "b")]);
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("w2", "B", "b2"), page("w1", "A", "a2")])] });
+
+		await syncJournals();
+		const next = await nextLoad();
+
+		expect(entry.pages.map(p => p.name)).toEqual(["A", "B"]);
+		expect(next.keptEdits).toEqual([]);
+		expect(next.refresh).toEqual([]);
+		expect(next.stamps).toEqual([expect.objectContaining({ _id: "a" })]);
+	});
+
+	it("does not name an edited journal after a refresh left its pages in another order", async () => {
+		const shippedNow = shippedPages("a", [page("s0", "A", "a"), page("w1", "B", "b2")]);
+		const entry = liveEntry("a", [page("w1", "B", "b")]);
+		harness({ journals: [entry], packDocs: [shippedNow] });
+		await syncJournals();
+
+		// The GM edits it; the next release ships the same content again.
+		entry.pages[0].text.content = "the GM's own words";
+		const next = await nextLoad();
+
+		expect(next.keptEdits).toEqual([]);
+		expect(next.refresh).toEqual([]);
+	});
+
+	// Code review 2026-12-14: a refresh is three writes, and one that failed after the first had
+	// landed left the entry holding new pages beside old ones under its old baseline. The next
+	// load took that for a GM edit and never refreshed it again.
+	it("finishes a refresh that failed part-way", async () => {
+		const entry = liveEntry("a", [page("w1", "Kept", "old"), page("w2", "Dropped", "d")], { failOn: "delete" });
+		harness({ journals: [entry], packDocs: [shippedPages("a", [page("w1", "Kept", "new"), page("s2", "Added", "n")])] });
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		expect(await syncJournals()).toEqual({ stamped: false, updated: [], failed: ["a"] });
+		expect(entry.pages.map(p => p.name)).toEqual(["Kept", "Dropped", "Added"]);
+
+		const retry = await nextLoad();
+		expect(retry.keptEdits).toEqual([]);
+		expect(retry.refresh.map(r => r.entry)).toEqual([entry]);
+
+		expect(await applyJournalSync(retry)).toEqual({ stamped: true, updated: ["a"], failed: [] });
+		expect(entry.pages.map(p => p.name)).toEqual(["Kept", "Added"]);
+		expect((await nextLoad()).refresh).toEqual([]);
+	});
+
+	// A player's @UUID link to a page of "Death & the Undying" broke after a release changed that
+	// page's text: the refresh used to recreate every page under a new id. Links and scene pins
+	// name the page by id, and nothing can find and rewrite them, so the page itself must keep it.
+	it("keeps the id of every page it still ships", async () => {
+		const entry = refreshable("a");
+		harness({ journals: [entry], packDocs: [shipped("a", { content: "new wording" })] });
+
+		await syncJournals();
+
+		expect(entry.updateEmbeddedDocuments).toHaveBeenCalledWith("JournalEntryPage",
+			[expect.objectContaining({ _id: "p-a", text: { content: "new wording" } })], { recursive: false });
+		expect(entry.deleteEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 
 	// The entry still holds its old content under its old baseline, so it is still pristine and

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { makeRewriter, remapPageData, managedHash, hashString, stableStringify, carryOverPageState, planSourceRestamp } from "../../module/hooks/journal-sync-core.js";
+import { makeRewriter, remapPageData, managedHash, managedContentHash, hashString, stableStringify, carryOverPageState, planPageRefresh, planSourceRestamp } from "../../module/hooks/journal-sync-core.js";
 
 // The managed-journal update channel decides "did the GM edit this?" by comparing a
 // content fingerprint to the baseline we stamped. These tests pin the two properties
 // that make that safe: the fingerprint ignores cosmetic churn (page ids, key order)
 // but reacts to any authored-content change, in all three section kinds.
 
+// managedContentHash of pages A then B (see its "keeps the digest it has stored").
+const FROZEN_CONTENT_HASH = "28f83635ed599de9";
 const linkMap = new Map([["Compendium.stonetop-pwd.stonetop-journal.JournalEntry.abc", "JournalEntry.world123"]]);
 
 describe("makeRewriter / remapPageData", () => {
@@ -82,6 +84,46 @@ describe("managedHash", () => {
 	it("changes when a page is added or removed", () => {
 		const fewer = { pages: [base.pages[0]] };
 		expect(managedHash(fewer)).not.toBe(managedHash(base));
+	});
+});
+
+// A refresh keeps each surviving page where it is in the entry's pages array and appends what it
+// creates, so the world entry and the shipped one can hold the same pages in different orders.
+// What a reader sees follows each page's `sort`, so that order is content and the array's is not.
+describe("managedContentHash", () => {
+	const a = { name: "A", type: "text", text: { content: "a" } };
+	const b = { name: "B", type: "text", text: { content: "b" } };
+
+	it("ignores the order of the pages array, which managedHash does not", () => {
+		expect(managedContentHash({ pages: [a, b] })).toBe(managedContentHash({ pages: [b, a] }));
+		expect(managedHash({ pages: [a, b] })).not.toBe(managedHash({ pages: [b, a] }));
+	});
+
+	it("still tells a changed, added or dropped page apart", () => {
+		const base = managedContentHash({ pages: [a, b] });
+		expect(managedContentHash({ pages: [a, { ...b, text: { content: "b2" } }] })).not.toBe(base);
+		expect(managedContentHash({ pages: [a] })).not.toBe(base);
+		expect(managedContentHash({ pages: [a, b, b] })).not.toBe(base);
+	});
+
+	it("follows each page's sort, wherever the page sits in the array", () => {
+		const sorted = (page, sort) => ({ ...page, sort });
+		const base = managedContentHash({ pages: [sorted(a, 100), sorted(b, 200)] });
+		expect(managedContentHash({ pages: [sorted(b, 200), sorted(a, 100)] })).toBe(base);
+		expect(managedContentHash({ pages: [sorted(a, 10), sorted(b, 20)] })).toBe(base);
+	});
+
+	// Code review 2026-12-14: a release that only reorders pages changes nothing but their sort,
+	// and an order-free fingerprint never refreshed a world for it.
+	it("changes when a release only reorders the pages", () => {
+		const sorted = (page, sort) => ({ ...page, sort });
+		expect(managedContentHash({ pages: [sorted(a, 200), sorted(b, 100)] }))
+			.not.toBe(managedContentHash({ pages: [sorted(a, 100), sorted(b, 200)] }));
+	});
+
+	// Stored in world flags as `journalSync.shipped`: a change of format reads as a new release.
+	it("keeps the digest it has stored", () => {
+		expect(managedContentHash({ pages: [{ ...a, sort: 100 }, { ...b, sort: 200 }] })).toBe(FROZEN_CONTENT_HASH);
 	});
 });
 
@@ -201,5 +243,100 @@ describe("planSourceRestamp", () => {
 		const journals = [{ _id: "loreFom", name: "Fomoraij", flags: { stonetop: {} } }];
 		expect(planSourceRestamp(journals, dupIndex, COLL))
 			.toEqual([{ _id: "loreFom", "_stats.compendiumSource": uuid("loreFom") }]);
+	});
+});
+
+// A content refresh must not change the id of a page it still ships: links and scene pins name
+// the page by id, and nothing here can find and rewrite them. A player's link to "Death & the
+// Undying" stopped working after a release that changed only that page's text.
+describe("planPageRefresh", () => {
+	const text = (id, name, content, extra = {}) => ({ _id: id, name, type: "text", text: { content }, ...extra });
+
+	it("updates a page still shipped under the same name, under the world page's id", () => {
+		const plan = planPageRefresh(
+			[text("shipped1", "Death & the Undying", "new wording")],
+			[text("world1", "Death & the Undying", "old wording")],
+		);
+		expect(plan).toEqual({
+			update: [{ _id: "world1", name: "Death & the Undying", text: { content: "new wording" } }],
+			create: [],
+			delete: [],
+		});
+	});
+
+	it("leaves the page's ownership, type and stats out of the update", () => {
+		const { update } = planPageRefresh(
+			[text("s", "A", "new", { ownership: { default: -1 }, _stats: { compendiumSource: "x" } })],
+			[text("w", "A", "old", { ownership: { default: 2 } })],
+		);
+		expect(update[0]).not.toHaveProperty("ownership");
+		expect(update[0]).not.toHaveProperty("type");
+		expect(update[0]).not.toHaveProperty("_stats");
+	});
+
+	it("creates a newly shipped page under its shipped id, and deletes one no longer shipped", () => {
+		const plan = planPageRefresh(
+			[text("s1", "Kept", "k"), text("s2", "Added", "a")],
+			[text("w1", "Kept", "k"), text("w2", "Dropped", "d")],
+		);
+		expect(plan.update.map(p => p._id)).toEqual(["w1"]);
+		expect(plan.create).toEqual([text("s2", "Added", "a")]);
+		expect(plan.delete).toEqual(["w2"]);
+	});
+
+	it("creates a new page with no id when its shipped id is already a page of the entry", () => {
+		const plan = planPageRefresh(
+			[{ _id: "same", name: "A", type: "location", system: { sections: [] } }],
+			[text("same", "A", "old")],
+		);
+		expect(plan.create).toEqual([{ name: "A", type: "location", system: { sections: [] } }]);
+		expect(plan.delete).toEqual(["same"]);
+	});
+
+	// A fresh seed gives each world page its shipped id, so the id still finds a page the release
+	// renamed, and the links and pins on it keep working.
+	it("keeps the id of a page the release renamed, when the ids still match", () => {
+		const plan = planPageRefresh([text("same", "Renamed", "r")], [text("same", "Old name", "r")]);
+		expect(plan).toEqual({ update: [{ _id: "same", name: "Renamed", text: { content: "r" } }], create: [], delete: [] });
+	});
+
+	it("takes the page of the same id before the page of the same name", () => {
+		// The release swapped two pages' names: each must stay with its own id.
+		const plan = planPageRefresh(
+			[text("p1", "B", "one"), text("p2", "A", "two")],
+			[text("p1", "A", "one"), text("p2", "B", "two")],
+		);
+		expect(plan.update.map(p => [p._id, p.name])).toEqual([["p1", "B"], ["p2", "A"]]);
+		expect(plan.create).toEqual([]);
+		expect(plan.delete).toEqual([]);
+	});
+
+	it("carries a renamed page's checkbox ticks with it", () => {
+		const ticked = { flags: { stonetop: { checks: { 0: true } } } };
+		const { update } = planPageRefresh(
+			[text("same", "Renamed", "r", { flags: { stonetop: { baked: 1 } } })],
+			[text("same", "Old name", "r", ticked)],
+		);
+		expect(update[0].flags).toEqual({ stonetop: { baked: 1, checks: { 0: true } } });
+	});
+
+	it("never joins pages of different types, since an update cannot change a page's type", () => {
+		const plan = planPageRefresh(
+			[{ _id: "s", name: "A", type: "location", system: { sections: [] } }],
+			[text("w", "A", "old")],
+		);
+		expect(plan.update).toEqual([]);
+		expect(plan.create.map(p => p._id)).toEqual(["s"]);
+		expect(plan.delete).toEqual(["w"]);
+	});
+
+	it("joins two pages of one name in order, each world page used once", () => {
+		const plan = planPageRefresh(
+			[text("s1", "Notes", "one"), text("s2", "Notes", "two")],
+			[text("w1", "Notes", "a"), text("w2", "Notes", "b")],
+		);
+		expect(plan.update.map(p => [p._id, p.text.content])).toEqual([["w1", "one"], ["w2", "two"]]);
+		expect(plan.create).toEqual([]);
+		expect(plan.delete).toEqual([]);
 	});
 });

@@ -6,8 +6,10 @@
 // alone, so a link to one of these opened the page at its top.
 //
 // Our links are written `@UUID[...JournalEntry.<id>#red-crystal]`, on the ENTRY. Core honours an anchor on a
-// page link only, but a page's id does not last: the managed journal update replaces an entry's pages
-// with new ones (SeedCompendiums.js#applyJournalSync), and every link to the old page would break.
+// page link only, and a page's id does not always last: the managed journal update keeps the id of
+// a page it still ships, but in a world whose pages an older refresh gave fresh ids it can only find
+// that page by name, so a renamed one is replaced with a new page (SeedCompendiums.js#applyJournalSync,
+// planPageRefresh), breaking every link to the old one.
 //
 // The entries are NOT enumerable: the journal's sidebar walks `Object.values(toc)`, and every bold
 // line would otherwise turn up in it as a heading.

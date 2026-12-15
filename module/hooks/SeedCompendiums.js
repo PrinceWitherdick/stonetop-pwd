@@ -2,7 +2,7 @@ import { getSetting, setSetting } from "../settings.js";
 import { info, error } from "../utils/logger.js";
 import { ensurePackIndex } from "../utils/pack-index.js";
 import { invalidateLocationSummaryIndex } from "../locations/location-tooltips.js";
-import { makeRewriter, remapPageData, managedHash, carryOverPageState, planSourceRestamp } from "./journal-sync-core.js";
+import { makeRewriter, remapPageData, managedHash, managedContentHash, carryOverPageState, planPageRefresh, planSourceRestamp } from "./journal-sync-core.js";
 import { compendiumSourceOf } from "../utils/foundry-compat.js";
 import { progressSlice, progressSubSlice } from "../utils/progress-slice.js";
 import { makePaintYielder } from "../utils/paint-yield.js";
@@ -357,13 +357,24 @@ export async function restampSeededJournalSources() {
 // compendium-entry uuid → world-entry uuid, drawn from journals already seeded into
 // the world (each stamped with its `compendiumSource`). Mirrors the map the seed
 // builds during import, so the update path rewrites new content's links the same way.
+// A GM's duplicate is left out, so links keep going to the copy that was seeded.
 function buildWorldLinkMap() {
 	const map = new Map();
 	for (const j of game.journal ?? []) {
 		const src = compendiumSourceOf(j);
-		if (isOurCompendiumRef(src)) map.set(src, j.uuid);
+		if (isOurCompendiumRef(src) && !isWorldDuplicate(j)) map.set(src, j.uuid);
 	}
 	return map;
+}
+
+// A journal the GM duplicated from a seeded one. Core's Duplicate keeps the original's
+// `_stats.compendiumSource` and adds `_stats.duplicateSource` naming the world original
+// (ClientDocument#clone's addSource), so without this the copy reads as a seeded entry: an
+// untouched one would be refreshed and renamed back to the shipped name. Seeding never clones a
+// world journal, so no entry we made carries the mark.
+// Guarded by journal-version-sync.test.js "leaves a GM's duplicate of a seeded journal alone".
+function isWorldDuplicate(entry) {
+	return String(entry?._stats?.duplicateSource ?? "").startsWith("JournalEntry.");
 }
 
 /**
@@ -375,9 +386,15 @@ function buildWorldLinkMap() {
  * Deliberately NOT folded into pendingSetupWork(): that reports the one-time content IMPORTS
  * a world still owes, and this is per-version maintenance an already-seeded world does
  * forever. They answer different questions and are gated separately.
+ *
+ * Only the active GM runs it. Two GMs loading after the same release would otherwise each plan
+ * against the old pages and write over each other (journal-version-sync.test.js "is a job for
+ * one GM"). Core names no active GM before its users are known, and then any GM may.
  */
 export function needsJournalSync() {
+	const activeGM = game.users?.activeGM;
 	return !!game.user?.isGM
+		&& (!activeGM || !!activeGM.isSelf)
 		&& !!getSetting("seedingComplete")
 		&& getSetting("journalSyncVersion") !== game.system?.version;
 }
@@ -407,8 +424,13 @@ async function shippedJournalsByTail() {
 // entry's existing flags rather than replacing the whole `flags` object and taking the
 // reader's checkbox state (`flags.stonetop.checks`) with it. The hyphen in the scope is safe
 // here because this is a string key, not a property access.
-function stampUpdate(entry, hash, version) {
-	return { _id: entry.id, [`flags.${SYSTEM_ID}.journalSync`]: { hash, version } };
+//
+// `hash` is the entry as it stands; `shipped` is the managedContentHash of what ships, kept
+// apart because a refresh can leave the two pages arrays in different orders (planPageRefresh).
+// `name` is the entry's shipped name, which no fingerprint covers: it tells a release that
+// renamed the entry from a GM who did (planJournalSync).
+function stampUpdate(entry, hash, version, shipped, name) {
+	return { _id: entry.id, [`flags.${SYSTEM_ID}.journalSync`]: { hash, version, shipped, name } };
 }
 
 // What an edited entry was last told about: the shipped fingerprint it was compared with, paired
@@ -419,9 +441,14 @@ function keptStampUpdate(entry, baseHash, shippedHash) {
 	return { _id: entry.id, [`flags.${SYSTEM_ID}.journalSync.kept`]: { base: baseHash, shipped: shippedHash } };
 }
 
-/** The shipped fingerprint an edited entry was last compared with: its `kept` one, or its baseline. */
+/**
+ * The shipped fingerprint an edited entry was last compared with: its `kept` one, or the one its
+ * baseline was stamped with. A baseline stamped before `shipped` was recorded is its own: those
+ * stamps were all taken of pages laid out in shipped order, so the entry's hash is the shipped one.
+ */
 function lastShippedHash(baseline) {
-	return baseline?.kept?.base === baseline?.hash && baseline?.kept?.shipped ? baseline.kept.shipped : baseline?.hash;
+	if (baseline?.kept?.base === baseline?.hash && baseline?.kept?.shipped) return baseline.kept.shipped;
+	return baseline?.shipped ?? baseline?.hash;
 }
 
 // On a system-version bump, roll newly-shipped journal content into the world — but
@@ -466,7 +493,7 @@ export async function planJournalSync({ onProgress } = {}) {
 
 	const rewrite = makeRewriter(buildWorldLinkMap());
 	const shipped = await shippedJournalsByTail();
-	const entries = (game.journal ?? []).filter(e => isOurCompendiumRef(compendiumSourceOf(e)));
+	const entries = (game.journal ?? []).filter(e => isOurCompendiumRef(compendiumSourceOf(e)) && !isWorldDuplicate(e));
 	const refresh = [], stamps = [], keptEdits = [], legacyEdits = [];
 	// Prefetching the pack took every await out of this loop, which is the point, but it also
 	// means the loop would hold the main thread from the first entry to the last and nothing
@@ -488,17 +515,28 @@ export async function planJournalSync({ onProgress } = {}) {
 		// The newly-shipped content, with its links remapped to this world's copies.
 		const srcData = source.toObject();
 		const newPages = (srcData.pages ?? []).map(p => remapPageData(p, rewrite));
+		// `newHash` is only for a `kept` or `shipped` stamped before managedContentHash existed;
+		// content is compared with `newContent`, which follows `sort`, not the pages array.
 		const newHash = managedHash({ pages: newPages });
+		const newContent = managedContentHash({ pages: newPages });
 
-		const worldHash = managedHash(entry.toObject());
+		const worldData = entry.toObject();
+		const worldHash = managedHash(worldData);
+		const worldContent = managedContentHash(worldData);
 		const baseline = entry.getFlag(SYSTEM_ID, "journalSync");
+		// Holding exactly what ships, which settles it whatever the baseline says: there is no edit
+		// of the GM's to keep. This is what recovers an entry whose refresh landed but whose stamp
+		// did not, which would otherwise read as edited and never be refreshed again
+		// (journal-version-sync.test.js "takes back an entry whose refresh landed unstamped").
+		const holdsShipped = worldContent === newContent;
 		// GM-edited: fingerprint drifted from what we last wrote. Hands off. Only worth a mention
 		// when this version ships something other than what the entry was last compared with;
 		// otherwise the GM is missing nothing, and saying "kept your edits" on every release is noise.
-		if (baseline?.hash && baseline.hash !== worldHash) {
-			if (lastShippedHash(baseline) !== newHash) {
+		if (baseline?.hash && baseline.hash !== worldHash && !holdsShipped) {
+			const seen = lastShippedHash(baseline);
+			if (seen !== newContent && seen !== newHash) {
 				keptEdits.push(entry.name);
-				stamps.push(keptStampUpdate(entry, baseline.hash, newHash));
+				stamps.push(keptStampUpdate(entry, baseline.hash, newContent));
 			}
 			continue;
 		}
@@ -507,16 +545,22 @@ export async function planJournalSync({ onProgress } = {}) {
 		// world copy still matches the shipped content — otherwise we can't tell an edit
 		// from version drift, so we never risk clobbering it.
 		if (!baseline?.hash) {
-			if (worldHash === newHash) stamps.push(stampUpdate(entry, newHash, version));
+			if (holdsShipped) stamps.push(stampUpdate(entry, worldHash, version, newContent, srcData.name));
 			else legacyEdits.push(entry.name);
 			continue;
 		}
 
-		// Pristine. If the shipped content is unchanged, just bump the version stamp.
-		if (newHash === worldHash) { stamps.push(stampUpdate(entry, newHash, version)); continue; }
+		// Pristine. If the shipped content is unchanged, just bump the version stamp, unless this
+		// release renamed the entry. The shipped name it was last stamped with tells: the entry's
+		// own name may be the GM's, which only a content refresh puts back. A baseline from before
+		// names were stamped has none, and is taken as unrenamed. A refresh that failed after its
+		// pages landed is re-stamped with a name other than the shipped one, so this also finishes it
+		// (journal-version-sync.test.js "finishes a rename that failed after the pages landed").
+		const renamed = baseline.name !== undefined && baseline.name !== srcData.name;
+		if (holdsShipped && !renamed) { stamps.push(stampUpdate(entry, worldHash, version, newContent, srcData.name)); continue; }
 
 		// Pristine and the shipped version differs → the apply refreshes it.
-		refresh.push({ entry, srcData, newPages, newHash });
+		refresh.push({ entry, srcData, newPages, newContent, baseline });
 	}
 
 	return { version, refresh, stamps, keptEdits, legacyEdits };
@@ -536,9 +580,9 @@ export function keptEditsText(n) {
  * Returns `{ stamped }`. False means the pass deliberately left this version unrecorded so the
  * next load retries it, which the caller has to know about: a row that ticks itself off green
  * after a write that did not land is worse than no row. That covers a refresh that threw as
- * well as a failed stamp write: the entry still holds the old content under its old baseline,
- * so it is still pristine and the retry picks it up, where recording the version would leave it
- * stale until the next release.
+ * well as a failed stamp write: the entry's baseline is re-stamped over whatever part of the
+ * refresh landed, so it is still pristine and the retry finishes the job, where recording the
+ * version would leave it stale until the next release.
  *
  * `notify: false` drops the summary toast, for a caller whose window already says the same.
  *
@@ -549,35 +593,64 @@ export async function applyJournalSync(plan, { onProgress, notify = true } = {})
 	const { version, refresh, stamps, keptEdits, legacyEdits = [] } = plan;
 	const updated = [], failed = [];
 
-	for (const [index, { entry, srcData, newPages, newHash }] of refresh.entries()) {
+	for (const [index, { entry, srcData, newPages, newContent, baseline }] of refresh.entries()) {
 		onProgress?.({
 			fraction: (index + 1) / refresh.length,
 			detail: `Updating ${entry.name} (${index + 1} of ${refresh.length})`,
 		});
 		// Refresh the entry's pages in place, carrying over reader state (checkbox ticks) the
 		// content hash doesn't track so updating the content doesn't wipe a player's progress.
+		// A page that is still shipped keeps its id, so links and scene pins to it keep working
+		// (planPageRefresh; journal-version-sync.test.js "keeps the id of every page").
+		//
+		// The update replaces each top-level field whole (`recursive: false`), so a key the
+		// release dropped from a page's `system` or flags does not linger, as it would not on a
+		// recreated page. The new pages go in before the dropped ones go, so a write that fails
+		// part-way never leaves the entry with no pages.
+		//
+		// The baseline is the entry as it stands after the writes, never the shipped pages: kept
+		// pages stay where they were and created ones go at the end, so the two can differ in
+		// order. A write that fails part-way is re-stamped the same way, over whatever landed:
+		// the entry was pristine when planned, so any change since is ours, and the next load
+		// finishes the refresh instead of reading a half-written entry as a GM edit
+		// (journal-version-sync.test.js "finishes a refresh that failed part-way").
 		//
 		// This branch keeps its own inline stamp rather than joining the batch: it has just
 		// rewritten the entry's pages, and a baseline that lands separately from the content
 		// it describes would read as a GM edit on the next load and freeze the entry out of
 		// the update channel for good.
 		try {
-			const oldPageIds = entry.pages.map(p => p.id);
-			const pagesToCreate = carryOverPageState(newPages, entry.toObject().pages)
-				.map(({ _id, ...rest }) => rest);
-			await entry.createEmbeddedDocuments("JournalEntryPage", pagesToCreate, { keepId: false });
-			if (oldPageIds.length) await entry.deleteEmbeddedDocuments("JournalEntryPage", oldPageIds);
+			const oldPages = entry.toObject().pages ?? [];
+			const plan = planPageRefresh(carryOverPageState(newPages, oldPages), oldPages);
+			// keepId honours the shipped ids planPageRefresh kept; a page it left without one
+			// gets a fresh id here, since a keepId create is not promised to mint the missing ones.
+			const toCreate = plan.create.map(p => (p._id ? p : { ...p, _id: foundry.utils.randomID() }));
+			if (toCreate.length) await entry.createEmbeddedDocuments("JournalEntryPage", toCreate, { keepId: true });
+			if (plan.update.length) await entry.updateEmbeddedDocuments("JournalEntryPage", plan.update, { recursive: false });
+			if (plan.delete.length) await entry.deleteEmbeddedDocuments("JournalEntryPage", plan.delete);
 			if (entry.name !== srcData.name) await entry.update({ name: srcData.name });
-			await entry.setFlag(SYSTEM_ID, "journalSync", { hash: newHash, version });
+			await entry.setFlag(SYSTEM_ID, "journalSync", { hash: managedHash(entry.toObject()), version, shipped: newContent, name: srcData.name });
 			updated.push(entry.name);
 		} catch (err) {
 			error(`Failed to refresh seeded journal "${entry.name}":`, err);
 			failed.push(entry.name);
+			// The pages may all have landed, and then the next load finds the content right and
+			// only re-stamps it. A rename still owed is left visible to it by stamping a name that
+			// is not the shipped one, which planJournalSync reads as a release that renamed it.
+			try {
+				const landed = managedHash(entry.toObject());
+				const restamp = {};
+				if (landed !== baseline?.hash) restamp[`flags.${SYSTEM_ID}.journalSync.hash`] = landed;
+				if (entry.name !== srcData.name) restamp[`flags.${SYSTEM_ID}.journalSync.name`] = entry.name;
+				if (Object.keys(restamp).length) await entry.update(restamp);
+			} catch (stampErr) {
+				error(`Failed to re-stamp the part-refreshed journal "${entry.name}":`, stampErr);
+			}
 		}
 	}
 
 	// Report and invalidate BEFORE the stamp write, because these describe work the loop above
-	// has already done and committed: pages recreated, links remapped, edits kept. The stamps are
+	// has already done and committed: pages rewritten, links remapped, edits kept. The stamps are
 	// only baselines for the NEXT run, so whether they land says nothing about any of it — and
 	// failing to invalidate would leave the cached summaries pointing at page data that no longer
 	// exists for the rest of the session, which is a wrong tooltip rather than a retryable one.
