@@ -12925,10 +12925,13 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 /* "Roll 1d4+8" beside a track whose size is rolled when it is found (A9). */
 .stonetop-arcanum-roll-uses-btn { margin-left: 6px; vertical-align: middle; }
 
-/* The player's own note on a card (A6), under both sides on every view. */
+/* The player's own note on a card (A6), under both sides on every view. A child of the card
+   itself, not of `.stonetop-arcanum-body`, so it repeats the body's 8px sides or its box runs
+   into the card's border; the bottom padding keeps it off the footer's rule. Guarded by
+   tests/styles/arcanum-notes-inset.test.js. */
 .stonetop-arcanum-notes {
 	margin-top: 6px;
-	padding-top: 4px;
+	padding: 4px 8px 6px;
 	border-top: 1px dashed var(--color-border-dark);
 }
 .stonetop-arcanum-notes-label {
