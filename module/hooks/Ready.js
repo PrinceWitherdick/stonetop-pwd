@@ -105,6 +105,7 @@ import { ARCANA_AUDIT_1104_SWEEP, registerArcanaAudit1104Hooks, settleAllArcanaA
 import { refreshHeldMoves } from "../migration/move-refresh.js";
 import { refreshSteadingImprovements } from "../migration/improvement-refresh.js";
 import { refreshSeededMonsters } from "../migration/bestiary-refresh.js";
+import { moveBestiaryRunning, BESTIARY_RUNNING_SWEEP } from "../migration/bestiary-running.js";
 import { sizeMonsterTokens, MONSTER_TOKEN_SIZE_SWEEP } from "../migration/monster-token-size.js";
 import { refreshCatalogFollowers } from "../migration/follower-refresh.js";
 import { refreshInstincts } from "../migration/instinct-refresh.js";
@@ -313,6 +314,10 @@ export async function onReady() {
 		// and the monster browser prefer to the pack: a stat-block field or a move still holding what
 		// an older pack shipped is brought up to the pack; a GM's own edit is left.
 		await sweepOnce("refreshing seeded monsters", "bestiaryRefresh", refreshSeededMonsters);
+		// And the Pale Hunter's book guidance, shipped in its bestiary page's Notes (which renders
+		// escaped), moved into its Running section on the copies the journal sync leaves alone: the
+		// ones a GM edited or imported by hand (migration/bestiary-running.js).
+		await sweepOnce("moving bestiary guidance out of Notes", BESTIARY_RUNNING_SWEEP, moveBestiaryRunning);
 		// And a large or huge monster's prototype token, still the 1x1 every stat block used to ship
 		// with (migration/monster-token-size.js): 2x2 and 3x3. Tokens already on a scene are left.
 		// Once per WORLD: a 1x1 a GM sets after it is theirs.

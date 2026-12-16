@@ -3,7 +3,7 @@ import { applyJournalCheckboxes } from "../utils/journal-checkboxes.js";
 import { applyJournalRollTables } from "../utils/journal-roll-tables.js";
 import { markValueTooltips } from "../utils/value-tooltips.js";
 import { markDebilityTooltips } from "../utils/debility-tooltips.js";
-import { buildCodexContext, onCodexClick, onCodexChange, codexUpdateRichField, hasText, CODEX_RICH_FIELDS, CODEX_GROUP_FIELDS } from "../actors/bestiary/codex.js";
+import { buildCodexContext, onCodexClick, onCodexChange, codexUpdateRichField, hasText, runningHeadingName, CODEX_RICH_FIELDS, CODEX_PAGE_RICH_FIELDS, CODEX_GROUP_FIELDS } from "../actors/bestiary/codex.js";
 import { isInCompendium, blockCompendiumEdit } from "../utils/compendium-edit-guard.js";
 import { liftLeadArt } from "./lead-art.js";
 import { adoptInlineViewRoot, holdRenderWhileTyping, keepTypingAcrossRedraw } from "./inline-page-view.js";
@@ -14,12 +14,12 @@ const BESTIARY_EDIT_SELECTOR = ".stonetop-section-edit, .stonetop-section-done, 
 
 // Dangers is a structured group field on the page (unlike the actor sheet, where
 // it's rich text), so it's pulled out of the rich-field path and added as a group.
-const PAGE_RICH_FIELDS = CODEX_RICH_FIELDS.filter(f => f.key !== "dangers");
+const PAGE_RICH_FIELDS = [...CODEX_RICH_FIELDS.filter(f => f.key !== "dangers"), ...CODEX_PAGE_RICH_FIELDS];
 const PAGE_GROUP_FIELDS = [...CODEX_GROUP_FIELDS, { key: "dangers", outKey: "dangerGroups" }];
 
 // Sections that fall under the "In Play" act banner (Concept/Description/nests stay
 // in the unbannered opening block). Drives whether the banner renders at all.
-const IN_PLAY_KEYS = ["questions", "lore", "hooks", "origins", "discoveries", "dangers", "statBlocks", "notes"];
+const IN_PLAY_KEYS = ["questions", "lore", "hooks", "origins", "discoveries", "dangers", "running", "statBlocks", "notes"];
 
 // Prototype: a bestiary "codex" rendered as a JournalEntryPage instead of an
 // actor. Reuses the actor sheet's shared codex engine wholesale.
@@ -103,6 +103,7 @@ export function createStonetopBestiaryPageSheetClass(Base) {
 				discoveries: (system?.discoveries ?? []).some(g => g?.heading || g?.body || (g?.items ?? []).length),
 				nests:       hasText(system?.nests),
 				dangers:     (system?.dangers ?? []).some(g => g?.heading || g?.body || (g?.items ?? []).length),
+				running:     hasText(system?.running),
 				statBlocks:  st.statBlocks.length > 0,
 				notes:       hasText(system?.notes),
 			};
@@ -115,6 +116,12 @@ export function createStonetopBestiaryPageSheetClass(Base) {
 			// Stat blocks are read-only references to the monster actors — never an
 			// editable section, and pointless to show empty.
 			visible.statBlocks = has.statBlocks;
+			// Book guidance only a few creatures have: an empty "Running the Brigands" on
+			// every other page would be noise, so it shows inline only when filled. The
+			// whole-page popout (editing) still offers it. No unit test reaches this: the
+			// sheet class needs Foundry. The heading's wording is runningHeadingName's.
+			visible.running = has.running;
+			st.runningTitle = game.i18n.format("stonetop.bestiary.running", { name: runningHeadingName(this.document.name) });
 			st.open = open;
 			st.editing = editing;
 			st.visible = visible;

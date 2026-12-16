@@ -85,6 +85,43 @@ describe("managedHash", () => {
 		const fewer = { pages: [base.pages[0]] };
 		expect(managedHash(fewer)).not.toBe(managedHash(base));
 	});
+
+	// A world page holds every field of its model, so a field added after the world was stamped
+	// shows up on it blank. Were that counted, every stamp taken before the field existed would stop
+	// matching, and the page would read as GM-edited forever: the Pale Hunter, whose Notes moved
+	// into the new `running` field, would never receive the move.
+	describe("a page field added later", () => {
+		const stamped = { pages: [{ name: "The Pale Hunter", type: "bestiary", system: { notes: "<h2>x</h2>", concept: "c" } }] };
+
+		it("is left out while blank, so a stamp from before it still matches", () => {
+			const now = structuredClone(stamped);
+			now.pages[0].system.running = "";
+			expect(managedHash(now)).toBe(managedHash(stamped));
+			expect(managedContentHash(now)).toBe(managedContentHash(stamped));
+		});
+
+		it("counts once it holds content", () => {
+			const moved = { pages: [{ name: "The Pale Hunter", type: "bestiary", system: { notes: "", concept: "c", running: "<h4>x</h4>" } }] };
+			const filled = structuredClone(moved);
+			filled.pages[0].system.running = "<h4>y</h4>";
+			expect(managedHash(moved)).not.toBe(managedHash(stamped));
+			expect(managedHash(filled)).not.toBe(managedHash(moved));
+		});
+
+		it("is only dropped on the page type that added it", () => {
+			const other = { pages: [{ name: "Region", type: "location", system: { sections: [] } }] };
+			const withBlank = structuredClone(other);
+			withBlank.pages[0].system.running = "";
+			expect(managedHash(withBlank)).not.toBe(managedHash(other));
+		});
+
+		it("never touches the page data it was given", () => {
+			const now = structuredClone(stamped);
+			now.pages[0].system.running = "";
+			managedHash(now);
+			expect(now.pages[0].system).toHaveProperty("running", "");
+		});
+	});
 });
 
 // A refresh keeps each surviving page where it is in the entry's pages array and appends what it

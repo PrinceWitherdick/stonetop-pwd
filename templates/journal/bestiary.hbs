@@ -146,6 +146,20 @@
 			danger=true}}
 		{{/if}}
 
+		{{!-- RUNNING <NAME> (rich text): the book's GM guidance for the creature. Its own
+		     headings are h4, under this h3, so the journal TOC nests them here. --}}
+		{{#if (or stonetop.visible.running stonetop.editing.running)}}
+		<section class="stonetop-monster-field stonetop-monster-field--full" data-section="running">
+			{{> "stonetop.bestiary-section-head" key="running" title=stonetop.runningTitle inlineOwner=stonetop.inlineOwner open=stonetop.open.running}}
+			{{#if stonetop.editing.running}}
+			<prose-mirror class="stonetop-entry-rich-editor stonetop-monster-rich-editor--full"
+			              data-field="running" value="{{system.running}}" data-drawn-value="{{system.running}}">{{{stonetop.enrichedRunning}}}</prose-mirror>
+			{{else}}
+			<div class="stonetop-monster-readonly-text stonetop-monster-rich-text">{{{stonetop.enrichedRunning}}}</div>
+			{{/if}}
+		</section>
+		{{/if}}
+
 		{{!-- STAT BLOCKS (read-only references — manage the actors themselves) --}}
 		{{#if stonetop.visible.statBlocks}}
 		<section class="stonetop-monster-field stonetop-monster-field--full" data-section="statBlocks">

@@ -2099,6 +2099,7 @@
       "discoveries": "Discoveries",
       "nests": "Lair & Habitat",
       "dangers": "Dangers & Hazards",
+      "running": "Running {name}",
       "notes": "Notes",
       "statBlocks": "Stat Blocks",
       "addQuestion": "Add Question",
