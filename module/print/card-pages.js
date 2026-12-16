@@ -11,6 +11,7 @@
 import { blanks, flat, note, prose, ticks, trackHtml } from "./print-blocks.js";
 import { markRow, printHtml, printText } from "./print-text.js";
 import { escHtml, stripHtmlToText } from "../utils/strings.js";
+import { condensedMoveRetold } from "../data/arcana-moves.js";
 
 /**
  * The page's grid: four slots across and two down, each a playing card on its side's paper
@@ -127,32 +128,11 @@ function arcanumFront({ name, icon, front = {} }) {
 	]);
 }
 
-/** Words as a reader counts them: lower case, without tags, marks or punctuation. */
-const wordsOf = html => stripHtmlToText(String(html ?? "")).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-
-/**
- * The share of a condensed move's words the back's own words already hold, from which it is
- * judged a retelling (0.89 and up among the shipped minors) or a move the back never states (0.70
- * and under: A huge wooden sphere's draught, A half-buried plaque's choices). Measured over every
- * shipped arcanum, 2026-12-08.
- */
-const RETOLD = 0.8;
-
-/**
- * Whether a condensed move (`back.move`, the Arcana tab's handle to roll it by) says only what the
- * back's words already say. Most shipped minors carry both, the book's card text and a shorter
- * retelling of the same move, and the card printed both, one after the other.
- */
-function moveRetold(move, backHtml) {
-	const back = new Set(wordsOf(backHtml));
-	const said = wordsOf(`${move?.name ?? ""} ${move?.description ?? ""}`);
-	return back.size > 0 && said.length > 0 && said.filter(w => back.has(w)).length / said.length >= RETOLD;
-}
-
 /** An arcanum's back: what it becomes once its mysteries are unlocked. */
 function arcanumBack({ back = {} }) {
 	const title = back.title || "";
-	const move = moveRetold(back.move, back.description) ? null : back.move;
+	// A move that only retells the back would print the card's text twice (condensedMoveRetold).
+	const move = condensedMoveRetold(back.move, back.description) ? null : back.move;
 	return flat([
 		cardHead(title, itemLine(back.item, title)),
 		trackBlock(back.item?.resource),

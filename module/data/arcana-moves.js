@@ -296,6 +296,120 @@ export function condensedArcanumMove(move, { backDescription = "" } = {}) {
 	};
 }
 
+// -- The condensed move, where the back already prints it ---------------------------------------------
+
+/** Words as a reader counts them: lower case, without tags, marks or punctuation. */
+const _wordsOf = html => stripHtmlToText(String(html ?? "")).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+// The share of one text's words that another already holds.
+function _shareHeld(words, held) {
+	return words.length ? words.filter(w => held.has(w)).length / words.length : 0;
+}
+
+/**
+ * The share of a condensed move's words the back's own words must hold for the move to be judged a
+ * retelling (0.89 and up among the shipped minors) rather than a move the back never states (0.70 and
+ * under: A huge wooden sphere's draught, A half-buried plaque's choices). Measured over every shipped
+ * arcanum, 2026-12-08. Also the share of a bold-italic run's words the move's name must hold for the
+ * run to be a candidate trigger.
+ */
+const _RETOLD = 0.8;
+
+/**
+ * The share of the move's NAME a candidate trigger must cover, its lead-in and the later runs of its
+ * paragraph counted, to be the back's printing of it. The shipped minors cover 0.85 and up; a short
+ * emphasised phrase that only shares a few words with the name ("the ring" against "When you wear the
+ * ring at dawn", 0.29) is not a trigger.
+ */
+const _NAMED = 0.5;
+
+/** Words leading into a trigger that the name repeats ("When you", "As long as", "If you then"). */
+const _LEAD_IN = 3;
+
+// Where the paragraph holding offset `at` opens: its `<p>`, or the text's start.
+function _paragraphStart(html, at) {
+	for (let i = html.lastIndexOf("<p", at); i >= 0; i = i ? html.lastIndexOf("<p", i - 1) : -1) {
+		if (/[\s>]/.test(html[i + 2] ?? "")) return i;
+	}
+	return 0;
+}
+
+/**
+ * Whether a condensed move (`back.move`) says only what the back already says: the back prints its
+ * trigger (condensedMoveTrigger), and the text from that trigger's paragraph on holds nearly all the
+ * move's words. Most shipped minors carry both, the book's card text and a shorter retelling of the
+ * same move, and every view of the back printed both, one after the other, which a reader takes for
+ * the card repeating itself. Asking for the trigger, and reading only from it on, is what keeps a
+ * homebrew move written in the back's common words but saying something else (a back that never
+ * prints the move's trigger as one) on the card. The printed card (print/card-pages.js), the item
+ * sheet and the chat card drop a retold move; the Arcana tab keeps it only as a handle
+ * (foldCondensedMove). Guarded by tests/data/arcana-moves.test.js.
+ *
+ * @param {{name?: string, description?: string}|null} move  `back.move`
+ * @param {string} backHtml  the card's `back.description`
+ */
+export function condensedMoveRetold(move, backHtml) {
+	const html = String(backHtml ?? "");
+	const at = condensedMoveTrigger(move, html);
+	if (!at) return false;
+	const back = new Set(_wordsOf(html.slice(at.paragraph)));
+	return _shareHeld(_wordsOf(`${move?.name ?? ""} ${move?.description ?? ""}`), back) >= _RETOLD;
+}
+
+/**
+ * Where the back's prose prints the condensed move's trigger: the bold-italic run of two or more words,
+ * (nearly) all of them in the move's name, that covers most of that name. Not an exact match, since the
+ * name is often the run with an aside cut ("(fur, bone, etc.)", the Stretched Vellum), or two runs of one
+ * paragraph joined (the Creepy Cave's "kill…, and smear…", the Bow with No String's "speak…" and
+ * "wear…"), or a book typo mended ("in in", the Metal Man). So a run is scored by how much of the name it
+ * covers with the words leading into it and the later candidate runs of its paragraph; the best one
+ * wins, the earlier on a tie, and none that covers too little of the name (_NAMED).
+ *
+ * @returns {{start: number, end: number, paragraph: number}|null}  offsets of the run's plain text in
+ *          `backHtml`, and of the paragraph holding it
+ */
+export function condensedMoveTrigger(move, backHtml) {
+	const nameWords = _wordsOf(move?.name);
+	const name = new Set(nameWords);
+	if (!name.size) return null;
+	const html = String(backHtml ?? "");
+	const runs = [];
+	for (const m of html.matchAll(_FRONT_TRIGGER_RE)) {
+		const words = _wordsOf(m[1]);
+		if (words.length < 2 || _shareHeld(words, name) < _RETOLD) continue;
+		const start = m.index + m[0].indexOf(m[1]);
+		runs.push({ start, end: start + m[1].length, paragraph: _paragraphStart(html, m.index), words });
+	}
+	let best = null, bestScore = _NAMED;
+	for (const [i, run] of runs.entries()) {
+		const leadIn = _wordsOf(html.slice(run.paragraph, run.start)).slice(-_LEAD_IN);
+		const joined = runs.slice(i).filter(r => r.paragraph === run.paragraph).flatMap(r => r.words);
+		const score = _shareHeld(nameWords, new Set([...leadIn, ...joined]));
+		if (score > bestScore || (!best && score === bestScore)) [best, bestScore] = [run, score];
+	}
+	return best && { start: best.start, end: best.end, paragraph: best.paragraph };
+}
+
+/**
+ * The back's HTML with its own printing of the condensed move's trigger made the move's handle (the span
+ * a mystery's name gets, slug CONDENSED_MOVE_SLUG), so the Arcana tab can drop the retold block under the
+ * prose and still roll the move from the card. Null when the move must stay printed: the back prints no
+ * trigger to hang the handle on, or the move says something the back does not (condensedMoveRetold).
+ *
+ * @param {string} backHtml  the back's HTML, raw or already through markArcanumMoveNames (no words added)
+ * @param {{name?: string, description?: string}|null} move  `back.move`
+ * @param {string} arcanumSlug
+ * @returns {string|null}
+ */
+export function foldCondensedMove(backHtml, move, arcanumSlug) {
+	const html = String(backHtml ?? "");
+	if (!move || !condensedMoveRetold(move, html)) return null;
+	const at = condensedMoveTrigger(move, html);
+	return `${html.slice(0, at.start)}<span class="stonetop-arcanum-move-name"`
+		+ ` data-arcanum-slug="${escHtml(arcanumSlug)}" data-move-slug="${CONDENSED_MOVE_SLUG}"`
+		+ ` role="button" tabindex="0">${html.slice(at.start, at.end)}</span>${html.slice(at.end)}`;
+}
+
 /**
  * Wrap each move's NAME in the back description with a clickable handle, so the arcana tab
  * renders a move head the way the moves tab renders a move title. Only the name is wrapped:

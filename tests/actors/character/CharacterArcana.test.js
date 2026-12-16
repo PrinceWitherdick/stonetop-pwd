@@ -494,6 +494,28 @@ describe("CharacterArcana.buildSnapshot()", () => {
 			expect((await arcana.buildSnapshot()).minor.items[0].back.move).toBeNull();
 		});
 
+		// A move that retells the back printed the card's text twice (condensedMoveRetold): its
+		// handle moves onto the back's own trigger and `inText` tells the tab to print no copy.
+		it("a back.move the back retells is in the text, its handle on the back's own trigger", async () => {
+			const RETOLD = {
+				...FFYRNIG_SPHERE,
+				back: {
+					...FFYRNIG_SPHERE.back,
+					description: "<p>When you <strong><em>take a draught of ffyrnig tonic</em></strong>, you grow strong for an hour.</p>",
+					move: { name: "When you take a draught of ffyrnig tonic", rollType: null, description: "<p>You grow strong for an hour.</p>" },
+				},
+			};
+			const arcana = new CharacterArcana(makeFlags({ owned: ["huge-wooden-sphere"] }), new FakeArcanaRepository([RETOLD]));
+			const { back } = (await arcana.buildSnapshot()).minor.items[0];
+			expect(back.move.inText).toBe(true);
+			expect(back.move.slug).toBe(CONDENSED_MOVE_SLUG);
+			expect(back.description).toContain(`data-move-slug="${CONDENSED_MOVE_SLUG}" role="button" tabindex="0">take a draught of ffyrnig tonic</span>`);
+		});
+
+		it("a back.move with a move of its own stays printed", async () => {
+			expect((await getItem()).back.move.inText).toBe(false);
+		});
+
 		it("back.options is [] when none defined", async () => {
 			expect((await getItem()).back.options).toEqual([]);
 		});
