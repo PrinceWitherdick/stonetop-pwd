@@ -853,7 +853,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			groupHint: localize("stonetop.relmap.groups.toolHint"),
 			lineLabel: localize("stonetop.relmap.lineTool"),
 			lineHint: localize("stonetop.relmap.lineHint"),
-			// FORCES, and the small bar it raises over the board. See `_toggleForces`.
+			// ARRANGE, and the small bar it raises over the board. See `_toggleForces`.
 			forcesLabel: localize("stonetop.relmap.forces.tool"),
 			forcesHint: localize("stonetop.relmap.forces.toolHint"),
 			forceBar: {
@@ -1715,7 +1715,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// into a place ON the line (`seatAlong`) — because the curve, the words' width and the
 			// hole cut for them are one set of numbers, and a second module working out where a
 			// caption sits is exactly how the words and their hole come to disagree.
-			// ⚠ NONE WITH FORCES ON, which arms no slide (a press on the words still opens the bar). The
+			// ⚠ NONE WITH ARRANGE ON, which arms no slide (a press on the words still opens the bar). The
 			// line on screen is then this reader's own, drawn where the forces have its two people, and a
 			// seat worked out along it is written for a line everybody else sees somewhere else; nor is
 			// `_drawn` the line on screen any longer, since the forces move it without a repaint.
@@ -3879,7 +3879,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const root = this._root;
 		if (!root) return;
 		const history = this._history;
-		// WITH FORCES ON, both stand down and say why (`_stepHistory`).
+		// WITH ARRANGE ON, both stand down and say why (`_stepHistory`).
 		const forced = this._forces ? localize("stonetop.relmap.forces.noUndo") : "";
 		this._paintHistoryButton(root.querySelector("[data-relmap-action='undo']"), {
 			can: !forced && history.canUndo, what: history.undoLabel, way: "back", said: forced,
@@ -3895,7 +3895,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	_paintHistoryButton(button, { can, what, way, said: why = "" }) {
 		if (!button) return;
 		button.disabled = !can;
-		// `why` is a reason it stands down that is not an empty history (Forces, for one).
+		// `why` is a reason it stands down that is not an empty history (Arrange, for one).
 		const said = why || (can
 			? format(`stonetop.relmap.history.${way}Hint`, { what })
 			: localize(`stonetop.relmap.history.${way}Nothing`));
@@ -3943,7 +3943,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * between the two every frame. Moved together, it is worked out once with both ends in place.
 	 */
 	_previewMoves(moves) {
-		// ⚠ WITH FORCES ON, WHOEVER IS BEING CARRIED IS HELD IN THE SIMULATION, and the simulation's own
+		// ⚠ WITH ARRANGE ON, WHOEVER IS BEING CARRIED IS HELD IN THE SIMULATION, and the simulation's own
 		// frame draws every line -- theirs included -- in one pass. Drawn here as well, the carried lines
 		// would be drawn twice a frame from two different pictures of the board.
 		if (this._forces) {
@@ -4087,7 +4087,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * see in between. Putting them back first would flash every line to the old spot for a frame.
 	 */
 	_endPreview(restore = null) {
-		// WITH FORCES ON, the carried people are let go: back where they were picked up if the drag was
+		// WITH ARRANGE ON, the carried people are let go: back where they were picked up if the drag was
 		// abandoned, and otherwise where the drop puts them (`_moveNodes`, which comes in the same breath).
 		if (this._forces) {
 			this._forces.release(restore);
@@ -4299,7 +4299,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * sliding it along on a key that pointed the other way would be the board inventing an answer.
 	 */
 	_nudgeSeat(id, { dx = 0, dy = 0, step = 0 } = {}) {
-		// NOT WITH FORCES ON, for the reason the drag's `seatAt` gives, and said, since the key is swallowed.
+		// NOT WITH ARRANGE ON, for the reason the drag's `seatAt` gives, and said, since the key is swallowed.
 		if (this._forces) {
 			this._announce(localize("stonetop.relmap.forces.noSlide"));
 			return;
@@ -4446,7 +4446,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * answer cannot go stale between the two.
 	 */
 	async _moveNodes(moves, { coalesce = "", label: said = "", onFail = null } = {}) {
-		// ⚠ WITH FORCES ON, A MOVE IS THIS READER'S OWN UNTIL KEPT, like everything else the forces do: the
+		// ⚠ WITH ARRANGE ON, A MOVE IS THIS READER'S OWN UNTIL KEPT, like everything else the forces do: the
 		// people go where they were put, on this screen, and the web carries on from there. Keep writes
 		// everybody at once (`_keepForces`), which is the one way through here with forces on.
 		if (this._forces) return this._placeInForces(moves);
@@ -4492,7 +4492,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * read is the caller's.
 	 */
 	_withLanding(graph, { pending = false } = {}) {
-		// WITH FORCES ON, everybody is where the forces have them, underneath any of the above: every
+		// WITH ARRANGE ON, everybody is where the forces have them, underneath any of the above: every
 		// repaint, preview and measurement then draws the web this reader is watching move.
 		if (this._forces) graph = this._forces.withSpots(graph);
 		const moves = pending ? [...(this._landingNudge ?? []), ...(this._pendingNudge ?? [])] : [...(this._landingNudge ?? [])];
@@ -4510,7 +4510,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	_nodeAt(id, graph = null) {
 		if (this._pendingNudge.has(id)) return { ...this._pendingNudge.get(id) };
 		if (this._landingNudge.has(id)) return { ...this._landingNudge.get(id) };
-		// And where the forces have them, which is where they are painted while Forces is on.
+		// And where the forces have them, which is where they are painted while Arrange is on.
 		const forced = this._forces?.spotOf(id);
 		if (forced) return forced;
 		const node = (graph ?? readGraph(this.boardDoc)).nodes[id];
@@ -5052,7 +5052,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._announce(localize("stonetop.relmap.lineHint"));
 	}
 
-	// ── Forces ──────────────────────────────────────────────────────────────
+	// ── Arrange ──────────────────────────────────────────────────────────────
 	//
 	// THE BOARD LAID OUT BY ITS OWN LINES, LIVE: every line pulls its two people together, everybody
 	// pushes everybody else away, and the web drifts until the two balance (relmap/relmap-forces.js).
@@ -5060,7 +5060,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	// ⚠ ON THIS READER'S SCREEN ONLY, UNTIL KEPT. Nothing below writes to the map except `_keepForces`.
 	// The people are painted where the forces have them (`_withLanding` puts them there for every
 	// repaint and preview), a drag or an arrow key moves somebody within the forces rather than on the
-	// map (`_previewMoves`, `_moveNodes`), and Put back, or the Forces button again, drops the lot and
+	// map (`_previewMoves`, `_moveNodes`), and Put back, or the Arrange button again, drops the lot and
 	// draws the board where the document still has it. A reader who set it running on the table's
 	// careful layout has lost nothing until they say Keep, and Keep is one step of their undo.
 	//
@@ -5069,7 +5069,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	// pulls its two people together, and somebody MOVED in the document (another reader, or an undo)
 	// is put where they were moved to, since that was a deliberate place.
 
-	/** The Forces button on the footer: on, or off and put back. */
+	/** The Arrange button on the footer: on, or off and put back. */
 	_toggleForces() {
 		if (this._forces) { this._stopForces({ said: "stonetop.relmap.forces.putBack" }); return; }
 		this._startForces();
@@ -5103,7 +5103,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * the document, with anybody whose move is still on its way to the server where it sends them.
 	 *
 	 * ⚠ THE SAME AT BOTH ENDS. Started from the moves on their way and then fed the bare document, the
-	 * forces read a person dropped a breath before Forces was pressed as MOVED by somebody else (back to
+	 * forces read a person dropped a breath before Arrange was pressed as MOVED by somebody else (back to
 	 * where the document still had them), and then moved again when the write landed: they jumped back
 	 * and forth. NOT `_withLanding`, which with forces on lays the forces' own picture over the top, and
 	 * would tell them everybody had been moved to where they already are.
@@ -5113,7 +5113,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	/**
-	 * Forces off, with nothing kept: the board is drawn again where the document has it. `said` is
+	 * Arrange off, with nothing kept: the board is drawn again where the document has it. `said` is
 	 * what to tell a screen reader, and `repaint: false` is for a caller about to render anyway.
 	 */
 	_stopForces({ said = "", repaint = true } = {}) {
@@ -5128,7 +5128,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// any other move, and waits out its breath (`NUDGE_COMMIT_MS`) only to be put INTO them. Left
 		// waiting, the timer went off after the forces had stopped, and wrote this reader's private
 		// layout onto the map for the whole table, as a step of their undo. Everything the arrow keys
-		// moved before Forces was pressed was written as it started (`_startForces`), so all of this is
+		// moved before Arrange was pressed was written as it started (`_startForces`), so all of this is
 		// the forces'. `_keepForces` puts it into them before it reads them.
 		this._pendingNudge.clear();
 		this._nudgeBatch?.clear();
@@ -5242,7 +5242,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	/**
-	 * People put somewhere with Forces on (a drop, an arrow key's write): let go of in the forces where
+	 * People put somewhere with Arrange on (a drop, an arrow key's write): let go of in the forces where
 	 * they were put, and painted there. Nothing is written. Answers true, as a move that landed.
 	 */
 	_placeInForces(moves) {
@@ -5271,7 +5271,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		forces.feed(graph, boardMetrics(Object.keys(graph.nodes).length));
 	}
 
-	/** The Pull dial in the Forces bar, moved one step, or put back to 100% by its readout. */
+	/** The Pull dial in the Arrange bar, moved one step, or put back to 100% by its readout. */
 	_stepPull(button) {
 		const step = Number(button?.dataset?.relmapStep) || 0;
 		const now = getPull();
@@ -5322,7 +5322,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			root.querySelector?.(`[data-relmap-action='${tool.action}']`)?.setAttribute?.("aria-pressed", on ? "true" : "false");
 			board?.classList?.toggle(tool.boardClass, on);
 		}
-		// FORCES IS NOT ARMED, it is a mode beside the others: "Draw lines" can be armed while the web
+		// ARRANGE IS NOT ARMED, it is a mode beside the others: "Draw lines" can be armed while the web
 		// moves. So its button and its bar are written here, from its own state.
 		const forces = !!this._forces;
 		root.querySelector?.("[data-relmap-action='forces']")?.setAttribute?.("aria-pressed", forces ? "true" : "false");
@@ -6090,7 +6090,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * OFF THE PAINT, like everything else asked about what the reader can see: the box is drawn over
 	 * the portraits on screen, and the graph those were drawn from is `_drawn.graph`. A face walked
 	 * by the arrow keys and not yet written is where the keys put it, which is where the reader sees
-	 * it. ⚠ AND WITH FORCES ON, where the forces have them: they move the faces frame by frame without a
+	 * it. ⚠ AND WITH ARRANGE ON, where the forces have them: they move the faces frame by frame without a
 	 * repaint, so `_drawn.graph` is where the web was at the last one, and a box drawn round a face
 	 * that had drifted since picked up whoever had drifted into its old spot.
 	 */

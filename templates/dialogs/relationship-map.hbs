@@ -842,7 +842,7 @@
     </button>
     {{/if}}
 
-    {{!-- FORCES, WHILE IT IS ON: how hard the lines pull, and the two ways out of it. Pinned to the
+    {{!-- ARRANGE, WHILE IT IS ON: how hard the lines pull, and the two ways out of it. Pinned to the
           view's top-right corner rather than to anything on the board, because it is about the whole
           web, and up there it is never under the people moving.
 
@@ -1094,16 +1094,6 @@
       </button>
 
       {{!-- ARRANGE: the board laid out live by its own lines, on this reader's screen until they press
-            Keep in the bar it raises over the board. Pressed again, it stops and puts everybody back.
-            `aria-pressed` is written by `_paintTools`. --}}
-      <button type="button" class="stonetop-relmap-tool stonetop-relmap-forcestool"
-              data-relmap-action="forces" aria-pressed="false"
-              data-tooltip="{{this.forcesHint}}" aria-label="{{this.forcesHint}}">
-        <i class="fas fa-circle-nodes" aria-hidden="true"></i>
-        <span>{{this.forcesLabel}}</span>
-      </button>
-
-      {{!-- FORCES: the board laid out live by its own lines, on this reader's screen until they press
             Keep in the bar it raises over the board. Pressed again, it stops and puts everybody back.
             `aria-pressed` is written by `_paintTools`. --}}
       <button type="button" class="stonetop-relmap-tool stonetop-relmap-forcestool"

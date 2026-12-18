@@ -342,16 +342,19 @@ export async function takeBoardPicture(board, { ratio: wanted = PICTURE_RATIO } 
  * ⚠ NOT `foundry.utils.saveDataToFile`, which makes its link in the MAIN window's document: from a
  * map popped out into a window of its own (v14), the download would then come from a window the
  * reader is not in, which a browser can hold up as a download nobody asked for.
+ *
+ * ⚠ BUT CLICKED AS CORE CLICKS IT: NEVER PUT IN THE PAGE. Core listens for every click on the main
+ * window's document (`Game#_onClickHyperlink`) and turns a click on any link in it into
+ * `window.open(href, "_blank")`, with the download cancelled. A link put in the body for its click
+ * was caught by that, and Save picture opened the PNG in a new tab (or a blocked pop-up) instead of
+ * saving it. A link in no document sends its click to nobody but itself.
  */
 export function savePictureFile(doc, blob, name) {
 	const win = doc.defaultView;
 	const link = doc.createElement("a");
 	link.href = win.URL.createObjectURL(blob);
 	link.download = name;
-	link.style.display = "none";
-	doc.body.append(link);
-	link.click();
-	link.remove();
+	link.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true, view: win }));
 	// Not at once: the download reads the address after the click returns, and on a slow disk later.
 	win.setTimeout(() => win.URL.revokeObjectURL(link.href), 60_000);
 }

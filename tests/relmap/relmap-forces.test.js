@@ -5,7 +5,7 @@ import {
 } from "../../module/relmap/relmap-forces.js";
 import { RELMAP_REACH_MAX, boardMetrics } from "../../module/utils/relmap-geometry.js";
 
-// Forces: the board laid out by its lines, on one reader's screen until they keep it. What this suite
+// Arrange: the board laid out by its lines, on one reader's screen until they keep it. What this suite
 // holds is the arithmetic the window leans on -- that the web comes to rest, that the Pull dial means
 // something, that somebody held stays under the hand, that the board changing under the forces is taken
 // in, and that Keep writes exactly the people who moved.

@@ -54443,6 +54443,13 @@ button.stonetop-relmap-subtitle:focus-visible {
    bar spaces them with its `gap`, and a pixel more beside each button is spacing it knows nothing of. */
 .stonetop-relmap-forcebar > button { margin: 0; }
 
+/* ⚠ THE DIAL AS TALL AS PUT BACK AND KEEP. Left to its contents the dial's box is the 1.35em of its
+   arrows, a step shorter than the two buttons beside it, and the three read as things of different
+   kinds. Stretched to the row's height instead -- which is the buttons' height, the tallest thing on
+   it -- and the dial's own `align-items: center` keeps the magnet, word, arrows and number on the
+   same centre line as before. */
+.stonetop-relmap-forcebar-pull { align-self: stretch; }
+
 /* The dial's own word, which the footer's dials do without: those are several of a kind on a line, and
    this is one dial alone on a bar, where a magnet by itself would not say what it pulls.
 

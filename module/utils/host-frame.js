@@ -6,7 +6,7 @@
  * one window. But the map can be popped out into a browser window of its own and back in again
  * (utils/detached-window.js), and a frame belongs to the window it was asked of:
  *  • ⚠ asked of a popped-out window that has since CLOSED (Pop back in closes it), it never comes, so
- *    the note never clears and the view never asks again: the Forces froze for good, mid-drift;
+ *    the note never clears and the view never asks again: Arrange froze for good, mid-drift;
  *  • asked of the main window while it was minimised or hidden, it waits until somebody looks at
  *    the main window again, while the board itself is moving in the popped-out one.
  * So the note remembers WHICH WINDOW it is waiting on, and a request that finds the view has moved

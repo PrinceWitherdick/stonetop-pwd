@@ -1471,7 +1471,7 @@ export class RelmapTieBar extends RelmapBoardBar {
 
 	/**
 	 * The whole LINE has moved, not only its caption: both its people were carried, between paints
-	 * (Forces). Like `slideTo`, but the stroke the bar keeps off is cut again from `curve` as well, or
+	 * (Arrange). Like `slideTo`, but the stroke the bar keeps off is cut again from `curve` as well, or
 	 * the bar would be seated clear of where the line used to run and across where it runs now.
 	 *
 	 * ⚠ THE PIN IS KEPT, unlike `refresh`'s new line: dropped every frame, the bar would hop between

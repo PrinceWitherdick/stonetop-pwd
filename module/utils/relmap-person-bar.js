@@ -456,7 +456,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 
 	/**
 	 * Follow the person to where they stand now, and nothing else: the bar's words, title and chips are
-	 * as they were. For a board whose people move every frame (Forces), where `refresh` refilled the
+	 * as they were. For a board whose people move every frame (Arrange), where `refresh` refilled the
 	 * whole bar sixty times a second to move it.
 	 */
 	follow() {

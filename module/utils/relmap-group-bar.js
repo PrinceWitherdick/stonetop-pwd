@@ -333,7 +333,7 @@ export class RelmapGroupBar extends RelmapBoardBar {
 	}
 
 	/**
-	 * The outline has moved between paints (Forces carrying its people): follow its name there, and
+	 * The outline has moved between paints (Arrange carrying its people): follow its name there, and
 	 * nothing else. `refresh` repaints every control on the bar, which is too much sixty times a second.
 	 */
 	slideTo(id, at) {

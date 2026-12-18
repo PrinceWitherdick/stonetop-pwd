@@ -6042,10 +6042,10 @@ describe("popping a map out into a browser window of its own", () => {
 	});
 });
 
-// FORCES: the board laid out by its lines on this reader's screen, and written only on Keep. What this
+// ARRANGE: the board laid out by its lines on this reader's screen, and written only on Keep. What this
 // holds is that promise -- nothing reaches the map while the forces run, a drop or an arrow key moves
 // somebody within them, Keep is one write and one step of the undo, and Put back writes nothing.
-describe("Forces", () => {
+describe("Arrange", () => {
 	let frames;
 	beforeEach(() => {
 		forgetAllHistory();
@@ -6181,7 +6181,7 @@ describe("Forces", () => {
 		expect(page.updates).toEqual([]);
 	});
 
-	// ── REVIEW 2026-12-16: the edges of Forces ──────────────────────────────
+	// ── REVIEW 2026-12-16: the edges of Arrange ──────────────────────────────
 	stubNotifications();
 
 	// An arrow key with forces on waits out its breath before it is put into them; stopped in that
@@ -6319,7 +6319,7 @@ describe("Forces", () => {
 	});
 
 	// Started from the moves on their way to the server and then fed the bare document, the forces read a
-	// person dropped a breath before Forces was pressed as moved by somebody else, and jumped them back.
+	// person dropped a breath before Arrange was pressed as moved by somebody else, and jumped them back.
 	it("reads a move still on its way to the server the same at the start and on every repaint", () => {
 		const { entry } = ONE_LIVING_BOARD();
 		const { app } = windowFor(null, { entry, pageId: "p1" });

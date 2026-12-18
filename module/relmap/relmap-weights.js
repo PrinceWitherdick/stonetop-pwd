@@ -144,7 +144,7 @@ export function readWeight(value) {
 
 /**
  * A dial's number rounded to its step and held between its ends: the arithmetic every stepped dial on
- * the map shares (the weights here, the Forces' Pull). What counts as unreadable is each dial's own.
+ * the map shares (the weights here, Arrange's Pull). What counts as unreadable is each dial's own.
  */
 export function steppedWithin(n, { min, max, step }) {
 	return Math.min(max, Math.max(min, Math.round(n / step) * step));

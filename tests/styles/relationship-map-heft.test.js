@@ -214,10 +214,10 @@ describe("the rule after the names dial", () => {
 	});
 });
 
-// FORCES' BAR, up in the view's corner while Forces runs: the Pull dial, with a word of its own, and
+// ARRANGE'S BAR, up in the view's corner while Arrange runs: the Pull dial, with a word of its own, and
 // Put back and Keep. Its parts are the footer's (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`), so they are
 // centred by the footer's measured rules; what is guarded here is what the bar adds.
-describe("the Forces bar", () => {
+describe("the Arrange bar", () => {
 	const bar = () => HBS.slice(HBS.indexOf('<div class="stonetop-relmap-forcebar"'), HBS.indexOf("</div>\n\n  </div>", HBS.indexOf('<div class="stonetop-relmap-forcebar"')));
 
 	it("spaces its entries with a gap, and takes core's button margin off them", () => {
@@ -227,6 +227,12 @@ describe("the Forces bar", () => {
 		expect(block).toMatch(/align-items:\s*center/);
 		expect(block).toMatch(/gap:\s*0\.4em/);
 		expect(rule(".stonetop-relmap-forcebar > button")).toMatch(/margin:\s*0;/);
+	});
+
+	// The dial stands as tall as Put back and Keep, and centres what is in it on that height.
+	it("stretches the Pull dial to the buttons' height", () => {
+		expect(rule(".stonetop-relmap-forcebar-pull")).toMatch(/align-self:\s*stretch/);
+		expect(rule(".stonetop-relmap-heft-dial")).toMatch(/align-items:\s*center/);
 	});
 
 	// ⚠ A FLEX ROW CENTRES A LINE BOX, and Signika's sits high in it: the dial's word is trimmed to its

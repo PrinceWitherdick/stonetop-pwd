@@ -860,7 +860,7 @@ describe("the window template", () => {
 	it("never renders an editing tool disabled, but the two history buttons", () => {
 		const off = (render(context()).match(/<button[^>]*>/g) ?? [])
 			// The `disabled` ATTRIBUTE, not the word: a dial's readout carries `aria-disabled` at its base
-			// value (the Forces bar's Pull), and is still a button that may be pressed.
+			// value (the Arrange bar's Pull), and is still a button that may be pressed.
 			.filter(tag => /\sdisabled(?=[\s>=])/.test(tag))
 			.map(tag => tag.match(/data-relmap-action="([^"]+)"/)?.[1]);
 		expect(off.sort()).toEqual(["redo", "undo"]);
@@ -1526,14 +1526,14 @@ describe("the floating bars, which the pan surface must leave alone", () => {
 	});
 });
 
-// FORCES: a button among the board's tools, and a bar over the board while it is on. The bar is the
+// ARRANGE: a button among the board's tools, and a bar over the board while it is on. The bar is the
 // reader's own until Keep, so its Pull dial and Put back are ungated; Keep is an edit like the button.
-describe("Forces", () => {
+describe("Arrange", () => {
 	const render = compile(WINDOW);
 	const context = (over = {}) => ({
-		canEdit: true, forcesLabel: "Forces", forcesHint: "Lay it out",
+		canEdit: true, forcesLabel: "Arrange", forcesHint: "Lay it out",
 		forceBar: {
-			label: "Forces", pullName: "Pull", pullHint: "How hard", pct: 100, atMin: false, atMax: false, atBase: true,
+			label: "Arrange", pullName: "Pull", pullHint: "How hard", pct: 100, atMin: false, atMax: false, atBase: true,
 			down: "Weaker", up: "Stronger", now: "Pull: 100%", reset: "Back to 100%",
 			keep: "Keep", keepHint: "Keep it", back: "Put back", backHint: "Put it back",
 		},
@@ -1553,7 +1553,7 @@ describe("Forces", () => {
 		expect(at).toBeGreaterThan(html.indexOf('class="stonetop-relmap-view"'));
 		expect(at).toBeLessThan(html.indexOf('class="stonetop-relmap-foot"'));
 		const bar = html.slice(at, html.indexOf('class="stonetop-relmap-foot"'));
-		expect(bar).toMatch(/^class="stonetop-relmap-forcebar" role="group" aria-label="Forces" hidden>/);
+		expect(bar).toMatch(/^class="stonetop-relmap-forcebar" role="group" aria-label="Arrange" hidden>/);
 		expect(bar).toContain(">100%</button>");
 		const back = bar.indexOf('data-relmap-action="forcesback"');
 		const keep = bar.indexOf('data-relmap-action="forceskeep"');

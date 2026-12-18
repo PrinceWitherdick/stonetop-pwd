@@ -1,4 +1,4 @@
-// Forces: the board laid out by its own lines, live, the way a graph view in a notes app lays itself
+// Arrange: the board laid out by its own lines, live, the way a graph view in a notes app lays itself
 // out. Every line is a spring pulling its two people together, every person pushes every other away,
 // and the whole web drifts until those balance.
 //
@@ -11,7 +11,7 @@
 // ⚠ AND THIS FILE IS ONLY THE ARITHMETIC AND ITS CLOCK. No DOM and no document: a graph and a sheet in,
 // positions out, one `tick` at a time (`RelmapForces`), and a session (`ForcesSession`) that runs those
 // ticks on the frames of whatever browser window it is handed. Whoever shows the board owns the painting
-// and the write (dialogs/RelationshipMapWindow.js, "Forces"), so all of this can be tested by ticking it.
+// and the write (dialogs/RelationshipMapWindow.js, "Arrange"), so all of this can be tested by ticking it.
 //
 // IN BOARD PIXELS AND NOT PERCENTAGES. A portrait is 72 pixels whatever the sheet, and the words on a
 // line need room in pixels, so how far apart two people should settle is a pixel distance. Positions
@@ -418,7 +418,7 @@ export class RelmapForces {
 }
 
 /**
- * One reader's Forces, switched on: the simulation and the frames it runs on, for whichever view shows
+ * One reader's Arrange, switched on: the simulation and the frames it runs on, for whichever view shows
  * the board. The view hands it where frames come from and what to do with them, and keeps only the
  * painting; so a second renderer (the Scene's canvas) takes the same session rather than a copy of it.
  *
@@ -484,14 +484,14 @@ export class ForcesSession {
 		else this._rest();
 	}
 
-	/** Forces off: no more frames, and a frame already asked for does nothing. */
+	/** Arrange off: no more frames, and a frame already asked for does nothing. */
 	stop() {
 		this._stopped = true;
 		this._frame.cancel();
 	}
 
 	/**
-	 * Forces on again after a `stop`, with the web where it was: for a Keep whose write did not land,
+	 * Arrange on again after a `stop`, with the web where it was: for a Keep whose write did not land,
 	 * which stops the frames while it writes and must not throw the reader's layout away on a failure.
 	 */
 	resume() {

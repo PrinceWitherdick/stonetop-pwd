@@ -1360,7 +1360,7 @@ export function edgesTouching(graph, id) {
 /**
  * A copy of `graph` with the people named in `spots` (`[id, {x, y}]` pairs, in percentages) standing
  * there instead, later pairs over earlier ones. Anybody not on the board is passed over. The one way a
- * view lays a move it has not written yet (a drop on its way to the server, the Forces' web) over the
+ * view lays a move it has not written yet (a drop on its way to the server, Arrange's web) over the
  * board as stored. The graph itself when there is nothing to lay.
  */
 export function withSpots(graph, spots) {
