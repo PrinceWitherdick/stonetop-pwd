@@ -71,7 +71,7 @@ import {
 	ensureFirstMapPage, getMapPage, isMapPageHidden, mapPageName, moveMapPage, readGraph, renameMapPage,
 	resolveMapBoard, seedMap, setMapPageHidden, syncPartyPage, syncVillagePage,
 } from "../relmap/relmap-doc.js";
-import { changedSavedFace, writeBoards } from "../relmap/relmap-faces.js";
+import { changedSavedFace, everyBoard, writeBoards } from "../relmap/relmap-faces.js";
 import { measuringContext } from "../utils/measuring-canvas.js";
 import { RELMAP_CHIP_FACE_HOOK } from "../utils/relmap-chip-measure.js";
 import { steadingListActors } from "../actors/steading/steading-people.js";
@@ -82,7 +82,7 @@ import { introRegards } from "../relmap/relmap-intros.js";
 // player characters' own flags) is no longer reachable from a map.
 import { getObjectSetting, isRelationshipMapShown, refuseHiddenFeature } from "../settings.js";
 import { playbookSlug } from "../utils/playbook-slug.js";
-import { isPrimaryGM } from "../utils/primary-gm.js";
+import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
 import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
@@ -1806,9 +1806,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 *
 	 * Filtered cheapest-first, because EVERY journal write in the world arrives here.
 	 *
-	 * ⚠ `changed.flags[SYSTEM_ID]` in BRACKETS, never a dotted path. The package id is hyphenated,
-	 * so `changed.flags.stonetop-pwd` parses as a subtraction and throws — inside a global hook,
-	 * which takes down every other listener registered on it. See hooks/CondemnedTag.js.
+	 * Whether a write touched the map's flag is `touchesFlag` (utils/touches-flag.js), which reads
+	 * `changed.flags[SYSTEM_ID]` in BRACKETS, never as a dotted path: the system id is hyphenated, so
+	 * `changed.flags.stonetop-pwd` parses as a subtraction and throws, inside a global hook,
+	 * which takes down every other listener registered on it.
 	 */
 	_wireSync() {
 		if (this._hooks.length) return;
@@ -2560,19 +2561,21 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	/**
-	 * One write per board that carries dead lines, by the primary GM only, never through the undo.
+	 * One write per board that carries dead lines, by ONE client only, never through the undo: the
+	 * primary GM, or with no GM connected one of the board's connected owners (`actsForDocument`).
 	 *
 	 * ALL SENT AT ONCE, since every board is its own document, through relmap-faces.js `writeBoards`:
 	 * a board that refuses is warned about by name and the rest are still tidied. It never throws, so
 	 * `_seedPages`' catch is left for anything else going wrong on the way.
 	 */
 	async _pruneDead() {
-		if (!isPrimaryGM()) return;
 		const writes = [];
-		for (const page of this.entry?.pages ?? []) {
+		// Through `everyBoard`, so a version 1 map, whose board is the entry's own flag, is tidied too.
+		for (const page of everyBoard(this.entry ? [this.entry] : [])) {
+			if (!page.isOwner || !actsForDocument(page)) continue;
 			// ⚠ THE RAW FLAG, not `readGraph`, which has already hidden what is to be rubbed out.
 			const raw = page?.getFlag?.(SYSTEM_ID, RELMAP_FLAG);
-			if (!raw || !page.isOwner) continue;
+			if (!raw) continue;
 			const prune = pruneDeadPatch(raw);
 			if (prune) writes.push([page, prune]);
 		}

@@ -54503,6 +54503,7 @@ button.stonetop-relmap-subtitle:focus-visible {
 
    ⚠ `.stonetop-relmap-tiebar-btn` IS DELIBERATELY NOT IN THIS LIST, though it heads the two lists
    above: a tool on the bar is taken away when it cannot be used, never greyed. */
+.stonetop-relmap-tiebar-words:disabled,
 .stonetop-relmap-tiebar-inkopen:disabled,
 .stonetop-relmap-tiebar-dashopen:disabled,
 .stonetop-relmap-tiebar-sizeopen:disabled,

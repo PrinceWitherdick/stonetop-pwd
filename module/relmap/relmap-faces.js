@@ -13,6 +13,7 @@
 //
 // Never through the undo history: nobody did this to the map, so nobody's Ctrl+Z should take it back.
 
+import { resolveSync } from "../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { clipText } from "../utils/strings.js";
 import { applyPatch, boardCarries, hasLegacyBoard, listMapPages, listRelationshipMaps, readGraph } from "./relmap-doc.js";
@@ -153,7 +154,7 @@ async function writeMyBoards(userId, uuid, patchFor) {
  * Only world actors are looked up: a compendium uuid resolves to an index entry at best, and nothing
  * renames a compendium actor while the table plays.
  */
-export async function sweepStaleFaces({ resolve = uuid => globalThis.fromUuidSync?.(uuid, { strict: false }) } = {}) {
+export async function sweepStaleFaces({ resolve = resolveSync } = {}) {
 	if (!isActingPrimaryGM()) return 0;
 	// EACH ACTOR LOOKED UP ONCE FOR THE WHOLE SWEEP, and null for one that is not there to look up:
 	// the same person stands on several boards, and on several spots of one.
