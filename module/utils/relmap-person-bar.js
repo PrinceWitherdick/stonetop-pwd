@@ -28,18 +28,59 @@
 // on this board and every other one that has it.
 
 import { RelmapBoardBar, markChosen } from "./relmap-board-bar.js";
-import { chipPaint, chipPillHtml, esc } from "./relmap-chip-pill.js";
+import { chipIconHtml, chipPaint, chipPillHtml, esc } from "./relmap-chip-pill.js";
 import { closeSuggestionMenu, openSuggestionMenu } from "./suggestion-menu.js";
-import { notifyNear } from "./detached-window.js";
+import { hostWindow, notifyNear } from "./detached-window.js";
 import { deepenInk, normalizeHex, resolveInkHex } from "../relmap/relmap-ink.js";
 import {
-	RELMAP_INK_DEFAULT, RELMAP_SIDE_DEFAULT, RELMAP_SUBTITLE_LINES, chipNameOf, readItalic, readSide, subtitleOf,
+	RELMAP_INK_DEFAULT, RELMAP_SIDE_DEFAULT, RELMAP_SUBTITLE_LINES, chipImageOf, chipImageProblem, chipNameOf,
+	isChipImage, readItalic, readSide, subtitleOf,
 } from "../relmap/relmap-store.js";
 
 /** How close the bar may come to the viewport's edge, in screen pixels. */
 const PERSON_BAR_EDGE = 6;
 /** One of the system's strings; the window hands over every other word the bar says. */
 const localize = key => globalThis.game?.i18n?.localize?.(key) ?? "";
+
+/**
+ * THE PAUSE A PATH BEING TYPED WAITS FOR before it is taken, drawn and fetched: typed key by key,
+ * `sigil.png.webp` passes through `sigil.png` and `x.png?v=3` through `x.png?` and `x.png?v`, and each
+ * of them would be a fetch, a repaint of the board and, for the first, a warning about a file nobody
+ * asked for. A path pasted or dropped in is taken at once.
+ */
+export const CHIP_IMAGE_PAUSE_MS = 400;
+/** How long an image is given to load before it is taken not to. */
+export const CHIP_IMAGE_PROBE_MS = 10000;
+/** The side of the square an image is drawn into to look for a see-through pixel. */
+const OPAQUE_SAMPLE_PX = 32;
+
+/**
+ * WHETHER A LOADED IMAGE HAS NO SEE-THROUGH PIXEL AT ALL (a JPEG, a BMP, a PNG on a white ground): drawn
+ * as a mask, which goes by alpha alone, such an image is a solid block in the chip's colour. Read off a
+ * small canvas, where shrinking blends any clear patch into the pixels round it, so a clear one shows.
+ * False wherever it cannot be told (an SVG with no size of its own, a canvas that will not be read).
+ */
+export function imageIsOpaque(img, doc = globalThis.document) {
+	const width = img?.naturalWidth || img?.width || 0;
+	const height = img?.naturalHeight || img?.height || 0;
+	if (!width || !height) return false;
+	try {
+		const canvas = doc?.createElement?.("canvas");
+		if (!canvas) return false;
+		canvas.width = OPAQUE_SAMPLE_PX;
+		canvas.height = OPAQUE_SAMPLE_PX;
+		const context = canvas.getContext?.("2d", { willReadFrequently: true });
+		if (!context) return false;
+		context.drawImage(img, 0, 0, OPAQUE_SAMPLE_PX, OPAQUE_SAMPLE_PX);
+		const { data } = context.getImageData(0, 0, OPAQUE_SAMPLE_PX, OPAQUE_SAMPLE_PX);
+		for (let i = 3; i < data.length; i += 4) {
+			if (data[i] < 255) return false;
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 /** The rows of presses that the arrow keys walk: the chip form's two. (The sides are real radios.) */
 const FORM_RADIOS = Object.freeze(["chipink", "chipicon"]);
@@ -93,10 +134,18 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	 *        as the last one saved on this map was.
 	 * @param {Function} [handlers.onNudged]  `(chose, used) => void`: a picked colour was deepened.
 	 * @param {Function} [handlers.onNeedName]  `() => void`: Save pressed with no name.
+	 * @param {Function} [handlers.onBrowseImage]  `(current, pick) => void`: open a file browser on
+	 *        `current` and call `pick(path)` with the image chosen, for a chip's own icon.
+	 * @param {Function} [handlers.onBadImage]  `(why) => void`: something to say about a chip's own icon:
+	 *        why the path will not do (`chipImageProblem`'s answer), "missing" for one that did not load,
+	 *        "opaque" for one that will draw as a solid block, or "browse" for a file browser no longer
+	 *        allowed.
+	 * @param {Function} [handlers.canBrowse]  `() => boolean`: whether the reader may browse files now.
 	 */
 	constructor(root, {
 		surface, personAt, onSave, onPreview, onPicked, canEdit = () => true,
-		library, onNewChip, onDropChip, onNudged, onNeedName, italicDefault,
+		library, onNewChip, onDropChip, onNudged, onNeedName, italicDefault, onBrowseImage, onBadImage,
+		canBrowse,
 	} = {}) {
 		// NOTHING HELD BACK ON A TIMER: the change is written on Save (`_save`), never as it is made.
 		super(root, {
@@ -112,6 +161,9 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		this._onDropChip = onDropChip ?? (() => false);
 		this._onNudged = onNudged ?? (() => {});
 		this._onNeedName = onNeedName ?? (() => {});
+		this._onBrowseImage = onBrowseImage ?? (() => {});
+		this._onBadImage = onBadImage ?? (() => {});
+		this._canBrowse = canBrowse ?? (() => true);
 		this._italicDefault = italicDefault ?? (() => true);
 		this.subtitle = this._field;
 		this.sides = [...(this.el?.querySelectorAll?.("[data-relmap-pbar='side']") ?? [])];
@@ -143,6 +195,16 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		this.chipHex = this.el?.querySelector?.("[data-relmap-pbar='chiphex']") ?? null;
 		this.chipInkMore = this.el?.querySelector?.("[data-relmap-pbar='chipinkmore']") ?? null;
 		this.chipDrop = this.el?.querySelector?.("[data-relmap-pbar='chipdrop']") ?? null;
+		this.chipImage = this.el?.querySelector?.("[data-relmap-pbar='chipimage']") ?? null;
+		this.chipBrowse = this.el?.querySelector?.("[data-relmap-pbar='chipbrowse']") ?? null;
+		/**
+		 * THE PATH BOX'S STATE: typing waiting for its pause (`CHIP_IMAGE_PAUSE_MS`), the last image fetched
+		 * to see that it loads (`{icon, state: "loading"|"ok"|"bad", opaque, done}`), and what the box is
+		 * flagged for now ("" for nothing), so the same thing is not said twice.
+		 */
+		this._imageTimer = 0;
+		this._probe = null;
+		this._wrongWhy = "";
 		this.preview = this.el?.querySelector?.(".stonetop-relmap-chipform-preview") ?? null;
 		/** The chip form's answers while it is open: which chip (null for a new one), its ink and icon. */
 		this._chip = null;
@@ -201,6 +263,19 @@ export class RelmapPersonBar extends RelmapBoardBar {
 			this._on(this.chipName, "input", () => { this._paintPreview(); this._previewSoon(); });
 			this._on(this.chipName, "change", ev => ev.stopPropagation());
 		}
+		if (this.chipImage) {
+			// A path PASTED OR DROPPED IN is taken at once, so it shows at once; one typed is taken after a
+			// pause (`CHIP_IMAGE_PAUSE_MS`), and one left half-typed is said to be wrong only when the reader
+			// moves on.
+			this._on(this.chipImage, "input", ev => {
+				if (/^insertFrom/.test(ev?.inputType ?? "")) this._typedImage({ tidy: true });
+				else this._typedImageSoon();
+			});
+			this._on(this.chipImage, "change", ev => {
+				ev.stopPropagation();
+				this._typedImage({ done: true });
+			});
+		}
 		if (this.chipHex) {
 			// The picker's own `change` (see the base's `_wire` on `inkHex`): painting is not choosing.
 			this._on(this.chipHex, "change", ev => {
@@ -237,13 +312,8 @@ export class RelmapPersonBar extends RelmapBoardBar {
 				return this._setChipInk(value);
 			}
 			case "chipinkmore": return this._openHex();
-			case "chipicon": {
-				if (!this._chip) return undefined;
-				this._chip.icon = value;
-				markRadio(this.el.querySelectorAll("[data-relmap-pbar='chipicon']"), value);
-				this._paintPreview();
-				return this._preview();
-			}
+			case "chipicon": return this._setChipIcon(value);
+			case "chipbrowse": return this._browseImage();
 			case "chipsave": return this._saveChip();
 			case "chipcancel": return this._closeForm({ refocus: true });
 			case "chipdrop": return this._dropChip();
@@ -278,7 +348,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 			if (linesIn(this.subtitle.value) >= RELMAP_SUBTITLE_LINES) ev.preventDefault();
 			return;
 		}
-		if (ev.key === "Enter" && ev.target === this.chipName) {
+		if (ev.key === "Enter" && (ev.target === this.chipName || ev.target === this.chipImage)) {
 			ev.preventDefault();
 			ev.stopPropagation();
 			if (!ev.repeat) this._saveChip();
@@ -496,11 +566,17 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	 * The chip form first, then the label: a chip with a name is saved; a NEW one never named is let go,
 	 * as nothing was made; an existing one whose name was rubbed out is asked about, and nothing is saved
 	 * until it has one, since saving the label and closing would lose the reader's edit to it.
+	 *
+	 * ⚠ THE SAME FOR A CHIP WHOSE SAVE IS REFUSED (a path that is no image, an image that will not load):
+	 * the form stays and nothing is saved. One still waiting to hear whether its image loads holds the
+	 * label back until it has. (Without edit rights the label's own Save says so.)
 	 */
 	_saveWithChip() {
 		const named = chipNameOf(this.chipName?.value ?? "");
 		if (named) {
-			this._saveChip();
+			const kept = this._canEdit() ? this._saveChip() : true;
+			if (typeof kept?.then === "function") return kept.then(ok => (ok ? this._saveLabel() : undefined));
+			if (!kept) return undefined;
 		} else if (this._chip?.id) {
 			this._onNeedName();
 			this.chipName?.focus?.();
@@ -698,6 +774,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 					label: chip.name,
 					used: worn.has(chip.id),
 					icon: chip.icon || "fa-tag",
+					iconHtml: isChipImage(chip.icon) ? chipIconHtml(chip.icon) : "",
 					iconClass: `stonetop-relmap-ink--${inkKey}`,
 					iconStyle: inkHex ? `--relmap-ink-raw:${inkHex}` : "",
 				};
@@ -737,8 +814,15 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		if (this.chipName) this.chipName.value = chip?.name ?? "";
 		// Only a chip this board has can be deleted: one put on in this bar is not on it until Save.
 		if (this.chipDrop) this.chipDrop.hidden = !chip || !this._boardChips.has(chip.id);
-		markRadio(this.el.querySelectorAll("[data-relmap-pbar='chipicon']"), this._chip.icon);
+		// ⚠ ASKED AFRESH EACH TIME, not once at render: the right to browse files can be given or taken
+		// away (the GM's permissions, a player's role) while the board is open.
+		if (this.chipBrowse) this.chipBrowse.hidden = !this._canBrowse();
+		this._stopImageTimer();
+		this._probe = null;
+		this._markChipIcon(this._chip.icon);
 		this._markChipInk(this._chip.ink);
+		// AN IMAGE IT ALREADY WEARS IS FETCHED AGAIN: the file may have been moved or deleted since.
+		if (isChipImage(this._chip.icon)) this._probeImage(this._chip.icon);
 		this.form.hidden = false;
 		this._box = null;
 		this._paintPreview();
@@ -755,6 +839,10 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		const had = !!this._chip;
 		if (this._chip && refocus) this.addChip?.focus?.();
 		this._chip = null;
+		// An image still loading is let go: what it says is for a form that is no longer up.
+		this._stopImageTimer();
+		this._probe = null;
+		this._markImageWrong("");
 		if (this.form && !this.form.hidden) {
 			this.form.hidden = true;
 			this._showPicker(false);
@@ -769,6 +857,161 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		if (!this._chip) return null;
 		const name = chipNameOf(this.chipName?.value ?? "");
 		return name ? { name, icon: this._chip.icon, ink: this._chip.ink } : null;
+	}
+
+	/**
+	 * The form's icon: a glyph from the grid, an image of the table's own, or none (""). Choosing a glyph
+	 * empties the path box; an image leaves the grid with nothing chosen.
+	 */
+	_setChipIcon(icon) {
+		if (!this._chip) return;
+		this._chip.icon = icon;
+		this._markChipIcon(icon);
+		this._paintPreview();
+		this._preview();
+		if (isChipImage(icon)) this._probeImage(icon);
+	}
+
+	_markChipIcon(icon) {
+		markRadio(this.el?.querySelectorAll?.("[data-relmap-pbar='chipicon']") ?? [], icon);
+		const field = this.chipImage;
+		if (!field) return;
+		const image = isChipImage(icon);
+		// Left alone while it already says this image, in whatever form it was typed (a leading slash,
+		// the server's own address): a rewrite under the caret would move the caret.
+		if (!image) {
+			field.value = "";
+			this._stopImageTimer();
+		} else if (chipImageOf(field.value) !== icon) field.value = icon;
+		this._markImageWrong("");
+	}
+
+	/** The path box flagged as wrong for `why` (see `onBadImage`), or let be with "". */
+	_markImageWrong(why) {
+		this._wrongWhy = why || "";
+		if (!this.chipImage) return;
+		if (why) this.chipImage.setAttribute("aria-invalid", "true");
+		else this.chipImage.removeAttribute("aria-invalid");
+	}
+
+	/** Typing in the path box, read once it pauses (`CHIP_IMAGE_PAUSE_MS`). */
+	_typedImageSoon() {
+		clearTimeout(this._imageTimer);
+		this._imageTimer = setTimeout(() => {
+			this._imageTimer = 0;
+			this._typedImage();
+		}, CHIP_IMAGE_PAUSE_MS);
+	}
+
+	_stopImageTimer() {
+		clearTimeout(this._imageTimer);
+		this._imageTimer = 0;
+	}
+
+	/**
+	 * What is in the path box, read. A path to an image is the icon (in the form every player can fetch,
+	 * `chipImageOf`); an emptied box takes an image off (a glyph chosen meanwhile is left be); anything
+	 * else is left until the reader moves on (`done`), and then said to be wrong, and why.
+	 *
+	 * The SAME IMAGE ENTERED AGAIN is fetched again where it did not load last time, so a file put right
+	 * meanwhile loses its red outline. The box is rewritten in the stored form when the reader moves on,
+	 * or the path was pasted (`tidy`), and never under the caret of somebody typing.
+	 */
+	_typedImage({ done = false, tidy = done } = {}) {
+		this._stopImageTimer();
+		if (!this._chip || !this.chipImage) return;
+		const typed = this.chipImage.value.trim();
+		if (!typed) {
+			this._markImageWrong("");
+			if (isChipImage(this._chip.icon)) this._setChipIcon("");
+			return;
+		}
+		const icon = chipImageOf(typed);
+		if (icon) {
+			if (tidy && this.chipImage.value !== icon) this.chipImage.value = icon;
+			if (icon !== this._chip.icon) this._setChipIcon(icon);
+			else if (this._probe?.icon !== icon || this._probe.state === "bad") this._probeImage(icon);
+			return;
+		}
+		if (!done) return;
+		const why = chipImageProblem(typed);
+		this._markImageWrong(why);
+		this._onBadImage(why);
+	}
+
+	/** The file browser, on the image the chip has now. What it hands back is taken as if typed. */
+	_browseImage() {
+		const chip = this._chip;
+		if (!chip) return;
+		// ⚠ ASKED AGAIN ON THE PRESS: a right taken away since the form opened would otherwise open
+		// nothing and say nothing. The button goes, and the box it leaves is still there to paste into.
+		if (!this._canBrowse()) {
+			this.chipImage?.focus?.();
+			if (this.chipBrowse) this.chipBrowse.hidden = true;
+			this._onBadImage("browse");
+			return;
+		}
+		const current = isChipImage(chip.icon) ? chip.icon : "";
+		this._onBrowseImage(current, path => {
+			// The form was closed, or opened on another chip, while the browser was up: not for this one.
+			if (this._chip !== chip || !this.chipImage) return;
+			this.chipImage.value = String(path ?? "");
+			this._typedImage({ done: true });
+			this.chipImage.focus?.();
+		});
+	}
+
+	/**
+	 * Load the image the way the chip will: a mask is fetched in CORS mode, so an address on another
+	 * server that will not share it draws nothing, even where an ordinary <img> would show it. One given
+	 * up on (`CHIP_IMAGE_PROBE_MS`) counts as not loading.
+	 *
+	 * @returns {{icon: string, state: string, opaque: boolean, done: Promise}|null}  the fetch, which Save
+	 *          waits on (`_saveChip`); null where there is no way to fetch one, and it is taken as it is.
+	 */
+	_probeImage(icon) {
+		const Img = hostWindow(this.el).Image ?? globalThis.Image;
+		if (typeof Img !== "function") return null;
+		const probe = { icon, state: "loading", opaque: false, done: null };
+		probe.done = new Promise(resolve => {
+			const img = new Img();
+			let timer = 0;
+			const settle = state => {
+				if (probe.state !== "loading") return;
+				clearTimeout(timer);
+				img.onload = img.onerror = null;
+				probe.state = state;
+				if (state === "ok") probe.opaque = imageIsOpaque(img, img.ownerDocument ?? globalThis.document);
+				resolve(probe);
+			};
+			img.crossOrigin = "anonymous";
+			img.onload = () => settle("ok");
+			img.onerror = () => settle("bad");
+			timer = setTimeout(() => settle("bad"), CHIP_IMAGE_PROBE_MS);
+			img.src = icon;
+		});
+		this._probe = probe;
+		probe.done
+			.then(() => this._probed(probe))
+			.catch(err => console.warn("Stonetop | relationship map: could not say how a chip's image loaded", err));
+		return probe;
+	}
+
+	/**
+	 * What a fetch found, said while its image is still the form's: one that did not load is flagged (and
+	 * said, unless the box says so already), one that has since loaded is let be, and one with no clear
+	 * pixel is warned about (`imageIsOpaque`), though not flagged: it is still the reader's to choose. Not
+	 * for the image a chip already wore when the form was opened on it, which the reader did not choose now.
+	 */
+	_probed(probe) {
+		if (this._probe !== probe || this._chip?.icon !== probe.icon) return;
+		if (probe.state === "bad") {
+			if (this._wrongWhy !== "missing") this._onBadImage("missing");
+			this._markImageWrong("missing");
+			return;
+		}
+		if (this._wrongWhy === "missing") this._markImageWrong("");
+		if (probe.opaque && probe.icon !== (this._chip.was?.icon ?? "")) this._onBadImage("opaque");
 	}
 
 	/** One of the eight, or a hex of the reader's own: the form's answer, painted on its presses. */
@@ -838,17 +1081,52 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	/**
 	 * The form's Save: the chip kept in the bar's change and the form put away, to be written with the
 	 * rest on the bar's own Save. A new chip is the one already called that, where there is one.
+	 *
+	 * ⚠ AN IMAGE CHOSEN NOW IS SAVED ONLY ONCE IT HAS LOADED. A path pasted and saved with one Enter is
+	 * still being fetched: Save waits for the fetch (fetching it again where it failed before, in case the
+	 * file was put right since), and an image that will not load keeps the form up, flagged. One the chip
+	 * already wore when the form opened is not held against it: it is on the board already, and a server
+	 * that is down for the moment should not stop the chip being renamed.
+	 *
+	 * @returns {boolean|Promise<boolean>}  whether the chip was kept; a promise while its image loads.
 	 */
-	_saveChip() {
-		if (!this._chip || !this.id || !this._canEdit()) return;
+	_saveChip({ waited = false } = {}) {
+		if (!this._chip || !this.id || !this._canEdit()) return false;
+		// Typing still waiting for its pause is read now. (Not again after a wait, but for new typing: the
+		// same image that failed would be fetched again, and waited on again, for ever.)
+		if (!waited || this._imageTimer) this._typedImage();
 		const def = this._formDef();
-		if (!def) { this._onNeedName(); this.chipName?.focus?.(); return; }
+		if (!def) { this._onNeedName(); this.chipName?.focus?.(); return false; }
+		// A path in the box that names no image is not quietly dropped: the chip would close without it.
+		const why = chipImageProblem(this.chipImage?.value ?? "");
+		if (why) {
+			// Said once: leaving the box for Save has just said it.
+			if (this._wrongWhy !== why) this._onBadImage(why);
+			this._markImageWrong(why);
+			this.chipImage.focus?.();
+			return false;
+		}
+		const icon = this._chip.icon;
+		if (isChipImage(icon) && icon !== (this._chip.was?.icon ?? "")) {
+			let probe = this._probe?.icon === icon ? this._probe : null;
+			if (!probe || (probe.state === "bad" && !waited)) probe = this._probeImage(icon);
+			if (probe?.state === "loading") {
+				const chip = this._chip;
+				return probe.done.then(() => (this._chip === chip ? this._saveChip({ waited: true }) : false));
+			}
+			if (probe?.state === "bad") {
+				this._markImageWrong("missing");
+				this.chipImage?.focus?.();
+				return false;
+			}
+		}
 		const chipId = this._chip.id;
 		if (!chipId) {
 			const chip = this._onNewChip(def);
 			if (chip?.id) this._putOn({ id: chip.id, name: chip.name, icon: chip.icon, ink: chip.ink });
 		} else if (!sameChip(def, this._chip.was)) this._defs.set(chipId, def);
 		this._closeForm({ refocus: true });
+		return true;
 	}
 
 	/** Delete: asked, then gone from the board as shown, and deleted on every board on Save. */
@@ -877,6 +1155,8 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	destroy() {
 		this._closeMenu();
 		this._stopPreviewTimer();
+		this._stopImageTimer();
+		this._probe = null;
 		super.destroy();
 		this.subtitle = null;
 		this.sides = [];
@@ -890,6 +1170,8 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		this.chipHex = null;
 		this.chipInkMore = null;
 		this.chipDrop = null;
+		this.chipImage = null;
+		this.chipBrowse = null;
 		this.preview = null;
 		this._chip = null;
 	}

@@ -769,6 +769,21 @@
                   aria-label="{{this.name}}" data-tooltip="{{this.name}}"><i class="fas {{this.glyph}}" aria-hidden="true"></i></button>
           {{/each}}
         </div>
+        {{!-- AN ICON OF THE TABLE'S OWN: a clan's sigil, a sect's mark. Typed or pasted as a path, or chosen
+              with core's file browser by whoever may browse files (`canBrowse`, asked again by the bar each
+              time the form opens, so the button is hidden rather than left out). Drawn in the chip's colour
+              as a silhouette, as the glyphs above are. No `maxlength`: a long address pasted in is said to
+              be too long, not cut short without a word. --}}
+        <div class="stonetop-relmap-chipform-row stonetop-relmap-chipform-image stonetop-field-btns">
+          <input type="text" class="stonetop-relmap-chipform-path" data-relmap-pbar="chipimage"
+                 aria-label="{{personBar.chips.image}}"
+                 placeholder="{{personBar.chips.imagePlaceholder}}" autocomplete="off" spellcheck="false">
+          <button type="button" class="stonetop-relmap-tiebar-btn stonetop-relmap-chipform-browse" data-relmap-pbar="chipbrowse"
+                  aria-label="{{personBar.chips.browse}}" data-tooltip="{{personBar.chips.browse}}"
+                  {{#unless personBar.chips.canBrowse}}hidden{{/unless}}>
+            <i class="fas fa-file-image" aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="stonetop-relmap-chipform-row stonetop-relmap-chipform-foot">
           <span class="stonetop-relmap-chipform-preview" role="img" aria-label="{{personBar.chips.preview}}"></span>
           <button type="button" class="stonetop-relmap-tiebar-btn stonetop-relmap-tiebar-rub" data-relmap-pbar="chipdrop"

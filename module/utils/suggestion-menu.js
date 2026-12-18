@@ -40,9 +40,10 @@ export function closeSuggestionMenu({ refocus = false } = {}) {
  * @param {object} o
  * @param {string} [o.heading]   a quiet line above the items ("Suggested for Ancient Evil")
  * @param {string} o.blankLabel  the first item, which adds an empty row
- * @param {{value: string, label: string, hint?: string, used?: boolean, icon?: string, iconClass?: string,
- *         iconStyle?: string}[]} o.items  `icon` is a Font Awesome class drawn before the label, in a
- *         span wearing `iconClass` and `iconStyle` (the relationship map colours its chips' icons so).
+ * @param {{value: string, label: string, hint?: string, used?: boolean, icon?: string, iconHtml?: string,
+ *         iconClass?: string, iconStyle?: string}[]} o.items  `icon` is a Font Awesome class drawn before
+ *         the label, in a span wearing `iconClass` and `iconStyle` (the relationship map colours its chips'
+ *         icons so). `iconHtml`, markup already made safe, is drawn in that span in its place.
  * @param {string} [o.usedHint]  the hint on an item that is `used`, in place of its own; the plain
  *        localised "added" (stonetop.suggestionMenu.added) when not given.
  * @param {(value: string|null) => void} o.onPick  called with an item's value, or null for blank
@@ -62,9 +63,9 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 	menu.className = "stonetop-autocomplete stonetop-suggestion-menu";
 	menu.setAttribute("role", "menu");
 	if (anchor.id) menu.setAttribute("aria-labelledby", anchor.id);
-	const glyph = ({ icon = "", iconClass = "", iconStyle = "" } = {}) => (icon
+	const glyph = ({ icon = "", iconHtml = "", iconClass = "", iconStyle = "" } = {}) => (icon || iconHtml
 		? `<span class="stonetop-suggestion-menu-icon${iconClass ? ` ${esc(iconClass)}` : ""}"${iconStyle ? ` style="${esc(iconStyle)}"` : ""}`
-			+ ` aria-hidden="true"><i class="fas ${esc(icon)}" aria-hidden="true"></i></span>`
+			+ ` aria-hidden="true">${iconHtml || `<i class="fas ${esc(icon)}" aria-hidden="true"></i>`}</span>`
 		: "");
 	const row = (value, label, hint, { used = false, blank = false, item = null } = {}) =>
 		`<li class="stonetop-autocomplete-option${blank ? " is-blank" : ""}${used ? " is-used" : ""}" role="menuitem" tabindex="-1"`

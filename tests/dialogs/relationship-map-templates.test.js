@@ -161,6 +161,19 @@ describe("the board template", () => {
 			expect(chipPillHtml(dead)).toContain('<i class="fas fa-skull" aria-hidden="true"></i>');
 		});
 
+		// A CHIP'S OWN IMAGE: a mask on the element's own style, so a relative path is found from the
+		// page and not from this system's stylesheet, and the chip's colour is what shows through it.
+		it("draws a chip's own image as a mask in its colour, and a path that is not one as no icon", () => {
+			const oak = chipPaint({ name: "Oak Clan", icon: "worlds/w/oak.webp", ink: "rose" });
+			expect(chipPillHtml(oak)).toContain(
+				'<i class="stonetop-relmap-chip-img" style="-webkit-mask-image:url(&quot;worlds/w/oak.webp&quot;);'
+				+ 'mask-image:url(&quot;worlds/w/oak.webp&quot;)" aria-hidden="true"></i>',
+			);
+			expect(chipPillHtml(oak)).not.toContain("fas");
+			const bad = chipPaint({ name: "Bad", icon: 'x");background:url("y.png', ink: "rose" });
+			expect(chipPillHtml(bad)).not.toContain("<i");
+		});
+
 		it("takes no press for a reader", () => {
 			const html = render(withChips(false));
 			expect(html).toContain('class="stonetop-relmap-chips"');

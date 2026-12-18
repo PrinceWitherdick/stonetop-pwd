@@ -53706,6 +53706,50 @@ button.stonetop-relmap-chip:focus-visible,
 	min-width: 0;
 }
 
+/* AN ICON OF THE TABLE'S OWN, as a path, under the grid: a box as tall as the bar's other controls, and
+   the file browser's button beside it. */
+.stonetop-relmap-chipform-path {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: var(--relmap-bar-control);
+	margin: 0;
+	font-size: var(--relmap-bar-font);
+}
+.stonetop-relmap-chipform-path[aria-invalid="true"] {
+	border-color: var(--st-danger-ink);
+	outline: 1px solid var(--st-danger-ink);
+}
+
+/* A CHIP'S OWN IMAGE (a clan's sigil), as a silhouette in the chip's colour: the image is the MASK and
+   the colour is what shows through it, so it reads as the glyphs do in every ink and on both themes.
+   The address is on the element's own style (utils/relmap-chip-pill.js says why).
+
+   ⚠ CENTRED ON THE CAPITALS AND TAKING NO HEIGHT IN THE LINE. Its margins pull its margin box down to
+   a line through its middle, and `vertical-align` lifts that line half a cap height off the baseline:
+   so its middle is the middle of the capitals beside it, and the line box (which the pill's trim cuts
+   to the capitals) is exactly what it would be without it. The same in the Add chip menu. */
+.stonetop-relmap-chip-img {
+	--relmap-chip-img-size: round(1em, 1px);
+	display: inline-block;
+	width: var(--relmap-chip-img-size);
+	height: var(--relmap-chip-img-size);
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+	background-color: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+.stonetop-relmap-chip > .stonetop-relmap-chip-img,
+.stonetop-suggestion-menu-icon > .stonetop-relmap-chip-img {
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+}
+
+
 /* THE "DRAW LINES" TOOL IS ARMED: every face draws a line rather than moving, so it stops looking
    like something to grab. */
 .stonetop-relmap.is-drawing-lines:not(.is-readonly) .stonetop-relmap-face { cursor: crosshair; }
@@ -54150,6 +54194,21 @@ button.stonetop-relmap-subtitle:focus-visible {
 	color: var(--relmap-ink, var(--st-relmap-ink-slate));
 	font-size: 1em;
 	font-size: round(1em, 1px);
+}
+
+/* ⚠ IN FORCED COLOURS (Windows High Contrast) EVERY BACKGROUND IS REPAINTED IN THE SYSTEM'S `Canvas`,
+   and the silhouette is nothing but a background seen through its mask: it would sink into the pill
+   it sits on. Let off the forcing, it is filled with `CanvasText`, the colour the pill's words are
+   forced to. ⚠ NOT `currentColor`: with the forcing let off, the colour it inherits is the theme's
+   own, unforced (measured in Chromium: the dark theme's pale grey, on the white `Canvas` of a light
+   high-contrast theme). Said again under the ink rule's selector (`.stonetop-relmap-chip > i`) to outrank it.
+   Its size and place are not touched. */
+@media (forced-colors: active) {
+	.stonetop-relmap-chip-img,
+	.stonetop-relmap-chip > .stonetop-relmap-chip-img {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
 }
 
 /* Cut with an ellipsis rather than spilling past its row; the face's tooltip has the whole name. The padding

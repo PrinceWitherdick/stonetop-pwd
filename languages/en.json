@@ -4090,7 +4090,18 @@
           "fa-baby": "Baby",
           "fa-moon": "Moon",
           "fa-sun": "Sun"
-        }
+        },
+        "image": "Your own icon: an image's path or address",
+        "imagePlaceholder": "Or your own: path to an image",
+        "browse": "Choose an image",
+        "imageBad": "That is not the path of an image. Give the path of a PNG, WebP or SVG file (or a GIF or AVIF), such as worlds/my-world/sigil.png, or its web address.",
+        "imageMissing": "That image could not be loaded. Check the path, and that it is somewhere every player can reach.",
+        "imageLong": "That path is too long: a chip's image can be at most {max} characters.",
+        "imageLocal": "That path only works on your own computer, so the other players would not see the image. Put the file in Foundry's data folder (or upload it with the file browser) and give its path there, such as worlds/my-world/sigil.png.",
+        "imageSlashes": "Foundry paths use forward slashes (/), not backslashes (\\): for example worlds/my-world/sigil.png.",
+        "imageChars": "A path cannot have quotation marks, < or > in it. Rename the file without them, and give its path again.",
+        "imageOpaque": "That image has no transparent background, so it will show as a solid block in the chip's colour. A PNG, WebP or SVG with a transparent background works best.",
+        "browseGone": "You are no longer allowed to browse files. Type or paste the image's path instead."
       },
       "linkFromTitle": "Draw a line from {name} to whom?",
       "linkPickTitle": "Draw a line to whom?",
