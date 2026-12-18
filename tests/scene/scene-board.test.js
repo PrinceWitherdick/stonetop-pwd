@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeGraph } from "../../module/relmap/relmap-store.js";
 import { boardMetrics, curveWithGap, edgeCurve, gapCuts, gapPath, gapRuns } from "../../module/utils/relmap-geometry.js";
-import { boardPlan, litLines, planExtent } from "../../module/scene/board-plan.js";
+import { boardPlan, litLines, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
 import { cssColour, cssDashes, cssPx } from "../../module/scene/board-style.js";
 import {
 	convertedPageOf, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, scenesForBoard, sheetFrame,
@@ -89,6 +89,46 @@ describe("boardPlan", () => {
 		});
 		expect(plan.nodes.map(node => node.name)).toEqual(["Live a", "Live b", "Live c"]);
 		expect(plan.nodes.find(node => node.id === "c").missing).toBe(true);
+	});
+
+	describe("words typed on one line (`sayOnPlan`)", () => {
+		const measure = text => text.length * 10;
+		const planned = () => boardPlan(graph, { scales, measure, basePx: 16 });
+		const find = (plan, a) => plan.edges.find(edge => edge.a === a);
+
+		it("puts a caption on a line that had none, at its middle, and breaks the line round it", () => {
+			const plan = planned();
+			const bc = find(plan, "b");
+			const other = { ...find(plan, "a") };
+			expect(sayOnPlan(plan, bc.id, "owes", { measure, basePx: 16 })).toBe(bc);
+			expect(bc.caption.text).toBe("owes");
+			expect(bc.runs).toHaveLength(2);
+			expect(plan.shapes.get(bc.id).paintedPx).toBe(40);
+			// Nothing else on the board is touched.
+			expect(find(plan, "a")).toEqual(other);
+		});
+
+		it("re-cuts a caption for the words now typed, where it already sits", () => {
+			const plan = planned();
+			const ab = find(plan, "a");
+			const t = plan.shapes.get(ab.id).anchor.t;
+			sayOnPlan(plan, ab.id, "sworn to the crown", { measure, basePx: 16 });
+			expect(ab.caption.text).toBe("sworn to the crown");
+			expect(plan.shapes.get(ab.id).paintedPx).toBe(180);
+			expect(plan.shapes.get(ab.id).anchor.t).toBeCloseTo(t);
+		});
+
+		it("heals the line when the words are all rubbed out", () => {
+			const plan = planned();
+			const ab = find(plan, "a");
+			sayOnPlan(plan, ab.id, "", { measure, basePx: 16 });
+			expect(ab.caption).toBeNull();
+			expect(ab.runs).toEqual(ab.whole);
+		});
+
+		it("is nothing for a line the plan does not draw", () => {
+			expect(sayOnPlan(planned(), "nobody", "words", { measure })).toBeNull();
+		});
 	});
 
 	it("lights the lines one person is part of", () => {

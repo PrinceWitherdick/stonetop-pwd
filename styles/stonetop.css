@@ -51722,6 +51722,94 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 0;
 }
 
+/* ── The map's bars over a Scene's canvas ────────────────────────────────────────────────────────
+   module/scene/scene-bars.js lifts the window's line, group and label bars (and Arrange's) out of a
+   render of the window's own template and stands them over the canvas, in a layer of their own: just
+   over the canvas and under core's interface, as core's token HUD is, so the controls, the sidebar and
+   every window stay on top of them. The layer wears the window's classes (`.stonetop`,
+   `.stonetop-relmap-app`), so every token and rule that dresses the window's bars reaches these.
+
+   ⚠ THE LAYER TAKES NO PRESSES, ONLY ITS BARS DO. It covers the whole screen, and a press anywhere
+   else on it belongs to the canvas underneath: the board, the tokens, the ruler.
+
+   Its type is the window's content's, the reader's Sheet Text Size included (`.stonetop .window-content`).
+
+   The viewport here is the part of the screen core's interface leaves clear (`clearArea`): the bars are
+   placed in its pixels (`canvasSurface`), and a bar near an edge is kept inside it, as it is kept inside
+   the window's board, so none ends up under the hotbar or the sidebar. Nothing of the window's own
+   viewport is wanted: its page ground, its clipping, its grab cursor. */
+.stonetop-relmap-scene-bars {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	pointer-events: none;
+	color: var(--st-text-body);
+	font-size: calc(var(--font-size-14) * var(--stonetop-font-scale, 1));
+}
+.stonetop-relmap-scene-bars > .stonetop-relmap {
+	display: block;
+	height: 100%;
+}
+/* Laid over the part of the screen core's interface leaves clear, by `SceneBars#fit`; the whole screen
+   until it has measured. */
+.stonetop-relmap-scene-bars .stonetop-relmap-view {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	background: none;
+	cursor: auto;
+	touch-action: auto;
+}
+.stonetop-relmap-scene-bars :is(.stonetop-relmap-tiebar, .stonetop-relmap-groupbar, .stonetop-relmap-personbar, .stonetop-relmap-forcebar) {
+	pointer-events: auto;
+}
+
+/* WHICH BOARD OF THE MAP THIS SCENE SHOWS, and the others a press away (`SceneBars#paintBoards`): the
+   window's own tabs, floated over the top of the canvas on the bars' panel, while the map's tools are
+   picked. The current one is marked as the window marks it; every other one goes to its board's Scene. */
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 16px);
+	padding: 0 0.45em;
+	border: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius-lg);
+	background: var(--stonetop-bg);
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+	pointer-events: auto;
+}
+
+/* ⚠ A TAB'S WORDS CENTRED ON THEIR CAPITALS, in its own height. Outside a window core fixes every button
+   at 28px, and the window's tab, sized for the row it stands in there, ran out of the bottom of that:
+   its words read 1.8px low (measured at 1x, 1.25x and 1.5x). So the tab takes its own height here, and
+   its name (a span, unlike the window's) is trimmed to its capitals, with the trim given back as padding,
+   as the window's tool labels are (`.stonetop-relmap-tool > span`). */
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards .stonetop-relmap-page {
+	height: auto;
+	min-height: 0;
+}
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-scene-boards .stonetop-relmap-page > span {
+		display: block;
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
+}
+
+/* ⚠ CORE'S BUTTON HEIGHT IS OFF ARRANGE'S PRESSES HERE. Outside a window core sets every button to its
+   own fixed height (28px), shorter than Put back and Keep need for their padded, trimmed words, which
+   then ran out of the bottom and read 1.5px low (measured at 1x, 1.25x and 1.5x). In the window core
+   lets them size to what they hold, and so does this. */
+.stonetop-relmap-scene-bars .stonetop-relmap-forcebar .stonetop-relmap-tool {
+	height: auto;
+	min-height: 0;
+}
+
 /* A MAP POPPED OUT INTO A BROWSER WINDOW OF ITS OWN (v14; module/utils/detached-window.js) fills that
    window, whatever size the reader drags it to. Core's inline left, top, width and height are left in
    place, so the map goes back to where it was when it is re-attached, and are overruled here while it

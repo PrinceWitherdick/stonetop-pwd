@@ -17,11 +17,12 @@
 // arrowheads, the captions, the groups' names, the people, and last the lit person's captions again.
 
 import { ROUTE_HEAD_POINTS } from "../utils/route-path.js";
-import { RELMAP_PLATE_GAP_PX, RELMAP_SUBTITLE_LINES_MAX } from "../utils/relmap-geometry.js";
+import { RELMAP_PLATE_GAP_PX, RELMAP_SUBTITLE_LINES_MAX, groupCorners } from "../utils/relmap-geometry.js";
 import { fitCaption } from "../utils/relmap-edges.js";
 import { measuringContext } from "../utils/measuring-canvas.js";
 import { fontString } from "./board-style.js";
 import { litLines, planExtent } from "./board-plan.js";
+import { quadAt } from "./board-hits.js";
 
 /** How finely a dashed curve or outline is cut, in board pixels per piece. */
 const DASH_STEP_PX = 1.5;
@@ -143,15 +144,6 @@ export function chipSilhouette(img, px, colour) {
 export function chipRasterPx(size, zoom) {
 	const want = Math.ceil(size * (zoom > 0 ? zoom : 1));
 	return Math.min(CHIP_RASTER_MAX, Math.max(CHIP_RASTER_MIN, want));
-}
-
-/** The point on a quadratic at `t`. */
-function quadAt(q, t) {
-	const u = 1 - t;
-	return {
-		x: u * u * q.from.x + 2 * u * t * q.control.x + t * t * q.to.x,
-		y: u * u * q.from.y + 2 * u * t * q.control.y + t * t * q.to.y,
-	};
 }
 
 /** A quadratic as a polyline fine enough for `step` board pixels a piece. */
@@ -301,6 +293,16 @@ function capPivot(text, { lines = 1, lineHeight = 0, capHeight }) {
 	return (first - capHeight + last) / 2;
 }
 
+/** How far the mark on a held line or outline reaches past its stroke, each side, in screen pixels. */
+const PICKED_SPREAD_PX = 5;
+
+/** How strong that mark is. */
+const PICKED_ALPHA = 0.3;
+
+/** How big a held group's corner handles are, and how far off one a press still takes it, in screen pixels. */
+const GRIP_PX = 12;
+const GRIP_REACH_PX = 10;
+
 export class BoardGraphics extends PIXI.Container {
 	constructor() {
 		super();
@@ -314,6 +316,9 @@ export class BoardGraphics extends PIXI.Container {
 		this.movingGroupFills = this.addChild(smoothGraphics());
 		this.groupLines = this.addChild(smoothGraphics());
 		this.movingGroupLines = this.addChild(smoothGraphics());
+		// THE MARK ON WHAT A BAR IS HOLDING (`setPicked`): a wide wash of its own colour under the line or
+		// outline, so the reader can see which one the bar over it belongs to.
+		this.pickedMarks = this.addChild(smoothGraphics());
 		this.lines = this.addChild(smoothGraphics());
 		this.movingLines = this.addChild(smoothGraphics());
 		this.heads = this.addChild(smoothGraphics());
@@ -322,6 +327,14 @@ export class BoardGraphics extends PIXI.Container {
 		this.groupNames = this.addChild(new PIXI.Container());
 		this.people = this.addChild(new PIXI.Container());
 		this.litCaptions = this.addChild(new PIXI.Container());
+		// A GESTURE UNDER WAY, over everything: the line being drawn from a face, the box round a new group.
+		this.gesture = this.addChild(smoothGraphics());
+		/** What a bar is holding: `{edge, group, person}`, each an id or null. See `setPicked`. */
+		this.picked = { edge: null, group: null, person: null };
+		/** How many screen pixels one board pixel is now (`setZoom`), for marks kept one size on screen. */
+		this.zoom = 1;
+		/** Whether a held group shows the corners that resize it: not while Arrange is on. */
+		this.gripsShown = true;
 		this.plan = null;
 		this.style = null;
 		this.lit = null;
@@ -430,6 +443,7 @@ export class BoardGraphics extends PIXI.Container {
 		this._drawGroupNames();
 		this._drawPeople();
 		this._drawLit();
+		this._drawPicked();
 	}
 
 	/** Take everything this board drew off it, and put out whoever was lit. The textures are kept. */
@@ -439,7 +453,8 @@ export class BoardGraphics extends PIXI.Container {
 		}
 		for (const g of [
 			this.ground, this.groupFills, this.groupLines, this.lines, this.heads,
-			this.movingGroupFills, this.movingGroupLines, this.movingLines, this.movingHeads,
+			this.movingGroupFills, this.movingGroupLines, this.movingLines, this.movingHeads, this.pickedMarks,
+			this.gesture,
 		]) g.clear();
 		this.moving = null;
 		this._nodes.clear();
@@ -527,6 +542,10 @@ export class BoardGraphics extends PIXI.Container {
 	 */
 	setZoom(zoom) {
 		if (!(zoom > 0)) return;
+		const was = this.zoom;
+		this.zoom = zoom;
+		// The mark on what a bar holds is kept one size on screen.
+		if (was !== zoom && (this.picked.edge || this.picked.group || this.picked.person)) this._drawPicked();
 		const dpr = globalThis.devicePixelRatio || 1;
 		const want = TEXT_RESOLUTIONS.find(r => r >= zoom * dpr) ?? TEXT_RESOLUTIONS.at(-1);
 		if (want !== this.resolution) {
@@ -706,6 +725,37 @@ export class BoardGraphics extends PIXI.Container {
 			this._captionTexts.set(edge.id, t);
 		}
 		this.captions.visible = !this.captionsHidden;
+	}
+
+	/**
+	 * ONE LINE'S WORDS CHANGED AS THEY ARE TYPED (board-plan.js `sayOnPlan`): the strokes drawn again,
+	 * which are vectors and cheap, and that one caption set again. Every other word on the board keeps
+	 * its raster: a full draw per keystroke set every caption, name and label again.
+	 */
+	sayLine(edge) {
+		if (!this.plan || !this.style) return;
+		this._drawStrokes();
+		const lit = !!this.lit && !this.captionsHidden && litLines(this.plan, this.lit).has(edge.id);
+		this._recaption(edge, this._captionTexts, this.captions, null, true);
+		this._recaption(edge, this._litTexts, this.litCaptions, this.style.captionLitWeight, lit);
+		this._drawPicked();
+	}
+
+	/** One line's caption in one layer set again, in the old one's place, or taken off where it says nothing. */
+	_recaption(edge, texts, layer, weight, wanted) {
+		const old = texts.get(edge.id);
+		const t = edge.caption && wanted ? this._caption(edge, { weight }) : null;
+		if (t) {
+			if (old && !old.destroyed) layer.addChildAt(t, layer.getChildIndex(old));
+			else layer.addChild(t);
+			texts.set(edge.id, t);
+		} else {
+			texts.delete(edge.id);
+		}
+		if (old && !old.destroyed) {
+			layer.removeChild(old);
+			old.destroy();
+		}
 	}
 
 	/** The lit person's captions again, in the heavier weight, over the faces. */
@@ -1062,5 +1112,156 @@ export class BoardGraphics extends PIXI.Container {
 			const found = this._groupNameBoxes.get(group.id);
 			if (found) placeGroupName(found, group.name);
 		}
+		this._drawPicked();
+	}
+
+	// ── What a bar is holding ──────────────────────────────────────
+
+	/**
+	 * Mark the line, group or person a bar is holding, or take the mark off (null). Only the keys given
+	 * change: the line's bar and the group's are never up together, and each says only its own.
+	 */
+	setPicked(picked = {}) {
+		this.picked = { ...this.picked, ...picked };
+		if (this.plan) this._drawPicked();
+	}
+
+	_drawPicked() {
+		const g = this.pickedMarks.clear();
+		const { plan, style, picked } = this;
+		if (!plan || !style) return;
+		// Wide enough to be seen round the stroke at any zoom: a few screen pixels each side of it.
+		const spread = PICKED_SPREAD_PX / (this.zoom || 1);
+		const edge = picked.edge ? plan.edges.find(one => one.id === picked.edge) : null;
+		if (edge) {
+			const look = style.line(edge.inkKey, edge.inkHex, edge.dash, "lit");
+			g.lineStyle({
+				width: look.width + 2 * spread, color: look.colour.color, alpha: PICKED_ALPHA,
+				cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND,
+			});
+			for (const run of edge.whole) {
+				g.moveTo(run.from.x, run.from.y);
+				g.quadraticCurveTo(run.control.x, run.control.y, run.to.x, run.to.y);
+			}
+		}
+		const group = picked.group ? plan.groups.find(one => one.id === picked.group) : null;
+		if (group) {
+			const look = style.group(group.inkKey, group.inkHex, group.dashed);
+			g.lineStyle({
+				width: look.width + 2 * spread, color: look.colour.color, alpha: PICKED_ALPHA,
+				cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND,
+			});
+			drawOutline(g, group);
+			if (this.gripsShown) {
+				const size = GRIP_PX / (this.zoom || 1);
+				g.lineStyle({ width: 1.5 / (this.zoom || 1), color: look.colour.color, alpha: 1 });
+				for (const grip of groupCorners(group)) {
+					g.beginFill(style.panel?.color ?? 0xffffff, 1, SMOOTH)
+						.drawRect(grip.x - size / 2, grip.y - size / 2, size, size).endFill();
+				}
+			}
+		}
+		const node = picked.person ? plan.nodes.find(one => one.id === picked.person) : null;
+		if (node) {
+			g.lineStyle({ width: 2 * spread, color: style.ruleStrong?.color ?? 0, alpha: PICKED_ALPHA });
+			g.drawCircle(node.x, node.y, style.face.size / 2 + spread);
+		}
+		g.lineStyle(0);
+	}
+
+	// ── A gesture under way ────────────────────────────────────────
+
+	/**
+	 * The line being drawn out of somebody: from the rim of their face to `to`, or to the rim of the face
+	 * it would join. Null takes it away.
+	 *
+	 * @param {{from: {x: number, y: number}, to: {x: number, y: number}, toFace?: boolean}|null} band
+	 */
+	showBand(band) {
+		const g = this.gesture.clear();
+		const { style } = this;
+		if (!band || !style) return;
+		const r = style.face.size / 2;
+		const dx = band.to.x - band.from.x;
+		const dy = band.to.y - band.from.y;
+		const len = Math.hypot(dx, dy);
+		if (len <= r) return;
+		const ux = dx / len;
+		const uy = dy / len;
+		const end = band.toFace ? len - r : len;
+		const look = style.line("slate", "", "", "lit");
+		g.lineStyle({
+			width: look.width, color: look.colour.color, alpha: look.colour.alpha,
+			cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND,
+		});
+		g.moveTo(band.from.x + ux * r, band.from.y + uy * r);
+		g.lineTo(band.from.x + ux * end, band.from.y + uy * end);
+		if (band.toFace) {
+			g.lineStyle({ width: PICKED_SPREAD_PX / (this.zoom || 1), color: look.colour.color, alpha: PICKED_ALPHA * 2 });
+			g.drawCircle(band.to.x, band.to.y, r + PICKED_SPREAD_PX / (this.zoom || 1));
+		}
+		g.lineStyle(0);
+	}
+
+	/** The box being drawn round a new group, in board pixels, or null to take it away. Kept one size on screen. */
+	showBox(box) {
+		const g = this.gesture.clear();
+		const { style } = this;
+		if (!box || !style) return;
+		const left = Math.min(box.left, box.right);
+		const top = Math.min(box.top, box.bottom);
+		const right = Math.max(box.left, box.right);
+		const bottom = Math.max(box.top, box.bottom);
+		const z = this.zoom || 1;
+		const look = style.group("slate", "", true);
+		g.beginFill(look.colour.color, 0.08).drawRect(left, top, right - left, bottom - top).endFill();
+		g.lineStyle({ width: 2 / z, color: look.colour.color, alpha: 0.9 });
+		dashPolyline(g, outlinePoints({ shape: "box", left, top, right, bottom, rx: 0 }, 1 / z), [6 / z, 4 / z]);
+		g.lineStyle(0);
+	}
+
+	// ── What is under a point ──────────────────────────────────────
+
+	/** The corner of the held group under a board point (`nw`, `ne`, `se`, `sw`), or null. */
+	gripAt(at) {
+		const { plan, picked } = this;
+		if (!this.gripsShown || !picked.group || !plan) return null;
+		const group = plan.groups.find(one => one.id === picked.group);
+		if (!group) return null;
+		const reach = GRIP_REACH_PX / (this.zoom || 1);
+		for (const grip of groupCorners(group)) {
+			if (Math.abs(at.x - grip.x) <= reach && Math.abs(at.y - grip.y) <= reach) return grip.corner;
+		}
+		return null;
+	}
+
+	/** Show or hide the held group's corners: hidden while Arrange is on. */
+	setGripsShown(shown) {
+		if (this.gripsShown === !!shown) return;
+		this.gripsShown = !!shown;
+		this._drawPicked();
+	}
+
+	/** The line whose caption's words are under a board point, or null. Hidden captions are not there. */
+	captionAt(at) {
+		if (this.captionsHidden) return null;
+		// Asked on every move of the pointer: one point reused, not one made per caption.
+		this._hitPoint ??= new PIXI.Point();
+		for (const [id, t] of [...this._captionTexts].reverse()) {
+			if (t.destroyed) continue;
+			const local = t.localTransform.applyInverse(at, this._hitPoint);
+			if (t.getLocalBounds().contains(local.x, local.y)) return id;
+		}
+		return null;
+	}
+
+	/** The group whose name chip is under a board point, or null. */
+	groupNameAt(at) {
+		for (const [id, { box, w, h }] of [...this._groupNameBoxes].reverse()) {
+			const x = at.x - box.position.x;
+			const y = at.y - box.position.y;
+			if (x >= 0 && x <= w && y >= 0 && y <= h) return id;
+		}
+		return null;
 	}
 }

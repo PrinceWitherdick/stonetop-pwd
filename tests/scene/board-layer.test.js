@@ -28,6 +28,8 @@ class FakeDisplay {
 
 class FakeContainer extends FakeDisplay {
 	addChild(child) { this.children.push(child); child.parent = this; return child; }
+	addChildAt(child, index) { this.children.splice(index, 0, child); child.parent = this; return child; }
+	getChildIndex(child) { return this.children.indexOf(child); }
 	removeChild(child) { this.children = this.children.filter(one => one !== child); return child; }
 	removeChildren() { const out = this.children; this.children = []; return out; }
 }
@@ -137,6 +139,47 @@ describe("drawing smooth on a canvas core draws without antialiasing", () => {
 		const heads = new FakeSmoothGraphics();
 		board._headsInto(heads, [{ heads: [{ x: 10, y: 10, angle: 0 }] }]);
 		expect(heads.calls.find(call => call[0] === "beginFill")?.[3]).toBe(true);
+	});
+});
+
+// ── Words typed on a line ───────────────────────────────────────────────────────────────────────
+
+describe("words typed on one line of a drawn board", () => {
+	function typedOn() {
+		const board = new BoardGraphics();
+		board.plan = { edges: [] };
+		board.style = { captionLitWeight: 700 };
+		board._drawStrokes = vi.fn();
+		board._drawPicked = vi.fn();
+		board._caption = vi.fn(edge => Object.assign(new FakeDisplay(), { words: edge.caption.text }));
+		const [before, old, after] = ["x", "e", "y"].map(id => {
+			const t = board.captions.addChild(new FakeDisplay());
+			board._captionTexts.set(id, t);
+			return t;
+		});
+		return { board, before, old, after };
+	}
+
+	it("sets that one caption again in its old place, and no other", () => {
+		const { board, before, old, after } = typedOn();
+		board.sayLine({ id: "e", caption: { text: "owes" } });
+		const [first, made, last] = board.captions.children;
+		expect([first, last]).toEqual([before, after]);
+		expect(made.words).toBe("owes");
+		expect(board._captionTexts.get("e")).toBe(made);
+		expect(board._caption).toHaveBeenCalledTimes(1);
+		expect(old.destroyed).toBe(true);
+		expect(before.destroyed || after.destroyed).toBe(false);
+		// The stroke is re-cut for the words.
+		expect(board._drawStrokes).toHaveBeenCalled();
+	});
+
+	it("takes the caption off where its words are all rubbed out", () => {
+		const { board, old } = typedOn();
+		board.sayLine({ id: "e", caption: null });
+		expect(board._captionTexts.has("e")).toBe(false);
+		expect(board.captions.children).not.toContain(old);
+		expect(old.destroyed).toBe(true);
 	});
 });
 
@@ -345,7 +388,7 @@ describe("the layer", () => {
 			const zooms = [];
 			const graphics = {
 				destroyed: false, lit: null, position: point(), scale: point(),
-				clear: vi.fn(), draw: vi.fn(), measure: () => 10,
+				clear: vi.fn(), draw: vi.fn(), measure: () => 10, setGripsShown: vi.fn(),
 				setZoom: vi.fn(zoom => zooms.push({ zoom, frame: layer.frame })),
 				// The words under the face hang far past the canvas's foot.
 				extent: () => ({ left: 0, top: 0, right: 1200, bottom: 3000 }),
@@ -394,6 +437,17 @@ describe("the hooks that keep a board's Scene in step", () => {
 		expect(showsOtherBoard(flag({ page: "P2" }))).toBe(true);
 		expect(showsOtherBoard(flag({ entry: "E2", page: "P1" }))).toBe(true);
 		expect(showsOtherBoard({ flags: { [MODULE]: { "-=board": null } } })).toBe(true);
+		// v14 takes it off as the bare key holding a ForcedDeletion, which has no keys of its own.
+		const operatorsWas = globalThis.foundry?.data?.operators;
+		class ForcedDeletion {}
+		globalThis.foundry ??= {};
+		globalThis.foundry.data ??= {};
+		globalThis.foundry.data.operators = { ForcedDeletion };
+		try {
+			expect(showsOtherBoard(flag(new ForcedDeletion()))).toBe(true);
+		} finally {
+			globalThis.foundry.data.operators = operatorsWas;
+		}
 		expect(showsOtherBoard(flag({ named: "The Vale" }))).toBe(false);
 		expect(showsOtherBoard(flag({ named: "The Vale", shared: "1" }))).toBe(false);
 		expect(showsOtherBoard({ name: "The Vale" })).toBe(false);
@@ -500,5 +554,403 @@ describe("a framed portrait on the Scene", () => {
 		// ... and its middle, at (200, 180), lands on the face's middle.
 		expect(200 * matrix.a + matrix.tx).toBeCloseTo(0);
 		expect(180 * matrix.d + matrix.ty).toBeCloseTo(0);
+	});
+});
+
+// ── Editing on the Scene ────────────────────────────────────────────────────────────────────────
+
+describe("editing a board from its Scene", () => {
+	/** A layer over a drawn board of two people, a line and a group, with its bars stood in for. */
+	function editingLayer({ tool = "arrange" } = {}) {
+		fakeCanvas();
+		globalThis.game.activeTool = tool;
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		Object.defineProperty(layer, "canEdit", { get: () => true });
+		layer.frame = { x: 0, y: 0, scale: 1 };
+		layer.boardStyle = { face: { size: 60 } };
+		layer.plan = {
+			board: { width: 1000, height: 800 },
+			nodes: [{ id: "a", x: 100, y: 100 }, { id: "b", x: 500, y: 100 }],
+			edges: [{ id: "e", a: "a", b: "b", whole: [{ from: { x: 130, y: 100 }, control: { x: 300, y: 100 }, to: { x: 470, y: 100 } }] }],
+			shapes: new Map(),
+			groups: [{ id: "g", shape: "box", left: 50, top: 300, right: 400, bottom: 500, members: [] }],
+		};
+		layer.graphics = {
+			// The name, label and chips hang under each face.
+			plateBox: () => ({ left: -40, right: 40, top: 34, bottom: 70 }),
+			captionAt: () => null,
+			groupNameAt: () => null,
+			setLit: vi.fn(),
+			showBand: vi.fn(),
+			showBox: vi.fn(),
+		};
+		layer.bars = {
+			openTie: vi.fn(), openGroup: vi.fn(), openPerson: vi.fn(), closeAll: vi.fn(), takeWhenDrawn: vi.fn(),
+		};
+		const press = (x, y, which = "origin") => ({ interactionData: { [which]: { x, y } } });
+		return { layer, press };
+	}
+
+	afterEach(() => {
+		delete globalThis.game.activeTool;
+	});
+
+	it("raises the line's bar for a press on its stroke, the group's for its outline, and puts both down on open paper", () => {
+		const { layer, press } = editingLayer();
+		const ups = [];
+		const listenWas = globalThis.addEventListener;
+		globalThis.addEventListener = (type, fn) => { if (type === "pointerup") ups.push(fn); };
+		const up = () => { for (const fn of ups.splice(0)) fn(); };
+		try {
+			// ⚠ Raised on the way back up: the browser puts the focus back on the page after the press.
+			layer._onClickLeft(press(300, 103));
+			expect(layer.bars.openTie).not.toHaveBeenCalled();
+			up();
+			expect(layer.bars.openTie).toHaveBeenCalledWith("e");
+			layer._onClickLeft(press(200, 301));
+			up();
+			expect(layer.bars.openGroup).toHaveBeenCalledWith("g", { focusName: true });
+			// Inside the group is open paper.
+			layer._onClickLeft(press(200, 400));
+			expect(layer.bars.closeAll).toHaveBeenCalled();
+		} finally {
+			globalThis.addEventListener = listenWas;
+		}
+	});
+
+	// ⚠ Core calls a press on the way down, and the same press on the words drags the person.
+	it("raises the label's bar for a press on the words under a face only once it comes back up undragged", () => {
+		const { layer, press } = editingLayer();
+		const ups = [];
+		const listenWas = globalThis.addEventListener;
+		globalThis.addEventListener = (type, fn) => { if (type === "pointerup") ups.push(fn); };
+		const up = () => { for (const fn of ups.splice(0)) fn(); };
+		try {
+			layer._onClickLeft(press(100, 150));
+			expect(layer.bars.openPerson).not.toHaveBeenCalled();
+			up();
+			expect(layer.bars.openPerson).toHaveBeenCalledWith("a");
+
+			layer.bars.openPerson.mockClear();
+			layer._onClickLeft(press(100, 150));
+			layer._preview = vi.fn();
+			layer.graphics.beginMoving = vi.fn();
+			layer._graph = () => ({ nodes: { a: {}, b: {} }, edges: {}, groups: {} });
+			layer._onDragLeftStart(press(100, 150));
+			up();
+			expect(layer.bars.openPerson).not.toHaveBeenCalled();
+		} finally {
+			globalThis.addEventListener = listenWas;
+		}
+	});
+
+	it("draws a line from one face dragged onto another, and none dropped on open paper", async () => {
+		const { layer, press } = editingLayer({ tool: "lines" });
+		layer._link = vi.fn(async () => true);
+		expect(layer._canDragLeftStart(null, press(100, 100))).toBe(true);
+		expect(layer._canDragLeftStart(null, press(300, 300))).toBe(false);
+		layer._onDragLeftStart(press(100, 100));
+		layer._onDragLeftMove(press(300, 300, "destination"));
+		expect(layer.graphics.showBand).toHaveBeenLastCalledWith(expect.objectContaining({ toFace: false }));
+		await layer._onDragLeftDrop({});
+		expect(layer._link).not.toHaveBeenCalled();
+
+		layer._onDragLeftStart(press(100, 100));
+		layer._onDragLeftMove(press(505, 95, "destination"));
+		expect(layer.graphics.showBand).toHaveBeenLastCalledWith(expect.objectContaining({ toFace: true }));
+		await layer._onDragLeftDrop({});
+		expect(layer._link).toHaveBeenCalledWith("a", "b");
+		expect(layer.graphics.showBand).toHaveBeenLastCalledWith(null);
+	});
+
+	it("draws a line from one face clicked and then another, once the second press comes back up", () => {
+		const { layer, press } = editingLayer({ tool: "lines" });
+		layer._link = vi.fn(async () => true);
+		const ups = [];
+		const listenWas = globalThis.addEventListener;
+		globalThis.addEventListener = (type, fn) => { if (type === "pointerup") ups.push(fn); };
+		const up = () => { for (const fn of ups.splice(0)) fn(); };
+		try {
+			layer._onClickLeft(press(100, 100));
+			expect(layer._aim).toBe("a");
+			layer._onClickLeft(press(500, 100));
+			expect(layer._link).not.toHaveBeenCalled();
+			up();
+			expect(layer._link).toHaveBeenCalledWith("a", "b");
+			expect(layer._aim).toBe("");
+			// Open paper lets the picked face go.
+			layer._onClickLeft(press(100, 100));
+			layer._onClickLeft(press(300, 600));
+			expect(layer._aim).toBe("");
+		} finally {
+			globalThis.addEventListener = listenWas;
+		}
+	});
+
+	// ⚠ Core calls a press on the way down: the press on the second face may be the start of a drag.
+	it("draws no line to a second face whose press becomes a drag out of it", () => {
+		const { layer, press } = editingLayer({ tool: "lines" });
+		layer._link = vi.fn(async () => true);
+		const ups = [];
+		const listenWas = globalThis.addEventListener;
+		globalThis.addEventListener = (type, fn) => { if (type === "pointerup") ups.push(fn); };
+		const up = () => { for (const fn of ups.splice(0)) fn(); };
+		try {
+			layer._onClickLeft(press(100, 100));
+			layer._onClickLeft(press(500, 100));
+			layer._onDragLeftStart(press(500, 100));
+			up();
+			expect(layer._link).not.toHaveBeenCalled();
+			expect(layer._drag).toEqual(expect.objectContaining({ kind: "band", id: "b" }));
+		} finally {
+			globalThis.addEventListener = listenWas;
+		}
+	});
+
+	it("redraws every line and outline for a face carried with Arrange on, and the carried one's alone without", () => {
+		const { layer, press } = editingLayer();
+		layer.graphics.beginMoving = vi.fn();
+		layer._graph = () => ({ nodes: { a: {}, b: {} }, edges: {}, groups: {} });
+		layer._forces = {};
+		layer._onDragLeftStart(press(100, 100));
+		expect(layer.graphics.beginMoving).toHaveBeenLastCalledWith({ edges: ["e"], groups: ["g"] });
+		layer._drag = null;
+		layer._forces = null;
+		layer._onDragLeftStart(press(100, 100));
+		expect(layer.graphics.beginMoving).toHaveBeenLastCalledWith({ edges: expect.anything(), groups: new Set() });
+	});
+
+	it("makes a group of whoever's face is inside a box, and tells the reader when nobody is", async () => {
+		const { layer, press } = editingLayer({ tool: "group" });
+		layer.board = { doc: { id: "P" }, entry: {} };
+		const notes = { info: vi.fn() };
+		globalThis.ui = { notifications: notes };
+		try {
+			layer.writeEdit = vi.fn(async () => true);
+			const relmapDoc = await import("../../module/relmap/relmap-doc.js");
+			vi.spyOn(relmapDoc, "readGraph").mockReturnValue({ nodes: { a: {}, b: {} }, edges: {}, groups: {} });
+			layer._onDragLeftStart(press(0, 0));
+			layer._onDragLeftMove(press(200, 200, "destination"));
+			expect(layer.graphics.showBox).toHaveBeenLastCalledWith({ left: 0, top: 0, right: 200, bottom: 200 });
+			await layer._onDragLeftDrop({});
+			expect(layer.writeEdit).toHaveBeenCalledTimes(1);
+			expect(layer.bars.takeWhenDrawn).toHaveBeenCalledWith("group", expect.any(String));
+
+			layer._onDragLeftStart(press(600, 600));
+			layer._onDragLeftMove(press(800, 700, "destination"));
+			await layer._onDragLeftDrop({});
+			expect(layer.writeEdit).toHaveBeenCalledTimes(1);
+			expect(notes.info).toHaveBeenCalled();
+		} finally {
+			delete globalThis.ui;
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("puts the words typed on a line onto that line alone, and the whole board only mid-drag", async () => {
+		const { layer } = editingLayer();
+		const { normalizeGraph } = await import("../../module/relmap/relmap-store.js");
+		const { boardPlan } = await import("../../module/scene/board-plan.js");
+		const { graphOf } = await import("../fakes/relmap-graph.js");
+		const graph = normalizeGraph(graphOf([["a", { x: 20, y: 30 }], ["b", { x: 80, y: 30 }]], [["a", "b", {}]]));
+		layer.plan = boardPlan(graph, { scales: { head: 1, line: 1, word: 1, name: 1 }, measure: text => text.length * 10, basePx: 16 });
+		layer.boardStyle = { face: { size: 60 }, caption: { fontSize: 16 } };
+		layer.graphics.measure = (_font, text) => text.length * 10;
+		layer.graphics.sayLine = vi.fn();
+		layer.bars.follow = vi.fn();
+		const queued = vi.spyOn(layer, "queueRefresh").mockImplementation(() => {});
+		const id = layer.plan.edges[0].id;
+		layer.sayLine(id, "owes");
+		expect(layer.graphics.sayLine).toHaveBeenCalledWith(expect.objectContaining({ id, caption: expect.objectContaining({ text: "owes" }) }));
+		expect(queued).not.toHaveBeenCalled();
+		// The line's bar rides its words.
+		expect(layer.bars.follow).toHaveBeenCalled();
+		layer._drag = { kind: "move" };
+		layer.sayLine(id, "owes money");
+		expect(queued).toHaveBeenCalledTimes(1);
+	});
+
+	it("refuses an edit to something another reader has taken off the board since", async () => {
+		const { layer } = editingLayer();
+		const doc = { uuid: "JournalEntry.E.JournalEntryPage.P" };
+		layer.board = { doc };
+		const relmapDoc = await import("../../module/relmap/relmap-doc.js");
+		const apply = vi.spyOn(relmapDoc, "applyPatch").mockResolvedValue(true);
+		try {
+			const graph = { nodes: { a: {} }, edges: {}, groups: {}, chips: {} };
+			expect(await layer.writeEdit({ x: 1 }, { onto: { kind: "edges", id: "gone" }, graph })).toBe(false);
+			expect(apply).not.toHaveBeenCalled();
+		} finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("says a change could not be saved, and a move only for a move", async () => {
+		const { layer } = editingLayer();
+		layer.board = { doc: { uuid: "JournalEntry.E.JournalEntryPage.P2" } };
+		const relmapDoc = await import("../../module/relmap/relmap-doc.js");
+		vi.spyOn(relmapDoc, "applyPatch").mockRejectedValue(new Error("refused"));
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const error = vi.fn();
+		globalThis.ui = { notifications: { error } };
+		try {
+			const graph = { nodes: { a: {} }, edges: {}, groups: {}, chips: {} };
+			vi.spyOn(relmapDoc, "readGraph").mockReturnValue(graph);
+			expect(await layer.writeEdit({ x: 1 }, { graph })).toBe(false);
+			expect(error).toHaveBeenLastCalledWith(expect.stringMatching(/^That change could not be saved/));
+			expect(await layer._writeMove("a", { x: 10, y: 10 })).toBe(false);
+			expect(error).toHaveBeenLastCalledWith(expect.stringMatching(/^That move could not be saved/));
+			expect(warn).toHaveBeenCalled();
+		} finally {
+			delete globalThis.ui;
+			vi.restoreAllMocks();
+		}
+	});
+});
+
+describe("a drag on the Scene let go", () => {
+	// ⚠ Core sends a drag's moves a frame apart: the last stretch arrives with the drop alone.
+	it("ends where it was let go, not where the last move reached", async () => {
+		fakeCanvas();
+		globalThis.game.activeTool = "lines";
+		try {
+			const Layer = createRelmapCanvasLayer();
+			const layer = new Layer();
+			Object.defineProperty(layer, "canEdit", { get: () => true });
+			layer.frame = { x: 0, y: 0, scale: 1 };
+			layer.boardStyle = { face: { size: 60 } };
+			layer.plan = { board: { width: 1000, height: 800 }, nodes: [{ id: "a", x: 100, y: 100 }, { id: "b", x: 500, y: 100 }], edges: [], groups: [] };
+			layer.graphics = { plateBox: () => null, setLit: vi.fn(), showBand: vi.fn(), showBox: vi.fn() };
+			layer._link = vi.fn(async () => true);
+			layer._onDragLeftStart({ interactionData: { origin: { x: 100, y: 100 } } });
+			layer._onDragLeftMove({ interactionData: { destination: { x: 300, y: 100 } } });
+			await layer._onDragLeftDrop({ interactionData: { destination: { x: 500, y: 100 } } });
+			expect(layer._link).toHaveBeenCalledWith("a", "b");
+		} finally {
+			delete globalThis.game.activeTool;
+		}
+	});
+});
+
+describe("an actor dropped on a board's Scene", () => {
+	function droppingLayer({ active = true } = {}) {
+		fakeCanvas();
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		Object.defineProperty(layer, "canEdit", { get: () => true });
+		Object.defineProperty(layer, "active", { get: () => active });
+		layer.frame = { x: 0, y: 0, scale: 1 };
+		layer.plan = { board: { width: 1000, height: 800 }, nodes: [], edges: [], groups: [] };
+		layer.board = { doc: { id: "P" } };
+		layer._dropActor = vi.fn();
+		return layer;
+	}
+
+	it("joins the map where it landed, with the map's tools picked, and makes no token", () => {
+		const layer = droppingLayer();
+		expect(layer.dropData({ type: "Actor", uuid: "Actor.x", x: 500, y: 200 })).toBe(false);
+		expect(layer._dropActor).toHaveBeenCalledWith("Actor.x", { left: 50, top: 25 });
+	});
+
+	it("is left to core with any other tools picked, and for anything but an actor", () => {
+		expect(droppingLayer({ active: false }).dropData({ type: "Actor", uuid: "Actor.x", x: 1, y: 1 })).toBe(true);
+		const layer = droppingLayer();
+		expect(layer.dropData({ type: "Item", uuid: "Item.x", x: 1, y: 1 })).toBe(true);
+		expect(layer._dropActor).not.toHaveBeenCalled();
+	});
+});
+
+describe("Arrange on a board's Scene", () => {
+	it("holds Undo back while it runs, as the window does", async () => {
+		fakeCanvas();
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		layer.board = { doc: { uuid: "JournalEntry.E.JournalEntryPage.P" } };
+		layer._forces = { stop: vi.fn() };
+		globalThis.ui = { notifications: { info: vi.fn() } };
+		try {
+			expect(await layer.stepHistory("back")).toBe(false);
+			expect(globalThis.ui.notifications.info).toHaveBeenCalled();
+		} finally {
+			delete globalThis.ui;
+		}
+	});
+
+	it("carries somebody dragged in the forces, and puts them down there without writing", async () => {
+		fakeCanvas();
+		globalThis.game.activeTool = "arrange";
+		try {
+			const Layer = createRelmapCanvasLayer();
+			const layer = new Layer();
+			layer.frame = { x: 0, y: 0, scale: 1 };
+			layer.plan = { board: { width: 1000, height: 800 } };
+			layer._forces = { hold: vi.fn(), place: vi.fn(), release: vi.fn() };
+			layer._preview = vi.fn();
+			layer.writeEdit = vi.fn();
+			layer._drag = { kind: "move", id: "a", grab: { x: 0, y: 0 }, spot: null, from: { x: 10, y: 10 } };
+			layer._onDragLeftMove({ interactionData: { destination: { x: 500, y: 400 } } });
+			expect(layer._forces.hold).toHaveBeenCalledWith({ a: { x: 50, y: 50 } });
+			expect(layer._preview).not.toHaveBeenCalled();
+			await layer._onDragLeftDrop({});
+			expect(layer._forces.place).toHaveBeenCalledWith({ a: { x: 50, y: 50 } });
+			expect(layer.writeEdit).not.toHaveBeenCalled();
+		} finally {
+			delete globalThis.game.activeTool;
+		}
+	});
+
+	// ⚠ Core lights the switch before it asks the layer.
+	it("puts the Scene controls' switch out again when it cannot start", () => {
+		fakeCanvas();
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		const tool = { active: true };
+		const render = vi.fn();
+		globalThis.ui = { controls: { controls: { stonetopRelmap: { tools: { forces: tool } } }, render } };
+		try {
+			// Nothing drawn yet: no plan, no board.
+			layer.setForces(true);
+			expect(layer._forces ?? null).toBeNull();
+			expect(tool.active).toBe(false);
+			expect(render).toHaveBeenCalled();
+		} finally {
+			delete globalThis.ui;
+		}
+	});
+
+	it("is put back without a word when the Scene goes, not told as if the reader turned it off", () => {
+		const handlers = new Map();
+		const hooksWas = globalThis.Hooks;
+		globalThis.Hooks = {
+			on: (name, fn) => handlers.set(name, fn),
+			once: (name, fn) => handlers.set(name, fn),
+		};
+		const canvas = fakeCanvas();
+		const order = [];
+		canvas.stonetopRelmap = { setForces: vi.fn((...args) => order.push(["setForces", ...args])) };
+		globalThis.ui = {
+			controls: { control: { name: "stonetopRelmap" }, activate: vi.fn(() => order.push(["activate"])) },
+		};
+		try {
+			installSceneBoardHooks();
+			handlers.get("canvasTearDown")();
+			expect(order).toEqual([["setForces", false, { quiet: true }], ["activate"]]);
+		} finally {
+			globalThis.Hooks = hooksWas;
+			delete globalThis.ui;
+		}
+	});
+
+	it("takes nobody's corner while it runs: a resize is worked out on where the faces stand", () => {
+		fakeCanvas();
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		layer.frame = { x: 0, y: 0, scale: 1 };
+		layer.bars = { group: { isOpen: true, id: "g" } };
+		layer.graphics = { gripAt: () => "se" };
+		expect(layer._gripAt({ x: 0, y: 0 })).toBe("se");
+		layer._forces = {};
+		expect(layer._gripAt({ x: 0, y: 0 })).toBeNull();
 	});
 });

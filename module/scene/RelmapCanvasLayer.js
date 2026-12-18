@@ -20,19 +20,29 @@ import { openLinkedActorSheet } from "../utils/actor-link.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import { onPaletteChange } from "../utils/palette.js";
 import { FEATURE_SWITCH_HOOK, isRelationshipMapShown } from "../settings.js";
-import { clampReach, groupShapes } from "../utils/relmap-geometry.js";
+import { boardMetrics, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
+import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
 import { applyPatch, canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
-import { applyRemembered, flushHeldEdits, historyFor, sayStep } from "../relmap/relmap-history.js";
+import { applyRemembered, flushHeldEdits, historyFor, holdEditsBack, sayStep } from "../relmap/relmap-history.js";
+import {
+	groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized, linkFor, movesPatch, onBoard, ontoGone, personFor,
+} from "../relmap/relmap-edits.js";
+import { ForcesSession, getPull, stepPull } from "../relmap/relmap-forces.js";
+import { listVisibleMapPages } from "../relmap/relmap-doc.js";
+import { SceneBars } from "./scene-bars.js";
+import { edgeNear, facesIn, outlineNear } from "./board-hits.js";
 import { RELMAP_WEIGHT_SETTING, weightScales } from "../relmap/relmap-weights.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
 import { edgeShapes } from "../utils/relmap-edges.js";
 import { BoardGraphics } from "./board-graphics.js";
-import { boardPlan, edgeGeometry, litLines, outlineGeometry, planExtent, pxOf } from "./board-plan.js";
+import { boardPlan, edgeGeometry, litLines, outlineGeometry, planExtent, sayOnPlan } from "./board-plan.js";
 import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-style.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
+import { deletionTarget } from "../utils/foundry-compat.js";
 import {
-	SCENE_BOARD_FLAG, boardForScene, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame, syncScenes, toBoard,
+	SCENE_BOARD_FLAG, boardForScene, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame, showBoardOnScene, syncScenes,
+	toBoard,
 } from "./scene-board.js";
 
 /**
@@ -47,8 +57,16 @@ const SORT_LAYER = 100;
 /** How long a burst of remote writes coalesces before the board is drawn again (the window's own). */
 const SYNC_DEBOUNCE_MS = 50;
 
-/** The tools, by name. */
-const TOOLS = Object.freeze({ arrange: "arrange", captions: "captions", window: "window" });
+/**
+ * The tools, by name. ⚠ NEVER "select" OR "target": core's canvas takes a left drag for its own selection
+ * box under either name, whichever layer is up (`Canvas##canDragLeftStart`).
+ */
+const TOOLS = Object.freeze({
+	arrange: "arrange", lines: "lines", group: "group", forces: "forces", captions: "captions", window: "window",
+});
+
+/** How far off a line's stroke or a group's outline a press may land and still take hold of it, in screen pixels. */
+const REACH_PX = 6;
 
 /** Whether this reader has turned the captions off on Scenes. Their own, for this session. */
 let captionsHidden = false;
@@ -71,6 +89,38 @@ export function createRelmapCanvasLayer() {
 		static prepareSceneControls() {
 			// Nor where the GM has switched the relationship map off for the whole table.
 			if (!isRelationshipMapShown() || !sceneBoardOf(globalThis.canvas?.scene)) return null;
+			// Drawing lines and groups for a reader who may change the board; a reader who may only look
+			// gets the hand (hover, double-click) and the captions, as before. Asked as the controls are
+			// built: a gesture asks again, since who may edit can change under an open Scene.
+			const board = boardForScene(globalThis.canvas?.scene);
+			const editor = !!board?.doc && canEditRelationshipMap(board.doc);
+			const drawing = editor ? {
+				[TOOLS.lines]: {
+					name: TOOLS.lines,
+					order: 2,
+					title: "stonetop.relmap.scene.lines",
+					icon: "fas fa-bezier-curve",
+					onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
+				},
+				[TOOLS.group]: {
+					name: TOOLS.group,
+					order: 3,
+					title: "stonetop.relmap.scene.group",
+					icon: "fa-regular fa-object-group",
+					onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
+				},
+				// ARRANGE, as the window's: a switch beside the tools rather than one of them, so the hand,
+				// "Draw lines" and "Group" all go on working while the web moves.
+				[TOOLS.forces]: {
+					name: TOOLS.forces,
+					order: 4,
+					title: "stonetop.relmap.forces.toolHint",
+					icon: "fas fa-circle-nodes",
+					toggle: true,
+					active: !!canvas[RELMAP_LAYER]?._forces,
+					onChange: (_event, on) => canvas[RELMAP_LAYER]?.setForces(on),
+				},
+			} : {};
 			return {
 				name: RELMAP_LAYER,
 				order: 11,
@@ -83,11 +133,13 @@ export function createRelmapCanvasLayer() {
 						name: TOOLS.arrange,
 						order: 1,
 						title: "stonetop.relmap.scene.arrange",
-						icon: "fa-solid fa-hand",
+						icon: "fas fa-hand",
+						onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
 					},
+					...drawing,
 					[TOOLS.captions]: {
 						name: TOOLS.captions,
-						order: 2,
+						order: 5,
 						title: "stonetop.relmap.scene.captions",
 						icon: "fa-solid fa-font",
 						toggle: true,
@@ -96,7 +148,7 @@ export function createRelmapCanvasLayer() {
 					},
 					[TOOLS.window]: {
 						name: TOOLS.window,
-						order: 3,
+						order: 6,
 						title: "stonetop.relmap.scene.window",
 						icon: "fa-solid fa-up-right-from-square",
 						button: true,
@@ -120,6 +172,40 @@ export function createRelmapCanvasLayer() {
 			this._landing = new Map();
 			this._repaint = foundry.utils.debounce(() => this.refresh(), SYNC_DEBOUNCE_MS);
 			this._zoomQueued = false;
+			/** The map's bars over the canvas, made the first time one is wanted on a Scene. */
+			this.bars = null;
+			/** With "Draw lines" picked, who a click has picked to draw from, or "". */
+			this._aim = "";
+			// WHAT THE BARS HOLD BACK IS WRITTEN BEFORE A STEP ALONG THE BOARD'S HISTORY, from any view
+			// of it: a caption half typed here when the window's Undo is pressed. Once, for the page:
+			// the layer outlives every Scene, and says which board it shows when asked.
+			this._releaseHeld = holdEditsBack({
+				board: () => this.board?.doc ?? null,
+				flush: () => this.bars?.flush(),
+			});
+		}
+
+		/** The bars, made on first use. Their layer of HTML is put over the canvas when one opens. */
+		_bars() {
+			this.bars ??= new SceneBars({
+				doc: () => this.board?.doc ?? null,
+				entry: () => this.board?.entry ?? null,
+				// The board as last painted (`_shown`), as the window's bars ask its `_drawn`: read once per
+				// paint, not once per question.
+				graph: () => this._shown?.graph ?? (this.board ? this._graph() : null),
+				stored: () => this._shown?.stored ?? (this.board ? this._stored() : null),
+				plan: () => this.plan,
+				frame: () => this.frame,
+				grounds: () => this.boardStyle?.grounds ?? null,
+				canEdit: () => this.canEdit,
+				write: (patch, opts) => this.writeEdit(patch, opts),
+				repaint: () => this.queueRefresh(),
+				sayLine: (id, said) => this.sayLine(id, said),
+				picked: marks => this.graphics?.setPicked(marks),
+				forces: (action, button) => this._forceAction(action, button),
+				goToBoard: pageId => this.goToBoard(pageId),
+			});
+			return this.bars;
 		}
 
 		/** May this reader move people on the board this Scene shows? The board's own answer. */
@@ -159,10 +245,34 @@ export function createRelmapCanvasLayer() {
 			this.onPan();
 		}
 
+		/**
+		 * ON A SCENE THAT SHOWS NO BOARD, TOKENS INSTEAD.
+		 *
+		 * ⚠ CORE BRINGS BACK THE LAYER THAT WAS ACTIVE on the Scene before, on every Scene after it
+		 * (`Canvas##initializeCanvasLayer`), and this layer is on every Scene. Left to that, leaving a
+		 * board's Scene with the map's tools picked activated this layer on a Scene with no board,
+		 * which put core's controls back on the map's group just before core rebuilt them without it:
+		 * core then threw reading the tools of a group that is not there, and left the controls bar
+		 * drawn as the old Scene's. See `leaveRelmapControl` for the other way the group goes.
+		 */
+		activate(options) {
+			if (!sceneBoardOf(globalThis.canvas?.scene)) return globalThis.canvas?.tokens?.activate?.() ?? this;
+			const out = super.activate(options);
+			this._paintBoards();
+			return out;
+		}
+
 		// ⚠ THE LOOK IS KEPT across a Scene change: it is read again only when something it is read off
 		// changes (`_style`, by `styleKey`), and a Scene change is not one of those.
 		async _tearDown(options) {
 			this._scheme?.removeEventListener?.("change", this._onScheme);
+			// Arrange is this reader's screen until Keep: leaving the Scene puts everybody back.
+			this.setForces(false, { quiet: true });
+			// The bars go with the Scene, writing what the line's and group's hold first.
+			this.bars?.destroy();
+			this.bars = null;
+			this._aim = "";
+			this._release = null;
 			this._drag = null;
 			this._landing.clear();
 			this._dropGraphics();
@@ -177,6 +287,7 @@ export function createRelmapCanvasLayer() {
 			}
 			this.graphics = null;
 			this.plan = null;
+			this._shown = null;
 		}
 
 		// ── Drawing ─────────────────────────────────────────────────
@@ -229,8 +340,40 @@ export function createRelmapCanvasLayer() {
 		}
 
 		/** The board as stored, with anybody whose move has not come back from the server where it sends them. */
-		_graph() {
+		_stored() {
 			return withSpots(readGraph(this.board.doc), this._landing);
+		}
+
+		/**
+		 * The board as this reader sees it: as stored, everybody where Arrange has them while it is on, and
+		 * what their bars are showing laid over it.
+		 */
+		_graph(stored = this._stored()) {
+			const placed = this._forces ? this._forces.withSpots(stored) : stored;
+			return this.bars ? this.bars.overlay(placed) : placed;
+		}
+
+		/**
+		 * The words being typed on a line, on the board at once: that one line's caption and stroke, and
+		 * nothing else set again (`sayOnPlan`). The whole board where that cannot be done, as mid-drag.
+		 */
+		sayLine(id, said) {
+			const { plan, graphics } = this;
+			const style = this.boardStyle;
+			const edge = !this._drag && graphics && !graphics.destroyed && style
+				? sayOnPlan(plan, id, said, {
+					measure: (text, px) => graphics.measure(style.caption, text, px), basePx: style.caption.fontSize,
+				})
+				: null;
+			if (!edge) { this.queueRefresh(); return; }
+			graphics.sayLine(edge);
+			// The line's bar rides its words, which may have moved to the line's middle.
+			this.bars?.follow();
+		}
+
+		/** Arrange's measure of the board, by how many people are on it. */
+		_metrics(graph) {
+			return boardMetrics(Object.keys(graph?.nodes ?? {}).length);
 		}
 
 		/** Draw the board again from the document, for this reader. Nothing while a drag is in the air. */
@@ -248,19 +391,32 @@ export function createRelmapCanvasLayer() {
 			}
 			this.board = boardForScene(canvas.scene);
 			if (!this.board) {
+				// Nothing left to hold: the bars let go without writing onto a board that is not there.
+				for (const bar of this.bars?.bars ?? []) bar.discard();
 				this._dropGraphics();
 				this._sayMissing();
 				return;
 			}
 			this._toldMissing = false;
 			this._pinConvertedPage();
+			// The board as the document has it now, told to the forces: a person somebody else moved is put
+			// where they were moved to, and a line drawn pulls its two people together (the window's
+			// `_feedForces`).
+			const stored = this._stored();
+			if (this._forces) {
+				this._forces.feed(stored, this._metrics(stored));
+				// Worked out again on the next frame: a line drawn or taken off since changes how the lines
+				// between the same two people fan out.
+				this._forcesFans = null;
+			}
 			const style = this._style();
 			if (!style) return;
 			const graphics = this.graphics && !this.graphics.destroyed ? this.graphics : this._mountGraphics();
 			// Whoever the pointer rests on stays lit through a repaint: a write landing from across the
 			// table should not put out the web a reader is following.
 			const lit = graphics.lit;
-			const plan = boardPlan(this._graph(), {
+			const graph = this._graph(stored);
+			const plan = boardPlan(graph, {
 				scales: style.scales,
 				measure: (text, px) => graphics.measure(style.caption, text, px),
 				basePx: style.caption.fontSize,
@@ -273,6 +429,7 @@ export function createRelmapCanvasLayer() {
 			// A Scene with a picture of its own keeps it: the board draws no ground over it.
 			graphics.paintGround = !sceneHasBackground(canvas.scene);
 			this.plan = plan;
+			this._shown = { stored, graph };
 			// ⚠ THE FRAME BEFORE THE ZOOM, AND THE ZOOM BEFORE THE DRAW. The type is rastered as it is made,
 			// at the resolution `setZoom` set, and that is read off the frame's scale: set from the last
 			// frame, a board that had just been drawn smaller or larger was set at the wrong sharpness.
@@ -284,6 +441,30 @@ export function createRelmapCanvasLayer() {
 			if (!sameFrame(reach, this.frame)) this._place(graphics, reach);
 			// And whoever it rests on NOW, where the repaint moved somebody under it or away.
 			if (this.active) this.onPointerMove(canvas.mousePosition);
+			// The bars follow what they hold, or let go of what is gone; and a line or group just made is
+			// taken hold of, now that there is a paint with it in.
+			this.bars?.refresh();
+			graphics.setGripsShown(!this._forces);
+			this._paintBoards();
+		}
+
+		// ── The map's other boards ─────────────────────────────────────
+
+		/** The strip of the map's boards, while the map's tools are picked. */
+		_paintBoards() {
+			const board = this.board;
+			const show = !!this.active && !!board?.page;
+			if (!show && !this.bars) return;
+			const boards = show ? listVisibleMapPages(board.entry).map(page => ({ id: page.id, name: page.name })) : [];
+			this._bars().paintBoards(boards, board?.page?.id ?? "", show);
+		}
+
+		/** Go to the Scene showing another board of this map, or make one for it: the window's Show on a Scene. */
+		async goToBoard(pageId) {
+			const entry = this.board?.entry;
+			const page = entry ? listVisibleMapPages(entry).find(one => one.id === pageId) : null;
+			if (!page) return null;
+			return showBoardOnScene(entry, page);
 		}
 
 		/**
@@ -351,6 +532,8 @@ export function createRelmapCanvasLayer() {
 			requestAnimationFrame(() => {
 				this._zoomQueued = false;
 				this.graphics?.setZoom(this._zoom());
+				// The bars are in screen pixels, over a board that has just moved under them.
+				this.bars?.place();
 			});
 		}
 
@@ -371,35 +554,98 @@ export function createRelmapCanvasLayer() {
 
 		// ── Finding what is under the pointer ────────────────────────────
 
-		/** The person whose face is under a canvas point, topmost first, or null. */
-		personAt(point) {
+		/**
+		 * The person under a canvas point, topmost first, or null: by their face, or by the name, label
+		 * and chips under it (`plate`), which move the person in the window too. `only` narrows it to one.
+		 *
+		 * @param {{x: number, y: number}} point
+		 * @param {"face"|"plate"|null} [only]
+		 */
+		personAt(point, only = null) {
 			if (!this.plan || !this.frame || !this.boardStyle) return null;
 			const at = toBoard(point, this.frame);
 			const r = this.boardStyle.face.size / 2;
 			for (let i = this.plan.nodes.length - 1; i >= 0; i--) {
 				const node = this.plan.nodes[i];
-				if (Math.hypot(at.x - node.x, at.y - node.y) <= r) return node;
-				// And the name, label and chips under it, which move the person in the window too.
-				const box = this.graphics?.plateBox(node.id);
 				const dx = at.x - node.x;
 				const dy = at.y - node.y;
+				if (only !== "plate" && Math.hypot(dx, dy) <= r) return node;
+				if (only === "face") continue;
+				const box = this.graphics?.plateBox(node.id);
 				if (box && dx >= box.left && dx <= box.right && dy >= box.top && dy <= box.bottom) return node;
 			}
 			return null;
+		}
+
+		/** How far a board pixel reaches on screen now, for a press that has to land near a thin stroke. */
+		_reach() {
+			return REACH_PX / (this._zoom() || 1);
+		}
+
+		/** The line, by its words or its stroke, under a canvas point, or null. */
+		lineAt(point) {
+			if (!this.plan || !this.frame) return null;
+			const at = toBoard(point, this.frame);
+			return this.graphics?.captionAt(at) ?? edgeNear(this.plan, at, this._reach());
+		}
+
+		/** The group, by its name or its outline, under a canvas point, or null. */
+		groupAt(point) {
+			if (!this.plan || !this.frame) return null;
+			const at = toBoard(point, this.frame);
+			return this.graphics?.groupNameAt(at) ?? outlineNear(this.plan, at, this._reach());
 		}
 
 		/** Hover: light the web of whoever is under the pointer, and say what a press there would do. */
 		onPointerMove(point) {
 			if (!this.active || !this.graphics || this._drag) return;
 			const node = this.personAt(point);
-			this.graphics.setLit(node?.id ?? null);
-			this.cursor = node ? (this.canEdit ? "grab" : "pointer") : "default";
+			// With a face picked to draw from, the line follows the pointer to wherever the next click goes.
+			if (this._aim) this._paintAim(point);
+			this.graphics.setLit(node?.id ?? (this._aim || null));
+			this.cursor = this._cursorAt(point, node);
+		}
+
+		/** What a press at this point would do, as a cursor. */
+		_cursorAt(point, node) {
+			if (!this.canEdit) return node ? "pointer" : "default";
+			const tool = game.activeTool;
+			if (tool === TOOLS.lines) return node ? "crosshair" : "default";
+			if (tool === TOOLS.group) return "crosshair";
+			const corner = this._gripAt(point);
+			if (corner) return cornerCursor(corner);
+			if (node) return "grab";
+			return this.lineAt(point) || this.groupAt(point) ? "pointer" : "default";
 		}
 
 		_deactivate() {
 			this.graphics?.setLit(null);
+			this.clearAim();
+			// The bars are the map's tools as much as the hand is: picking Tokens puts them down, and the
+			// boards' strip with them. ⚠ AND ARRANGE IS PUT BACK: it lives in these controls, and a layout
+			// left moving under Tokens would have nothing on screen to Keep it or stop it with.
+			this.bars?.closeAll();
+			this.setForces(false);
+			this.bars?.paintBoards([], "", false);
 			this.cursor = "default";
 			super._deactivate?.();
+		}
+
+		/** Let go of the face "Draw lines" picked to draw from. */
+		clearAim() {
+			if (!this._aim) return;
+			this._aim = "";
+			this.graphics?.showBand(null);
+			this.graphics?.setLit(null);
+		}
+
+		/** The line out of the picked face, to the pointer or the face under it. */
+		_paintAim(point) {
+			const from = this.plan?.nodes.find(node => node.id === this._aim);
+			if (!from) { this.clearAim(); return; }
+			const over = this.personAt(point, "face");
+			const to = over && over.id !== from.id ? over : toBoard(point, this.frame);
+			this.graphics.showBand({ from, to, toFace: !!(over && over.id !== from.id) });
 		}
 
 		// ── Presses ─────────────────────────────────────────────────
@@ -409,9 +655,105 @@ export function createRelmapCanvasLayer() {
 			return event?.interactionData?.[which] ?? event?.getLocalPosition?.(canvas.stage) ?? canvas.mousePosition;
 		}
 
+		/**
+		 * A press (core calls this on the way DOWN, before it knows whether a drag follows).
+		 *
+		 * With "Draw lines": a face picks who to draw from, and a second face draws the line. Otherwise: a
+		 * person's name, label or chips raise their label's bar, a line or its words the line's bar, a
+		 * group's name or outline the group's bar, and the open paper puts the bars down.
+		 *
+		 * ⚠ A BAR IS RAISED WHEN THE PRESS COMES BACK UP (`_onRelease`), never here. A bar takes the focus
+		 * into its field as it opens, and the browser's own answer to a press on the canvas, which comes
+		 * after every handler of it, is to put the focus back on the page: raised on the way down, the bar
+		 * stood open with nothing typed reaching it. And the press on a person's words may yet drag them.
+		 */
+		_onClickLeft(event) {
+			const point = this._pointOf(event);
+			this._release = null;
+			if (!this.plan || !this.canEdit) return;
+			if (game.activeTool === TOOLS.lines) { this._clickLine(point); return; }
+			if (this.personAt(point, "face")) return;
+			const plate = this.personAt(point, "plate");
+			if (plate) { this._onRelease(() => this._bars().openPerson(plate.id)); return; }
+			const line = this.lineAt(point);
+			if (line) { this._onRelease(() => this._bars().openTie(line)); return; }
+			const group = this.groupAt(point);
+			// With the caret in its name: nothing on a canvas can hold the focus for the bar to come back to.
+			if (group) { this._onRelease(() => this._bars().openGroup(group, { focusName: true })); return; }
+			this.bars?.closeAll();
+		}
+
+		/**
+		 * Do `then` when this press comes back up, unless it became a drag first (`_onDragLeftStart` lets
+		 * it go). Heard on the window, not the canvas: core takes the canvas's own pointerup for itself.
+		 */
+		_onRelease(then) {
+			const press = { then };
+			this._release = press;
+			globalThis.addEventListener?.("pointerup", () => {
+				if (this._release !== press) return;
+				this._release = null;
+				then();
+			}, { once: true, capture: true });
+		}
+
+		/** "Draw lines", clicked: pick somebody, then click somebody else to join them. */
+		_clickLine(point) {
+			const node = this.personAt(point, "face");
+			if (!node) { this.clearAim(); return; }
+			if (!this._aim || this._aim === node.id) {
+				this._aim = this._aim === node.id ? "" : node.id;
+				if (!this._aim) this.clearAim();
+				else this._paintAim(point);
+				return;
+			}
+			// ⚠ JOINED WHEN THE PRESS COMES BACK UP, as a bar is raised: a press on a second face may yet
+			// drag a line out of it (`_startBand`, which lets the aim go), and that is not a click on it.
+			const from = this._aim;
+			this._onRelease(() => {
+				if (this._aim !== from) return;
+				this.clearAim();
+				this._link(from, node.id);
+			});
+		}
+
+		/**
+		 * Draw a line between two people, in the map's pen, and hand it to the reader to say what it is:
+		 * the window's `_createLink`. The bar opens over it on the first paint that has it in.
+		 */
+		async _link(a, b) {
+			const doc = this.board?.doc;
+			if (!doc || !this.canEdit) return false;
+			const graph = readGraph(doc);
+			const link = linkFor(this.board.entry, graph, a, b);
+			if (!link) return false;
+			const written = await this.writeEdit(link.patch, { label: localize("stonetop.relmap.history.linked"), graph });
+			if (written && this.board?.doc === doc) this._bars().takeWhenDrawn("edge", link.id);
+			return written;
+		}
+
+		/** A box drawn with "Group": whoever's face is inside it becomes a new group, named in its bar. */
+		async _group(box) {
+			const doc = this.board?.doc;
+			if (!doc || !this.canEdit) return false;
+			const ids = facesIn(this.plan, box);
+			if (!ids.length) {
+				ui.notifications?.info?.(localize("stonetop.relmap.groups.empty"));
+				return false;
+			}
+			const graph = readGraph(doc);
+			const made = groupFor(graph, ids);
+			if (!made) return false;
+			const written = await this.writeEdit(made.patch, {
+				label: localize("stonetop.relmap.history.grouped"), onto: { kind: "nodes", ids: made.members }, graph,
+			});
+			if (written && this.board?.doc === doc) this._bars().takeWhenDrawn("group", made.id);
+			return written;
+		}
+
 		/** Double-click a face: their sheet, where they have one. */
 		_onClickLeft2(event) {
-			const node = this.personAt(this._pointOf(event));
+			const node = this.personAt(this._pointOf(event), "face");
 			if (!node) return;
 			if (!node.uuid) {
 				ui.notifications?.info?.(format("stonetop.relmap.noSheet", { name: node.name }));
@@ -421,17 +763,30 @@ export function createRelmapCanvasLayer() {
 		}
 
 		_canDragLeftStart(user, event) {
-			if (!this.canEdit || game.activeTool !== TOOLS.arrange) return false;
-			return !!this.personAt(this._pointOf(event));
+			if (!this.canEdit || !this.plan) return false;
+			const point = this._pointOf(event);
+			switch (game.activeTool) {
+				case TOOLS.arrange: return !!this._gripAt(point) || !!this.personAt(point);
+				case TOOLS.lines: return !!this.personAt(point, "face");
+				case TOOLS.group: return true;
+				default: return false;
+			}
 		}
 
 		_onDragLeftStart(event) {
+			// A press that became a drag is not a click: no bar on the way up.
+			this._release = null;
 			const origin = this._pointOf(event);
+			if (game.activeTool === TOOLS.lines) { this._startBand(origin); return; }
+			if (game.activeTool === TOOLS.group) { this._startBox(origin); return; }
+			if (this._startResize(origin)) return;
 			const node = this.personAt(origin);
 			if (!node || !this.canEdit) return;
 			const at = toBoard(origin, this.frame);
 			const graph = this._graph();
+			const from = pctOf(node, this.plan.board);
 			this._drag = {
+				kind: "move",
 				id: node.id,
 				grab: { x: at.x - node.x, y: at.y - node.y },
 				graph,
@@ -440,26 +795,78 @@ export function createRelmapCanvasLayer() {
 					.filter(([, px]) => px)),
 				groups: new Set(this.plan.groups.filter(group => group.members.includes(node.id)).map(group => group.id)),
 				spot: null,
+				from: { x: from.left, y: from.top },
 			};
 			this.graphics.setLit(node.id);
 			// Their lines and their groups alone are redrawn as they are carried; the rest stands still.
-			this.graphics.beginMoving({ edges: litLines(this.plan, node.id), groups: this._drag.groups });
+			// ⚠ NOT WITH ARRANGE ON: everybody is moving then, and every line and outline is redrawn each
+			// frame (`_paintForces`). Narrowed to this one person's, the rest came loose from their faces.
+			if (this._forces) {
+				this.graphics.beginMoving({
+					edges: this.plan.edges.map(edge => edge.id), groups: this.plan.groups.map(group => group.id),
+				});
+			} else {
+				this.graphics.beginMoving({ edges: litLines(this.plan, node.id), groups: this._drag.groups });
+			}
 			this.cursor = "grabbing";
+		}
+
+		/** A line dragged out of a face, with "Draw lines". */
+		_startBand(origin) {
+			const node = this.personAt(origin, "face");
+			if (!node) return;
+			this.clearAim();
+			this._drag = { kind: "band", id: node.id, to: null };
+			this.graphics.setLit(node.id);
+			this.cursor = "crosshair";
+		}
+
+		/** A box dragged round some people, with "Group". */
+		_startBox(origin) {
+			const at = toBoard(origin, this.frame);
+			this._drag = { kind: "box", box: { left: at.x, top: at.y, right: at.x, bottom: at.y } };
+			this.bars?.closeAll();
+			this.cursor = "crosshair";
 		}
 
 		_onDragLeftMove(event) {
 			const drag = this._drag;
 			if (!drag) return;
-			const at = toBoard(this._pointOf(event, "destination"), this.frame);
+			const point = this._pointOf(event, "destination");
+			if (drag.kind === "band") {
+				const from = this.plan.nodes.find(node => node.id === drag.id);
+				const over = this.personAt(point, "face");
+				drag.to = over && over.id !== drag.id ? over.id : null;
+				if (from) this.graphics.showBand({ from, to: over && drag.to ? over : toBoard(point, this.frame), toFace: !!drag.to });
+				return;
+			}
+			if (drag.kind === "box") {
+				const at = toBoard(point, this.frame);
+				drag.box.right = at.x;
+				drag.box.bottom = at.y;
+				this.graphics.showBox(drag.box);
+				return;
+			}
+			if (drag.kind === "resize") {
+				drag.resize = groupResize(drag.state, drag.id, drag.corner, toBoard(point, this.frame), {
+					square: !!event?.shiftKey, floorGraph: drag.floor,
+				});
+				this._previewResize(drag);
+				return;
+			}
+			const at = toBoard(point, this.frame);
 			const board = this.plan.board;
 			// ON THE CANVAS: a face carried past its edge would be put down where core masks it out
 			// (`sheetFrame`), out of sight and out of reach of the next press.
 			const room = this._roomOnBoard();
 			const faceX = room ? Math.min(Math.max(at.x - drag.grab.x, room.left), room.right) : at.x - drag.grab.x;
 			const faceY = room ? Math.min(Math.max(at.y - drag.grab.y, room.top), room.bottom) : at.y - drag.grab.y;
-			const x = clampReach((faceX / board.width) * 100);
-			const y = clampReach((faceY / board.height) * 100);
+			const pct = pctOf({ x: faceX, y: faceY }, board);
+			const x = clampReach(pct.left);
+			const y = clampReach(pct.top);
 			drag.spot = { x, y };
+			// WITH ARRANGE ON, the forces carry them, and the web follows the hand (`_paintForces`).
+			if (this._forces) { this._forces.hold({ [drag.id]: drag.spot }); return; }
 			this._preview(drag, { x, y });
 		}
 
@@ -494,33 +901,72 @@ export function createRelmapCanvasLayer() {
 				r: board.r, fans: drag.fans, only: new Set([drag.id]), boardWidthPx: board.width,
 				painted: drag.painted, scales: plan.scales,
 			});
-			for (const shape of shapes) {
-				const edge = plan.edges.find(one => one.id === shape.id);
-				if (!edge) continue;
-				const { spot: words, ...drawn } = edgeGeometry(shape, board);
-				Object.assign(edge, drawn);
-				if (edge.caption && words) Object.assign(edge.caption, words);
-			}
+			this._placeEdges(shapes);
 			if (drag.groups.size) {
-				const outlines = groupShapes(graph, board, {
+				this._placeOutlines(groupShapes(graph, board, {
 					only: drag.groups, wordScale: plan.scales.word, unnamed: localize("stonetop.relmap.groups.unnamed"),
-				});
-				for (const { id, outline } of outlines) {
-					const group = plan.groups.find(one => one.id === id);
-					if (!group) continue;
-					const { nameAt, ...box } = outlineGeometry(outline, board);
-					Object.assign(group, box);
-					Object.assign(group.name, nameAt);
-				}
+				}));
 			}
 			graphics.redrawMoving();
 		}
 
-		async _onDragLeftDrop(_event) {
+		/** Lines worked out again (`edgeShapes`), written into the plan: each stroke and its words. */
+		_placeEdges(shapes) {
+			const { plan } = this;
+			const edges = new Map(plan.edges.map(edge => [edge.id, edge]));
+			for (const shape of shapes) {
+				const edge = edges.get(shape.id);
+				if (!edge) continue;
+				const { spot: words, ...drawn } = edgeGeometry(shape, plan.board);
+				Object.assign(edge, drawn);
+				if (edge.caption && words) Object.assign(edge.caption, words);
+			}
+		}
+
+		/** Outlines worked out again (`groupShapes`), written into the plan: each box and its name. */
+		_placeOutlines(outlines) {
+			const { plan } = this;
+			const groups = new Map(plan.groups.map(group => [group.id, group]));
+			for (const { id, outline } of outlines) {
+				const group = groups.get(id);
+				if (!group) continue;
+				const { nameAt, ...box } = outlineGeometry(outline, plan.board);
+				Object.assign(group, box);
+				Object.assign(group.name, nameAt);
+			}
+		}
+
+		async _onDragLeftDrop(event) {
+			// ⚠ WHERE IT WAS LET GO, which the last move may not have reached: core sends the moves of a drag
+			// a frame apart, and the pointer's last stretch arrives with the drop alone. A line drawn onto a
+			// face ended on the paper short of it, and drew nothing.
+			if (this._drag && event?.interactionData?.destination) this._onDragLeftMove(event);
 			const drag = this._drag;
 			this._drag = null;
+			if (drag?.kind === "band") {
+				this.graphics?.showBand(null);
+				this.cursor = "default";
+				if (drag.to) await this._link(drag.id, drag.to);
+				else this.refresh();
+				return;
+			}
+			if (drag?.kind === "box") {
+				this.graphics?.showBox(null);
+				this.cursor = "crosshair";
+				const { left, top, right, bottom } = drag.box;
+				// A box too small to mean anything is a slip, not a group of nobody.
+				if (Math.abs(right - left) * this._zoom() < 4 && Math.abs(bottom - top) * this._zoom() < 4) return;
+				await this._group(drag.box);
+				return;
+			}
+			if (drag?.kind === "resize") {
+				await this._endResize(drag);
+				return;
+			}
 			this.cursor = "grab";
-			if (!drag?.spot) { this.refresh(); return; }
+			if (!drag?.spot) { if (this._forces) this._forces.release(); else this.refresh(); return; }
+			// WITH ARRANGE ON, put down where they were let go, in the forces: nothing is written until Keep.
+			if (this._forces) { this._forces.place({ [drag.id]: drag.spot }); return; }
 			// HELD AS LANDING until the server has it: a remote write arriving in between would
 			// otherwise draw the person back where the drag began, for a frame, and then here again.
 			this._landing.set(drag.id, drag.spot);
@@ -536,9 +982,258 @@ export function createRelmapCanvasLayer() {
 
 		_onDragLeftCancel(_event) {
 			if (!this._drag) return;
+			const drag = this._drag;
+			const kind = drag.kind;
 			this._drag = null;
 			this.cursor = "default";
+			this.graphics?.showBand(null);
+			this.graphics?.showBox(null);
+			if (kind === "move" && this._forces) this._forces.release({ [drag.id]: drag.from });
+			else if (kind === "move" || kind === "resize") this.refresh();
+			else this.graphics?.setLit(null);
+		}
+
+		// ── A group's corner dragged ─────────────────────────────────────
+
+		/** The corner of the group whose bar is up under a canvas point, or null. Not with Arrange on. */
+		_gripAt(point) {
+			if (this._forces || !this.bars?.group?.isOpen || !this.frame) return null;
+			return this.graphics?.gripAt?.(toBoard(point, this.frame)) ?? null;
+		}
+
+		/**
+		 * A press on a held group's corner starts resizing it, worked out as the window works it out
+		 * (`groupResize`), against the board as stored when the press began.
+		 */
+		_startResize(origin) {
+			const corner = this._gripAt(origin);
+			const id = corner ? this.bars.group.id : null;
+			if (!id) return false;
+			const state = groupResizeState(this._stored(), this.plan.board, {
+				scales: this.plan.scales, unnamed: localize("stonetop.relmap.groups.unnamed"),
+			});
+			if (!state.shapes.has(id)) return false;
+			// The people's own size (their labels) as painted, read ONCE: the move runs every frame of the drag.
+			this._drag = { kind: "resize", id, corner, state, resize: null, floor: this._graph() };
+			// Every outline moves with it: a group drawn round this one grows with it.
+			this.graphics.beginMoving({ edges: [], groups: this.plan.groups.map(group => group.id) });
+			this.cursor = cornerCursor(corner);
+			return true;
+		}
+
+		/** One frame of a resize: every outline where the new size puts it. */
+		_previewResize(drag) {
+			const { plan, graphics } = this;
+			if (!plan || !graphics) return;
+			this._placeOutlines(groupsResized(drag.state, drag.id, drag.resize));
+			graphics.redrawMoving();
+		}
+
+		/** The corner let go of: the group keeps that size, and anybody the corner crossed leaves it, in one write. */
+		async _endResize(drag) {
+			this.cursor = "grab";
+			const doc = this.board?.doc;
+			const write = doc ? groupResizeWrite(drag.state, readGraph(doc), drag.id, drag.resize) : null;
+			if (write?.empty) ui.notifications?.info?.(localize("stonetop.relmap.groups.resizeEmpty"));
+			if (!write?.patch) { this.refresh(); return false; }
+			const written = await this.writeEdit(write.patch, {
+				label: localize("stonetop.relmap.history.resizedGroup"), onto: { kind: "groups", id: drag.id },
+			});
+			if (!written) this.refresh();
+			return written;
+		}
+
+		// ── Arrange ──────────────────────────────────────────────────────
+		//
+		// The window's Arrange (relmap/relmap-forces.js), on the canvas: every line pulls its two people
+		// together and everybody pushes everybody else away, ON THIS READER'S SCREEN ONLY until Keep, which
+		// writes the layout as one step of their undo. Put back, or the tool again, drops it.
+
+		/** Arrange on or off, from the Scene controls' switch. Off puts everybody back, nothing written. */
+		setForces(on, { quiet = false } = {}) {
+			if (on) {
+				this._startForces();
+				// ⚠ CORE LIGHTS THE SWITCH BEFORE ASKING: where Arrange could not start (nothing drawn yet, the
+				// board gone, no right to edit it), it is put out again rather than left lit over nothing.
+				if (!this._forces) this._syncForcesTool(false);
+				return;
+			}
+			if (!this._forces) return;
+			this._stopForces();
+			if (!quiet) ui.notifications?.info?.(localize("stonetop.relmap.forces.putBack"));
+		}
+
+		_startForces() {
+			if (this._forces || !this.board?.doc || !this.plan || !this.canEdit) return;
+			const stored = this._stored();
+			this._forces = new ForcesSession(stored, this._metrics(stored), {
+				pull: getPull(),
+				still: prefersReducedMotion(),
+				host: () => globalThis,
+				paint: () => this._paintForces(),
+				rest: () => this.refresh(),
+			});
+			this._forcesFans = null;
+			this._showForces(true);
+			this._forces.run();
+		}
+
+		_stopForces() {
+			const forces = this._forces;
+			if (!forces) return;
+			this._forces = null;
+			forces.stop();
+			this._showForces(false);
 			this.refresh();
+		}
+
+		/** Arrange's bar and the Scene controls' switch up or down with it; the group corners hidden while on. */
+		_showForces(on) {
+			if (on) {
+				this.graphics?.setGripsShown(false);
+				this._bars().showForces(true);
+			} else {
+				this.bars?.showForces(false);
+			}
+			this._syncForcesTool(on);
+		}
+
+		/** The Scene controls' switch kept in step with Arrange, however it was turned on or off. */
+		_syncForcesTool(on) {
+			const tool = globalThis.ui?.controls?.controls?.[RELMAP_LAYER]?.tools?.[TOOLS.forces];
+			if (!tool || tool.active === on) return;
+			tool.active = on;
+			globalThis.ui?.controls?.render?.();
+		}
+
+		/** A press on Arrange's bar: the Pull dial, Put back or Keep. */
+		_forceAction(action, button) {
+			if (action === "forcesback") { this.setForces(false); return; }
+			if (action === "forceskeep") { this._keepForces(); return; }
+			if (action !== "pull") return;
+			const { was, next } = stepPull(Number(button?.dataset?.relmapStep) || 0);
+			this.bars?.paintPull(next);
+			if (next !== was) this._forces?.setPull(next);
+		}
+
+		/**
+		 * Keep: write everybody the forces have moved, as ONE step of this reader's undo, and stop. Paused
+		 * rather than thrown away until the write lands: a write refused brings the same layout back on.
+		 */
+		async _keepForces() {
+			const forces = this._forces;
+			if (!forces) return false;
+			// The board as the document has it NOW, so somebody another reader moved meanwhile is pinned where
+			// they were put and not written over.
+			const stored = this._stored();
+			forces.feed(stored, this._metrics(stored));
+			const moved = movesPatch(stored, forces.moved());
+			if (!moved) {
+				this._stopForces();
+				ui.notifications?.info?.(localize("stonetop.relmap.forces.keptNothing"));
+				return false;
+			}
+			const { ids, patch } = moved;
+			// Held where the forces put them until the server has it, so the board does not flash back.
+			for (const [id, spot] of moved.spots) this._landing.set(id, spot);
+			this._forces = null;
+			forces.stop();
+			this._showForces(false);
+			let written = false;
+			try {
+				written = await this.writeEdit(patch, {
+					label: localize("stonetop.relmap.history.forces"), onto: { kind: "nodes", ids },
+				});
+			} finally {
+				for (const id of ids) this._landing.delete(id);
+			}
+			if (written) {
+				ui.notifications?.info?.(format(ids.length === 1 ? "stonetop.relmap.forces.keptOne" : "stonetop.relmap.forces.kept", { count: ids.length }));
+				this.refresh();
+				return true;
+			}
+			// THE SAME FORCES BACK, unless the reader has moved on since.
+			if (!this._forces && this.board?.doc && this.active) {
+				this._forces = forces;
+				forces.resume();
+				this._showForces(true);
+				ui.notifications?.warn?.(localize("stonetop.relmap.forces.keepFailed"));
+			}
+			this.refresh();
+			return false;
+		}
+
+		/**
+		 * One frame of Arrange: every face where the forces have them, and every line and outline worked out
+		 * again round them, without a repaint (the drag preview's way, for everybody at once). The words are
+		 * moved, not set again. A full repaint comes when the web is at rest.
+		 */
+		_paintForces() {
+			const { plan, graphics } = this;
+			const forces = this._forces;
+			if (!forces || !plan || !graphics || graphics.destroyed) return;
+			if (!graphics.moving) {
+				graphics.beginMoving({ edges: plan.edges.map(edge => edge.id), groups: plan.groups.map(group => group.id) });
+			}
+			// The board as stored is the last paint's (`_shown`), fed to the forces there: only where they have
+			// everybody now is new this frame, so the document is not read and normalized again per frame.
+			const stored = this._shown?.stored ?? this._stored();
+			const graph = this._graph(stored);
+			this._shown = { stored, graph };
+			const board = plan.board;
+			for (const node of plan.nodes) {
+				const at = graph.nodes?.[node.id];
+				if (!at) continue;
+				const px = pxOf({ left: at.x, top: at.y }, board);
+				node.x = px.x;
+				node.y = px.y;
+				graphics.placePerson(node.id, px.x, px.y);
+			}
+			this._forcesFans ??= fanIndexes(graph);
+			const painted = new Map([...plan.shapes].map(([id, shape]) => [id, shape.paintedPx ?? null]).filter(([, px]) => px));
+			const shapes = edgeShapes(graph, { r: board.r, fans: this._forcesFans, boardWidthPx: board.width, painted, scales: plan.scales });
+			this._placeEdges(shapes);
+			for (const shape of shapes) {
+				// Kept, so a bar over this line goes with it (`SceneBars#follow`).
+				shape.paintedPx = plan.shapes.get(shape.id)?.paintedPx ?? null;
+				plan.shapes.set(shape.id, shape);
+			}
+			this._placeOutlines(groupShapes(graph, board, { wordScale: plan.scales.word, unnamed: localize("stonetop.relmap.groups.unnamed") }));
+			graphics.redrawMoving();
+			this.bars?.follow();
+		}
+
+		// ── An actor dropped on the board ────────────────────────────────
+
+		/**
+		 * An actor dragged from the sidebar and dropped on the canvas WITH THE MAP'S TOOLS PICKED: put on the
+		 * map where it landed, as a drop on the window's board does, rather than made a token. With any other
+		 * tools picked core makes its token, as ever.
+		 *
+		 * @returns {boolean}  false where this layer took the drop, which tells core not to make a token.
+		 */
+		dropData(data) {
+			if (!this.active || data?.type !== "Actor" || !this.board?.doc || !this.frame || !this.plan) return true;
+			if (!this.canEdit) return true;
+			const at = toBoard({ x: Number(data.x) || 0, y: Number(data.y) || 0 }, this.frame);
+			const pct = pctOf(at, this.plan.board);
+			const spot = { left: clampReach(pct.left), top: clampReach(pct.top) };
+			this._dropActor(data.uuid, spot);
+			return false;
+		}
+
+		async _dropActor(uuid, spot) {
+			const actor = uuid ? await globalThis.fromUuid?.(uuid) : null;
+			const doc = this.board?.doc;
+			if (!actor || !doc) return false;
+			const graph = readGraph(doc);
+			if (onBoard(graph, actor.uuid)) {
+				ui.notifications?.info?.(format("stonetop.relmap.alreadyHere", { name: actor.name }));
+				return false;
+			}
+			const seated = personFor(graph, actor, spot);
+			if (!seated) return false;
+			return this.writeEdit(seated.patch, { label: seated.label, graph });
 		}
 
 		/**
@@ -547,18 +1242,37 @@ export function createRelmapCanvasLayer() {
 		 * from either view.
 		 */
 		async _writeMove(id, spot) {
+			return this.writeEdit(nodePatch(id, { x: clampReach(spot.x), y: clampReach(spot.y) }), {
+				label: localize("stonetop.relmap.history.moved"), onto: { kind: "nodes", id }, failed: "stonetop.relmap.scene.writeFailed",
+			});
+		}
+
+		/**
+		 * One edit to the board, as the window's `_write` makes it: kept by the board's history until it
+		 * lands (so an undo from any view waits for it), refused where what it is about has gone since
+		 * (`onto`: a person, a line or a group another reader has taken off), and remembered as one step.
+		 *
+		 * @param {object} patch
+		 * @param {object} [opts]
+		 * @param {string} [opts.label]  the history's words for it.
+		 * @param {string} [opts.coalesce]  a burst of writes to one thing that is one step.
+		 * @param {{kind: string, id?: string, ids?: string[]}} [opts.onto]
+		 * @param {object} [opts.graph]  the board as read just before, where the caller has it.
+		 * @param {string} [opts.failed]  the key of what to say if it cannot be written.
+		 */
+		async writeEdit(patch, { label = "", coalesce = "", onto = null, graph: read = null, failed = "stonetop.relmap.scene.changeFailed" } = {}) {
 			const doc = this.board?.doc;
-			if (!doc) return false;
-			const history = historyFor(doc);
-			return history.track((async () => {
-				const graph = readGraph(doc);
-				if (!graph.nodes?.[id]) return false;
-				const patch = nodePatch(id, { x: clampReach(spot.x), y: clampReach(spot.y) });
+			if (!doc || !patch) return false;
+			return historyFor(doc).track((async () => {
+				const graph = read ?? readGraph(doc);
+				if (ontoGone(graph, onto)) return false;
 				try {
-					return await applyRemembered(doc, patch, { graph, label: localize("stonetop.relmap.history.moved") });
+					return await applyRemembered(doc, patch, {
+						graph, label: label || localize("stonetop.relmap.history.change"), coalesce,
+					});
 				} catch (err) {
-					console.warn("Stonetop | relationship map: a move on the Scene could not be written", err);
-					ui.notifications?.error?.(localize("stonetop.relmap.scene.writeFailed"));
+					console.warn("Stonetop | relationship map: an edit on the Scene could not be written", err);
+					ui.notifications?.error?.(localize(failed));
 					return false;
 				}
 			})());
@@ -588,6 +1302,12 @@ export function createRelmapCanvasLayer() {
 		async stepHistory(way) {
 			const doc = this.board?.doc;
 			if (!doc) return false;
+			// ⚠ NOT WITH ARRANGE ON, as in the window: the step on top is an older change to the whole table's
+			// map, not the layout the reader is watching move.
+			if (this._forces) {
+				ui.notifications?.info?.(localize("stonetop.relmap.forces.noUndo"));
+				return false;
+			}
 			const history = historyFor(doc);
 			return history.step(async () => {
 				// Whatever an open window on this board is holding back goes down first, as the window's
@@ -599,7 +1319,7 @@ export function createRelmapCanvasLayer() {
 						return await history.track(applyPatch(doc, patch));
 					} catch (err) {
 						console.warn("Stonetop | relationship map: an undo on the Scene could not be written", err);
-						ui.notifications?.error?.(localize("stonetop.relmap.scene.writeFailed"));
+						ui.notifications?.error?.(localize("stonetop.relmap.scene.changeFailed"));
 						return false;
 					}
 				});
@@ -627,7 +1347,9 @@ export function createRelmapCanvasLayer() {
 
 		/** A write somewhere that may change what is drawn: drawn again shortly, once for a burst. */
 		queueRefresh() {
-			if (!sceneBoardOf(canvas?.scene)) return;
+			// A Scene with no board has nothing to draw, unless a board is still drawn on it: the one just
+			// taken off it, which `refresh` takes away.
+			if (!sceneBoardOf(canvas?.scene) && !this.graphics) return;
 			// While the canvas is still being drawn, kept for `settle` rather than drawn twice.
 			if (this._settling) { this._missed = true; return; }
 			this._repaint();
@@ -702,9 +1424,21 @@ export function installSceneBoardHooks() {
 	Hooks.on("updateScene", (scene, changed) => {
 		if (scene?.id !== globalThis.canvas?.scene?.id || !showsOtherBoard(changed)) return;
 		layer()?.queueRefresh();
+		if (!sceneBoardOf(scene)) leaveRelmapControl();
 		ui.controls?.render?.({ reset: true });
 	});
+	// A SCENE GOING with the map's tools picked: off them now, while core still has the group. The Scene
+	// after it may have no board, or there may be no Scene at all (core's blank canvas), and core
+	// rebuilds its controls for either without asking a layer first. See the layer's `activate`.
+	// Arrange is put back quietly first: the reader went to another Scene, they did not turn it off, and
+	// leaving the group (`_deactivate`) would otherwise tell them so.
+	Hooks.on("canvasTearDown", () => {
+		layer()?.setForces(false, { quiet: true });
+		leaveRelmapControl();
+	});
 	Hooks.on("canvasPan", () => layer()?.onPan());
+	// An actor dropped on the board with the map's tools picked joins the map instead of becoming a token.
+	Hooks.on("dropCanvasData", (_canvas, data) => layer()?.dropData(data) ?? true);
 	Hooks.on("canvasReady", () => {
 		// ONE HANDLER FOR THE LIFE OF THE PAGE: core keeps every one it is given and has no way to take
 		// one back, and refuses the same function twice, so this is safe across every Scene change.
@@ -720,12 +1454,29 @@ const BOOKKEEPING = new Set(["named", "shared"]);
 /**
  * Does a Scene update change which board it shows: the flag put on, taken off or replaced, or its map
  * or page changed? Not a write of `BOOKKEEPING` alone.
+ *
+ * ⚠ TAKEN OFF IS SPELLED TWO WAYS: `-=board` on v13, and on v14 the bare key holding a ForcedDeletion,
+ * an object with no keys of its own. Read as a flag, that one wrote nothing but bookkeeping, and a
+ * board taken off the Scene that is up stayed drawn, with the map's tools still in the controls.
  */
 export function showsOtherBoard(changed) {
 	if (!touchesFlag(changed, SCENE_BOARD_FLAG)) return false;
 	const said = changed?.flags?.[SYSTEM_ID]?.[SCENE_BOARD_FLAG];
-	if (!said || typeof said !== "object") return true;
+	if (!said || typeof said !== "object" || deletionTarget(SCENE_BOARD_FLAG, said)) return true;
 	return Object.keys(said).some(key => !BOOKKEEPING.has(key.replace(/^-=/, "")));
+}
+
+/**
+ * Core's Scene controls moved off the map's group, onto Tokens, if the map's group is the one picked.
+ *
+ * ⚠ BEFORE THE GROUP LEAVES CORE'S LIST, never after. The group is offered only on a Scene showing a
+ * board (`prepareSceneControls`), and core, rebuilding its controls (`render({ reset: true })`), falls
+ * back to the group that was picked when the one asked for is gone: with that gone too, it threw
+ * reading the tools of nothing. Core's own groups are on every Scene, so core never meets this.
+ */
+function leaveRelmapControl() {
+	const controls = globalThis.ui?.controls;
+	if (controls?.control?.name === RELMAP_LAYER) controls.activate({ control: "tokens" });
 }
 
 /** Core's mouse-move loop, handed to whichever layer is on the canvas now. */

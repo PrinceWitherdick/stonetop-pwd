@@ -4408,7 +4408,7 @@
         "show": "Show on a Scene",
         "cannotMake": "This board is not on a Scene yet, and only someone who may make Scenes can put it on one.",
         "control": "Relationship map",
-        "arrange": "Move people. Drag a portrait to move it; double-click it to open the sheet.",
+        "arrange": "Move and edit. Drag a portrait, or the name under it, to move them; double-click a portrait for the sheet. Click a line, a group, or the name under a portrait to change it; drag a group's corners to resize it. Drop an actor from the sidebar to put them on the map.",
         "captions": "Show what the lines say",
         "window": "Open this board in its window, to edit it",
         "noBoard": "The board this Scene shows has been deleted, or is not shared with you.",
@@ -4418,7 +4418,12 @@
         "noCanvas": "The game canvas is turned off on this computer (Disable Game Canvas, in Foundry's settings), so a board cannot be shown on a Scene here.",
         "showFailed": "This board could not be shown on a Scene. Try again, or ask your GM to check the Scene.",
         "redoKey": "Redo on a map's Scene",
-        "redoKeyHint": "On a Scene showing a relationship map, with the map's tools picked: do again what Ctrl+Z took back."
+        "redoKeyHint": "On a Scene showing a relationship map, with the map's tools picked: do again what Ctrl+Z took back.",
+        "lines": "Draw lines: drag from one portrait to another, or click one and then the other.",
+        "group": "Group: drag a box round some people to put them in a new group.",
+        "boards": "Boards of this map",
+        "boardGo": "Go to this board's Scene",
+        "changeFailed": "That change could not be saved. Try it again, or ask your GM to check your permissions."
       },
       "inkLightened": "{chose} was too dark to follow on this map, so this line is drawn in {used}."
     },

@@ -14,7 +14,7 @@
 
 import {
 	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_PX, RELMAP_HEAD_PX,
-	boardMetrics, captionSize, edgeLabelAnchor, gapRuns, groupShapes,
+	boardMetrics, captionRoomPx, captionSize, edgeLabelAnchor, gapRuns, groupShapes, pxOf,
 } from "../utils/relmap-geometry.js";
 import {
 	RELMAP_DASH_DEFAULT, RELMAP_SIDE_DEFAULT, fanIndexes, isChipImage, readChipIcon,
@@ -26,10 +26,6 @@ import { cutForCaption, edgeShapes, fitCaption } from "../utils/relmap-edges.js"
 /** The chip layout of somebody wearing none, as the window reads it. */
 const NO_CHIPS = Object.freeze({ rows: [], hidden: [] });
 
-/** A point in the sheet's percentages, in its pixels. */
-export function pxOf({ left = 0, top = 0 } = {}, board) {
-	return { x: (Number(left) * board.width) / 100, y: (Number(top) * board.height) / 100 };
-}
 
 /**
  * A line's painted pieces (`gapRuns` of a shape's `cuts`), as quadratics in board pixels. Taken as the
@@ -88,8 +84,7 @@ export function boardPlan(graph, {
 } = {}) {
 	const board = boardMetrics(Object.keys(graph?.nodes ?? {}).length);
 	const paint = { grounds };
-	const headPx = RELMAP_HEAD_PX * scales.head;
-	const plainPx = Number(basePx) > 0 ? Number(basePx) : RELMAP_CAPTION_PX * scales.word;
+	const { headPx, plainPx } = planPx(scales, basePx);
 	const shapes = edgeShapes(graph, {
 		r: board.r, fans: fanIndexes(graph), spread: true, boardWidthPx: board.width, scales,
 	});
@@ -138,9 +133,7 @@ export function boardPlan(graph, {
 			...inkPaint(edge.ink, paint),
 			dash: edge.dash && edge.dash !== RELMAP_DASH_DEFAULT ? edge.dash : "",
 			...drawn,
-			caption: spot && edge.label
-				? { text: shape.fitted ?? edge.label, ...spot, px: shape.capPx > 0 ? shape.capPx : plainPx }
-				: null,
+			caption: captionOf(shape, spot, plainPx),
 		});
 	}
 
@@ -159,6 +152,55 @@ export function boardPlan(graph, {
 	);
 
 	return { board, scales, nodes, edges, groups, shapes: new Map(shapes.map(s => [s.id, s])) };
+}
+
+/** The arrowheads' size and a plain caption's on this board, in board pixels, by the reader's weights. */
+function planPx(scales, basePx) {
+	return {
+		headPx: RELMAP_HEAD_PX * scales.head,
+		plainPx: Number(basePx) > 0 ? Number(basePx) : RELMAP_CAPTION_PX * scales.word,
+	};
+}
+
+/** A plan's caption for one line: the words that fit, where they sit, and what they are set in. Null for none. */
+function captionOf(shape, spot, plainPx) {
+	const label = shape.edge?.label;
+	return spot && label ? { text: shape.fitted ?? label, ...spot, px: shape.capPx > 0 ? shape.capPx : plainPx } : null;
+}
+
+/**
+ * ONE LINE'S WORDS CHANGED AS THEY ARE TYPED, worked into a drawn plan in place: the caption fitted and
+ * seated again, and its stroke re-cut for exactly those words, with nothing else on the board touched.
+ * The window's `_sayLine`. Where the words sit along the line is kept; a line with nothing written on
+ * it yet takes its middle. Nothing is spread: the repaint after the write puts every caption right.
+ *
+ * @param {object} plan  from `boardPlan`, as drawn.
+ * @param {string} id
+ * @param {string} said
+ * @param {object} opts
+ * @param {(text: string, px: number) => number} opts.measure  as `boardPlan`'s.
+ * @param {number} [opts.basePx]  as `boardPlan`'s.
+ * @returns {object|null}  the plan's edge, updated; null where the line is not drawn.
+ */
+export function sayOnPlan(plan, id, said, { measure, basePx = null }) {
+	const shape = plan?.shapes?.get(id);
+	const edge = plan?.edges?.find(one => one.id === id);
+	if (!shape?.curve || !edge) return null;
+	const { board } = plan;
+	const { headPx, plainPx } = planPx(plan.scales, basePx);
+	shape.edge = { ...shape.edge, label: said };
+	if (said) {
+		shape.anchor ??= shape.mid;
+		shape.labelMax ??= Math.round(captionRoomPx(shape.curve, { boardWidthPx: board.width }));
+		seatMeasured(shape, { board, measure, basePx: plainPx, headPx });
+	} else {
+		// Nothing written: the line heals where the words were.
+		Object.assign(shape, { anchor: null, size: null, fitted: null, paintedPx: null });
+		shape.cuts = shape.unbrokenCuts;
+		shape.d = shape.unbroken;
+	}
+	const { spot, ...drawn } = edgeGeometry(shape, board);
+	return Object.assign(edge, drawn, { caption: captionOf(shape, spot, plainPx) });
 }
 
 /**
