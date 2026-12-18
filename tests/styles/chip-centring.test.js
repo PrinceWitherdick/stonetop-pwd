@@ -103,11 +103,12 @@ describe("labels in whole-pixel boxes snap their baseline", () => {
 		expect(ownRule(MAIN, ".stonetop-person-picker-chip")).toMatch(/line-height:\s*1\.5em;\s*line-height:\s*round\(1\.5em, 1px\)/);
 	});
 
-	it("both footer buttons' words are a <span>, which is what takes the trim", () => {
+	// The confirm, Cancel, and the relationship map's "New person" (`aside`) where it is asked for.
+	it("every footer button's words are a <span>, which is what takes the trim", () => {
 		const foot = readRepo("templates/dialogs/person-picker.hbs").match(/<footer[\s\S]*?<\/footer>/)[0];
 		const buttons = [...foot.matchAll(/<button\b[\s\S]*?<\/button>/g)].map(m => m[0]);
-		expect(buttons).toHaveLength(2);
-		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.\w+\}\}<\/span>/);
+		expect(buttons).toHaveLength(3);
+		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.[\w.]+\}\}<\/span>/);
 	});
 });
 

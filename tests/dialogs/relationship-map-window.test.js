@@ -67,6 +67,7 @@ const { RelationshipMapWindow, openRelationshipMap } =
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
 const { forgetAllHistory } = await import("../../module/relmap/relmap-history.js");
+const { PICKED_ASIDE } = await import("../../module/dialogs/PersonPickerDialog.js");
 const { dropNodePatch, edgePatch, nodePatch } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_SEAT_MIN } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_REACH_MAX, RELMAP_REACH_MIN } = await import("../../module/utils/relmap-geometry.js");
@@ -2646,22 +2647,46 @@ describe("making a new person from the board", () => {
 			const { app, entry } = windowFor();
 			await app._createPerson(async () => NEWCOMER);
 			expect(entry.updates).toHaveLength(1);
-			app._createPerson = vi.fn();
-			await app._onToolClick({ currentTarget: { dataset: { relmapAction: "create" } } });
-			expect(app._createPerson).toHaveBeenCalled();
 		});
 
-		// A world whose GM revoked the grant: the button is not rendered, and the tool refuses anyway.
+		// THROUGH ADD SOMEONE: the chooser is offered "New person", and pressing it makes and seats.
+		it("offers New person in the Add someone chooser and makes the person it asks for", async () => {
+			asPlayer();
+			globalThis.Actor = { canUserCreate: () => true };
+			globalThis.game.actors = { contents: [{ uuid: "Actor.other", name: "Other", type: "npc" }] };
+			const { app, entry } = windowFor();
+			const pick = vi.fn(async () => PICKED_ASIDE);
+			const create = vi.fn(async () => NEWCOMER);
+			await app._addPerson(pick, create);
+			expect(pick).toHaveBeenCalledWith(expect.objectContaining({ canCreate: true }));
+			expect(create).toHaveBeenCalled();
+			expect(entry.updates).toHaveLength(1);
+		});
+
+		// Everyone already seated: the chooser would be empty, so the press goes straight to making one.
+		it("goes straight to making somebody when there is nobody left to add", async () => {
+			asPlayer();
+			globalThis.Actor = { canUserCreate: () => true };
+			globalThis.game.actors = { contents: [] };
+			const { app, entry } = windowFor();
+			const pick = vi.fn();
+			await app._addPerson(pick, async () => NEWCOMER);
+			expect(pick).not.toHaveBeenCalled();
+			expect(entry.updates).toHaveLength(1);
+		});
+
+		// A world whose GM revoked the grant: the chooser offers no New person, and the method refuses anyway.
 		it("does nothing for somebody who may not create actors, from the method or the button", async () => {
 			asPlayer();
 			globalThis.Actor = { canUserCreate: () => false };
 			const { app, entry } = windowFor();
 			const create = vi.fn(async () => NEWCOMER);
 			await app._createPerson(create);
-			app._createPerson = vi.fn();
-			await app._onToolClick({ currentTarget: { dataset: { relmapAction: "create" } } });
+			globalThis.game.actors = { contents: [{ uuid: "Actor.other", name: "Other", type: "npc" }] };
+			const pick = vi.fn(async () => PICKED_ASIDE);
+			await app._addPerson(pick, create);
+			expect(pick).toHaveBeenCalledWith(expect.objectContaining({ canCreate: false }));
 			expect(create).not.toHaveBeenCalled();
-			expect(app._createPerson).not.toHaveBeenCalled();
 			expect(entry.updates).toEqual([]);
 		});
 	});

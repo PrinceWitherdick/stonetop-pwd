@@ -86,6 +86,7 @@ import { playbookSlug } from "../utils/playbook-slug.js";
 import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
 import { pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
+import { PICKED_ASIDE } from "./PersonPickerDialog.js";
 import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
 import { attachApp, canDetach, detachApp, hereRenderOptions, hostWindow, notifyNear } from "../utils/detached-window.js";
@@ -335,13 +336,9 @@ const TOOLS = Object.freeze({
 	// loud what they took back. See `_stepHistory`.
 	undo: { needsEdit: true, run: app => app._stepHistory("back") },
 	redo: { needsEdit: true, run: app => app._stepHistory("forward") },
+	// "Add someone", which is also the way to MAKE somebody: the chooser carries "New person" for
+	// whoever may create actors. See `_addPerson`.
 	add: { needsEdit: true, run: app => app._addPerson() },
-	// MAKING SOMEBODY WHO DOES NOT EXIST YET, and seating them. Behind a SECOND gate as well as the
-	// edit one: Foundry's ACTOR_CREATE, and NOT isGM (the user's call -- players make the people on
-	// their map too). This system grants that permission to players once per world
-	// (Ready.js#_ensurePlayerActorCreationGrant), which is what already lets a background's neighbors
-	// be made on a player's client; a GM who has since revoked it gets a map where only they may.
-	create: { needsEdit: true, needsActorCreate: true, run: app => app._createPerson() },
 	// A GROUP ROUND SOME PEOPLE: the selection at once, or a box drawn on the next drag. See `_groupTool`.
 	group: { needsEdit: true, run: app => app._groupTool() },
 	// DRAWING LINES FROM ANY FACE, not only the small handle on its rim. See `_lineTool`.
@@ -842,11 +839,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			board: await this._renderBoard(plan, canEdit),
 			addLabel: localize("stonetop.relmap.add"),
 			addHint: localize("stonetop.relmap.addHint"),
-			// Whoever may create actors, for the reason the `create` entry in TOOLS gives; rendered
-			// inside the template's `canEdit` block, so it also needs a board that may be written to.
-			canCreatePerson: mayCreateActors(),
-			createLabel: localize("stonetop.relmap.create"),
-			createHint: localize("stonetop.relmap.createHint"),
 			// DRAWING A GROUP, and the bar a group raises. The bar's words arrive here because it has
 			// no i18n in it; see utils/relmap-group-bar.js.
 			groupLabel: localize("stonetop.relmap.groups.tool"),
@@ -5687,16 +5679,32 @@ export class RelationshipMapWindow extends StonetopDialog {
 	async _onToolClick(ev) {
 		const tool = TOOLS[ev.currentTarget.dataset.relmapAction];
 		if (!tool || (tool.needsEdit && !this.canEdit) || (tool.needsAddMap && !this.canAddMap)) return;
-		if (tool.needsActorCreate && !mayCreateActors()) return;
 		return tool.run(this, ev.currentTarget);
 	}
 
-	async _addPerson() {
+	/**
+	 * "Add someone": the chooser, and through it "New person".
+	 *
+	 * MAKING SOMEBODY NEW IS ONE OF ITS ANSWERS. The chooser's footer carries "New person" for whoever
+	 * may create actors (Foundry's ACTOR_CREATE, and NOT isGM: players make the people on their map
+	 * too; this system grants that permission to players once per world,
+	 * Ready.js#_ensurePlayerActorCreationGrant, and a GM who has since revoked it gets a map where only
+	 * they may), and pressing it hands over to `_createPerson`. It used to be a button of its own on the
+	 * window's footer, which ran out of room.
+	 *
+	 * ⚠ NOBODY LEFT TO OFFER IS NOT A DEAD END for such a reader: with every actor already seated the
+	 * chooser has nothing to show, so the press goes straight to making somebody new. Anybody else is
+	 * told everyone is already on.
+	 *
+	 * `pick` and `create` are the seams the tests use.
+	 */
+	async _addPerson(pick = pickPersonToAdd, create = null) {
 		// Who is on a board already, by the actor they stand for: asked before the chooser and again after.
 		const uuidsOn = board => new Set(Object.values(board.nodes).map(n => n.uuid).filter(Boolean));
 		const doc = this.boardDoc;
 		const graph = readGraph(doc);
 		const already = uuidsOn(graph);
+		const canCreate = mayCreateActors();
 		// ⚠ ONLY WHO THIS READER CAN SEE (`visible`: Limited or better, everybody for a GM), the same
 		// people the Actors sidebar shows them and so the same people they could drag on. Every actor in
 		// the world reaches every client, so without this a player's chooser named and pictured the NPCs
@@ -5705,15 +5713,21 @@ export class RelationshipMapWindow extends StonetopDialog {
 			.filter(actor => ["character", "npc"].includes(actor.type) && !already.has(actor.uuid)
 				&& actor.visible !== false);
 		if (!actors.length) {
+			if (canCreate) return this._createPerson(create);
 			notifyNear(this, "info", localize("stonetop.relmap.everyoneAdded"));
 			return;
 		}
 		// THE ACTOR RIDES ALONG on each row, and not only their name: it is what sorts the chooser
 		// into the village's own lists (players, residents, neighbours) and what puts each person's
 		// face beside their name. See utils/people-groups.js.
-		const chosen = await pickPersonToAdd({
+		const chosen = await pick({
 			options: actors.map(actor => ({ id: actor.uuid, name: actor.name, actor })),
+			canCreate,
 		});
+		if (chosen === PICKED_ASIDE) {
+			if (this._stillOn(doc)) await this._createPerson(create);
+			return;
+		}
 		// An array, because that window takes as many answers as the reader ticks. Nobody ticked
 		// cannot happen (its button is dead until somebody is), so an empty one means backing out.
 		// Keyed rather than scanned: a reader adding half the village to a board with the rest of it

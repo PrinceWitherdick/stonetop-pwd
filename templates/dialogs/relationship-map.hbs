@@ -1103,23 +1103,12 @@
         <span>{{this.forcesLabel}}</span>
       </button>
 
-      {{!-- MAKING SOMEBODY NEW AND PUTTING THEM ON, for whoever may create actors, players included
-            (see the `create` entry in the window's TOOLS). The sidebar's Person worksheet, then a seat on
-            this board, so a face that does not exist yet is one press rather than a trip to the
-            Actors tab and back through "Add someone".
-
-            BEFORE "ADD SOMEONE" AND UNFILLED. That button keeps the end of the row and the one fill,
-            for the reasons below; this is the rarer press. --}}
-      {{#if canCreatePerson}}
-      <button type="button" class="stonetop-relmap-tool"
-              data-relmap-action="create"
-              data-tooltip="{{this.createHint}}" aria-label="{{this.createHint}}">
-        <i class="fas fa-user-pen" aria-hidden="true"></i>
-        <span>{{this.createLabel}}</span>
-      </button>
-      {{/if}}
-
       {{!-- PUTTING SOMEBODY ON THE BOARD, and the last press on the row.
+
+            ⚠ "NEW PERSON" LIVES INSIDE IT. Making an actor that does not exist yet used to be a
+            button of its own beside this one; it is now the far end of the chooser's footer (for
+            whoever may create actors), which kept the row from running out of room. See
+            `_addPerson`.
 
             LAST, AND FILLED. It is the only thing in this footer that adds to the board rather
             than changing what is already on it, and the only button in the window painted with

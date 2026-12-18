@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import Handlebars from "handlebars";
-import { PersonPickerDialog, pickPerson } from "../../module/dialogs/PersonPickerDialog.js";
+import { PICKED_ASIDE, PersonPickerDialog, pickPerson } from "../../module/dialogs/PersonPickerDialog.js";
 import { frameEl } from "../fakes/frame-dom.js";
 
 // "Who goes on the map?": the window that replaced a single alphabetical column of everybody in
@@ -744,5 +744,36 @@ describe("opening already answered, and options about the whole answer", () => {
 		expect(html.indexOf("stonetop-person-picker-toggles")).toBeLessThan(html.indexOf("stonetop-person-picker-foot"));
 		const root = { querySelector: sel => (sel === '[data-toggle="lineUp"]' ? { checked: false } : null) };
 		expect(dialog._toggleValues(root)).toEqual({ lineUp: false });
+	});
+});
+
+// "NEW PERSON" INSIDE "ADD SOMEONE": the chooser's footer carries a second way out, `aside`, which
+// settles the window on PICKED_ASIDE rather than on anybody. It replaced a button of its own on the
+// map window's footer, which had run out of room.
+describe("the chooser's aside button", () => {
+	const ASIDE = { label: "New person", icon: "fa-user-pen", hint: "Make a new actor" };
+	const asideTemplate = Handlebars.compile(fs.readFileSync(path.resolve(import.meta.dirname, "../../templates/dialogs/person-picker.hbs"), "utf8"));
+	const footer = html => html.match(/<footer[\s\S]*?<\/footer>/)[0];
+
+	it("is drawn first in the footer, unfilled, only when asked for", () => {
+		const foot = footer(asideTemplate({ aside: ASIDE, chooseIcon: "fa-check", chooseLabel: "Add", cancelLabel: "Cancel" }));
+		expect(foot).toContain('data-person-picker="aside"');
+		expect(foot.indexOf('data-person-picker="aside"')).toBeLessThan(foot.indexOf('data-person-picker="choose"'));
+		expect(foot).toContain("New person");
+		expect(foot).toContain("fa-user-pen");
+		expect(foot).toMatch(/class="stonetop-person-picker-aside"/);
+		expect(footer(asideTemplate({ chooseLabel: "Add" }))).not.toContain('data-person-picker="aside"');
+	});
+
+	it("settles the window on PICKED_ASIDE when pressed", () => {
+		const dialog = { _aside: ASIDE, _resolveWith: vi.fn() };
+		PersonPickerDialog.prototype._onButton.call(dialog, "aside", null);
+		expect(dialog._resolveWith).toHaveBeenCalledWith(PICKED_ASIDE);
+	});
+
+	it("does nothing on a chooser that was not given one", () => {
+		const dialog = { _aside: null, _resolveWith: vi.fn() };
+		PersonPickerDialog.prototype._onButton.call(dialog, "aside", null);
+		expect(dialog._resolveWith).not.toHaveBeenCalled();
 	});
 });

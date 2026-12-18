@@ -891,23 +891,10 @@ describe("the window template", () => {
 			.toMatch(/class="stonetop-relmap-tool stonetop-relmap-add"/);
 	});
 
-	// NEW PERSON: whoever may create actors, and only where the board may be written to.
-	it("offers New person only to a reader who may create actors and edit the board", () => {
-		expect(render(context())).not.toContain('data-relmap-action="create"');
-		expect(bar(render(context({ canCreatePerson: true })))).toContain('data-relmap-action="create"');
-		expect(render(context({ canCreatePerson: true, canEdit: false })))
-			.not.toContain('data-relmap-action="create"');
-	});
-
-	// Before "Add someone", which keeps the end of the row and the one fill.
-	it("puts New person before Add someone, unfilled", () => {
-		const row = bar(render(context({ canCreatePerson: true, createLabel: "New person" })));
-		expect(row.indexOf('data-relmap-action="create"'))
-			.toBeLessThan(row.indexOf('data-relmap-action="add"'));
-		expect(row.indexOf('data-relmap-action="create"'))
-			.toBeGreaterThan(row.indexOf('data-relmap-action="redo"'));
-		expect(row).toMatch(/class="stonetop-relmap-tool"\s+data-relmap-action="create"/);
-		expect(row).toContain("New person");
+	// NEW PERSON IS INSIDE ADD SOMEONE now (the chooser's footer), not a button of its own: the row
+	// ran out of room. Pinned so it does not creep back.
+	it("has no New person button of its own on the footer", () => {
+		expect(render(context({ canCreatePerson: true }))).not.toContain('data-relmap-action="create"');
 	});
 
 	// OPENING THE BOARD IN A WINDOW OF ITS OWN, which only a surface that HAS somewhere to pop
@@ -1471,16 +1458,16 @@ describe("the groups on a board", () => {
 		expect(html).toContain(">Unnamed group<");
 	});
 
-	it("offers the group tool to an editor, before New person and Add someone", () => {
+	it("offers the group tool to an editor, before Add someone", () => {
 		const context = {
-			canEdit: true, canCreatePerson: true, groupLabel: "Group", groupHint: "Draw a group",
+			canEdit: true, groupLabel: "Group", groupHint: "Draw a group",
 			inks: [{ key: "rose", name: "Rose" }],
 		};
 		const html = renderWindow(context);
 		const row = html.match(/<div class="stonetop-relmap-foot-tools">[\s\S]*?<\/div>\s*<\/div>/)[0];
 		expect(row).toContain('data-relmap-action="group"');
 		expect(row.indexOf('data-relmap-action="group"')).toBeGreaterThan(row.indexOf('data-relmap-action="redo"'));
-		expect(row.indexOf('data-relmap-action="group"')).toBeLessThan(row.indexOf('data-relmap-action="create"'));
+		expect(row.indexOf('data-relmap-action="group"')).toBeLessThan(row.indexOf('data-relmap-action="add"'));
 		expect(renderWindow({ ...context, canEdit: false })).not.toContain('data-relmap-action="group"');
 	});
 

@@ -89,11 +89,15 @@ export class PersonPickerDialog extends StonetopDialog {
 	 *                                 (to null). For a question whose answer is a preview the reader may
 	 *                                 want to redo, like Print Sheets.
 	 * @param {string} [p.cancelLabel] what the other button says; "Cancel" when not given.
+	 * @param {{label: string, icon?: string, hint?: string}|null} [p.aside]  a second way out of
+	 *                                 the question, at the far end of the footer from the confirm:
+	 *                                 "New person" on "who goes on the map". Pressed, the window
+	 *                                 settles on `PICKED_ASIDE` rather than on anybody.
 	 */
 	constructor({
 		title = "", groups = [], buttonLabel = "", formatLabel = null, icon = "", hint = "",
 		multiple = false, formatManyLabel = null, selected = [], toggles = [], selectAllHint = null,
-		onChoose = null, cancelLabel = "",
+		onChoose = null, cancelLabel = "", aside = null,
 	} = {}, options = {}) {
 		// The title arrives as text rather than as a key (each caller phrases its own question, and
 		// some of them put a name in it). AppV1 runs `this.options.title` through `localize`, which
@@ -110,6 +114,7 @@ export class PersonPickerDialog extends StonetopDialog {
 		this._selectAllHint = selectAllHint ?? localize("stonetop.people.selectAllHint");
 		this._onChoose = typeof onChoose === "function" ? onChoose : null;
 		this._cancelLabel = cancelLabel || localize("stonetop.people.cancel");
+		this._aside = aside?.label ? aside : null;
 		// Which list is showing. Switched in the DOM and never by re-rendering, so a typed filter
 		// and a pick already made survive moving between lists.
 		this._group = groups[0]?.key ?? "";
@@ -162,6 +167,11 @@ export class PersonPickerDialog extends StonetopDialog {
 			chooseIcon: this._icon,
 			cancelLabel: this._cancelLabel,
 			toggles: this._toggles.map(t => ({ key: t.key, label: t.label ?? "", hint: t.hint ?? "", checked: !!t.checked })),
+			aside: this._aside ? {
+				label: this._aside.label,
+				icon: this._aside.icon || "fa-plus",
+				hint: this._aside.hint || this._aside.label,
+			} : null,
 			groups: this._groups.map(group => ({
 				key: group.key,
 				label: group.label,
@@ -469,6 +479,7 @@ export class PersonPickerDialog extends StonetopDialog {
 	}
 
 	_onButton(action, root) {
+		if (action === "aside") return this._aside ? this._resolveWith(PICKED_ASIDE) : undefined;
 		if (action !== "choose") return this._resolveWith(null);
 		return this._choose(root);
 	}
@@ -484,6 +495,12 @@ export class PersonPickerDialog extends StonetopDialog {
 }
 
 /**
+ * What a picker settles on when its `aside` button was pressed rather than anybody picked. One frozen
+ * object, compared by identity, so it can never be mistaken for an id or an array of them.
+ */
+export const PICKED_ASIDE = Object.freeze({ aside: true });
+
+/**
  * Ask which person, off a rail of lists.
  *
  * Resolves to the chosen id — or, when `multiple`, to an ARRAY of them in list order — and to null
@@ -491,12 +508,13 @@ export class PersonPickerDialog extends StonetopDialog {
  * StonetopDialog), so a caller is never left awaiting. Null and not an empty array on either
  * question: "never mind" is a thing a caller may want to tell apart from an answer, and a window
  * that cannot be confirmed with nobody ticked will never hand one back. A call with nobody to offer
- * resolves to null rather than opening an empty window.
+ * resolves to null rather than opening an empty window. With an `aside` button, pressing it
+ * resolves to `PICKED_ASIDE`.
  */
 export function pickPerson({
 	title = "", groups = [], buttonLabel = "", formatLabel = null, icon = "", hint = "",
 	multiple = false, formatManyLabel = null, selected = [], selectAllHint = null,
-	onChoose = null, cancelLabel = "",
+	onChoose = null, cancelLabel = "", aside = null,
 } = {}) {
 	if (!groups.some(group => group.people?.length)) return Promise.resolve(null);
 	// ⚠ ITS OWN WINDOW ID EVERY TIME. AppV1 finds a window's frame by its id, so two pickers sharing the
@@ -508,7 +526,7 @@ export function pickPerson({
 	// visited by). `toggles` is not: the base window draws them but only a subclass reads them back.
 	return new PersonPickerDialog({
 		title, groups, buttonLabel, formatLabel, icon, hint, multiple, formatManyLabel, selected, selectAllHint,
-		onChoose, cancelLabel,
+		onChoose, cancelLabel, aside,
 	}, { id: `stonetop-person-picker-${++pickersOpened}` }).promise();
 }
 

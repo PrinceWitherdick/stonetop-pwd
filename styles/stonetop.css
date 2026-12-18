@@ -55899,6 +55899,10 @@ button.stonetop-relmap-subtitle:focus-visible {
 
 .stonetop-person-picker-foot { flex: 0 0 auto; }
 
+/* "New person" in the relationship map's chooser: pushed to the start of a row that otherwise sits at
+   its end, so it is held apart from the confirm and Cancel it is not one of. */
+.stonetop-person-picker-foot .stonetop-person-picker-aside { margin-inline-end: auto; }
+
 /* The two buttons' words, trimmed to their capitals like a chip's. Untrimmed, flex centred their
    line box, and Signika's line box does not centre on its capitals: both read 1px high at every UI
    size. Snapped, because the button is whole pixels to its words (1px border, 5px padding, core's
