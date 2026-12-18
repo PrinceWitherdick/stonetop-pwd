@@ -41,9 +41,10 @@ import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
 import { deletionTarget } from "../utils/foundry-compat.js";
 import {
-	SCENE_BOARD_FLAG, boardForScene, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame, showBoardOnScene, syncScenes,
-	toBoard,
+	SCENE_BOARD_FLAG, boardForScene, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame, showBoardOnScene,
+	syncScenes, toBoard,
 } from "./scene-board.js";
+import { confirmDialog } from "../utils/reader-asks.js";
 
 /**
  * The layer's name on the canvas (`canvas.stonetopRelmap`), and its control's in the Scene controls.
@@ -63,10 +64,16 @@ const SYNC_DEBOUNCE_MS = 50;
  */
 const TOOLS = Object.freeze({
 	arrange: "arrange", lines: "lines", group: "group", forces: "forces", captions: "captions", window: "window",
+	grow: "grow",
 });
 
 /** How far off a line's stroke or a group's outline a press may land and still take hold of it, in screen pixels. */
 const REACH_PX = 6;
+
+/** Whether Alt was held for a press core hands the layer: a PIXI pointer event, or the browser's under it. */
+function altHeld(event) {
+	return !!(event?.altKey ?? event?.nativeEvent?.altKey ?? event?.data?.originalEvent?.altKey);
+}
 
 /** Whether this reader has turned the captions off on Scenes. Their own, for this session. */
 let captionsHidden = false;
@@ -94,20 +101,34 @@ export function createRelmapCanvasLayer() {
 			// built: a gesture asks again, since who may edit can change under an open Scene.
 			const board = boardForScene(globalThis.canvas?.scene);
 			const editor = !!board?.doc && canEditRelationshipMap(board.doc);
+			// GROW SCENE TO FIT, for whoever may change the Scene itself (the GM, all but always): a board
+			// drawn smaller than full size, for a cast that has grown or somebody stood far off the sheet,
+			// is brought back to it by growing the Scene, once, when somebody asks (`growSceneToFit`).
+			const scene = globalThis.canvas?.scene;
+			const grow = scene?.canUserModify?.(globalThis.game?.user, "update") ? {
+				[TOOLS.grow]: {
+					name: TOOLS.grow,
+					order: 8,
+					title: "stonetop.relmap.scene.grow",
+					icon: "fas fa-maximize",
+					button: true,
+					onChange: () => canvas[RELMAP_LAYER]?.growSceneToFit(),
+				},
+			} : {};
 			const drawing = editor ? {
 				[TOOLS.lines]: {
 					name: TOOLS.lines,
 					order: 2,
 					title: "stonetop.relmap.scene.lines",
 					icon: "fas fa-bezier-curve",
-					onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
+					onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
 				},
 				[TOOLS.group]: {
 					name: TOOLS.group,
 					order: 3,
 					title: "stonetop.relmap.scene.group",
 					icon: "fa-regular fa-object-group",
-					onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
+					onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
 				},
 				// ARRANGE, as the window's: a switch beside the tools rather than one of them, so the hand,
 				// "Draw lines" and "Group" all go on working while the web moves.
@@ -134,7 +155,7 @@ export function createRelmapCanvasLayer() {
 						order: 1,
 						title: "stonetop.relmap.scene.arrange",
 						icon: "fas fa-hand",
-						onChange: () => canvas[RELMAP_LAYER]?.clearAim(),
+						onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
 					},
 					...drawing,
 					[TOOLS.captions]: {
@@ -154,6 +175,7 @@ export function createRelmapCanvasLayer() {
 						button: true,
 						onChange: () => canvas[RELMAP_LAYER]?.openWindow(),
 					},
+					...grow,
 				},
 				activeTool: TOOLS.arrange,
 			};
@@ -549,6 +571,58 @@ export function createRelmapCanvasLayer() {
 			this.graphics?.setCaptionsHidden(captionsHidden);
 		}
 
+		/**
+		 * Grow this Scene until its board is drawn full size again (`grownSceneSize`), after asking: a
+		 * Scene update redraws the canvas for everybody on it, which is why the board never does this
+		 * by itself. The tokens, walls, drawings and notes go along with the board in the same update
+		 * (`followTheBoard`, which says why not core's `autoReposition`).
+		 *
+		 * Measured off what THIS reader has drawn: the names' reach follows their own size dial, so a
+		 * GM with big names is given a little more room than one with small ones.
+		 */
+		async growSceneToFit() {
+			const scene = canvas.scene;
+			if (!scene || !this.plan || !this.graphics || !this.frame) {
+				ui.notifications?.info?.(localize("stonetop.relmap.scene.noBoard"));
+				return;
+			}
+			if (!scene.canUserModify?.(game.user, "update")) {
+				ui.notifications?.warn?.(localize("stonetop.relmap.scene.growNotAllowed"));
+				return;
+			}
+			const was = { width: scene.width, height: scene.height };
+			const dimensionsOf = (width, height) => {
+				const copy = scene.clone();
+				copy.updateSource({ width, height });
+				return copy.getDimensions();
+			};
+			const size = grownSceneSize(was, this.plan.board, this.graphics.extent(), dimensionsOf);
+			if (!size) {
+				ui.notifications?.info?.(localize("stonetop.relmap.scene.growNone"));
+				return;
+			}
+			const go = await confirmDialog({
+				title: localize("stonetop.relmap.scene.growTitle"),
+				body: format("stonetop.relmap.scene.growAsk", {
+					from: `${scene.width} × ${scene.height}`, to: `${size.width} × ${size.height}`,
+				}),
+				confirm: localize("stonetop.relmap.scene.growGo"),
+				cancel: localize("stonetop.relmap.scene.growKeep"),
+				icon: "fas fa-maximize",
+			});
+			// Somebody may have gone to another Scene, or resized this one, while the question was up.
+			if (!go || canvas.scene !== scene || scene.width !== was.width || scene.height !== was.height) return;
+			// Measured again now: the board may have been changed while the question was up.
+			const from = sheetFrame(canvas.dimensions, this.plan.board, this.graphics.extent());
+			const to = sheetFrame(dimensionsOf(size.width, size.height), this.plan.board, this.graphics.extent());
+			try {
+				await scene.update({ ...size, ...followTheBoard(scene, from, to) });
+			} catch (err) {
+				console.warn("Stonetop | relationship map: could not grow the Scene", err);
+				ui.notifications?.warn?.(localize("stonetop.relmap.scene.growFailed"));
+			}
+		}
+
 		/** The board this Scene shows, in the map's window, at that board. */
 		openWindow() {
 			const board = this.board ?? boardForScene(canvas.scene);
@@ -603,14 +677,51 @@ export function createRelmapCanvasLayer() {
 			return this.graphics?.groupNameAt(at) ?? outlineNear(this.plan, at, this._reach());
 		}
 
-		/** Hover: light the web of whoever is under the pointer, and say what a press there would do. */
+		/**
+		 * Hover: light the web of whoever is under the pointer, hang the link handle on their face, and say
+		 * what a press there would do. The handle is part of the person, as it is in the window: resting
+		 * on it keeps their web lit and the handle up, though it hangs off the face.
+		 */
 		onPointerMove(point) {
 			if (!this.active || !this.graphics || this._drag) return;
-			const node = this.personAt(point);
+			const handle = this._handleAt(point);
+			const node = handle ? null : this.personAt(point);
 			// With a face picked to draw from, the line follows the pointer to wherever the next click goes.
 			if (this._aim) this._paintAim(point);
-			this.graphics.setLit(node?.id ?? (this._aim || null));
-			this.cursor = this._cursorAt(point, node);
+			this.graphics.setLit(handle ?? node?.id ?? (this._aim || null));
+			this.graphics.setHandle?.(this._handles() ? (handle ?? node?.id ?? null) : null);
+			this.cursor = handle ? "pointer" : this._cursorAt(point, node);
+		}
+
+		/**
+		 * Whether a face wears the link handle on hover: with the hand, for a reader who may draw lines.
+		 * "Draw lines" makes every face a handle already, and "Group" draws boxes.
+		 */
+		_handles() {
+			return this.canEdit && game.activeTool === TOOLS.arrange;
+		}
+
+		/** Whose link handle, as hung now, is under a canvas point, or null. */
+		_handleAt(point) {
+			if (!this.frame || !this._handles()) return null;
+			return this.graphics?.handleAt?.(toBoard(point, this.frame)) ?? null;
+		}
+
+		/**
+		 * Who a press here would draw a line out of with the hand, or null: the person whose handle it is
+		 * on, or whose face it is on with Alt held, as in the window.
+		 */
+		_linkFromAt(point, event) {
+			const handle = this._handleAt(point);
+			if (handle) return this.plan?.nodes.find(node => node.id === handle) ?? null;
+			if (!this._handles() || !altHeld(event)) return null;
+			return this.personAt(point, "face");
+		}
+
+		/** The hand, "Draw lines" or "Group" picked: no half-drawn line, and no handle left hanging. */
+		toolChanged() {
+			this.clearAim();
+			this.graphics?.setHandle?.(null);
 		}
 
 		/** What a press at this point would do, as a cursor. */
@@ -627,7 +738,7 @@ export function createRelmapCanvasLayer() {
 
 		_deactivate() {
 			this.graphics?.setLit(null);
-			this.clearAim();
+			this.toolChanged();
 			// The bars are the map's tools as much as the hand is: picking Tokens puts them down, and the
 			// boards' strip with them. ⚠ AND ARRANGE IS PUT BACK: it lives in these controls, and a layout
 			// left moving under Tokens would have nothing on screen to Keep it or stop it with.
@@ -682,6 +793,9 @@ export function createRelmapCanvasLayer() {
 			this._release = null;
 			if (!this.plan || !this.canEdit) return;
 			if (game.activeTool === TOOLS.lines) { this._clickLine(point); return; }
+			// THE HANDLE CLICKED rather than dragged out of: who to draw a line to, asked, as in the window.
+			const handle = this._handleAt(point);
+			if (handle) { this._onRelease(() => this._linkFrom(handle)); return; }
 			if (this.personAt(point, "face")) return;
 			const plate = this.personAt(point, "plate");
 			if (plate) { this._onRelease(() => this._bars().openPerson(plate.id)); return; }
@@ -742,6 +856,36 @@ export function createRelmapCanvasLayer() {
 			return written;
 		}
 
+		/**
+		 * A person's link handle clicked: ask who to draw a line to, out of everybody else on the board,
+		 * and draw it. The window's `_linkFrom`. An answer given after the Scene has moved on to another
+		 * board is dropped, and the reader told, rather than written onto a board nobody chose.
+		 */
+		async _linkFrom(id) {
+			const doc = this.board?.doc;
+			if (!doc || !this.canEdit) return false;
+			const graph = readGraph(doc);
+			const nodes = graph?.nodes ?? {};
+			if (!nodes[id]) return false;
+			const others = Object.keys(nodes).filter(other => other !== id)
+				.map(other => ({ id: other, ...personOnBoard(nodes[other]) }))
+				// By name, then by id, as the window's chooser is.
+				.sort((a, b) => (a.name === b.name ? (a.id < b.id ? -1 : 1) : a.name < b.name ? -1 : 1));
+			if (!others.length) {
+				ui.notifications?.info?.(localize("stonetop.relmap.nobodyToLink"));
+				return false;
+			}
+			// Loaded when asked: the chooser is a window class, built against core's applications.
+			const { pickPersonToLink } = await import("../dialogs/RelationshipLinkDialog.js");
+			const to = await pickPersonToLink({ from: personOnBoard(nodes[id]).name, options: others });
+			if (!to) return false;
+			if (this.board?.doc !== doc) {
+				ui.notifications?.info?.(localize("stonetop.relmap.boardMoved"));
+				return false;
+			}
+			return this._link(id, to);
+		}
+
 		/** A box drawn with "Group": whoever's face is inside it becomes a new group, named in its bar. */
 		async _group(box) {
 			const doc = this.board?.doc;
@@ -776,7 +920,7 @@ export function createRelmapCanvasLayer() {
 			if (!this.canEdit || !this.plan) return false;
 			const point = this._pointOf(event);
 			switch (game.activeTool) {
-				case TOOLS.arrange: return !!this._gripAt(point) || !!this.personAt(point);
+				case TOOLS.arrange: return !!this._linkFromAt(point, event) || !!this._gripAt(point) || !!this.personAt(point);
 				case TOOLS.lines: return !!this.personAt(point, "face");
 				case TOOLS.group: return true;
 				default: return false;
@@ -787,8 +931,13 @@ export function createRelmapCanvasLayer() {
 			// A press that became a drag is not a click: no bar on the way up.
 			this._release = null;
 			const origin = this._pointOf(event);
-			if (game.activeTool === TOOLS.lines) { this._startBand(origin); return; }
+			// With the hand: a line out of the handle, or out of a face with Alt held, before a move. Asked
+			// before the handle comes down, which it does for every drag: it hangs on a face at rest.
+			const linkFrom = this._linkFromAt(origin, event);
+			this.graphics?.setHandle?.(null);
+			if (game.activeTool === TOOLS.lines) { this._startBand(this.personAt(origin, "face")); return; }
 			if (game.activeTool === TOOLS.group) { this._startBox(origin); return; }
+			if (linkFrom) { this._startBand(linkFrom); return; }
 			if (this._startResize(origin)) return;
 			const node = this.personAt(origin);
 			if (!node || !this.canEdit) return;
@@ -821,9 +970,8 @@ export function createRelmapCanvasLayer() {
 			this.cursor = "grabbing";
 		}
 
-		/** A line dragged out of a face, with "Draw lines". */
-		_startBand(origin) {
-			const node = this.personAt(origin, "face");
+		/** A line dragged out of a face: with "Draw lines", or with the hand out of a handle or on Alt. */
+		_startBand(node) {
 			if (!node) return;
 			this.clearAim();
 			this._drag = { kind: "band", id: node.id, to: null };

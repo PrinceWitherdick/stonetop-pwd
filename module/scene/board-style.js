@@ -261,6 +261,31 @@ function readFrom({ doc, view, root, map, board, scales }) {
 	};
 	node.classList.remove("is-missing");
 
+	// ── The link handle the window hangs on a face's corner, and the reach round it ──
+	// Its middle is read off the face's: the node is the face's box, and the handle hangs `top`/`right`
+	// off it. The reach is its `::before` pad, which hangs off the padding box, inside the border.
+	const handle = add(node, "button", "stonetop-relmap-handle");
+	const linkIcon = add(handle, "i", "fas fa-link");
+	const handleCss = css(handle);
+	const handleSize = cssPx(handleCss.width, 30);
+	const handleBorder = cssPx(handleCss.borderTopWidth, 1);
+	const faceR = out.face.size / 2;
+	out.handle = {
+		size: handleSize,
+		dx: faceR - cssPx(handleCss.right, -12) - handleSize / 2,
+		dy: -(faceR - cssPx(handleCss.top, -12) - handleSize / 2),
+		reach: handleSize / 2 - handleBorder - cssPx(view.getComputedStyle(handle, "::before").top, -6),
+		borderPx: handleBorder,
+		border: cssColour(handleCss.borderTopColor) ?? out.ruleStrong,
+		ground: cssColour(handleCss.backgroundColor) ?? out.panel,
+		glyph: {
+			...glyphOf(view, linkIcon),
+			size: cssPx(css(linkIcon).fontSize, 14),
+			colour: cssColour(css(linkIcon).color) ?? out.text,
+		},
+	};
+	handle.remove();
+
 	const plate = add(node, "div", "stonetop-relmap-plate");
 	const name = add(plate, "span", "stonetop-relmap-name");
 	name.textContent = "Ag";

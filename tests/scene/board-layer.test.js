@@ -328,6 +328,45 @@ describe("how far the board as drawn reaches", () => {
 	});
 });
 
+describe("the link handle on a face", () => {
+	/** A board of one person at (500, 300), with the window's handle look: 30px, 33px off the middle each way. */
+	function handled() {
+		const board = new BoardGraphics();
+		board.style = {
+			handle: {
+				size: 30, dx: 33, dy: -33, reach: 20, borderPx: 1,
+				border: { color: 0x333333, alpha: 1 }, ground: { color: 0xffffff, alpha: 0.9 }, glyph: { char: "" },
+			},
+		};
+		const person = new FakeContainer();
+		person.position.set(500, 300);
+		board._nodes.set("a", person);
+		return board;
+	}
+
+	it("hangs on the face's corner, and is found within its reach and not past it", () => {
+		const board = handled();
+		board.setHandle("a");
+		expect(board.handleMark.position).toMatchObject({ x: 533, y: 267 });
+		expect(board.handleAt({ x: 545, y: 267 })).toBe("a");
+		expect(board.handleAt({ x: 555, y: 267 })).toBeNull();
+		// A face nobody is drawn for wears no handle.
+		board.setHandle("gone");
+		expect(board.handle).toBeNull();
+		expect(board.handleAt({ x: 533, y: 267 })).toBeNull();
+	});
+
+	it("goes with its face when the face is carried, and comes off with a repaint", () => {
+		const board = handled();
+		board.setHandle("a");
+		board.placePerson("a", 100, 100);
+		expect(board.handleMark.position).toMatchObject({ x: 133, y: 67 });
+		board.clear();
+		expect(board.handle).toBeNull();
+		expect(board.handleMark.children).toEqual([]);
+	});
+});
+
 // ── The layer ───────────────────────────────────────────────────────────────────────────────────
 
 /** A canvas with a Scene showing nothing, the stage at `zoom`. */
@@ -561,12 +600,12 @@ describe("a framed portrait on the Scene", () => {
 
 describe("editing a board from its Scene", () => {
 	/** A layer over a drawn board of two people, a line and a group, with its bars stood in for. */
-	function editingLayer({ tool = "arrange" } = {}) {
+	function editingLayer({ tool = "arrange", canEdit = true } = {}) {
 		fakeCanvas();
 		globalThis.game.activeTool = tool;
 		const Layer = createRelmapCanvasLayer();
 		const layer = new Layer();
-		Object.defineProperty(layer, "canEdit", { get: () => true });
+		Object.defineProperty(layer, "canEdit", { get: () => canEdit });
 		layer.frame = { x: 0, y: 0, scale: 1 };
 		layer.boardStyle = { face: { size: 60 } };
 		layer.plan = {
@@ -706,6 +745,138 @@ describe("editing a board from its Scene", () => {
 		} finally {
 			globalThis.addEventListener = listenWas;
 		}
+	});
+
+	// THE WINDOW'S LINK HANDLE, on the Scene: hung on the face the pointer rests on, with the hand.
+	describe("a face's link handle, with the hand", () => {
+		/** The handle as board-graphics hangs it: on `a`'s top right corner, reaching 20px round it. */
+		function withHandle(layer) {
+			const graphics = layer.graphics;
+			graphics.handle = null;
+			graphics.setHandle = vi.fn(id => { graphics.handle = id; });
+			graphics.handleAt = at => (graphics.handle === "a" && Math.hypot(at.x - 125, at.y - 75) <= 20 ? "a" : null);
+			layer.active = true;
+			return graphics;
+		}
+		function listenUps() {
+			const ups = [];
+			const listenWas = globalThis.addEventListener;
+			globalThis.addEventListener = (type, fn) => { if (type === "pointerup") ups.push(fn); };
+			return { up: () => { for (const fn of ups.splice(0)) fn(); }, done: () => { globalThis.addEventListener = listenWas; } };
+		}
+
+		it("is hung on whoever the pointer rests on, stays up while it is on the handle, and comes down off them", () => {
+			const { layer } = editingLayer();
+			const graphics = withHandle(layer);
+			layer.onPointerMove({ x: 100, y: 100 });
+			expect(graphics.setHandle).toHaveBeenLastCalledWith("a");
+			// Off the face, on the handle: still theirs, and their web still lit.
+			layer.onPointerMove({ x: 126, y: 74 });
+			expect(graphics.setHandle).toHaveBeenLastCalledWith("a");
+			expect(graphics.setLit).toHaveBeenLastCalledWith("a");
+			expect(layer.cursor).toBe("pointer");
+			layer.onPointerMove({ x: 300, y: 300 });
+			expect(graphics.setHandle).toHaveBeenLastCalledWith(null);
+		});
+
+		it("is not hung with Draw lines or Group picked, nor for a reader who may only look", () => {
+			for (const tool of ["lines", "group"]) {
+				const { layer } = editingLayer({ tool });
+				const graphics = withHandle(layer);
+				layer.onPointerMove({ x: 100, y: 100 });
+				expect(graphics.setHandle).toHaveBeenLastCalledWith(null);
+			}
+			const { layer } = editingLayer({ canEdit: false });
+			const graphics = withHandle(layer);
+			layer.onPointerMove({ x: 100, y: 100 });
+			expect(graphics.setHandle).toHaveBeenLastCalledWith(null);
+		});
+
+		it("draws a line dragged out of it onto another face, and comes down for the drag", async () => {
+			const { layer, press } = editingLayer();
+			const graphics = withHandle(layer);
+			layer._link = vi.fn(async () => true);
+			layer.onPointerMove({ x: 100, y: 100 });
+			expect(layer._canDragLeftStart(null, press(126, 74))).toBe(true);
+			layer._onDragLeftStart(press(126, 74));
+			expect(layer._drag).toEqual(expect.objectContaining({ kind: "band", id: "a" }));
+			expect(graphics.setHandle).toHaveBeenLastCalledWith(null);
+			layer._onDragLeftMove(press(505, 95, "destination"));
+			await layer._onDragLeftDrop({});
+			expect(layer._link).toHaveBeenCalledWith("a", "b");
+		});
+
+		it("draws a line out of a face dragged with Alt held, and moves them without it", () => {
+			const { layer, press } = editingLayer();
+			withHandle(layer);
+			layer.graphics.beginMoving = vi.fn();
+			layer._graph = () => ({ nodes: { a: {}, b: {} }, edges: {}, groups: {} });
+			layer._onDragLeftStart({ ...press(500, 100), altKey: true });
+			expect(layer._drag).toEqual(expect.objectContaining({ kind: "band", id: "b" }));
+			layer._drag = null;
+			layer._onDragLeftStart(press(500, 100));
+			expect(layer._drag).toEqual(expect.objectContaining({ kind: "move", id: "b" }));
+		});
+
+		it("asks who to draw a line to when clicked, and not when the press becomes a drag", () => {
+			const { layer, press } = editingLayer();
+			withHandle(layer);
+			layer._linkFrom = vi.fn(async () => true);
+			const ups = listenUps();
+			try {
+				layer.onPointerMove({ x: 100, y: 100 });
+				layer._onClickLeft(press(126, 74));
+				expect(layer._linkFrom).not.toHaveBeenCalled();
+				ups.up();
+				expect(layer._linkFrom).toHaveBeenCalledWith("a");
+				expect(layer.bars.openPerson).not.toHaveBeenCalled();
+
+				layer._linkFrom.mockClear();
+				layer.onPointerMove({ x: 100, y: 100 });
+				layer._onClickLeft(press(126, 74));
+				layer._onDragLeftStart(press(126, 74));
+				ups.up();
+				expect(layer._linkFrom).not.toHaveBeenCalled();
+			} finally {
+				ups.done();
+			}
+		});
+
+		it("draws the line to whoever is chosen, tells the reader when there is nobody, and drops an answer for a board gone by", async () => {
+			const { layer } = editingLayer();
+			const doc = { id: "P" };
+			layer.board = { doc, entry: {} };
+			layer._link = vi.fn(async () => true);
+			const info = vi.fn();
+			globalThis.ui = { notifications: { info } };
+			const pick = vi.fn(async () => "b");
+			vi.doMock("../../module/dialogs/RelationshipLinkDialog.js", () => ({ pickPersonToLink: pick }));
+			const relmapDoc = await import("../../module/relmap/relmap-doc.js");
+			const read = vi.spyOn(relmapDoc, "readGraph");
+			try {
+				read.mockReturnValue({ nodes: { a: { name: "Ann" }, b: { name: "Bo" } }, edges: {}, groups: {} });
+				await layer._linkFrom("a");
+				expect(pick).toHaveBeenCalledWith({ from: "Ann", options: [expect.objectContaining({ id: "b", name: "Bo" })] });
+				expect(layer._link).toHaveBeenCalledWith("a", "b");
+
+				layer._link.mockClear();
+				pick.mockImplementationOnce(async () => { layer.board = { doc: { id: "Q" }, entry: {} }; return "b"; });
+				await layer._linkFrom("a");
+				expect(layer._link).not.toHaveBeenCalled();
+				expect(info).toHaveBeenCalledTimes(1);
+
+				layer.board = { doc, entry: {} };
+				pick.mockClear();
+				read.mockReturnValue({ nodes: { a: { name: "Ann" } }, edges: {}, groups: {} });
+				await layer._linkFrom("a");
+				expect(pick).not.toHaveBeenCalled();
+				expect(info).toHaveBeenCalledTimes(2);
+			} finally {
+				delete globalThis.ui;
+				vi.doUnmock("../../module/dialogs/RelationshipLinkDialog.js");
+				vi.restoreAllMocks();
+			}
+		});
 	});
 
 	it("redraws every line and outline for a face carried with Arrange on, and the carried one's alone without", () => {

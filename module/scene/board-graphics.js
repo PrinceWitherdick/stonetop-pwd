@@ -293,6 +293,31 @@ function capPivot(text, { lines = 1, lineHeight = 0, capHeight }) {
 	return (first - capHeight + last) / 2;
 }
 
+/**
+ * The pivot that puts the middle of a one-line PIXI.Text's INK on the point it is placed at: for an
+ * icon in a disc, which has no capitals to centre on and whose glyph sits anywhere in its advance.
+ * The ink is read off a 2D context set to the text's own face; the baseline is where PIXI sets it
+ * (`capPivot`). Where nothing can be measured, the middle of the advance and of the capitals' band.
+ */
+function inkPivot(text) {
+	const style = text.style;
+	const metrics = PIXI.TextMetrics.measureFont(style.toFontString());
+	const half = (style.strokeThickness ?? 0) / 2;
+	const baseline = half + metrics.ascent;
+	const ctx = measuringContext(globalThis.document);
+	let ink = null;
+	if (ctx) {
+		ctx.font = style.toFontString();
+		const m = ctx.measureText(text.text);
+		if (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent > 0) ink = m;
+	}
+	if (!ink) return { x: half + textWidth(text) / 2, y: baseline - metrics.fontSize * 0.35 };
+	return {
+		x: half + (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2,
+		y: baseline + (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2,
+	};
+}
+
 /** How far the mark on a held line or outline reaches past its stroke, each side, in screen pixels. */
 const PICKED_SPREAD_PX = 5;
 
@@ -327,6 +352,9 @@ export class BoardGraphics extends PIXI.Container {
 		this.groupNames = this.addChild(new PIXI.Container());
 		this.people = this.addChild(new PIXI.Container());
 		this.litCaptions = this.addChild(new PIXI.Container());
+		// THE LINK HANDLE on the corner of the face the pointer rests on (`setHandle`), over every face and
+		// word: the window's `.stonetop-relmap-handle`, which a drag draws a line out of.
+		this.handleMark = this.addChild(new PIXI.Container());
 		// A GESTURE UNDER WAY, over everything: the line being drawn from a face, the box round a new group.
 		this.gesture = this.addChild(smoothGraphics());
 		/** What a bar is holding: `{edge, group, person}`, each an id or null. See `setPicked`. */
@@ -338,6 +366,8 @@ export class BoardGraphics extends PIXI.Container {
 		this.plan = null;
 		this.style = null;
 		this.lit = null;
+		/** Whose face wears the link handle, or null. See `setHandle`. */
+		this.handle = null;
 		/** What a drag is carrying, `{edges, groups}` as Sets of ids, or null. See `beginMoving`. */
 		this.moving = null;
 		this.resolution = 2;
@@ -448,9 +478,10 @@ export class BoardGraphics extends PIXI.Container {
 
 	/** Take everything this board drew off it, and put out whoever was lit. The textures are kept. */
 	clear() {
-		for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions]) {
+		for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions, this.handleMark]) {
 			for (const child of layer.removeChildren()) child.destroy({ children: true });
 		}
+		this.handle = null;
 		for (const g of [
 			this.ground, this.groupFills, this.groupLines, this.lines, this.heads,
 			this.movingGroupFills, this.movingGroupLines, this.movingLines, this.movingHeads, this.pickedMarks,
@@ -556,7 +587,7 @@ export class BoardGraphics extends PIXI.Container {
 					else if (child.children?.length) walk(child);
 				}
 			};
-			for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions]) walk(layer);
+			for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions, this.handleMark]) walk(layer);
 		}
 	}
 
@@ -1078,6 +1109,55 @@ export class BoardGraphics extends PIXI.Container {
 	/** Where one person is drawn, now, without a repaint. */
 	placePerson(id, x, y) {
 		this._nodes.get(id)?.position.set(x, y);
+		if (id === this.handle) this._placeHandle();
+	}
+
+	// ── The link handle ────────────────────────────────────────────
+
+	/**
+	 * Hang the link handle on one person's face, or take it off (null). Drawn as the window draws its
+	 * `.stonetop-relmap-handle`: a disc on the face's corner in the button's ground and border, with the link
+	 * glyph centred on its ink. Sized with the face, as the window's is, so it keeps its place on the rim.
+	 */
+	setHandle(id) {
+		const look = this.style?.handle;
+		const shown = id && look && this._nodes.has(id) ? id : null;
+		if (this.handle === shown) return;
+		for (const child of this.handleMark.removeChildren()) child.destroy({ children: true });
+		this.handle = shown;
+		if (!shown) return;
+		const r = look.size / 2;
+		const rim = r - look.borderPx / 2;
+		const disc = this.handleMark.addChild(smoothGraphics());
+		if (look.ground?.alpha) disc.beginFill(look.ground.color, look.ground.alpha, SMOOTH).drawCircle(0, 0, rim).endFill();
+		if (look.borderPx > 0 && look.border?.alpha) {
+			disc.lineStyle({ width: look.borderPx, color: look.border.color, alpha: look.border.alpha }).drawCircle(0, 0, rim);
+			disc.lineStyle(0);
+		}
+		const g = look.glyph;
+		if (g?.char) {
+			const glyph = this.text(g.char, glyphFont(g), { px: g.size, fill: g.colour, fontWeight: g.fontWeight });
+			const ink = inkPivot(glyph);
+			glyph.pivot.set(ink.x, ink.y);
+			this.handleMark.addChild(glyph);
+		}
+		this._placeHandle();
+	}
+
+	/** The handle put where its face is now: a face carried, or moved by Arrange, takes it along. */
+	_placeHandle() {
+		const person = this._nodes.get(this.handle);
+		const look = this.style?.handle;
+		if (!person || !look) return;
+		this.handleMark.position.set(person.position.x + look.dx, person.position.y + look.dy);
+	}
+
+	/** Whose link handle is under a board point, or null: the disc and the pad of reach round it. */
+	handleAt(at) {
+		const look = this.style?.handle;
+		if (!this.handle || !look) return null;
+		const { x, y } = this.handleMark.position;
+		return Math.hypot(at.x - x, at.y - y) <= look.reach ? this.handle : null;
 	}
 
 	/**

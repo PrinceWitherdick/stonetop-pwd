@@ -171,6 +171,149 @@ export function sheetFrame(dims, board, extent = null) {
 /** How far past the canvas, in canvas pixels, a reach may run before the sheet is drawn smaller for it. */
 const FRAME_SLACK_PX = 0.5;
 
+/**
+ * HOW BIG A SCENE MUST GROW FOR ITS BOARD TO BE DRAWN FULL SIZE, one board pixel to one canvas pixel,
+ * with everybody on it still on the canvas: the size its Grow Scene to fit button writes. Null where
+ * it is drawn full size (or larger) already, or where growing the Scene would not draw it any bigger. Never smaller than the Scene is now, in either direction.
+ *
+ * THE SCENE GROWS IN PROPORTION, its own shape kept. `sheetFrame` lays the sheet at whatever scale
+ * fills the Scene, and the padding round it is a share of the Scene, so every scale in the frame is in
+ * proportion to the Scene's size: growing it by the share the board is drawn too small brings it to
+ * full size, somebody far off the sheet included. And core's own resize (`autoReposition`) moves the
+ * tokens, walls, drawings and notes by that same proportion, so they stay where they were on the map.
+ * Core rounds the padding to whole grid spaces, so the answer is checked against the Scene's real
+ * dimensions and grown again by what is left (once is all but always enough).
+ *
+ * @param {{width: number, height: number}} scene  the Scene's own size now.
+ * @param {{width: number, height: number}} board  the sheet, from `boardMetrics`.
+ * @param {object|null} extent  how far what is drawn reaches (`sheetFrame`).
+ * @param {(width: number, height: number) => object} dimensionsOf  core's dimensions for this Scene
+ *        at another size, as `canvas.dimensions` would be.
+ * @returns {{width: number, height: number}|null}
+ */
+export function grownSceneSize(scene, board, extent, dimensionsOf) {
+	const scaleAt = (width, height) => sheetFrame(dimensionsOf(width, height), board, extent).scale;
+	let { width, height } = scene;
+	let scale = scaleAt(width, height);
+	if (!(scale > 0) || scale >= 1 - FULL_SIZE_SLACK) return null;
+	let grow = 1;
+	// The last size that did draw the board bigger: a size that did not is never offered, since
+	// accepting it would resize the Scene for everybody and leave the board as it was.
+	let best = null;
+	for (let tries = 0; tries < 6 && scale < 1 - FULL_SIZE_SLACK; tries++) {
+		grow /= scale;
+		width = Math.max(scene.width, Math.ceil(scene.width * grow));
+		height = Math.max(scene.height, Math.ceil(scene.height * grow));
+		const now = scaleAt(width, height);
+		// A Scene that grew without the board growing with it is no nearer: stop rather than run away.
+		if (!(now > scale)) break;
+		scale = now;
+		best = { width, height };
+		grow = Math.max(width / scene.width, height / scene.height);
+	}
+	return best;
+}
+
+/** How far short of full size a board may be drawn and still be full size: a thousandth, unseen. */
+const FULL_SIZE_SLACK = 1e-3;
+
+/**
+ * WHAT ELSE IS ON THE SCENE, MOVED WITH THE BOARD from where one frame laid it to where another does:
+ * the embedded part of the update that grows a Scene (`grownSceneSize`), so a token put down beside a
+ * face is beside it still.
+ *
+ * ⚠ NOT CORE'S `autoReposition`. That scales every position by how much the Scene grew, which is the
+ * board's own growth only where nothing was rounded or slid: core rounds the padding to whole grid
+ * spaces, and `sheetFrame` slides the sheet to keep somebody far off it on the canvas. Measured live,
+ * a token beside a face came out 90 board pixels off it. This moves everything by the board's own
+ * change instead, canvas point to board point to canvas point.
+ *
+ * A token, a note, a light, a sound and a template keep their middle on the same spot of the board and
+ * their size (a token is its grid spaces, and the grid is not changed). Walls follow at both ends.
+ * Tiles and drawings are marks on the board, so they grow with it. A region's shapes are moved as core
+ * moves them, by their origin, and not resized: v14 has ten kinds of them.
+ *
+ * Every collection that is written is written whole, as core writes them, and each only where the
+ * Scene has any.
+ *
+ * @param {Scene} scene
+ * @param {{x: number, y: number, scale: number}} from  the frame the board is laid at now.
+ * @param {{x: number, y: number, scale: number}} to  the frame it will be laid at.
+ * @returns {object}  collections for the Scene's update.
+ */
+export function followTheBoard(scene, from, to) {
+	const r = to.scale / from.scale;
+	const at = (x, y) => ({ x: to.x + (x - from.x) * r, y: to.y + (y - from.y) * r });
+	const point = (x, y) => {
+		const p = at(x, y);
+		return { x: Math.round(p.x), y: Math.round(p.y) };
+	};
+	const list = name => [...(scene?.[name] ?? [])];
+	const grid = Number(scene?.grid?.size) || 100;
+	const update = {};
+	const put = (name, each) => {
+		const docs = list(name);
+		if (docs.length) update[name] = docs.map(each);
+	};
+	put("tokens", t => {
+		const halfW = ((Number(t.width) || 1) * grid) / 2;
+		const halfH = ((Number(t.height) || 1) * grid) / 2;
+		const mid = at(t.x + halfW, t.y + halfH);
+		return { _id: t.id, x: Math.round(mid.x - halfW), y: Math.round(mid.y - halfH), _movementHistory: null };
+	});
+	// THE CLEARED HISTORIES AND CONSTRAINTS ARE CORE'S OWN (v14 Scene#repositionObjects): a path walked or
+	// a shape constrained at the old coordinates means nothing at the new. v13 drops what its schema
+	// does not have, so writing them there is harmless.
+	for (const name of ["lights", "sounds"]) put(name, d => ({ _id: d.id, ...point(d.x, d.y), _movementHistory: null }));
+	for (const name of ["notes", "templates"]) put(name, d => ({ _id: d.id, ...point(d.x, d.y) }));
+	put("tiles", t => ({
+		_id: t.id, ...point(t.x, t.y), width: Math.round(t.width * r), height: Math.round(t.height * r),
+	}));
+	put("drawings", d => ({
+		_id: d.id, ...point(d.x, d.y),
+		"shape.width": Math.round((d.shape?.width ?? 0) * r),
+		"shape.height": Math.round((d.shape?.height ?? 0) * r),
+		"shape.points": (d.shape?.points ?? []).map(n => Math.round(n * r)),
+	}));
+	put("walls", w => {
+		const [x1, y1, x2, y2] = w.c;
+		const a = point(x1, y1);
+		const b = point(x2, y2);
+		return { _id: w.id, c: [a.x, a.y, b.x, b.y] };
+	});
+	put("regions", region => ({
+		_id: region.id,
+		shapes: [...(region.shapes ?? [])].map(shape => movedShape(shape, point)),
+		_shapeConstraints: null,
+	}));
+	return update;
+}
+
+/**
+ * One region shape moved so its origin lands where the board takes it. v14's shapes say where they
+ * are (`origin`) and move themselves (`move`), which is how core moves them; v13's are rectangles,
+ * circles and ellipses at `x, y`, and polygons that are only their points.
+ */
+function movedShape(shape, point) {
+	if (typeof shape?.move === "function" && shape.origin && typeof shape.clone === "function") {
+		const copy = shape.clone();
+		copy.move(point(shape.origin.x, shape.origin.y));
+		return copy.toObject();
+	}
+	const data = typeof shape?.toObject === "function" ? shape.toObject() : { ...shape };
+	const pts = Array.isArray(data.points) ? data.points : null;
+	const ox = Number.isFinite(data.x) ? data.x : pts?.[0];
+	const oy = Number.isFinite(data.y) ? data.y : pts?.[1];
+	if (!Number.isFinite(ox) || !Number.isFinite(oy)) return data;
+	const to = point(ox, oy);
+	const dx = to.x - ox;
+	const dy = to.y - oy;
+	if (Number.isFinite(data.x)) data.x += dx;
+	if (Number.isFinite(data.y)) data.y += dy;
+	if (pts) data.points = pts.map((n, i) => n + (i % 2 ? dy : dx));
+	return data;
+}
+
 /** Are two frames the same, to well under a pixel? */
 export function sameFrame(a, b) {
 	return !!a && !!b && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.scale - b.scale) < 1e-6;

@@ -5328,6 +5328,29 @@ describe("how heavily this reader wants the board drawn", () => {
 		expect(board.innerHTML).toContain("nodes=\"2\"");
 	});
 
+	// ⚠ CORE FIRES `clientSettingChanged` INSIDE THE WRITE, so the window whose dial was pressed is told
+	// to follow before it has painted the new weight. It sits that out: one press, one redraw.
+	it("redraws the board once for its own press, though the setting's hook fires inside the write", async () => {
+		const { app, root } = dialled();
+		root.style.getPropertyValue = function (name) { return this.props[name] ?? ""; };
+		const set = globalThis.game.settings.set;
+		const followed = [];
+		globalThis.game.settings.set = (ns, key, value) => {
+			const written = set(ns, key, value);
+			followed.push(app.followWeights());
+			return written;
+		};
+		const repaint = vi.spyOn(app, "_repaintBoard");
+		await press(app, "head", 1);
+		await Promise.all(followed);
+		expect(followed).toHaveLength(1);
+		expect(repaint).toHaveBeenCalledTimes(1);
+		// And a change made somewhere else is still followed.
+		stored[RELMAP_WEIGHT_SETTING] = { ...stored[RELMAP_WEIGHT_SETTING], head: RELMAP_WEIGHT_BASE };
+		await app.followWeights();
+		expect(repaint).toHaveBeenCalledTimes(2);
+	});
+
 	// ⚠ THE SIZE A CAPTION IS MEASURED AT IS THE SIZE IT IS PAINTED IN, and those are two different
 	// numbers arrived at two different ways: the template hands the sheet the line's own stored
 	// size and the STYLESHEET multiplies by the weight, while the window multiplies it itself

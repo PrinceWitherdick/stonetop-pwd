@@ -33,6 +33,7 @@ import { createStonetopTimelinePageSheetClass } from "./module/journal/StonetopT
 import { createRelationshipMapEntrySheetClass } from "./module/journal/RelationshipMapEntrySheet.js";
 import { RELMAP_SHEET_CLASS } from "./module/relmap/relmap-doc.js";
 import { RELMAP_LAYER, createRelmapCanvasLayer, installSceneBoardHooks } from "./module/scene/RelmapCanvasLayer.js";
+import { RELMAP_WEIGHT_SETTING } from "./module/relmap/relmap-weights.js";
 import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
@@ -704,6 +705,13 @@ Hooks.once("init", () => {
 			editable: [{ key: "KeyZ", modifiers: ["Control", "Shift"] }],
 			onDown: () => canvas?.[RELMAP_LAYER]?.redoKey?.() ?? false,
 		});
+	});
+	// THE DIALS ARE ONE RECORD IN THIS BROWSER, pressed from any map window, the steading's tab or a
+	// Scene's Map tools: every open map follows the last press, wherever it was made (the Scene follows
+	// on its own). Popped-out maps are still in `ui.windows`.
+	Hooks.on("clientSettingChanged", key => {
+		if (key !== `${SYSTEM_ID}.${RELMAP_WEIGHT_SETTING}`) return;
+		for (const app of Object.values(globalThis.ui?.windows ?? {})) app?.followWeights?.();
 	});
 
 	const StonetopArcanumSheet = createStonetopArcanumSheetClass(ItemSheet);

@@ -8,7 +8,7 @@ import { boardMetrics, curveWithGap, edgeCurve, gapCuts, gapPath, gapRuns } from
 import { boardPlan, litLines, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
 import { cssColour, cssDashes, cssPx } from "../../module/scene/board-style.js";
 import {
-	convertedPageOf, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, scenesForBoard, sheetFrame,
+	convertedPageOf, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, scenesForBoard, sheetFrame,
 	toBoard,
 } from "../../module/scene/scene-board.js";
 import { graphOf } from "../fakes/relmap-graph.js";
@@ -268,6 +268,115 @@ describe("everybody on the board kept on the canvas", () => {
 		expect(frame.x + extent.right * frame.scale).toBeLessThanOrEqual(2400 + 1e-6);
 		// Up and down there was room, so the sheet stays centred on the Scene that way.
 		expect(frame.y + (board.height * frame.scale) / 2).toBeCloseTo(500 + 960 / 2);
+	});
+
+	describe("growing the Scene to fit", () => {
+		// Core's gridless padding: half the Scene each side, rounded up to whole 100px grid spaces.
+		const dimensionsOf = (width, height) => {
+			const x = Math.ceil((0.5 * width) / 100) * 100;
+			const y = Math.ceil((0.5 * height) / 100) * 100;
+			return { sceneRect: { x, y, width, height }, rect: { x: 0, y: 0, width: width + 2 * x, height: height + 2 * y } };
+		};
+		const scaleAt = (size, sheet, extent) => sheetFrame(dimensionsOf(size.width, size.height), sheet, extent).scale;
+
+		it("asks nothing of a Scene whose board is drawn full size", () => {
+			const extent = { left: -300, top: -200, right: 1500, bottom: 1200 };
+			expect(grownSceneSize({ width: 1200, height: 960 }, board, extent, dimensionsOf)).toBeNull();
+		});
+
+		// A board held small by something a bigger Scene does not change is never offered a resize that
+		// would redraw the canvas for everybody and leave the board as it was.
+		it("offers no size that would not draw the board any bigger", () => {
+			const fixed = () => ({ sceneRect: { x: 0, y: 0, width: 600, height: 480 }, rect: { x: 0, y: 0, width: 600, height: 480 } });
+			expect(grownSceneSize({ width: 600, height: 480 }, board, null, fixed)).toBeNull();
+		});
+
+		it("never shrinks a Scene made bigger than its board", () => {
+			expect(grownSceneSize({ width: 3000, height: 2400 }, board, null, dimensionsOf)).toBeNull();
+		});
+
+		it("grows a Scene to its board's new size once the cast has grown", () => {
+			const grown = { width: 1800, height: 1440 };
+			const size = grownSceneSize({ width: 1200, height: 960 }, grown, null, dimensionsOf);
+			expect(size).toEqual({ width: 1800, height: 1440 });
+			expect(scaleAt(size, grown, null)).toBeCloseTo(1);
+		});
+
+		it("grows it, in proportion, until somebody far off the sheet is drawn full size too", () => {
+			const extent = { left: -2400, top: 0, right: 1200, bottom: 960 };
+			const scene = { width: 1200, height: 960 };
+			expect(scaleAt(scene, board, extent)).toBeLessThan(0.7);
+			const size = grownSceneSize(scene, board, extent, dimensionsOf);
+			expect(scaleAt(size, board, extent)).toBeGreaterThanOrEqual(0.999);
+			expect(size.width / size.height).toBeCloseTo(scene.width / scene.height, 2);
+			// And no bigger than it has to be: a little smaller would not do.
+			const less = { width: Math.round(size.width * 0.98), height: Math.round(size.height * 0.98) };
+			expect(scaleAt(less, board, extent)).toBeLessThan(0.999);
+		});
+	});
+
+	describe("what else is on the Scene, moved with the board", () => {
+		const from = { x: 1580, y: 650, scale: 0.68 };
+		const to = { x: 2340, y: 1020, scale: 1.02 };
+		const onBoard = (p, f) => ({ x: (p.x - f.x) / f.scale, y: (p.y - f.y) / f.scale });
+
+		it("keeps a token's middle on the same spot of the board, and its size", () => {
+			const scene = { grid: { size: 100 }, tokens: [{ id: "t1", x: 2000, y: 700, width: 2, height: 1 }] };
+			const { tokens } = followTheBoard(scene, from, to);
+			const was = onBoard({ x: 2100, y: 750 }, from);
+			const now = onBoard({ x: tokens[0].x + 100, y: tokens[0].y + 50 }, to);
+			expect(now.x).toBeCloseTo(was.x, 0);
+			expect(now.y).toBeCloseTo(was.y, 0);
+			expect(Object.keys(tokens[0]).sort()).toEqual(["_id", "_movementHistory", "x", "y"]);
+			// Cleared as core's own reposition clears it: a path walked at the old coordinates.
+			expect(tokens[0]._movementHistory).toBeNull();
+		});
+
+		it("clears what core clears when it moves lights, sounds and regions", () => {
+			const scene = {
+				lights: [{ id: "l", x: 1580, y: 650 }],
+				sounds: [{ id: "s", x: 1580, y: 650 }],
+				notes: [{ id: "n", x: 1580, y: 650 }],
+				regions: [{ id: "r", shapes: [] }],
+			};
+			const moved = followTheBoard(scene, from, to);
+			expect(moved.lights[0]._movementHistory).toBeNull();
+			expect(moved.sounds[0]._movementHistory).toBeNull();
+			expect(moved.notes[0]).not.toHaveProperty("_movementHistory");
+			expect(moved.regions[0]._shapeConstraints).toBeNull();
+		});
+
+		it("grows tiles and drawings with the board, and takes walls along at both ends", () => {
+			const scene = {
+				tiles: [{ id: "a", x: 1580, y: 650, width: 68, height: 34 }],
+				drawings: [{ id: "d", x: 1580, y: 650, shape: { width: 68, height: 68, points: [0, 0, 68, 34] } }],
+				walls: [{ id: "w", c: [1580, 650, 1648, 650] }],
+			};
+			const out = followTheBoard(scene, from, to);
+			expect(out.tiles[0]).toEqual({ _id: "a", x: 2340, y: 1020, width: 102, height: 51 });
+			expect(out.drawings[0]).toEqual({
+				_id: "d", x: 2340, y: 1020, "shape.width": 102, "shape.height": 102, "shape.points": [0, 0, 102, 51],
+			});
+			expect(out.walls[0]).toEqual({ _id: "w", c: [2340, 1020, 2442, 1020] });
+		});
+
+		it("moves a region's shapes by their origin, whether they move themselves (v14) or are plain data (v13)", () => {
+			const moved = [];
+			const v14 = {
+				origin: { x: 1580, y: 650 },
+				clone() { return { move: p => moved.push(p), toObject: () => ({ type: "cone" }) }; },
+				move() {},
+			};
+			const scene = { regions: [{ id: "r", shapes: [v14, { type: "polygon", points: [1580, 650, 1648, 684] }, { type: "circle", x: 1580, y: 650, radius: 40 }] }] };
+			const [region] = followTheBoard(scene, from, to).regions;
+			expect(moved).toEqual([{ x: 2340, y: 1020 }]);
+			expect(region.shapes[1].points).toEqual([2340, 1020, 2408, 1054]);
+			expect(region.shapes[2]).toEqual({ type: "circle", x: 2340, y: 1020, radius: 40 });
+		});
+
+		it("writes nothing for a collection the Scene has none of", () => {
+			expect(followTheBoard({ tokens: [], walls: [] }, from, to)).toEqual({});
+		});
 	});
 
 	it("knows a frame that has not moved", () => {

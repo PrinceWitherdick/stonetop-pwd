@@ -18,6 +18,7 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { confirmDialog } from "../utils/reader-asks.js";
 import { escHtml } from "../utils/strings.js";
+import { setTooltip } from "../utils/set-tooltip.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { finitePlace } from "../utils/window-restore.js";
 import { openingSize } from "../utils/opening-size.js";
@@ -80,9 +81,9 @@ import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
 import { cropPictureBlob, pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
 import { askPictureCrop } from "./picture-crop.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
-import { PICKED_ASIDE } from "./PersonPickerDialog.js";
 import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
+import { addSomeone, makeSomeone } from "./add-someone.js";
 import { attachApp, canDetach, detachApp, hereRenderOptions, hostWindow, notifyNear } from "../utils/detached-window.js";
 import {
 	ForcesSession, getPull, stepPull,
@@ -331,10 +332,90 @@ const TOOLS = Object.freeze({
 	pagedelete: { needsEdit: true, run: app => app._removePage() },
 });
 
-/** May this reader make a new actor? Foundry's own answer, falling back to isGM where there is no
- * Actor class to ask (the same fallback the character sheet's background neighbors use). */
-function mayCreateActors() {
-	return globalThis.Actor?.canUserCreate?.(game.user) ?? !!game.user?.isGM;
+/**
+ * Undo or Redo, told what a press would do: the window's pair and the Scene's Map tools' pair.
+ *
+ * @param {HTMLButtonElement|null} button
+ * @param {{can: boolean, what: string, way: "back"|"forward", said?: string}} state  `said`: a reason it
+ *        stands down that is not an empty history (Arrange, for one). `tip: false`: no hover tooltip,
+ *        only the spoken name (the Map tools window shows none).
+ */
+export function paintHistoryButton(button, { can, what, way, said: why = "", tip = true }) {
+	if (!button) return;
+	button.disabled = !can;
+	const said = why || (can
+		? format(`stonetop.relmap.history.${way}Hint`, { what })
+		: localize(`stonetop.relmap.history.${way}Nothing`));
+	// AS TEXT: `what` is the reader's own change, and it carries names anybody at the table can type
+	// ("taking Ordga off"). Core draws a plain `data-tooltip` as HTML.
+	setTooltip(button, tip ? said : "", { text: true });
+	button.setAttribute("aria-label", said);
+}
+
+/**
+ * The dials, as the footer and the Scene's Map tools both draw them (`relmapDial` in either template).
+ * See `RelationshipMapWindow#_weightDials` for why there is one builder.
+ */
+export function weightDials(weights = getWeights()) {
+	return RELMAP_WEIGHTS.map(key => {
+		const pct = weights[key];
+		const name = localize(`stonetop.relmap.weights.${key}.name`);
+		return {
+			key,
+			pct,
+			name,
+			icon: WEIGHT_ICONS[key],
+			// ⚠ ONE HINT PER DIAL AND A NAME PER BUTTON. Three tooltips each explaining that this is the
+			// reader's own and touches nobody else's board would be the same paragraph three times over on
+			// one line of a footer; what each dial needs to say for itself is which of the three it is.
+			hint: localize(`stonetop.relmap.weights.${key}.hint`),
+			up: format("stonetop.relmap.weightUp", { name }),
+			down: format("stonetop.relmap.weightDown", { name }),
+			// THE READOUT IS THE WAY BACK, and it says so rather than being a number that mysteriously
+			// responds to a click. Dead at the base, where there is nowhere to go.
+			reset: format("stonetop.relmap.weightReset", { name, pct: RELMAP_WEIGHT_BASE }),
+			now: format("stonetop.relmap.weightNow", { name, pct }),
+			atBase: pct === RELMAP_WEIGHT_BASE,
+			atMax: pct === RELMAP_WEIGHT_MAX,
+			atMin: pct === RELMAP_WEIGHT_MIN,
+		};
+	});
+}
+
+/** The dials in the two runs either side of the rule (and the captions box): see `_weightRuns`. */
+export function weightRuns(weights = getWeights()) {
+	const dials = weightDials(weights);
+	const cut = dials.findIndex(dial => dial.key === RELMAP_WEIGHT_SPLIT) + 1;
+	return { weightsBefore: dials.slice(0, cut), weightsAfter: dials.slice(cut) };
+}
+
+/**
+ * A press on one dial, from any view: one step lighter or heavier, or (a step of 0, the readout) back
+ * to the base. Answers the record before and after, or null for a press that is not on a dial.
+ *
+ * Writing the setting is all a view has to do to be redrawn: every open window and the Scene follow it
+ * (`followWeights`, and the Scene's `LOOK_SETTINGS`).
+ */
+export function stepWeight(button) {
+	const key = button?.dataset?.relmapWeight;
+	if (!RELMAP_WEIGHTS.includes(key)) return null;
+	const step = Number(button.dataset.relmapStep) || 0;
+	const was = getWeights();
+	// A STEP OF ZERO IS THE READOUT, and the readout is the way back to the base. Written as a step
+	// rather than as a third action because it is the same question about the same one of the three.
+	const want = step === 0 ? RELMAP_WEIGHT_BASE : was[key] + step * RELMAP_WEIGHT_STEP;
+	return { key, was, next: setWeights({ [key]: want }) };
+}
+
+/** One dial's readout and its two arrows, told where the record now stands (`paintDial`). */
+export function paintWeightDials(root, weights = getWeights()) {
+	for (const key of RELMAP_WEIGHTS) {
+		const pct = weights[key];
+		paintDial(root, `[data-relmap-weight="${key}"]`, {
+			pct, min: RELMAP_WEIGHT_MIN, max: RELMAP_WEIGHT_MAX, base: RELMAP_WEIGHT_BASE,
+			now: format("stonetop.relmap.weightNow", { name: localize(`stonetop.relmap.weights.${key}.name`), pct }),
+		});
+	}
 }
 
 /**
@@ -844,30 +925,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * there; it is the order a reader who has just found they cannot see something reaches in.
 	 */
 	_weightDials(weights = getWeights()) {
-		return RELMAP_WEIGHTS.map(key => {
-			const pct = weights[key];
-			const name = localize(`stonetop.relmap.weights.${key}.name`);
-			return {
-				key,
-				pct,
-				name,
-				icon: WEIGHT_ICONS[key],
-				// ⚠ ONE HINT PER DIAL AND A NAME PER BUTTON. Three tooltips each explaining that
-				// this is the reader's own and touches nobody else's board would be the same
-				// paragraph three times over on one line of a footer; what each dial needs to say
-				// for itself is which of the three it is.
-				hint: localize(`stonetop.relmap.weights.${key}.hint`),
-				up: format("stonetop.relmap.weightUp", { name }),
-				down: format("stonetop.relmap.weightDown", { name }),
-				// THE READOUT IS THE WAY BACK, and it says so rather than being a number that
-				// mysteriously responds to a click. Dead at the base, where there is nowhere to go.
-				reset: format("stonetop.relmap.weightReset", { name, pct: RELMAP_WEIGHT_BASE }),
-				now: format("stonetop.relmap.weightNow", { name, pct }),
-				atBase: pct === RELMAP_WEIGHT_BASE,
-				atMax: pct === RELMAP_WEIGHT_MAX,
-				atMin: pct === RELMAP_WEIGHT_MIN,
-			};
-		});
+		return weightDials(weights);
 	}
 
 	/**
@@ -875,9 +933,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * the rest. The template puts the rule and the captions box between the two.
 	 */
 	_weightRuns(weights = getWeights()) {
-		const dials = this._weightDials(weights);
-		const cut = dials.findIndex(dial => dial.key === RELMAP_WEIGHT_SPLIT) + 1;
-		return { weightsBefore: dials.slice(0, cut), weightsAfter: dials.slice(cut) };
+		return weightRuns(weights);
 	}
 
 	/** The same three as an inline `style` for the board's root (`boardRootStyle`). */
@@ -3586,17 +3642,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 	/** One of them. The accessible name carries WHAT would be taken back, not just "Undo": a reader
 	 * who cannot see the board is exactly the one who needs to be told what a press would change
 	 * before they make it. */
-	_paintHistoryButton(button, { can, what, way, said: why = "" }) {
-		if (!button) return;
-		button.disabled = !can;
-		// `why` is a reason it stands down that is not an empty history (Arrange, for one).
-		const said = why || (can
-			? format(`stonetop.relmap.history.${way}Hint`, { what })
-			: localize(`stonetop.relmap.history.${way}Nothing`));
-		// AS TEXT: `what` is the reader's own change, and it carries names anybody at the table can type
-		// ("taking Ordga off"). Core draws a plain `data-tooltip` as HTML.
-		button.dataset.tooltipText = said;
-		button.setAttribute("aria-label", said);
+	_paintHistoryButton(button, state) {
+		paintHistoryButton(button, state);
 	}
 
 	_announce(message) {
@@ -5136,102 +5183,37 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	/**
-	 * "Add someone": the chooser, and through it "New person".
-	 *
-	 * MAKING SOMEBODY NEW IS ONE OF ITS ANSWERS. The chooser's footer carries "New person" for whoever
-	 * may create actors (Foundry's ACTOR_CREATE, and NOT isGM: players make the people on their map
-	 * too; this system grants that permission to players once per world,
-	 * Ready.js#_ensurePlayerActorCreationGrant, and a GM who has since revoked it gets a map where only
-	 * they may), and pressing it hands over to `_createPerson`. It used to be a button of its own on the
-	 * window's footer, which ran out of room.
-	 *
-	 * ⚠ NOBODY LEFT TO OFFER IS NOT A DEAD END for such a reader: with every actor already seated the
-	 * chooser has nothing to show, so the press goes straight to making somebody new. Anybody else is
-	 * told everyone is already on.
+	 * "Add someone": the chooser, and through it "New person". The flow is shared with a Scene showing
+	 * this board (dialogs/add-someone.js says what it does); what is this window's own is how it writes
+	 * and speaks, which is `_addView`.
 	 *
 	 * `pick` and `create` are the seams the tests use.
 	 */
-	async _addPerson(pick = pickPersonToAdd, create = null) {
-		// Who is on a board already, by the actor they stand for: asked before the chooser and again after.
-		const uuidsOn = board => new Set(Object.values(board.nodes).map(n => n.uuid).filter(Boolean));
-		const doc = this.boardDoc;
-		const graph = readGraph(doc);
-		const already = uuidsOn(graph);
-		const canCreate = mayCreateActors();
-		// ⚠ ONLY WHO THIS READER CAN SEE (`visible`: Limited or better, everybody for a GM), the same
-		// people the Actors sidebar shows them and so the same people they could drag on. Every actor in
-		// the world reaches every client, so without this a player's chooser named and pictured the NPCs
-		// the GM is keeping back, and let them seat one on a shared board.
-		const actors = (game.actors?.contents ?? [])
-			.filter(actor => ["character", "npc"].includes(actor.type) && !already.has(actor.uuid)
-				&& actor.visible !== false);
-		if (!actors.length) {
-			if (canCreate) return this._createPerson(create);
-			notifyNear(this, "info", localize("stonetop.relmap.everyoneAdded"));
-			return;
-		}
-		// THE ACTOR RIDES ALONG on each row, and not only their name: it is what sorts the chooser
-		// into the village's own lists (players, residents, neighbours) and what puts each person's
-		// face beside their name. See utils/people-groups.js.
-		const chosen = await pick({
-			options: actors.map(actor => ({ id: actor.uuid, name: actor.name, actor })),
-			canCreate,
-		});
-		if (chosen === PICKED_ASIDE) {
-			if (this._stillOn(doc)) await this._createPerson(create);
-			return;
-		}
-		// An array, because that window takes as many answers as the reader ticks. Nobody ticked
-		// cannot happen (its button is dead until somebody is), so an empty one means backing out.
-		// Keyed rather than scanned: a reader adding half the village to a board with the rest of it
-		// already on would otherwise walk the candidate list once per person they ticked.
-		const byUuid = new Map(actors.map(actor => [actor.uuid, actor]));
-		if (!chosen?.length || !this._stillOn(doc)) return;
-		// ⚠ READ AGAIN NOW THE ANSWER IS IN. The chooser is not modal, and the table goes on working while
-		// it is up: somebody else putting the same person on this board -- or the party's and the village's
-		// own seating, on the GM's client -- or seating somebody right where this reader's arrivals were
-		// about to go. Seated against the board as it was when the question was asked, those people
-		// arrived twice, or on each other's laps.
-		const now = readGraph(doc);
-		const onBoard = uuidsOn(now);
-		const picked = chosen.map(uuid => byUuid.get(uuid)).filter(actor => actor && !onBoard.has(actor.uuid));
-		if (!picked.length) return;
-		if (picked.length === 1) {
-			const [actor] = picked;
-			await this._addNodeFor(actor, freeSpot(takenSpots(now), { r: this._boardSize(now).r }));
-			return;
-		}
-		await this._addNodesFor(now, picked);
+	async _addPerson(pick = pickPersonToAdd, create = undefined) {
+		return addSomeone(this._addView(), { pick, create });
 	}
 
 	/**
-	 * Make a new NPC and put them on this board, in one go.
-	 *
-	 * THE SIDEBAR'S OWN PERSON FLOW, not a second one: the same Resident / Neighbor / Someone else
-	 * question, the same worksheet, and a Resident or Neighbor filed on the steading's roster as they
-	 * are made. What differs is the end: their sheet is NOT opened over the map (the worksheet has
-	 * just asked what it would), and they are seated where "Add someone" would have put them.
-	 *
-	 * ⚠ THE PERSON EXISTS WHATEVER HAPPENS TO THE BOARD. The worksheet is not modal, so the board can
-	 * change or vanish while it is up, and `_stillOn`'s "nothing was changed" would then be a lie: an
-	 * actor was made. So that case says what WAS done, and how to finish the job.
+	 * Make a new actor and put them on this board, in one go: "New person" (dialogs/add-someone.js
+	 * `makeSomeone`).
 	 *
 	 * `create` is the seam the tests use; the real flow is imported only when somebody presses the
 	 * button, because the window has no other business with the sidebar's creation dialogs.
 	 */
-	async _createPerson(create = null) {
-		if (!mayCreateActors()) return;
-		const doc = this.boardDoc;
-		create ??= (await import("./create-actor-dialog.js")).createPerson;
-		const actor = await create({ openSheet: false });
-		if (!actor) return;
-		if (this.boardDoc !== doc) {
-			notifyNear(this, "info", format("stonetop.relmap.createdNotSeated", { name: actor.name }));
-			return;
-		}
-		// Read again now the worksheet is done, for the reason `_addPerson` gives.
-		const now = readGraph(doc);
-		await this._addNodeFor(actor, freeSpot(takenSpots(now), { r: this._boardSize(now).r }));
+	async _createPerson(create = undefined) {
+		return makeSomeone(this._addView(), { create });
+	}
+
+	/** This window as "Add someone" needs a view of a board (`AddView` in dialogs/add-someone.js). */
+	_addView() {
+		return {
+			doc: this.boardDoc,
+			current: () => this.boardDoc,
+			stillOn: doc => this._stillOn(doc),
+			seatOne: (actor, spot) => this._addNodeFor(actor, spot),
+			seatMany: (graph, actors) => this._addNodesFor(graph, actors),
+			notify: (kind, message) => notifyNear(this, kind, message),
+		};
 	}
 
 	/**
@@ -5335,22 +5317,41 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * message posted after a repaint can land on markup that has already been thrown away.
 	 */
 	async _stepWeight(button) {
-		const key = button?.dataset?.relmapWeight;
-		if (!RELMAP_WEIGHTS.includes(key)) return;
-		const step = Number(button.dataset.relmapStep) || 0;
-		const now = getWeights();
-		// A STEP OF ZERO IS THE READOUT, and the readout is the way back to the base. Written as a
-		// step rather than as a third action because it is the same question about the same one of
-		// the three, and a `weightreset` beside `weight` would be a second entry in the tools table
-		// that had to be kept in step with this one.
-		const want = step === 0 ? RELMAP_WEIGHT_BASE : now[key] + step * RELMAP_WEIGHT_STEP;
-		const next = setWeights({ [key]: want });
-		if (next[key] === now[key]) return;
+		// ⚠ THE WRITE CALLS `followWeights` ON THIS WINDOW BEFORE IT RETURNS: core fires
+		// `clientSettingChanged` synchronously inside `settings.set`. This window paints and redraws
+		// itself just below, so it sits that call out rather than redraw the board twice.
+		let stepped;
+		this._steppingWeight = true;
+		try {
+			stepped = stepWeight(button);
+		} finally {
+			this._steppingWeight = false;
+		}
+		if (!stepped) return;
+		const { key, was, next } = stepped;
+		if (next[key] === was[key]) return;
 		this._announce(format("stonetop.relmap.weightNow", {
 			name: localize(`stonetop.relmap.weights.${key}.name`),
 			pct: next[key],
 		}));
 		this._paintWeights(next);
+		await this._repaintBoard();
+	}
+
+	/**
+	 * The weights changed somewhere else in this browser: another map window, or the Scene's Map tools.
+	 * Painted and redrawn here only where this window is not already drawn at them. The window whose
+	 * own dial made the change is skipped: the hook fires inside its write, and `_stepWeight` paints
+	 * and redraws it once the write returns.
+	 */
+	async followWeights(weights = getWeights()) {
+		if (this._steppingWeight) return;
+		const root = this._root;
+		if (!root?.style) return;
+		const scales = weightScales(weights);
+		const current = RELMAP_WEIGHTS.every(key => root.style.getPropertyValue(`--relmap-${key}-scale`) === String(scales[key]));
+		if (current) return;
+		this._paintWeights(weights);
 		await this._repaintBoard();
 	}
 
@@ -5372,14 +5373,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const root = this._root;
 		if (!root) return;
 		const scales = weightScales(weights);
-		for (const key of RELMAP_WEIGHTS) {
-			root.style?.setProperty?.(`--relmap-${key}-scale`, String(scales[key]));
-			const pct = weights[key];
-			paintDial(root, `[data-relmap-weight="${key}"]`, {
-				pct, min: RELMAP_WEIGHT_MIN, max: RELMAP_WEIGHT_MAX, base: RELMAP_WEIGHT_BASE,
-				now: format("stonetop.relmap.weightNow", { name: localize(`stonetop.relmap.weights.${key}.name`), pct }),
-			});
-		}
+		for (const key of RELMAP_WEIGHTS) root.style?.setProperty?.(`--relmap-${key}-scale`, String(scales[key]));
+		paintWeightDials(root, weights);
 	}
 
 	/**
