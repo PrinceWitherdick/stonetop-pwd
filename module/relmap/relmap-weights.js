@@ -138,8 +138,15 @@ export function readWeight(value) {
 	// FLOOR, so a key written as null would silently halve the arrowheads on every board this
 	// reader opens. Refused with everything else that is not a number, which is the base.
 	if (!Number.isFinite(pct) || pct <= 0) return RELMAP_WEIGHT_BASE;
-	const stepped = Math.round(pct / RELMAP_WEIGHT_STEP) * RELMAP_WEIGHT_STEP;
-	return Math.min(RELMAP_WEIGHT_MAX, Math.max(RELMAP_WEIGHT_MIN, stepped));
+	return steppedWithin(pct, { min: RELMAP_WEIGHT_MIN, max: RELMAP_WEIGHT_MAX, step: RELMAP_WEIGHT_STEP });
+}
+
+/**
+ * A dial's number rounded to its step and held between its ends: the arithmetic every stepped dial on
+ * the map shares (the weights here, the Forces' Pull). What counts as unreadable is each dial's own.
+ */
+export function steppedWithin(n, { min, max, step }) {
+	return Math.min(max, Math.max(min, Math.round(n / step) * step));
 }
 
 /** All three, from anything at all. Missing is the base, which is what a reader who has never

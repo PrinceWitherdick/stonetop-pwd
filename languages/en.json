@@ -4340,7 +4340,8 @@
         "forwardNothing": "There is nothing to do again.",
         "backDone": "Taken back: {what}.",
         "forwardDone": "Done again: {what}.",
-        "gone": "That cannot be taken back any more: everyone it was about has since been taken off this map."
+        "gone": "That cannot be taken back any more: everyone it was about has since been taken off this map.",
+        "forces": "laying the map out with Forces"
       },
       "weightGroup": "How heavily this map is drawn, for you",
       "weightUp": "{name}, heavier",
@@ -4377,6 +4378,29 @@
         "pictureHidden": "The map could not be laid out to take its picture. Open its window out and try again.",
         "pictureTooLarge": "This map is too large for this browser to make into one picture. Moving people closer together makes the picture smaller.",
         "pictureName": "Relationship map"
+      },
+      "forces": {
+        "tool": "Forces",
+        "toolHint": "Forces: lay the map out by its lines, which pull the people they join together. Only you see it until you press Keep. Press again to stop and put everyone back.",
+        "bar": "Forces",
+        "pull": "Pull",
+        "pullHint": "How hard each line pulls its two people together. Less spreads the map out; more draws close friends close.",
+        "pullDown": "Weaker pull",
+        "pullUp": "Stronger pull",
+        "pullNow": "Pull: {pct}%",
+        "pullReset": "Back to 100%",
+        "keep": "Keep",
+        "keepHint": "Keep this layout: save where everyone now stands, for the whole table. Undo puts it back.",
+        "back": "Put back",
+        "backHint": "Put back: stop the forces and return everyone to where they were. Nothing is saved.",
+        "on": "Forces on. The lines pull people together on your screen only. Drag anyone to move them; press Keep to save the layout.",
+        "putBack": "Forces off. Everyone is back where they were.",
+        "kept": "Layout kept: {count} people moved.",
+        "keptOne": "Layout kept: 1 person moved.",
+        "keptNothing": "Forces off. Nobody had moved, so nothing was saved.",
+        "keepFailed": "The layout could not be saved, so Forces is still on with everyone where you arranged them. Press Keep to try again, or Put back.",
+        "noUndo": "Undo and Redo wait while Forces is on. Press Put back or Keep first.",
+        "noSlide": "What a line says stays put while Forces is on. Press Put back or Keep first."
       }
     },
     "people": {

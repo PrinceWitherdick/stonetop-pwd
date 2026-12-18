@@ -1470,6 +1470,21 @@ export class RelmapTieBar extends RelmapBoardBar {
 	}
 
 	/**
+	 * The whole LINE has moved, not only its caption: both its people were carried, between paints
+	 * (Forces). Like `slideTo`, but the stroke the bar keeps off is cut again from `curve` as well, or
+	 * the bar would be seated clear of where the line used to run and across where it runs now.
+	 *
+	 * ⚠ THE PIN IS KEPT, unlike `refresh`'s new line: dropped every frame, the bar would hop between
+	 * seats as the web drifted. `_seat` still lets it go the moment it stops fitting.
+	 */
+	follow(id, at, curve = null) {
+		if (!this.isOpen || !at || this.id !== id) return;
+		const line = curve ? tieLine(curve) : null;
+		if (line) this._line = line;
+		this.slideTo(id, at);
+	}
+
+	/**
 	 * Where over its line the bar sits, for the base's `place`, which runs on every painted frame of
 	 * a pan and may not measure anything.
 	 *

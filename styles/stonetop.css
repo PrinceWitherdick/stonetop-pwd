@@ -53193,6 +53193,9 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 }
 
 .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: inline; }
+/* None while Arrange runs: a resize there would be worked out on this reader's layout alone and written
+   for everybody (RelationshipMapWindow.js `_paintTools`). */
+.stonetop-relmap.is-forced .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: none; }
 .stonetop-relmap-group-grip.is-nw,
 .stonetop-relmap-group-grip.is-se { cursor: nwse-resize; }
 .stonetop-relmap-group-grip.is-ne,
@@ -54407,6 +54410,57 @@ button.stonetop-relmap-subtitle:focus-visible {
 	align-items: center;
 	gap: 0.4em;
 	padding: 0.35em 0.9em;
+}
+
+/* ARRANGE'S BAR: the Pull dial, Put back and Keep, up while Arrange is on.
+
+   DRESSED AS THE OTHER BARS ARE (panel, rule, radius, shadow), and unlike them it is not placed by
+   script: it belongs to no one thing on the board, so it stands in the view's top-right corner, over
+   paper the reader rarely needs while the web moves, and clear of the zoom the board does underneath.
+
+   THE DIAL AND THE TWO BUTTONS ARE THE FOOTER'S OWN (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`,
+   `.stonetop-relmap-add`), so they are the same size, the same weight and centred by the same measured
+   rules as the ones the reader has already met down there. Spaced with `gap` and nothing else. */
+.stonetop-relmap-forcebar {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.4em;
+	max-width: calc(100% - 16px);
+	padding: 0.3em 0.45em;
+	border: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius-lg);
+	background: var(--stonetop-bg);
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+/* ⚠ CORE'S BUTTON MARGIN OFF the bar's own entries (`body.game .app button`, `margin: 0 1px`): the
+   bar spaces them with its `gap`, and a pixel more beside each button is spacing it knows nothing of. */
+.stonetop-relmap-forcebar > button { margin: 0; }
+
+/* The dial's own word, which the footer's dials do without: those are several of a kind on a line, and
+   this is one dial alone on a bar, where a magnet by itself would not say what it pulls.
+
+   ⚠ TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: a flex row centres a
+   line box, and Signika's sits high in it. The span is a flex ITEM here, and a block inside, never a
+   flex box of its own. */
+.stonetop-relmap-forcebar-name {
+	margin-inline-end: 0.15em;
+	color: var(--st-text-secondary);
+	line-height: 1.35;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-forcebar-name {
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
 }
 
 /* ── The tie bar ───────────────────────────────────────────────────────────────

@@ -6038,6 +6038,319 @@ describe("popping a map out into a browser window of its own", () => {
 	});
 });
 
+// FORCES: the board laid out by its lines on this reader's screen, and written only on Keep. What this
+// holds is that promise -- nothing reaches the map while the forces run, a drop or an arrow key moves
+// somebody within them, Keep is one write and one step of the undo, and Put back writes nothing.
+describe("Forces", () => {
+	let frames;
+	beforeEach(() => {
+		forgetAllHistory();
+		frames = [];
+		globalThis.requestAnimationFrame = fn => { frames.push(fn); return frames.length; };
+		globalThis.cancelAnimationFrame = () => {};
+	});
+	afterEach(() => {
+		forgetAllHistory();
+		delete globalThis.requestAnimationFrame;
+		delete globalThis.cancelAnimationFrame;
+	});
+	/** Run the frames asked for, up to `max`. */
+	const tick = (max = 50) => { for (let i = 0; i < max && frames.length; i++) frames.shift()(); };
+
+	it("moves nobody on the map while it runs, and says where everybody is on screen", () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		expect(app._forces).toBeTruthy();
+		tick(30);
+		expect(page.updates).toEqual([]);
+		// The board is drawn from the forces' picture, not the document's.
+		const drawn = app._withLanding(readGraph(page));
+		expect(drawn.nodes.elena).toMatchObject(app._forces.sim.spotOf("elena"));
+		expect(app._nodeAt("elena")).toEqual(app._forces.sim.spotOf("elena"));
+		app._stopForces();
+	});
+
+	it("takes a drop as a move within the forces, and writes nothing", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._previewMoves({ elena: { x: 50, y: 60 } });
+		expect(app._forces.sim.held()).toEqual(["elena"]);
+		expect(await app._moveNode("elena", { x: 55, y: 65 })).toBe(true);
+		expect(app._forces.sim.held()).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 55, y: 65 });
+		expect(page.updates).toEqual([]);
+		app._stopForces();
+	});
+
+	it("lets an abandoned drag go back where it was picked up", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._previewMoves({ elena: { x: 50, y: 60 } });
+		app._endPreview({ elena: { x: 21, y: 31 } });
+		expect(app._forces.sim.held()).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 21, y: 31 });
+		app._stopForces();
+	});
+
+	it("keeps the layout in ONE write, as one named step of the undo, and stops", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const shown = app._forces.sim.spots();
+		expect(await app._keepForces()).toBe(true);
+		expect(app._forces).toBeNull();
+		expect(page.updates).toHaveLength(1);
+		expect(readGraph(page).nodes.elena).toMatchObject(shown.elena);
+		expect(readGraph(page).nodes.stefan).toMatchObject(shown.stefan);
+		expect(app._history.canUndo).toBe(true);
+		await app._stepHistory("back");
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 20, y: 30 });
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 70, y: 30 });
+	});
+
+	// The bars place themselves off the last PAINT, and the forces move everything between paints: a tie
+	// bar open on a line hung over the paper the line had left until the web came to rest.
+	it("carries an open tie bar and group bar with their line and outline, every frame", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._tieBar = { isOpen: true, id: "link1", follow: vi.fn() };
+		app._groupBar = { isOpen: true, id: "g1", slideTo: vi.fn() };
+		let drawn = null;
+		app._drawMoves = (moves, hooks) => { drawn = hooks; };
+		app._toggleForces();
+		app._paintForces();
+		const curve = { a: 1 };
+		drawn.onEdge({ id: "link2", anchor: { left: 1, top: 1 }, curve });
+		drawn.onEdge({ id: "link1", anchor: { left: 40, top: 30 }, curve });
+		expect(app._tieBar.follow).toHaveBeenCalledTimes(1);
+		expect(app._tieBar.follow).toHaveBeenCalledWith("link1", { left: 40, top: 30 }, curve);
+		// A line with no caption is followed by its stroke's middle, as `_tieAt` seats it.
+		drawn.onEdge({ id: "link1", anchor: null, mid: { left: 45, top: 30 }, curve });
+		expect(app._tieBar.follow).toHaveBeenLastCalledWith("link1", { left: 45, top: 30 }, curve);
+		drawn.onGroup("g2", { name: { left: 1, top: 1 } });
+		drawn.onGroup("g1", { name: { left: 50, top: 10 } });
+		expect(app._groupBar.slideTo).toHaveBeenCalledTimes(1);
+		expect(app._groupBar.slideTo).toHaveBeenCalledWith("g1", { left: 50, top: 10 });
+		// No bar open, nothing to carry.
+		app._tieBar.isOpen = false;
+		app._groupBar.isOpen = false;
+		app._paintForces();
+		expect(drawn).toEqual({ onEdge: null, onGroup: null });
+		// The stand-in bars are no more than the above, so not left for the repaint the stop makes.
+		app._tieBar = null;
+		app._groupBar = null;
+		app._stopForces();
+	});
+
+	it("writes nothing on Keep when nobody has moved", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		expect(await app._keepForces()).toBe(false);
+		expect(page.updates).toEqual([]);
+		expect(app._forces).toBeNull();
+	});
+
+	it("puts everybody back, and writes nothing, when it is turned off", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		tick(30);
+		app._toggleForces();
+		expect(app._forces).toBeNull();
+		expect(page.updates).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 20, y: 30 });
+		expect(frames.length).toBeLessThanOrEqual(1);
+	});
+
+	it("stops, unkept, when the reader leaves the board", () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._leaveBoard();
+		expect(app._forces).toBeNull();
+		expect(page.updates).toEqual([]);
+	});
+
+	// ── REVIEW 2026-12-16: the edges of Forces ──────────────────────────────
+	stubNotifications();
+
+	// An arrow key with forces on waits out its breath before it is put into them; stopped in that
+	// breath, the timer went off afterwards and wrote the forces' spot for the whole table.
+	it("never writes an arrow key's move made with forces on, however they are stopped", () => {
+		for (const stop of [
+			app => app._stopForces({ said: "stonetop.relmap.forces.putBack" }),
+			app => app._toggleForces(),
+			app => app._leaveBoard(),
+		]) {
+			const { entry, pages: [page] } = ONE_LIVING_BOARD();
+			const { app, root } = windowFor(null, { entry, pageId: "p1" });
+			root.children['[data-relmap-node="elena"]'] = el({ style: {} });
+			app._commitNudge = vi.fn();
+			app._toggleForces();
+			app._nudgeNode("elena", { x: 21, y: 30 });
+			expect(app._pendingNudge.size).toBe(1);
+			stop(app);
+			// The debounce's timer, going off after the stop.
+			app._writeNudge();
+			expect(page.updates).toEqual([]);
+			expect(app._pendingNudge.size).toBe(0);
+		}
+	});
+
+	it("keeps an arrow key's move still waiting, as part of the layout", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, root } = windowFor(null, { entry, pageId: "p1" });
+		root.children['[data-relmap-node="elena"]'] = el({ style: {} });
+		app._commitNudge = vi.fn();
+		app._toggleForces();
+		app._nudgeNode("elena", { x: 44, y: 66 });
+		expect(await app._keepForces()).toBe(true);
+		expect(page.updates).toHaveLength(1);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+		expect(app._pendingNudge.size).toBe(0);
+	});
+
+	it("says one person moved, not one people", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, live } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const kept = app._keepForces();
+		expect(live.textContent).toBe("stonetop.relmap.forces.keptOne");
+		expect(await kept).toBe(true);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+	});
+
+	// Nothing the forces do is in the history, so the step on top is an older change to the table's map.
+	it("takes nothing back while it runs, keys or buttons, and says why", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, root, live } = windowFor(null, { entry, pageId: "p1" });
+		const button = () => {
+			const one = el({ dataset: {}, attrs: {} });
+			one.setAttribute = (key, value) => { one.attrs[key] = value; };
+			return one;
+		};
+		const undo = button();
+		const redo = button();
+		root.children["[data-relmap-action='undo']"] = undo;
+		root.children["[data-relmap-action='redo']"] = redo;
+		await app._moveNode("stefan", { x: 60, y: 60 });
+		const written = page.updates.length;
+		app._toggleForces();
+		expect(undo.disabled).toBe(true);
+		expect(redo.disabled).toBe(true);
+		expect(undo.attrs["aria-label"]).toBe("stonetop.relmap.forces.noUndo");
+		expect(await app._stepHistory("back")).toBe(false);
+		expect(live.textContent).toBe("stonetop.relmap.forces.noUndo");
+		expect(page.updates).toHaveLength(written);
+		app._stopForces();
+		expect(undo.disabled).toBe(false);
+		expect(await app._stepHistory("back")).toBe(true);
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 70, y: 30 });
+	});
+
+	// Another reader's move, in the document but not yet in a repaint held back here, was carried off
+	// by the web and then written over by Keep.
+	it("leaves somebody another reader moved where they put them, repaint or no repaint", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		tick(20);
+		await app._moveNode("elena", { x: 44, y: 66 });
+		// The other reader's write, which this window has not repainted for.
+		await page.update(nodePatch("stefan", { x: 90, y: 80 }));
+		const before = page.updates.length;
+		expect(await app._keepForces()).toBe(true);
+		const keep = page.updates.slice(before);
+		expect(keep).toHaveLength(1);
+		expect(Object.keys(keep[0]).some(key => key.includes("stefan"))).toBe(false);
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 90, y: 80 });
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+	});
+
+	it("keeps the forces running, layout and all, when Keep cannot be written, and says so", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, live } = windowFor(null, { entry, pageId: "p1" });
+		const real = page.update.bind(page);
+		let refuse = true;
+		page.update = patch => {
+			if (refuse) { refuse = false; return Promise.reject(new Error("refused")); }
+			return real(patch);
+		};
+		app._toggleForces();
+		const session = app._forces;
+		await app._moveNode("elena", { x: 44, y: 66 });
+		expect(await app._keepForces()).toBe(false);
+		expect(app._forces).toBe(session);
+		expect(app._nodeAt("elena")).toEqual({ x: 44, y: 66 });
+		expect(live.textContent).toBe("stonetop.relmap.forces.keepFailed");
+		expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith("stonetop.relmap.forces.keepFailed");
+		// Told once, in Keep's own words: not the generic failure (and its redraw) on top.
+		expect(app.reportWriteFailure).not.toHaveBeenCalled();
+		expect(await app._keepForces()).toBe(true);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+		expect(app._forces).toBeNull();
+	});
+
+	it("does not bring stopped forces back when a Keep fails after the reader has moved on", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		let fail;
+		page.update = () => new Promise((resolve, reject) => { fail = reject; });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const kept = app._keepForces();
+		app._leaveBoard();
+		fail(new Error("refused"));
+		expect(await kept).toBe(false);
+		expect(app._forces).toBeNull();
+		// With no forces to come back to, the failure is still told, as any other failed write.
+		expect(app.reportWriteFailure).toHaveBeenCalledTimes(1);
+	});
+
+	// Started from the moves on their way to the server and then fed the bare document, the forces read a
+	// person dropped a breath before Forces was pressed as moved by somebody else, and jumped them back.
+	it("reads a move still on its way to the server the same at the start and on every repaint", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._landingNudge.set("elena", { x: 40, y: 45 });
+		app._toggleForces();
+		app._feedForces();
+		expect(app._forces.spotOf("elena")).toEqual({ x: 40, y: 45 });
+		expect(app._forces.sim.nodes.get("elena").pinned).toBe(false);
+		app._stopForces();
+	});
+
+	it("boxes the people where the forces show them, not where the last repaint drew them", async () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 80, y: 80 });
+		expect(app._nodesIn({ left: 75, top: 75, right: 85, bottom: 85 })).toEqual(["elena"]);
+		expect(app._nodesIn({ left: 15, top: 25, right: 25, bottom: 35 })).toEqual([]);
+		app._stopForces();
+	});
+
+	it("offers no group resize and no caption slide while it runs", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app, root } = windowFor(null, { entry, pageId: "p1" });
+		const board = el();
+		root.children[".stonetop-relmap"] = board;
+		app._toggleForces();
+		expect(board.classList.contains("is-forced")).toBe(true);
+		expect(app._resizeUnder("g1", "se", { left: 50, top: 50 })).toBeNull();
+		app._nudgeSeat("link1", { dx: 1, dy: 0, step: 0.05 });
+		expect(app._pendingSeat.size).toBe(0);
+		app._stopForces();
+		expect(board.classList.contains("is-forced")).toBe(false);
+	});
+});
 
 // REVIEW 2026-12-16 (Foundry v14 Pop out): a frame asked of the popped-out window that Pop back in then
 // closed never came, and the one-frame latch never let another be asked for.

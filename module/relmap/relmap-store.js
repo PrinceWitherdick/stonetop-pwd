@@ -1357,6 +1357,20 @@ export function edgesTouching(graph, id) {
 		.sort();
 }
 
+/**
+ * A copy of `graph` with the people named in `spots` (`[id, {x, y}]` pairs, in percentages) standing
+ * there instead, later pairs over earlier ones. Anybody not on the board is passed over. The one way a
+ * view lays a move it has not written yet (a drop on its way to the server, the Forces' web) over the
+ * board as stored. The graph itself when there is nothing to lay.
+ */
+export function withSpots(graph, spots) {
+	const list = [...(spots ?? [])];
+	if (!list.length || !graph?.nodes) return graph;
+	const nodes = { ...graph.nodes };
+	for (const [id, at] of list) if (nodes[id]) nodes[id] = { ...nodes[id], x: at.x, y: at.y };
+	return { ...graph, nodes };
+}
+
 /** The two ends of a link as one key, whichever order they were drawn in. */
 export function pairKey(a, b) {
 	return [a, b].sort().join("|");

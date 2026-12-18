@@ -454,6 +454,20 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		this.place();
 	}
 
+	/**
+	 * Follow the person to where they stand now, and nothing else: the bar's words, title and chips are
+	 * as they were. For a board whose people move every frame (Forces), where `refresh` refilled the
+	 * whole bar sixty times a second to move it.
+	 */
+	follow() {
+		if (!this.isOpen) return;
+		const held = this._personAt(this.id);
+		if (!held) return;
+		this._at = held.at ?? this._at;
+		this._lift = held.lift ?? this._lift;
+		this.place();
+	}
+
 	// ── Moving the bar by its title ─────────────────────────────────────────
 
 	/**

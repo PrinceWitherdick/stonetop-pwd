@@ -859,7 +859,9 @@ describe("the window template", () => {
 	// sideways under the pointer.
 	it("never renders an editing tool disabled, but the two history buttons", () => {
 		const off = (render(context()).match(/<button[^>]*>/g) ?? [])
-			.filter(tag => tag.includes("disabled"))
+			// The `disabled` ATTRIBUTE, not the word: a dial's readout carries `aria-disabled` at its base
+			// value (the Forces bar's Pull), and is still a button that may be pressed.
+			.filter(tag => /\sdisabled(?=[\s>=])/.test(tag))
 			.map(tag => tag.match(/data-relmap-action="([^"]+)"/)?.[1]);
 		expect(off.sort()).toEqual(["redo", "undo"]);
 	});
@@ -1521,5 +1523,48 @@ describe("the floating bars, which the pan surface must leave alone", () => {
 			expect(list("BOARD_CONTROLS"), bar).toContain(`.${bar}`);
 			expect(list("BOARD_MENUS"), bar).toContain(`.${bar}`);
 		}
+	});
+});
+
+// FORCES: a button among the board's tools, and a bar over the board while it is on. The bar is the
+// reader's own until Keep, so its Pull dial and Put back are ungated; Keep is an edit like the button.
+describe("Forces", () => {
+	const render = compile(WINDOW);
+	const context = (over = {}) => ({
+		canEdit: true, forcesLabel: "Forces", forcesHint: "Lay it out",
+		forceBar: {
+			label: "Forces", pullName: "Pull", pullHint: "How hard", pct: 100, atMin: false, atMax: false, atBase: true,
+			down: "Weaker", up: "Stronger", now: "Pull: 100%", reset: "Back to 100%",
+			keep: "Keep", keepHint: "Keep it", back: "Put back", backHint: "Put it back",
+		},
+		...over,
+	});
+
+	it("puts the button among the tools, unpressed, and only for somebody who may edit", () => {
+		const html = render(context());
+		const tools = html.slice(html.indexOf('class="stonetop-relmap-foot-tools"'));
+		expect(tools).toMatch(/data-relmap-action="forces"\s+aria-pressed="false"/);
+		expect(render(context({ canEdit: false }))).not.toContain('data-relmap-action="forces"');
+	});
+
+	it("prints the bar hidden, over the board, with the dial, Put back and Keep last", () => {
+		const html = render(context());
+		const at = html.indexOf('class="stonetop-relmap-forcebar"');
+		expect(at).toBeGreaterThan(html.indexOf('class="stonetop-relmap-view"'));
+		expect(at).toBeLessThan(html.indexOf('class="stonetop-relmap-foot"'));
+		const bar = html.slice(at, html.indexOf('class="stonetop-relmap-foot"'));
+		expect(bar).toMatch(/^class="stonetop-relmap-forcebar" role="group" aria-label="Forces" hidden>/);
+		expect(bar).toContain(">100%</button>");
+		const back = bar.indexOf('data-relmap-action="forcesback"');
+		const keep = bar.indexOf('data-relmap-action="forceskeep"');
+		expect(back).toBeGreaterThan(bar.indexOf('data-relmap-action="pull"'));
+		expect(keep).toBeGreaterThan(back);
+	});
+
+	it("disables the dial's ends, and only its ends", () => {
+		const low = render(context({ forceBar: { ...context().forceBar, pct: 0, atMin: true, atBase: false } }));
+		expect(low).toMatch(/data-relmap-step="-1"\s+aria-label="Weaker" disabled/);
+		expect(low).not.toMatch(/data-relmap-step="1"\s+aria-label="Stronger" disabled/);
+		expect(low).toContain('aria-disabled="false">0%</button>');
 	});
 });

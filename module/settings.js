@@ -2128,6 +2128,16 @@ export function registerSettings() {
 		default: {},
 	});
 
+	// How hard the lines pull their people together while this client has Arrange on, as a whole
+	// percentage. The reader's own, like the weights: Arrange moves nothing for anybody else until
+	// Kept. See relmap/relmap-forces.js.
+	game.settings.register(SYSTEM_ID, "relmapForcePull", {
+		scope: "client",
+		config: false,
+		type: Number,
+		default: 100,
+	});
+
 	// Strip the decorative animations, transitions, and hover-zoom image popups
 	// from Stonetop UI for users who find them distracting or are motion-sensitive.
 	// Drives the `stonetop-reduce-motion` root class.
