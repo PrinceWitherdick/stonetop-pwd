@@ -54,10 +54,14 @@ export function edgeGeometry(shape, board) {
 /**
  * Where one group's outline from `groupShapes` is drawn: its box or oval, and (`nameAt`) the point its
  * name chip hangs from, in board pixels. Shared by the plan and the drag preview, as `edgeGeometry` is.
+ *
+ * ⚠ `rect` IS WHAT IT IS RESIZED BY, not left/top/right/bottom: for an oval those are the ellipse's
+ * own bounds, √2 wider than the rectangle it is drawn through, whose corners are the handles.
  */
 export function outlineGeometry(outline, board) {
 	const { shape, left, top, right, bottom, cx, cy, rx, ry } = outline;
-	return { shape, left, top, right, bottom, cx, cy, rx, ry, nameAt: pxOf(outline.name, board) };
+	const rect = outline.rect ? { ...outline.rect } : { left, top, right, bottom };
+	return { shape, left, top, right, bottom, cx, cy, rx, ry, rect, nameAt: pxOf(outline.name, board) };
 }
 
 /**

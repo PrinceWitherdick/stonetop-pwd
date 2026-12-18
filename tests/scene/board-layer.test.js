@@ -748,6 +748,29 @@ describe("editing a board from its Scene", () => {
 		}
 	});
 
+	// ⚠ A WRITE FROM ACROSS THE TABLE MID-DRAG is held back, not thrown away: a drag that ends writing
+	// nothing (a slip, a box round nobody, Escape) still draws it.
+	it("draws what somebody else changed mid-drag once the drag ends, whether or not it wrote", async () => {
+		const { layer, press } = editingLayer({ tool: "group" });
+		globalThis.canvas.scene = {};
+		layer._repaint = vi.fn();
+		layer._onDragLeftStart(press(600, 600));
+		layer.refresh();
+		expect(layer._repaint).not.toHaveBeenCalled();
+		layer._onDragLeftCancel({});
+		expect(layer._repaint).toHaveBeenCalledTimes(1);
+
+		layer._onDragLeftStart(press(600, 600));
+		layer.refresh();
+		await layer._onDragLeftDrop({});
+		expect(layer._repaint).toHaveBeenCalledTimes(2);
+
+		// Nothing changed while it was in the air: nothing owed.
+		layer._onDragLeftStart(press(600, 600));
+		layer._onDragLeftCancel({});
+		expect(layer._repaint).toHaveBeenCalledTimes(2);
+	});
+
 	it("puts the words typed on a line onto that line alone, and the whole board only mid-drag", async () => {
 		const { layer } = editingLayer();
 		const { normalizeGraph } = await import("../../module/relmap/relmap-store.js");
@@ -942,6 +965,30 @@ describe("Arrange on a board's Scene", () => {
 		}
 	});
 
+	// ⚠ CORE DEACTIVATES THE LAYER BEFORE `canvasTearDown` (Canvas#tearDown), under `canvas.loading`.
+	it("is put back without a word when core tears the canvas down, and told when the reader leaves the tools", () => {
+		fakeCanvas();
+		const Layer = createRelmapCanvasLayer();
+		const layer = new Layer();
+		layer._showForces = vi.fn();
+		layer.refresh = vi.fn();
+		globalThis.ui = { notifications: { info: vi.fn() } };
+		try {
+			layer._forces = { stop: vi.fn() };
+			globalThis.canvas.loading = true;
+			layer._deactivate();
+			expect(layer._forces).toBeNull();
+			expect(globalThis.ui.notifications.info).not.toHaveBeenCalled();
+
+			layer._forces = { stop: vi.fn() };
+			globalThis.canvas.loading = false;
+			layer._deactivate();
+			expect(globalThis.ui.notifications.info).toHaveBeenCalledTimes(1);
+		} finally {
+			delete globalThis.ui;
+		}
+	});
+
 	it("takes nobody's corner while it runs: a resize is worked out on where the faces stand", () => {
 		fakeCanvas();
 		const Layer = createRelmapCanvasLayer();
@@ -952,5 +999,22 @@ describe("Arrange on a board's Scene", () => {
 		expect(layer._gripAt({ x: 0, y: 0 })).toBe("se");
 		layer._forces = {};
 		expect(layer._gripAt({ x: 0, y: 0 })).toBeNull();
+	});
+});
+
+describe("an oval group's corners on a Scene", () => {
+	// ⚠ NOT THE ELLIPSE'S OWN BOUNDS, which stand √2 further out: the window's handles, and the resize
+	// (`groupResize`), are the corners of the rectangle the oval is drawn through.
+	it("are the corners of the rectangle it is drawn through, as in the window", async () => {
+		const { groupCorners, groupOutline } = await import("../../module/utils/relmap-geometry.js");
+		const { outlineGeometry } = await import("../../module/scene/board-plan.js");
+		const board = { width: 1000, height: 800 };
+		const outline = groupOutline([{ x: 40, y: 40 }, { x: 60, y: 60 }], { board, shape: "oval" });
+		const group = { id: "g", ...outlineGeometry(outline, board) };
+		expect(group.right).toBeGreaterThan(outline.rect.right + 10);
+		const drawn = { plan: { groups: [group] }, picked: { group: "g" }, gripsShown: true, zoom: 1 };
+		const ne = groupCorners(outline.rect).find(grip => grip.corner === "ne");
+		expect(BoardGraphics.prototype.gripAt.call(drawn, ne)).toBe("ne");
+		expect(BoardGraphics.prototype.gripAt.call(drawn, { x: group.right, y: group.top })).toBeNull();
 	});
 });

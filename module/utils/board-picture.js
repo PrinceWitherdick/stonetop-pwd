@@ -360,6 +360,45 @@ export function savePictureFile(doc, blob, name) {
 }
 
 /**
+ * The part of a picture `crop` marks out (dialogs/picture-crop.js), as a PNG of its own; the picture
+ * itself where the crop is the whole of it, so a picture saved uncropped is not drawn a second time.
+ *
+ * Cut from the MAIN window's document, not the board's: the crop is chosen after the picture is taken,
+ * and a popped-out map's window may have closed in between, which leaves its document with no canvas
+ * to draw in.
+ *
+ * @param {Blob} blob  the PNG `takeBoardPicture` made.
+ * @param {{x: number, y: number, width: number, height: number}} crop  in its pixels.
+ * @param {{width: number, height: number}} picture  its size.
+ * @returns {Promise<Blob>}
+ * @throws {PictureError}  `too-large` where the browser will not make the canvas.
+ */
+export async function cropPictureBlob(blob, crop, picture, doc = globalThis.document) {
+	if (!crop || (crop.x === 0 && crop.y === 0 && crop.width === picture.width && crop.height === picture.height)) return blob;
+	const win = doc.defaultView;
+	const address = win.URL.createObjectURL(blob);
+	const canvas = doc.createElement("canvas");
+	try {
+		const img = doc.createElement("img");
+		img.src = address;
+		await orGiveUp(img.decode());
+		canvas.width = crop.width;
+		canvas.height = crop.height;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new PictureError("too-large");
+		ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+		const out = await orGiveUp(new Promise(resolve => canvas.toBlob(resolve, "image/png")), FETCH_TIMEOUT_MS * 4);
+		if (!out) throw new PictureError("too-large");
+		return out;
+	}
+	finally {
+		canvas.width = 0;
+		canvas.height = 0;
+		win.URL.revokeObjectURL(address);
+	}
+}
+
+/**
  * Every mark on a laid-out board, in board pixels, for `pictureFrame`.
  *
  * ⚠ IN BOARD PIXELS, NOT SCREEN ONES: a window can be scaled as a whole (AppV1's `setPosition({scale})`

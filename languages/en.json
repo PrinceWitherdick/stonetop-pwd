@@ -4379,7 +4379,24 @@
         "pictureBusy": "Still making the last picture of this map. It will be saved in a moment.",
         "pictureHidden": "The map could not be laid out to take its picture. Open its window out and try again.",
         "pictureTooLarge": "This map is too large for this browser to make into one picture. Moving people closer together makes the picture smaller.",
-        "pictureName": "Relationship map"
+        "pictureName": "Relationship map",
+        "pictureCropTitle": "Crop the picture",
+        "pictureCropHint": "Drag the box's edges or corners to crop the picture, and drag inside it to move it. With the keyboard, Tab to the box or one of its handles and use the arrow keys (hold Shift for bigger steps).",
+        "pictureCropSave": "Save picture",
+        "pictureCropCancel": "Cancel",
+        "pictureCropWhole": "Whole picture",
+        "pictureCropSize": "{width} × {height} pixels",
+        "pictureCropBox": "Crop box: the arrow keys move it",
+        "pictureCropHandle": {
+          "n": "Top edge: the arrow keys move it",
+          "ne": "Top right corner: the arrow keys move it",
+          "e": "Right edge: the arrow keys move it",
+          "se": "Bottom right corner: the arrow keys move it",
+          "s": "Bottom edge: the arrow keys move it",
+          "sw": "Bottom left corner: the arrow keys move it",
+          "w": "Left edge: the arrow keys move it",
+          "nw": "Top left corner: the arrow keys move it"
+        }
       },
       "forces": {
         "tool": "Arrange",

@@ -61,6 +61,19 @@ vi.mock("../../module/dialogs/content-picker.js", () => ({
 	pickContentOption: config => { chooser.asked.push(config); return Promise.resolve(chooser.answer); },
 	promptForText: () => Promise.resolve(null),
 }));
+/** The crop asked for before a picture is saved: what it was shown, and what it answers. */
+const cropper = { asked: [], answer: null };
+vi.mock("../../module/dialogs/picture-crop.js", () => ({
+	askPictureCrop: config => { cropper.asked.push(config); return Promise.resolve(cropper.answer); },
+}));
+/** The picture's own steps that need a browser, stood in for; the rest are the real ones. */
+const pictureSteps = { shot: null, saved: [], cropped: [] };
+vi.mock("../../module/utils/board-picture.js", async importOriginal => ({
+	...await importOriginal(),
+	takeBoardPicture: () => Promise.resolve(pictureSteps.shot),
+	cropPictureBlob: (blob, crop) => { pictureSteps.cropped.push(crop); return Promise.resolve(`cut ${blob}`); },
+	savePictureFile: (doc, blob, name) => { pictureSteps.saved.push({ blob, name }); },
+}));
 
 const { RelationshipMapWindow, openRelationshipMap } =
 	await import("../../module/dialogs/RelationshipMapWindow.js");
@@ -6475,6 +6488,73 @@ describe("saving a picture of the map", () => {
 			expect(app.maximize).toHaveBeenCalledTimes(1);
 			expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(TABLE.localize("stonetop.relmap.window.pictureEmpty"));
 			expect(app._picturing).toBe(false);
+		});
+	});
+
+	describe("cropped before it is saved", () => {
+		let was;
+		beforeEach(() => {
+			was = globalThis.ui;
+			globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+			cropper.asked.length = 0;
+			cropper.answer = null;
+			pictureSteps.shot = { blob: "png", width: 800, height: 600, missing: 0 };
+			pictureSteps.saved.length = 0;
+			pictureSteps.cropped.length = 0;
+		});
+		afterEach(() => {
+			globalThis.ui = was;
+			pictureSteps.shot = null;
+		});
+
+		const withBoard = () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._boardEl = () => ({ ownerDocument: { defaultView: {} } });
+			app._announce = vi.fn();
+			return app;
+		};
+
+		it("shows the picture to crop, and saves the part chosen", async () => {
+			const app = withBoard();
+			cropper.answer = { x: 10, y: 20, width: 300, height: 200 };
+			await app._savePicture();
+			expect(cropper.asked).toHaveLength(1);
+			expect(cropper.asked[0]).toMatchObject({ blob: "png", width: 800, height: 600 });
+			expect(pictureSteps.cropped).toEqual([cropper.answer]);
+			expect(pictureSteps.saved).toHaveLength(1);
+			expect(pictureSteps.saved[0].blob).toBe("cut png");
+			expect(pictureSteps.saved[0].name).toMatch(/\.png$/);
+			expect(app._picturing).toBe(false);
+			expect(app._pictureCrop).toBeNull();
+		});
+
+		it("saves nothing, and says nothing, when the crop is cancelled", async () => {
+			const app = withBoard();
+			cropper.answer = null;
+			await app._savePicture();
+			expect(pictureSteps.saved).toHaveLength(0);
+			expect(app._announce).not.toHaveBeenCalled();
+			expect(app._picturing).toBe(false);
+		});
+
+		// The gap shows in the crop, so it is explained there, saved or not.
+		it("says what could not be put in as the crop opens, even if it is then cancelled", async () => {
+			const app = withBoard();
+			pictureSteps.shot.missing = 2;
+			cropper.answer = null;
+			await app._savePicture();
+			expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith(
+				TABLE.format("stonetop.relmap.window.pictureMissing", { count: 2 }));
+		});
+
+		// A second press while the reader is cropping is not a second picture: it finds the first.
+		it("brings the crop forward to a second press while it is open", async () => {
+			const app = withBoard();
+			const open = { bringToFront: vi.fn() };
+			app._pictureCrop = open;
+			await app._savePicture();
+			expect(open.bringToFront).toHaveBeenCalledTimes(1);
+			expect(cropper.asked).toHaveLength(0);
 		});
 	});
 });

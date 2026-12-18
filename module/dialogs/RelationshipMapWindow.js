@@ -77,7 +77,8 @@ import { introRegards } from "../relmap/relmap-intros.js";
 import { getObjectSetting, isRelationshipMapShown, refuseHiddenFeature } from "../settings.js";
 import { playbookSlug } from "../utils/playbook-slug.js";
 import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
-import { pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
+import { cropPictureBlob, pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
+import { askPictureCrop } from "./picture-crop.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
 import { PICKED_ASIDE } from "./PersonPickerDialog.js";
 import { promptForText } from "./content-picker.js";
@@ -3095,8 +3096,16 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 *
 	 * A MINIMISED WINDOW IS OPENED OUT FIRST. Its board is not laid out, so it has no size to measure,
 	 * and the picture is of the board as the reader would see it open.
+	 *
+	 * CROPPED BEFORE IT IS SAVED (dialogs/picture-crop.js): the picture is shown with a box round the
+	 * whole of it, to be pulled in to the part the reader wants, and Cancel saves nothing. A press while
+	 * that is open brings it forward rather than making a second picture.
 	 */
 	async _savePicture() {
+		if (this._pictureCrop) {
+			(this._pictureCrop.bringToFront ?? this._pictureCrop.bringToTop)?.call(this._pictureCrop);
+			return;
+		}
 		if (this._picturing) {
 			notifyNear(this, "info", localize("stonetop.relmap.window.pictureBusy"));
 			return;
@@ -3116,12 +3125,22 @@ export class RelationshipMapWindow extends StonetopDialog {
 				notifyNear(this, "info", localize("stonetop.relmap.window.pictureEmpty"));
 				return;
 			}
-			// From the board's own document, which is the popped-out window's for a map popped out.
-			savePictureFile(board.ownerDocument, shot.blob, name);
-			this._announce(format("stonetop.relmap.window.pictureSaved", { name }));
+			// The press is answered: the button is not busy while the reader crops, only kept to one picture.
+			button?.removeAttribute("aria-busy");
+			// Said as the crop opens, where the gap shows, and not only once it is saved.
 			if (shot.missing) {
 				notifyNear(this, "warn", format("stonetop.relmap.window.pictureMissing", { count: shot.missing }));
 			}
+			const crop = await askPictureCrop({
+				blob: shot.blob, width: shot.width, height: shot.height,
+				onOpen: dialog => { this._pictureCrop = dialog; },
+			}).finally(() => { this._pictureCrop = null; });
+			if (!crop) return;
+			const blob = await cropPictureBlob(shot.blob, crop, shot);
+			// From the board's own document, which is the popped-out window's for a map popped out, unless
+			// that window was closed while the crop was chosen.
+			savePictureFile(board.ownerDocument.defaultView ? board.ownerDocument : document, blob, name);
+			this._announce(format("stonetop.relmap.window.pictureSaved", { name }));
 		} catch (err) {
 			if (err?.reason === "hidden") notifyNear(this, "warn", localize("stonetop.relmap.window.pictureHidden"));
 			else if (err?.reason === "too-large") notifyNear(this, "error", localize("stonetop.relmap.window.pictureTooLarge"));
