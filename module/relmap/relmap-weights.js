@@ -40,6 +40,7 @@
 // becomes a multiplier.
 
 import { getObjectSetting, setSettingQuietly } from "../settings.js";
+import { RELMAP_HEAD_PX } from "../utils/relmap-geometry.js";
 
 export const RELMAP_WEIGHT_SETTING = "relmapWeights";
 
@@ -201,4 +202,26 @@ export function weightScales(weights = getWeights()) {
 	const out = {};
 	for (const key of RELMAP_WEIGHTS) out[key] = said[key] / RELMAP_WEIGHT_BASE;
 	return out;
+}
+
+/**
+ * The inline style a board's root wears: one custom property per weight, as a MULTIPLIER rather than a
+ * percentage (which is what every `calc()` in the stylesheet wants), with the arrowhead size the geometry
+ * measures in. Printed by the window on its root and by the Scene on the hidden copy it reads its look
+ * off (scene/board-style.js), from this one spelling, so the two cannot come to print different ones.
+ *
+ * Every value here is arithmetic on a number `readWeight` has already held to its bounds, so there is
+ * nothing in it a template could need to escape.
+ */
+export function boardRootStyle(scales = weightScales()) {
+	return [
+		// ⚠ THE ARROWHEAD'S BASE SIZE TRAVELS WITH THEM, and not as a convenience. The sheet sizes a head
+		// and the geometry stands it off its rim, and both were spelling the same number -- 22 -- in two
+		// languages, with a stylesheet comment asking whoever changed one to remember the other. A head
+		// sized by one number and positioned by another lands short of its line or out past the face it
+		// points at. So the JS constant is the source and the sheet reads it; the `22px` still in the
+		// stylesheet is only the fallback for a board rendered before this property lands.
+		`--relmap-head-px:${RELMAP_HEAD_PX}px`,
+		...RELMAP_WEIGHTS.map(key => `--relmap-${key}-scale:${scales[key]}`),
+	].join(";");
 }

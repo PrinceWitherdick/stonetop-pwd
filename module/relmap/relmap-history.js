@@ -33,7 +33,10 @@ import {
 	nodePatch, relmapPath,
 } from "./relmap-store.js";
 
+import { notifyNear } from "../utils/detached-window.js";
 import { deletionTarget } from "../utils/foundry-compat.js";
+import { format, localize } from "../utils/i18n.js";
+import { applyPatch, readGraph } from "./relmap-doc.js";
 
 /**
  * How many changes one board remembers.
@@ -522,6 +525,34 @@ export class RelmapHistory {
 		}
 	}
 
+	/**
+	 * The part of one undo or redo that every view of a board shares, run once it is that view's turn
+	 * (`step`) and its own held edits have landed: peek, build the write against the board as it is now
+	 * (`stepPatch`), hand it to `write`, and move the step across once it lands.
+	 *
+	 * A step whose people have all been taken off since is spent anyway: it moves across rather than
+	 * sitting on top of the stack refusing to do anything every time it is pressed.
+	 *
+	 * @param {"back"|"forward"} way  which stack to step along; the step is stored under the same name.
+	 * @param {object} graph  the board as it stands now, read after every held write has landed.
+	 * @param {(patch: object, entry: object) => Promise<boolean>} write  writes the patch REMEMBERING
+	 *        NOTHING: an undo that recorded itself would be a change the next undo takes back.
+	 * @returns {Promise<{outcome: "nothing"|"gone"|"failed"|"done", entry: object|null}>}
+	 */
+	async walk(way, graph, write) {
+		const entry = way === "back" ? this.peekUndo() : this.peekRedo();
+		if (!entry) return { outcome: "nothing", entry: null };
+		const commit = () => (way === "back" ? this.commitUndo() : this.commitRedo());
+		const patch = stepPatch(graph, entry[way]);
+		if (!patch) {
+			commit();
+			return { outcome: "gone", entry };
+		}
+		if (!await write(patch, entry)) return { outcome: "failed", entry };
+		commit();
+		return { outcome: "done", entry };
+	}
+
 	/** How many changes are remembered. For the tests and for nothing else. */
 	get depth() {
 		return this._back.length;
@@ -657,6 +688,63 @@ export function historyFor(doc) {
 		HISTORIES.set(key, history);
 	}
 	return history;
+}
+
+/**
+ * Write `patch` to a board and remember it in the board's history, so an Undo in any view of the board
+ * takes it back: the write every view makes when the reader changes something.
+ *
+ * ⚠ `graph` IS THE BOARD READ BEFORE THE WRITE. What would put the change back can only be worked out
+ * from the board as it stands now; after `applyPatch` the old values are gone.
+ *
+ * Throws what `applyPatch` throws: what to tell the reader about a failure is the view's business.
+ *
+ * @returns {Promise<boolean>}  whether the write landed.
+ */
+export async function applyRemembered(doc, patch, { graph = readGraph(doc), label = "", coalesce = "" } = {}) {
+	const change = describeWrite(graph, patch);
+	if (!await applyPatch(doc, patch)) return false;
+	if (change) historyFor(doc).record({ ...change, label, coalesce });
+	return true;
+}
+
+/** Every open view of a board that holds edits back before writing them. See `holdEditsBack`. */
+const VIEWS = new Set();
+
+/**
+ * A view of a board (a map window) that holds edits back before writing them: words being typed in a
+ * bar, a breath of arrow keys. `board()` says which board it shows now, `flush()` writes what it holds.
+ * Answers how to take it off again, which a closing view must.
+ *
+ * ⚠ SO A STEP FROM ANY VIEW WRITES THEM FIRST (`flushHeldEdits`). An Undo on the Scene that stepped past
+ * a caption still waiting in a window would be followed by that caption landing, recording itself, and
+ * emptying the redo stack under the undo just made.
+ */
+export function holdEditsBack(view) {
+	VIEWS.add(view);
+	return () => VIEWS.delete(view);
+}
+
+/** Every view showing this board writes what it is holding back, one after the other; `skip` one. */
+export async function flushHeldEdits(doc, { skip = null } = {}) {
+	for (const view of [...VIEWS]) {
+		if (view === skip) continue;
+		const board = view.board();
+		if (board && (board === doc || (board.uuid && board.uuid === doc?.uuid))) await view.flush();
+	}
+}
+
+/** The words a step tells the reader, the same from every view of the board. See `RelmapHistory#walk`. */
+export function stepDoneWords(way, entry) {
+	return format(`stonetop.relmap.history.${way}Done`, { what: entry?.label ?? "" });
+}
+
+/** Tell the reader how a step came out: nothing to take, nobody left to take it back on, or done. */
+export function sayStep(way, { outcome, entry }) {
+	// Where the reader pressed Ctrl+Z: a popped-out map's own window, or the main screen.
+	if (outcome === "nothing") notifyNear(null, "info", localize(`stonetop.relmap.history.${way}Nothing`));
+	else if (outcome === "gone") notifyNear(null, "info", localize("stonetop.relmap.history.gone"));
+	else if (outcome === "done") notifyNear(null, "info", stepDoneWords(way, entry));
 }
 
 /** Forget one board's history, for a board that has been rubbed out. A step naming a page that no

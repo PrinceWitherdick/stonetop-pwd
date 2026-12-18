@@ -214,27 +214,41 @@ function num(token) {
 }
 
 /**
- * One CSS colour as `[r, g, b]`, or null.
- *
- * The two notations this feature meets and no others: a hex, which is what a colour input hands
- * back, and `hsl()` in the space-separated form with the unit spelled out, which is how every ink
- * token in the stylesheet is declared and therefore what `getComputedStyle` gives back for one.
+ * One CSS colour as `[r, g, b]`, or null. See `parseColourAlpha` for the notations it reads.
  */
 export function parseColour(value) {
+	return parseColourAlpha(value)?.rgb ?? null;
+}
+
+/**
+ * One CSS colour as `{rgb: [r, g, b], alpha}`, or null: the one colour reader for the window and the
+ * Scene. The notations this feature meets: a hex, which is what a colour input hands back; `hsl()`, which
+ * is how every ink token in the stylesheet is declared and so what `getComputedStyle` gives back for
+ * one; and `rgb()` and `color(srgb …)` (what `color-mix` computes to), which is how a computed style
+ * comes back for everything else. Each with or without an alpha, in either syntax.
+ */
+export function parseColourAlpha(value) {
 	const said = String(value ?? "").trim().toLowerCase();
 	const hex = normalizeHex(said);
-	if (hex) {
-		return [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-	}
-	const hsl = said.match(/^hsla?\(([^)]+)\)$/);
-	if (!hsl) return null;
-	const parts = hsl[1].replace(/\//g, " ").split(/[\s,]+/).filter(Boolean);
+	if (hex) return { rgb: [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16)), alpha: 1 };
+	const fn = said.match(/^(hsla?|rgba?|color)\(([^)]+)\)$/);
+	if (!fn) return null;
+	const parts = fn[2].replace(/\//g, " ").split(/[\s,]+/).filter(Boolean);
+	if (fn[1] === "color" && parts.shift() !== "srgb") return null;
 	if (parts.length < 3) return null;
-	const h = parseFloat(parts[0]);
-	const s = num(parts[1]);
-	const l = num(parts[2]);
-	if ([h, s, l].some(n => !Number.isFinite(n))) return null;
-	return hslToRgb(h, s, l);
+	let rgb;
+	if (fn[1].startsWith("hsl")) {
+		const [h, s, l] = [parseFloat(parts[0]), num(parts[1]), num(parts[2])];
+		if (![h, s, l].every(Number.isFinite)) return null;
+		rgb = hslToRgb(h, s, l);
+	} else if (fn[1].startsWith("rgb")) {
+		rgb = parts.slice(0, 3).map(part => (part.endsWith("%") ? parseFloat(part) * 2.55 : parseFloat(part)));
+	} else {
+		rgb = parts.slice(0, 3).map(part => num(part) * 255);
+	}
+	if (!rgb.every(Number.isFinite)) return null;
+	const alpha = parts[3] === undefined ? 1 : num(parts[3]);
+	return { rgb, alpha: Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1 };
 }
 
 /** WCAG relative luminance of an `[r, g, b]`. */

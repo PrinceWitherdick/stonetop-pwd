@@ -17,26 +17,26 @@
 
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { confirmOutcome } from "../utils/ask-with-buttons.js";
-import { clipText, escHtml } from "../utils/strings.js";
+import { escHtml } from "../utils/strings.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { finitePlace } from "../utils/window-restore.js";
 import { openingSize } from "../utils/opening-size.js";
 import { deletionTarget, getDragEventData, renderTemplate } from "../utils/foundry-compat.js";
 import { openLinkedActorSheet } from "../utils/actor-link.js";
-import { documentPortraitFrame, portraitOrNone } from "../utils/portrait-frame.js";
+import { personOnBoard } from "../utils/portrait.js";
 import { format, localize } from "../utils/i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import { ZoomPanSurface } from "../utils/zoom-pan-surface.js";
 import { groupPressed, pressStartsBox, pressStartsDraw, wireRelmapDrag } from "../utils/relmap-drag.js";
 import {
-	RELMAP_BOARD_ASPECT, RELMAP_BOARD_WIDTH, RELMAP_CAPTION_FLOOR_PX, RELMAP_CAPTION_PX,
+	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_FLOOR_PX, RELMAP_CAPTION_PX,
 	RELMAP_GROUP_CORNERS, RELMAP_HEAD_PX, RELMAP_NODE_PX,
 	ROUTE_HEAD_PATH, ROUTE_HEAD_VIEWBOX,
 	bandPath, boardBounds, boardMetrics,
-	captionRoomPx, captionSize, clampReach, clearanceBow, curveWithGap, edgeArrowheads, edgeBow,
-	edgeCurve, edgeLabelAnchor, freeSpot, groupShapes, groupsInside, growFor, insideGroupShape, nodeRadiusPct,
-	groupFloor, grownRect, personReach, resizeRect, seatAlong, spreadLabels,
+	captionRoomPx, captionSize, clampReach, edgeLabelAnchor, freeSpot, groupFloor, groupShapes,
+	groupsInside, growFor, grownRect, insideGroupShape, nodeRadiusPct, personReach, resizeRect,
+	seatAlong,
 } from "../utils/relmap-geometry.js";
 import {
 	RELMAP_CHIP_ICONS, RELMAP_CHIP_IMAGE_MAX, RELMAP_CHIP_NAME_MAX,
@@ -54,15 +54,16 @@ import { labelItalicFor, penFor, rememberPen } from "../relmap/relmap-pen.js";
 import { getLastSize, rememberSize } from "../relmap/relmap-size.js";
 import {
 	RELMAP_WEIGHTS, RELMAP_WEIGHT_BASE, RELMAP_WEIGHT_MAX, RELMAP_WEIGHT_MIN, RELMAP_WEIGHT_SPLIT, RELMAP_WEIGHT_STEP,
-	getWeights, setWeights, weightScales,
+	boardRootStyle, getWeights, setWeights, weightScales,
 } from "../relmap/relmap-weights.js";
 import {
-	describeWrite, forgetHistory, historyFor, stepPatch,
+	applyRemembered, flushHeldEdits, forgetHistory, historyFor, holdEditsBack, sayStep, stepDoneWords,
 } from "../relmap/relmap-history.js";
 import { RelmapTieBar, TIE_DIR_ICONS } from "../utils/relmap-tie-bar.js";
 import { RelmapGroupBar } from "../utils/relmap-group-bar.js";
 import { DRAFT_CHIP_ID, RelmapPersonBar } from "../utils/relmap-person-bar.js";
 import { chipPaint } from "../utils/relmap-chip-pill.js";
+import { cutForCaption, edgeShapes, fitCaption } from "../utils/relmap-edges.js";
 import { chipElsewhere, chipLibrary, chipWearPatch, spreadChip } from "../relmap/relmap-chips.js";
 import { seatPatch } from "../relmap/relmap-dead.js";
 import { hasOwnRingArt, partyCharacters } from "../utils/playbook-actors.js";
@@ -93,6 +94,7 @@ import {
 } from "../relmap/relmap-forces.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { HostFrame } from "../utils/host-frame.js";
+import { canvasOff, showBoardOnScene } from "../scene/scene-board.js";
 
 // Plain literals, not built from SYSTEM_ID: tests/templates/partial-registration.test.js proves
 // every precached template is actually reached by finding its PATH in the JS, and an interpolated
@@ -1102,26 +1104,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 		return { weightsBefore: dials.slice(0, cut), weightsAfter: dials.slice(cut) };
 	}
 
-	/**
-	 * The same three as an inline `style` for the board's root: one custom property apiece, as a
-	 * MULTIPLIER rather than a percentage, which is what every `calc()` in the stylesheet wants.
-	 *
-	 * Every value here is arithmetic on a number `readWeight` has already held to its bounds, so
-	 * there is nothing in it a template could need to escape.
-	 */
+	/** The same three as an inline `style` for the board's root (`boardRootStyle`). */
 	_weightStyle(weights = getWeights()) {
-		const scales = weightScales(weights);
-		return [
-			// ⚠ THE ARROWHEAD'S BASE SIZE TRAVELS WITH THEM, and not as a convenience. The sheet
-			// sizes a head and this file stands it off its rim, and both were spelling the same
-			// number -- 22 -- in two languages, with a stylesheet comment asking whoever changed
-			// one to remember the other. A head sized by one number and positioned by another
-			// lands short of its line or out past the face it points at. So the JS constant is
-			// the source and the sheet reads it; the `22px` still in the stylesheet is only the
-			// fallback for a board rendered before this property lands.
-			`--relmap-head-px:${RELMAP_HEAD_PX}px`,
-			...RELMAP_WEIGHTS.map(key => `--relmap-${key}-scale:${scales[key]}`),
-		].join(";");
+		return boardRootStyle(weightScales(weights));
 	}
 
 	/**
@@ -1193,13 +1178,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * else". Resolved ONCE here rather than by the name reader and again by the chooser.
 	 */
 	_personOnMap(graph, id) {
-		const node = graph?.nodes?.[id];
-		const actor = node?.uuid ? fromUuidSync(node.uuid, { strict: false }) : null;
-		return {
-			id,
-			name: actor?.name || node?.name || localize("stonetop.relmap.someone"),
-			actor,
-		};
+		return { id, ...personOnBoard(graph?.nodes?.[id]) };
 	}
 
 	/** What somebody on the map is called, for a sentence about them. The live actor wins where it
@@ -1295,17 +1274,13 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const nodes = Object.entries(graph.nodes).map(([id, node]) => {
 			// The live actor wins where it resolves; the stored name and picture are the fallback
 			// that keeps somebody on the map after their actor is deleted or moved out of reach.
-			// Through `_personOnMap` and not spelled again here: that function's own doc-block
+			// Through `_personOnMap` (`personOnBoard`) and not spelled again here: that function's doc-block
 			// records what the split cost last time, which was one person under two different names
 			// in two lists on the same board.
-			const { name, actor } = this._personOnMap(graph, id);
-			const portrait = portraitOrNone(actor?.img ?? node.img, documentPortraitFrame(actor));
-			// A person the map still knows by uuid whose actor no longer resolves. READ TWICE
-			// below, and the two readings are a pair: it marks the face, and it is the difference
-			// between a tooltip that offers a sheet and one that says why there is not one. A node
-			// with NO uuid is a different thing entirely — somebody typed onto the board who never
-			// had an actor — and neither reading may catch it.
-			const gone = !!node.uuid && !actor;
+			// `gone` (`missing`) is READ TWICE below, and the two readings are a pair: it marks the face,
+			// and it is the difference between a tooltip that offers a sheet and one that says why there
+			// is not one.
+			const { name, actor, portrait, missing: gone } = this._personOnMap(graph, id);
 			// THE LABEL UNDER THE NAME ("Iron Knight", "Deceased"), off THIS MAP'S node and never the
 			// actor's: it is what the person is on this board. Folded into the face's sentence too, so a
 			// reader who cannot see the chip under it still hears it.
@@ -1550,6 +1525,12 @@ export class RelationshipMapWindow extends StonetopDialog {
 	activateListeners(html) {
 		super.activateListeners(html);
 		const root = html[0];
+		// What this window holds back is written before a step along its board's history from ANY view
+		// of it, the Scene's included (`holdEditsBack`). Once per open: it follows the board it shows.
+		if (!this._heldView) {
+			this._heldView = { board: () => this.boardDoc, flush: () => this._flushHeld() };
+			this._releaseHeldView = holdEditsBack(this._heldView);
+		}
 
 		// Everything below points into the render being replaced.
 		this._surface?.destroy();
@@ -2277,10 +2258,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		shape.anchor = edgeLabelAnchor(shape.curve, RELMAP_BOARD_ASPECT, shape.anchor.t, size.w)
 			?? shape.anchor;
 		placeCaption(parts, shape.anchor, drawn.board);
-		shape.d = curveWithGap(shape.curve, {
-			t: shape.anchor.t, span: size.w, boardWidthPx: drawn.board.width, dir: shape.edge.dir,
-			headPx: drawn.headPx,
-		});
+		cutForCaption(shape, { span: size.w, boardWidthPx: drawn.board.width, headPx: drawn.headPx });
 		parts.line?.setAttribute("d", shape.d);
 		return fit.width;
 	}
@@ -3310,19 +3288,28 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 	/**
 	 * The title bar's own presses, IN FRONT OF CLOSE, in this order, as one run:
+	 *  • SHOW ON A SCENE (module/scene/): the Scene that already shows the board that is up, or a new one
+	 *    for it. For everybody where the Scene exists; making one is core's own question (`canMakeScene`),
+	 *    asked at the press, because a board that is on no Scene yet still deserves the button to say
+	 *    so. Not with the game canvas turned off (`canvasOff`): no Scene is ever drawn on this screen.
 	 *  • SAVE PICTURE, of the map that is up, for everybody, a reader who may only look included: it
 	 *    writes nothing to the map. Not on the strip of tabs with the board's own tools, because a
 	 *    reader who may only look at a collection of one map gets no strip at all.
 	 *  • POP OUT, on a core that can (v14): the map in a browser window of its own, to put on a second
 	 *    screen. Core offers its own windows this from their header; the map is AppV1, which core never
 	 *    offers it to, so it is offered here, just in front of Close as core's own sits.
-	 * Neither is on the steading sheet's tab, whose board is a panel with no title bar
+	 * None of them is on the steading sheet's tab, whose board is a panel with no title bar
 	 * (RelationshipMapPanel): its way out to this window is where they are.
 	 */
 	_getHeaderButtons() {
 		const buttons = super._getHeaderButtons();
 		const closeAt = buttons.findIndex(button => button.class === "close");
-		buttons.splice(closeAt < 0 ? buttons.length : closeAt, 0, {
+		buttons.splice(closeAt < 0 ? buttons.length : closeAt, 0, ...(canvasOff() ? [] : [{
+			label: localize("stonetop.relmap.scene.show"),
+			class: "stonetop-relmap-map-scene",
+			icon: "fas fa-map",
+			onclick: () => this._showOnScene(),
+		}]), {
 			label: localize("stonetop.relmap.window.picture"),
 			class: "stonetop-relmap-map-picture",
 			icon: "fas fa-camera",
@@ -3377,6 +3364,21 @@ export class RelationshipMapWindow extends StonetopDialog {
 			this._paintDetachButton();
 			this.render();
 		});
+	}
+
+	/**
+	 * Show the board that is up on a Scene: the one already showing it, or a new one made for it.
+	 *
+	 * The Scene holds no copy of the map (module/scene/scene-board.js), so this writes nothing to the map
+	 * and asks nothing of it but which board is up. A version 1 map shows the board its entry carries.
+	 */
+	async _showOnScene() {
+		// NOTHING UP (a collection with no maps, or none shared with this reader): said, not swallowed.
+		const scene = await showBoardOnScene(this.boardDoc ? this.entry : null, this.mapPage);
+		// PRESSED ON A MAP POPPED OUT (v14), the Scene is drawn on the main screen, behind the window the
+		// reader is looking at: that one is brought forward, where the browser lets a page do that.
+		if (scene && this._relmapHost) globalThis.window?.focus?.();
+		return scene;
 	}
 
 	/**
@@ -3640,12 +3642,16 @@ export class RelationshipMapWindow extends StonetopDialog {
 			this._flushPendingSync();
 			return false;
 		}
-		const change = remember ? describeWrite(graph, patch) : null;
 		// Announced BEFORE the write. The write repaints the board and takes the live region's
 		// neighbours with it; announcing afterwards can land on a node already replaced.
 		if (announce) this._announce(announce);
 		try {
-			if (!await applyPatch(doc, patch)) return false;
+			// Remembered as every view of a board remembers a change (`applyRemembered`); every view's
+			// buttons then repaint off the history's own word that it moved.
+			if (!remember) return !!await applyPatch(doc, patch);
+			return await applyRemembered(doc, patch, {
+				graph, label: label || localize("stonetop.relmap.history.change"), coalesce,
+			});
 		} catch (err) {
 			// `onFail` is for a caller with its own words for the failure and its own repaint to follow
 			// (`_keepForces`), and is handed the error instead: reported here as well, the reader was told
@@ -3654,15 +3660,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			else this.reportWriteFailure(localize("stonetop.relmap.noun"), err);
 			return false;
 		}
-		// Every view of this board repaints its buttons off the history's own word that it moved.
-		if (change) {
-			historyFor(doc).record({
-				...change,
-				label: label || localize("stonetop.relmap.history.change"),
-				coalesce,
-			});
-		}
-		return true;
 	}
 
 	/**
@@ -3738,6 +3735,21 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 	/** The step itself, once it is this window's turn to take one. See `_stepHistory`. */
 	async _stepHistoryNow(way) {
+		await this._flushHeld();
+		// AND ANY OTHER WINDOW ON THIS BOARD, for the same reasons (`flushHeldEdits`).
+		await flushHeldEdits(this.boardDoc, { skip: this._heldView });
+		// The peek, the write and the commit are the board's history's own (`walk`), shared with the Scene.
+		const result = await this._history.walk(way, readGraph(this.boardDoc), (patch, entry) =>
+			this._write(patch, { announce: stepDoneWords(way, entry), remember: false }));
+		sayStep(way, result);
+		return result.outcome === "done";
+	}
+
+	/**
+	 * Everything this window holds back before writing, written and landed: what any step along this
+	 * board's history, from this window or another view, waits for first (`holdEditsBack`).
+	 */
+	async _flushHeld() {
 		// ⚠ THE TIE BAR IS FLUSHED FIRST, AWAITED, and before the step is even peeked at. It holds a
 		// caption the document has not got yet, and that caption is a change like any other:
 		// written after this it would land on top of the undo, and merely STARTED here it would
@@ -3753,29 +3765,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// BEFORE it -- took that one back instead -- and then the nudge landed, recorded itself and emptied
 		// the redo stack under the undo that had just been made.
 		await Promise.all([this._writeNudge(), this._writeSeats()]);
-		const history = this._history;
-		const entry = way === "back" ? history.peekUndo() : history.peekRedo();
-		const commit = () => (way === "back" ? history.commitUndo() : history.commitRedo());
-		if (!entry) {
-			notifyNear(this, "info", localize(`stonetop.relmap.history.${way}Nothing`));
-			return false;
-		}
-		const patch = stepPatch(readGraph(this.boardDoc), entry[way]);
-		if (!patch) {
-			// Everybody this step named has been taken off the board since, so there is nothing
-			// left to write. The step is spent either way, so it moves across rather than sitting
-			// at the top of the stack refusing to do anything every time it is pressed.
-			commit();
-			notifyNear(this, "info", localize("stonetop.relmap.history.gone"));
-			return false;
-		}
-		const said = format(`stonetop.relmap.history.${way}Done`, { what: entry.label });
-		// `remember: false`: an undo that recorded itself would be a change the next undo takes
-		// back, and the button would flip the same edit on and off for ever.
-		if (!await this._write(patch, { announce: said, remember: false })) return false;
-		commit();
-		notifyNear(this, "info", said);
-		return true;
 	}
 
 	/**
@@ -4264,10 +4253,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (!anchor) return null;
 		shape.anchor = anchor;
 		placeCaption(parts, anchor, drawn.board);
-		shape.d = curveWithGap(shape.curve, {
-			t: anchor.t, span: shape.size.w, boardWidthPx: drawn.board.width, dir: shape.edge.dir,
-			headPx: drawn.headPx,
-		});
+		cutForCaption(shape, { span: shape.size.w, boardWidthPx: drawn.board.width, headPx: drawn.headPx });
 		// A BOARD WITH ITS WORDS TURNED OFF HAS NO HOLES IN ITS LINES, and this line has just had one
 		// cut. The same guard the live drag keeps (`_previewMove`): `_paintLineGaps` writes what the
 		// last repaint worked out, and this stroke has been recomputed since.
@@ -6557,6 +6543,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// The two document-level listeners the undo keys need. A closed window that kept them would
 		// go on taking Ctrl+Z off whoever pressed it next.
 		this._teardownHistoryKeys?.();
+		this._releaseHeldView?.();
+		this._releaseHeldView = null;
+		this._heldView = null;
 		// EVERY WORLD HOOK THIS WINDOW REGISTERED, from the list rather than by name: see `_hooks`.
 		// Emptied as well as unregistered, so that a window reopened on the same instance wires
 		// itself up again rather than meeting `_wireSync`'s already-wired guard and going deaf.
@@ -6581,185 +6570,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._unwatchHistory();
 		return super.close(options);
 	}
-}
-
-/**
- * Every link's geometry for one graph, each of them from ONE `edgeCurve` call.
- *
- * WHY IT IS SHARED. The three renderers of a line — the stroke, its label and its arrowheads — have
- * to agree to the pixel, or a label sits off its own stroke. There are now two callers wanting
- * those numbers, the board's markup and the live drag, and the second working them out its own way
- * is exactly how the two would come to disagree.
- *
- * `only` narrows it to the links touching a Set of people being carried (one, or several together),
- * which is all that a drag of them can move: everybody else's lines are where they were, and
- * recomputing them would be work per frame for no pixel changed.
- */
-function edgeShapes(graph, {
-	r, fans, only = null, spread = false, boardWidthPx = RELMAP_BOARD_WIDTH,
-	painted = null, scales = weightScales(),
-} = {}) {
-	// ⚠ THE READER'S OWN WEIGHTS, TURNED INTO THE TWO PIXEL SIZES THE ARITHMETIC BELOW SPEAKS IN,
-	// once for the whole walk. Everything in this file measures in board pixels, and both of these
-	// are what the STYLESHEET is painting at on this board -- not what it paints at by default. A
-	// walk that used the defaults would place every head at the stand-off a 22-pixel triangle wants
-	// while the sheet drew a 33-pixel one, and estimate every plain caption at sixteen while the
-	// sheet set it in twenty-four. See relmap/relmap-weights.js.
-	const headPx = RELMAP_HEAD_PX * scales.head;
-	const basePx = RELMAP_CAPTION_PX * scales.word;
-	// Every face on the board, which each line has to get past. Gathered once for the whole
-	// walk rather than per link: the list is the same for all of them, and a link's own two ends
-	// are recognised by where they are and left out by `clearanceBow` itself.
-	const faces = Object.values(graph.nodes).map(node => ({ left: node.x, top: node.y }));
-	const out = [];
-	for (const [id, edge] of Object.entries(graph.edges)) {
-		if (only && !only.has(edge.a) && !only.has(edge.b)) continue;
-		const from = graph.nodes[edge.a];
-		const to = graph.nodes[edge.b];
-		const ends = {
-			from: { left: from.x, top: from.y },
-			to: { left: to.x, top: to.y },
-		};
-		// The fan keeps this link off its own twins; the clearance keeps it off everybody else's
-		// face. Added rather than either one winning, so a second link between two people is still
-		// spread from the first even when both have to dodge the same person.
-		// The dodge is measured on the pair's UNFANNED route, so every link between the same two
-		// people is bent aside by the same amount and they part company by their fan index alone.
-		// `edgeBow` puts the two together, and says why they cannot simply be added.
-		const dodge = clearanceBow({ ...ends, avoid: faces, aspect: RELMAP_BOARD_ASPECT, r });
-		const curve = edgeCurve({
-			...ends,
-			// Mirrored when drawn against the pair's id order, so opposite-way twins never coincide.
-			bow: edgeBow(fans[id] ?? 0, dodge, { reversed: edge.a > edge.b }),
-			aspect: RELMAP_BOARD_ASPECT,
-			r,
-		});
-		// WHERE THIS LINE'S CAPTION BELONGS BEFORE ANY OF THEM ARE SPREAD APART: the middle of the
-		// stroke, or the spot along it the reader dragged the words to. `alongT` reads anything
-		// unset as the middle, and a stored seat of zero IS unset (`readSeat`) -- so the zero is
-		// turned back into no answer here rather than passed on as the very start of the line.
-		const seat = Number(edge.seat) > 0 ? edge.seat : undefined;
-		// WORKED OUT FOR EVERY LINE and not only the ones with something written on them. It is the
-		// caption's anchor where there IS a caption, and it is also where the tie bar floats --
-		// which a line with nothing written on it needs just as much, since the bar is the only way
-		// to write anything on it. A line whose caption was rubbed out keeps its seat, so the bar
-		// opens where the next words will appear rather than back at a middle nobody chose.
-		//
-		// ⚠ ONE CALL, TWO FIELDS, AND THE SPREADER MOVES ONLY ONE OF THEM. `anchor` is reassigned
-		// below (never mutated) when the captions are spread apart, so `mid` keeps the seat this
-		// line asked for while `anchor` follows the words wherever they were nudged to. Both are
-		// wanted: the bar sits over the caption a reader can see, and falls back to this when there
-		// is no caption to sit over.
-		const middle = curve ? edgeLabelAnchor(curve, RELMAP_BOARD_ASPECT, seat) : null;
-		// HOW LONG THIS CAPTION IS, worked out here rather than with the gap below because the
-		// caption's SEAT depends on it: the words are a straight run over a bowed line, and which
-		// straight run is the one whose two ends land on the stroke either side of them. See
-		// `edgeLabelAnchor`. Kept on the shape, so the seat, the spreader's obstacle box and the
-		// hole cut in the stroke are all measured off one number.
-		// ⚠ WHAT THIS ONE CAPTION IS ACTUALLY PAINTED IN, and zero where the sheet decides.
-		//
-		// A line's stored size is what the READER asked for on that line, and the weight is what
-		// this reader asked for on every board they open; a caption set in twenty on a board being
-		// drawn at 150% comes out at thirty, and thirty is the number every measurement of it has
-		// to be made at.
-		//
-		// ⚠ AND IT IS NOT ROUNDED, WHICH IS THE OPPOSITE OF WHAT `readSize` DOES TO THE STORED
-		// NUMBER. That one is rounded because it is what a `font-size` is written from. This is not
-		// written anywhere: the template still hands the sheet the line's own stored size and the
-		// STYLESHEET multiplies by the weight, so what is actually painted is 18 x 1.1 = 19.8.
-		// Rounded here to 20, the canvas would measure a caption a fifth of a pixel wider than the
-		// one on screen -- small, and still the wrong number in the one place whose entire job is to
-		// be the right one.
-		//
-		// ⚠ AND A PLAIN LINE STAYS ZERO rather than becoming the base times the weight, which is
-		// the one subtle line here. Zero means "whatever the sheet sets", and the measuring pass
-		// answers that by reading a real caption's computed size off the document -- which is the
-		// only reading that survives an accessibility skin having an opinion about type. Filling it
-		// in here would replace a measurement with a guess on every ordinary line on the board. The
-		// ESTIMATE, which has no document to ask, is told the same thing a different way: `basePx`.
-		const capPx = edge.size > 0 ? edge.size * scales.word : 0;
-		const size = curve && edge.label
-			? captionSize(edge.label, curve, {
-				boardWidthPx, paintedPx: painted?.get(id) ?? null, px: capPx, basePx,
-			})
-			: null;
-		out.push({
-			id,
-			edge,
-			curve,
-			size,
-			capPx,
-			mid: middle,
-			anchor: size ? edgeLabelAnchor(curve, RELMAP_BOARD_ASPECT, seat, size.w) : null,
-			// The sheet goes through because the head stands off the rim by a PIXEL distance and
-			// this board may be any width: see `RELMAP_HEAD_PX`.
-			heads: curve
-				? edgeArrowheads(curve, RELMAP_BOARD_ASPECT, edge.dir, { boardWidthPx, headPx })
-				: [],
-		});
-	}
-
-	// WHERE THE CAPTIONS SETTLE, and only on a full repaint. `spread` is false for the live drag
-	// because that path recomputes ONE person's links per frame and knows nothing about the other
-	// captions on the board: re-placing them from a partial view would shuffle chips belonging to
-	// links nobody is touching, sixty times a second. The drop's repaint puts them all right, and
-	// in between a caption riding the middle of its own moving line is exactly what it looks like.
-	if (spread) {
-		const anchors = spreadLabels({
-			// ⚠ AND THE SIZE EACH ONE IS SET IN, because a caption the reader has made bigger takes
-			// more room in the pile. Left out, the spreader would measure every chip at the ordinary
-			// twelve, slide the board's quiet captions apart perfectly, and leave the one the table
-			// cares about lying across two of them.
-			// ⚠ AND THE SEAT THE READER DRAGGED IT TO, where they have. The spreader puts those down
-			// first and never moves them (`spreadLabels`); left out, the very next repaint would
-			// slide a hand-placed caption back to wherever the board preferred it -- which is the
-			// gesture being undone in front of whoever made it.
-			labels: out.filter(shape => shape.anchor).map(shape => ({
-				id: shape.id, curve: shape.curve, text: shape.edge.label, px: shape.capPx,
-				seat: shape.edge.seat,
-			})),
-			nodes: faces,
-			aspect: RELMAP_BOARD_ASPECT,
-			r,
-			boardWidthPx,
-			// What a caption with no size of its own is set in on this board, which is what the
-			// spreader has to estimate every plain one at. See `capPx` above.
-			basePx,
-		});
-		for (const shape of out) {
-			if (shape.anchor) shape.anchor = anchors.get(shape.id) ?? shape.anchor;
-		}
-	}
-
-	// WHERE THE LINE GETS OUT OF ITS CAPTION'S WAY, and the last thing done because it depends on
-	// where the caption finally settled. Both callers come through here, so a line is broken the
-	// same way on a full repaint and under a live drag: without that, dragging a portrait would
-	// heal every one of its lines for the length of the gesture and break them again on release.
-	for (const shape of out) {
-		if (!shape.curve) { shape.d = ""; shape.unbroken = ""; continue; }
-		// THE SAME LINE WITH NO HOLE IN IT, kept beside the broken one because the reader turning
-		// the captions off puts it back (`_paintLineGaps`). It may not reach for `curve.d` -- that
-		// is the run end to end, and an end wearing an arrowhead has to stop short of it.
-		shape.unbroken = curveWithGap(shape.curve, { boardWidthPx, dir: shape.edge.dir, headPx });
-		if (!shape.anchor) { shape.d = shape.unbroken; continue; }
-		// HOW WIDE THIS ONE CAPTION MAY GET, which is its own line's business and not the board's:
-		// a long line carries its whole sentence, a short one is still promised a few words. Sent
-		// out with the shape because the stylesheet has to paint at exactly the width the gap below
-		// was cut for, and the two are only the same number if there is only one of them.
-		shape.labelMax = Math.round(captionRoomPx(shape.curve, { boardWidthPx }));
-		// THE CAPTION AS IT WAS PAINTED, where anybody has been able to measure it. Counting
-		// characters overshoots this font by about a fifth, and every pixel of that overshoot is a
-		// pixel of stroke rubbed out for a word that was never there: see `labelSize`. Absent on a
-		// first paint, where there is nothing on screen yet to measure -- `_fitGapsToPaint` cuts
-		// those gaps again as soon as there is.
-		//
-		// MEASURED ONCE, ABOVE, because the same number seats the caption: the hole and the words
-		// have to be the same stretch of the same line or the words sit beside their own hole.
-		shape.d = curveWithGap(shape.curve, {
-			t: shape.anchor.t, span: shape.size.w, boardWidthPx, dir: shape.edge.dir, headPx,
-		});
-	}
-	return out;
 }
 
 /**
@@ -6909,9 +6719,6 @@ function placeOnLine(el, { left, top, angle }) {
 	el.style.setProperty("--relmap-turn", `${angle}deg`);
 }
 
-/** What a caption that has run out of room ends in. */
-const ELLIPSIS = "…";
-
 /**
  * How to measure a caption, given a board that has one on it.
  *
@@ -7028,40 +6835,6 @@ function captionMeasurer(parts) {
  */
 function measureAt(measure, px) {
 	return text => measure(text, px);
-}
-
-/**
- * The words that fit one caption, and what they measure.
- *
- * CUT HERE AND NOT BY THE STYLESHEET, because there is no `text-overflow` for text on a path: a
- * glyph past the end of its rail is not drawn, and a caption left uncut would lose its last words
- * silently, with no ellipsis to say that it had. The whole sentence stays in the tooltip.
- *
- * By halving rather than by walking back a character at a time: a sentence cut to a short line can
- * be a hundred characters over, and every probe is free — the measurer is a canvas.
- */
-function fitCaption(text, roomPx, measure) {
-	const said = typeof text === "string" ? text : "";
-	const full = measure(said);
-	// ⚠ NO ROOM IS NOT NO LIMIT, and reading it as one is how the words used to end up on
-	// somebody's face. `captionRoomPx` answers ZERO for a line whose two portraits stand close
-	// enough together that nothing can sit between them and still keep its clearance, and a zero
-	// taken for "nobody said" put the whole sentence back across both of them. Only a room that is
-	// no number at all means as much as it likes; a zero cuts the caption back to its ellipsis,
-	// which is still a mark saying there is something written here to open.
-	const room = Number.isFinite(Number(roomPx)) ? Math.max(0, Number(roomPx)) : Infinity;
-	if (full <= room) return { text: said, width: full };
-	// A whole character either way, and never half of an emoji's pair (utils/strings.js).
-	const cutAt = n => `${clipText(said, n).trimEnd()}${ELLIPSIS}`;
-	let lo = 0;
-	let hi = said.length;
-	while (lo < hi) {
-		const mid = Math.ceil((lo + hi) / 2);
-		if (measure(cutAt(mid)) <= room) lo = mid;
-		else hi = mid - 1;
-	}
-	const cut = cutAt(lo);
-	return { text: cut, width: measure(cut) };
 }
 
 /**

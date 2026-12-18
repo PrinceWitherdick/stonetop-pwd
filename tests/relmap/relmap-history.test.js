@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
 	RELMAP_COALESCE_MS, RELMAP_HISTORY_MAX, RelmapHistory, describeWrite, forgetAllHistory,
-	forgetHistory, historyFor, stepPatch,
+	flushHeldEdits, forgetHistory, historyFor, holdEditsBack, stepPatch,
 } from "../../module/relmap/relmap-history.js";
 import {
 	addChipPatch, addEdgePatch, addNodePatch, dropEdgePatch, dropNodePatch, edgePatch, nodeChipsPatch,
@@ -651,5 +651,31 @@ describe("the writes a board is waiting on", () => {
 		await ok;
 		await Promise.resolve();
 		expect(history.writing).toBe(0);
+	});
+});
+
+describe("edits held back by a view, written before any view steps", () => {
+	it("writes every view showing the board, in turn, and none showing another", async () => {
+		const board = { uuid: "JournalEntry.m.JournalEntryPage.p" };
+		const other = { uuid: "JournalEntry.m.JournalEntryPage.q" };
+		const wrote = [];
+		const views = [
+			{ board: () => board, flush: async () => { await Promise.resolve(); wrote.push("first"); } },
+			{ board: () => ({ uuid: board.uuid }), flush: async () => wrote.push("second") },
+			{ board: () => other, flush: async () => wrote.push("other") },
+		];
+		const release = views.map(view => holdEditsBack(view));
+		try {
+			await flushHeldEdits(board, { skip: null });
+			expect(wrote).toEqual(["first", "second"]);
+			wrote.length = 0;
+			await flushHeldEdits(board, { skip: views[0] });
+			expect(wrote).toEqual(["second"]);
+		} finally {
+			release.forEach(off => off());
+		}
+		wrote.length = 0;
+		await flushHeldEdits(board);
+		expect(wrote).toEqual([]);
 	});
 });

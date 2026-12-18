@@ -4401,6 +4401,22 @@
         "keepFailed": "The layout could not be saved, so Forces is still on with everyone where you arranged them. Press Keep to try again, or Put back.",
         "noUndo": "Undo and Redo wait while Forces is on. Press Put back or Keep first.",
         "noSlide": "What a line says stays put while Forces is on. Press Put back or Keep first."
+      },
+      "scene": {
+        "show": "Show on a Scene",
+        "cannotMake": "This board is not on a Scene yet, and only someone who may make Scenes can put it on one.",
+        "control": "Relationship map",
+        "arrange": "Move people. Drag a portrait to move it; double-click it to open the sheet.",
+        "captions": "Show what the lines say",
+        "window": "Open this board in its window, to edit it",
+        "noBoard": "The board this Scene shows has been deleted, or is not shared with you.",
+        "writeFailed": "That move could not be saved. Try it again, or ask your GM to check your permissions.",
+        "notShared": "This board is on a Scene you cannot go to yet. Ask your GM to share it or show it to the table.",
+        "noBoardUp": "There is no board up in this window to show on a Scene. Pick a map first.",
+        "noCanvas": "The game canvas is turned off on this computer (Disable Game Canvas, in Foundry's settings), so a board cannot be shown on a Scene here.",
+        "showFailed": "This board could not be shown on a Scene. Try again, or ask your GM to check the Scene.",
+        "redoKey": "Redo on a map's Scene",
+        "redoKeyHint": "On a Scene showing a relationship map, with the map's tools picked: do again what Ctrl+Z took back."
       }
     },
     "people": {

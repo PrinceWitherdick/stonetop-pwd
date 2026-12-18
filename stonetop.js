@@ -32,6 +32,7 @@ import { TimelinePageModel } from "./module/journal/TimelinePageModel.js";
 import { createStonetopTimelinePageSheetClass } from "./module/journal/StonetopTimelinePageSheet.js";
 import { createRelationshipMapEntrySheetClass } from "./module/journal/RelationshipMapEntrySheet.js";
 import { RELMAP_SHEET_CLASS } from "./module/relmap/relmap-doc.js";
+import { RELMAP_LAYER, createRelmapCanvasLayer, installSceneBoardHooks } from "./module/scene/RelmapCanvasLayer.js";
 import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
@@ -687,6 +688,23 @@ Hooks.once("init", () => {
 	if (RELMAP_SHEET_CLASS !== `${SYSTEM_ID}.${StonetopRelationshipMapSheet.name}`) {
 		console.error("Stonetop | relationship map sheet id does not match RELMAP_SHEET_CLASS");
 	}
+
+	// A MAP'S BOARD ON A SCENE: the canvas layer that draws it there and takes the map's tools, and the
+	// hooks that keep it live (module/scene/). Registered with core's own layers, in the interface group
+	// beside the tokens; the drawing itself goes under the tokens, in the primary group. Wrapped like the
+	// boot steps: a canvas that refuses the layer must not stop the rest of init.
+	bootStep("registerRelationshipMapScenes", () => {
+		CONFIG.Canvas.layers[RELMAP_LAYER] = { layerClass: createRelmapCanvasLayer(), group: "interface" };
+		installSceneBoardHooks();
+		// REDO ON THE SCENE. Core sends Ctrl+Z to the active layer and binds nothing for redo, and it
+		// matches modifiers exactly, so Ctrl+Shift+Z reaches only this. The window keeps its own pair.
+		game.keybindings.register(SYSTEM_ID, "relmapSceneRedo", {
+			name: "stonetop.relmap.scene.redoKey",
+			hint: "stonetop.relmap.scene.redoKeyHint",
+			editable: [{ key: "KeyZ", modifiers: ["Control", "Shift"] }],
+			onDown: () => canvas?.[RELMAP_LAYER]?.redoKey?.() ?? false,
+		});
+	});
 
 	const StonetopArcanumSheet = createStonetopArcanumSheetClass(ItemSheet);
 	Items.registerSheet(SYSTEM_ID, StonetopArcanumSheet, {

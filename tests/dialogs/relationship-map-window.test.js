@@ -49,6 +49,10 @@ vi.mock("../../module/utils/foundry-compat.js", () => ({
 		if (value !== null || !leaf.startsWith("-=")) return null;
 		return `${keyPath.slice(0, i + 1)}${leaf.slice(2)}`;
 	},
+	// The real one, so a test's own `fromUuidSync` is who somebody on the board is (`personOnBoard`).
+	resolveSync: uuid => {
+		try { return globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null; } catch { return null; }
+	},
 }));
 /** What the shared chooser was ASKED, which is the whole of what Tidy up's question is. The window
  * never sees a dialog here; the picker's own behaviour is content-prompt.test.js's business. */
