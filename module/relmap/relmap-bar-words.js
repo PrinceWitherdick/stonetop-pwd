@@ -49,7 +49,7 @@ export function paintDial(root, sel, { pct, min, max, base, now }) {
  *
  * @param {number} [pull]  the dial, as a percentage (`getPull`).
  */
-export function pullDial(pull = getPull()) {
+function pullDial(pull = getPull()) {
 	return {
 		pct: pull,
 		atMin: pull <= RELMAP_PULL_MIN,

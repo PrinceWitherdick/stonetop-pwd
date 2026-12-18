@@ -75,7 +75,7 @@ vi.mock("../../module/utils/board-picture.js", async importOriginal => ({
 	savePictureFile: (doc, blob, name) => { pictureSteps.saved.push({ blob, name }); },
 }));
 
-const { RelationshipMapWindow, openRelationshipMap } =
+const { RelationshipMapWindow, openRelationshipMap, weightDials, weightRuns } =
 	await import("../../module/dialogs/RelationshipMapWindow.js");
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
@@ -88,6 +88,7 @@ const { RELMAP_REACH_MAX, RELMAP_REACH_MIN } = await import("../../module/utils/
 const { RELMAP_BOARD_ASPECT, RELMAP_HEAD_PX, curveWithGap, edgeLabelAnchor } =
 	await import("../../module/utils/relmap-geometry.js");
 const { SEAT_STEP } = await import("../../module/utils/relmap-drag.js");
+const { makeSomeone } = await import("../../module/dialogs/add-someone.js");
 
 /** The real English table, kept from before the suite's `beforeEach` replaces `globalThis.game`. */
 const TABLE = globalThis.game.i18n;
@@ -2131,10 +2132,6 @@ describe("the plan a render is drawn from", () => {
 		expect(app._takePlan()).toBeNull();
 	});
 
-	it("still answers with a fresh sheet for a caller that never went through getData", () => {
-		const { app } = windowFor(MAP);
-		expect(app._boardSize().width).toBeGreaterThan(0);
-	});
 });
 
 // The things a window over a shared document has to notice about that document, as opposed to about
@@ -2633,7 +2630,7 @@ describe("making a new person from the board", () => {
 		asGM();
 		const { app, entry } = windowFor();
 		const create = vi.fn(async () => NEWCOMER);
-		await app._createPerson(create);
+		await makeSomeone(app._addView(), { create });
 		expect(create).toHaveBeenCalledWith({ openSheet: false });
 		expect(entry.updates).toHaveLength(1);
 		const values = Object.entries(entry.updates[0]);
@@ -2643,7 +2640,7 @@ describe("making a new person from the board", () => {
 	it("writes nothing when the worksheet is backed out of", async () => {
 		asGM();
 		const { app, entry } = windowFor();
-		await app._createPerson(async () => null);
+		await makeSomeone(app._addView(), { create: async () => null });
 		expect(entry.updates).toEqual([]);
 	});
 
@@ -2659,7 +2656,7 @@ describe("making a new person from the board", () => {
 			asPlayer();
 			globalThis.Actor = { canUserCreate: () => true };
 			const { app, entry } = windowFor();
-			await app._createPerson(async () => NEWCOMER);
+			await makeSomeone(app._addView(), { create: async () => NEWCOMER });
 			expect(entry.updates).toHaveLength(1);
 		});
 
@@ -2695,7 +2692,7 @@ describe("making a new person from the board", () => {
 			globalThis.Actor = { canUserCreate: () => false };
 			const { app, entry } = windowFor();
 			const create = vi.fn(async () => NEWCOMER);
-			await app._createPerson(create);
+			await makeSomeone(app._addView(), { create });
 			globalThis.game.actors = { contents: [{ uuid: "Actor.other", name: "Other", type: "npc" }] };
 			const pick = vi.fn(async () => PICKED_ASIDE);
 			await app._addPerson(pick, create);
@@ -2711,7 +2708,7 @@ describe("making a new person from the board", () => {
 		asGM();
 		const entry = TWO_BOARDS();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		await app._createPerson(async () => { app._pageId = "p2"; return NEWCOMER; });
+		await makeSomeone(app._addView(), { create: async () => { app._pageId = "p2"; return NEWCOMER; } });
 		expect(entry.pages.contents.every(page => page.updates.length === 0)).toBe(true);
 		expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(expect.stringContaining("Newt"));
 	});
@@ -5255,15 +5252,15 @@ describe("how heavily this reader wants the board drawn", () => {
 	 * assertion about the order they are offered in -- so re-ordering the dials for the way a
 	 * reader meets them failed three tests that had no opinion on it. The one test that IS about
 	 * that order says so out loud, once, above. */
-	const pctOf = (app, key) => app._weightDials().find(r => r.key === key).pct;
+	const pctOf = (app, key) => weightDials().find(r => r.key === key).pct;
 
 	it("opens at the sheet's own answer, with nothing to go back to", () => {
-		const { app } = dialled();
-		const rows = app._weightDials();
+		dialled();
+		const rows = weightDials();
 		// A stroke, the head on its end, then the words along it. See `RELMAP_WEIGHTS`.
 		expect(rows.map(r => r.key)).toEqual(["name", "word", "line", "head"]);
 		// Two runs on the footer, the rule and the captions box between them: the names, then the line.
-		const runs = app._weightRuns();
+		const runs = weightRuns();
 		expect(runs.weightsBefore.map(r => r.key)).toEqual(["name"]);
 		expect(runs.weightsAfter.map(r => r.key)).toEqual(["word", "line", "head"]);
 		expect(rows.every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
@@ -5304,7 +5301,7 @@ describe("how heavily this reader wants the board drawn", () => {
 		expect(pctOf(app, "head")).toBe(RELMAP_WEIGHT_BASE);
 		expect(pctOf(app, "word")).toBe(RELMAP_WEIGHT_BASE);
 		await press(app, "line", -1);
-		expect(app._weightDials().every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
+		expect(weightDials().every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
 	});
 
 	// THE PRESS IS REMEMBERED IN THIS BROWSER AND NOWHERE ELSE. The map itself must not be

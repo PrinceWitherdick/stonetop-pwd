@@ -119,7 +119,7 @@ export class SceneToolsWindow extends StonetopDialog {
 	/** What the layer says it is showing, or the state of a Scene with no board on it. */
 	_sceneState() {
 		return this._layer()?.toolsState?.() ?? {
-			key: "", name: "", canEdit: false, canGrow: false, doc: null, captionsHidden: false, forcesOn: false, tools: [],
+			key: "", canEdit: false, canGrow: false, doc: null, captionsHidden: false, forcesOn: false, tools: [],
 		};
 	}
 
@@ -193,7 +193,7 @@ export class SceneToolsWindow extends StonetopDialog {
 		const state = this._sceneState();
 		if (!state.doc) { this.close(); return; }
 		if (state.key !== this._renderedFor) { this.render(false); return; }
-		this._watchHistory();
+		this._watchHistory(state);
 		this.paint(state);
 	}
 
@@ -201,10 +201,9 @@ export class SceneToolsWindow extends StonetopDialog {
 	paint(state = this._sceneState()) {
 		const root = this._root;
 		if (!root) return;
+		const buttons = [...root.querySelectorAll("[data-relmap-action='tool']")];
 		for (const tool of state.tools) {
-			const button = [...root.querySelectorAll("[data-relmap-action='tool']")]
-				.find(el => el.dataset.relmapTool === tool.name);
-			button?.setAttribute("aria-pressed", String(!!tool.pressed));
+			buttons.find(el => el.dataset.relmapTool === tool.name)?.setAttribute("aria-pressed", String(!!tool.pressed));
 		}
 		root.querySelector("[data-relmap-action='forces']")?.setAttribute("aria-pressed", String(!!state.forcesOn));
 		const box = root.querySelector("[data-relmap-action='hidelabels']");
@@ -228,8 +227,8 @@ export class SceneToolsWindow extends StonetopDialog {
 	}
 
 	/** The board's history, listened to, so an edit made anywhere relights Undo here. */
-	_watchHistory() {
-		const doc = this._sceneState().doc;
+	_watchHistory(state = this._sceneState()) {
+		const doc = state.doc;
 		const history = doc ? historyFor(doc) : null;
 		if (this._watching?.history === history) return;
 		this._watching?.stop();
@@ -269,7 +268,3 @@ export function closeSceneTools() {
 	return open?.close();
 }
 
-/** The window, while it is open (for the tests and the harness). */
-export function sceneToolsWindow() {
-	return open;
-}

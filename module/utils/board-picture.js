@@ -374,28 +374,25 @@ export function savePictureFile(doc, blob, name) {
  * @throws {PictureError}  `too-large` where the browser will not make the canvas.
  */
 export async function cropPictureBlob(blob, crop, picture, doc = globalThis.document) {
-	if (!crop || (crop.x === 0 && crop.y === 0 && crop.width === picture.width && crop.height === picture.height)) return blob;
+	if (isWholePicture(crop, picture)) return blob;
 	const win = doc.defaultView;
 	const address = win.URL.createObjectURL(blob);
-	const canvas = doc.createElement("canvas");
 	try {
 		const img = doc.createElement("img");
 		img.src = address;
 		await orGiveUp(img.decode());
-		canvas.width = crop.width;
-		canvas.height = crop.height;
-		const ctx = canvas.getContext("2d");
-		if (!ctx) throw new PictureError("too-large");
-		ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
-		const out = await orGiveUp(new Promise(resolve => canvas.toBlob(resolve, "image/png")), FETCH_TIMEOUT_MS * 4);
+		const out = await pngOf(doc, img, crop.width, crop.height, crop);
 		if (!out) throw new PictureError("too-large");
 		return out;
 	}
 	finally {
-		canvas.width = 0;
-		canvas.height = 0;
 		win.URL.revokeObjectURL(address);
 	}
+}
+
+/** Whether a crop is the whole picture, so the picture can be saved as it was made. */
+export function isWholePicture(crop, picture) {
+	return !crop || (crop.x === 0 && crop.y === 0 && crop.width === picture.width && crop.height === picture.height);
 }
 
 /**
@@ -420,13 +417,12 @@ function boardMarks(board) {
 	return out;
 }
 
-/** `promise`, or undefined once `ms` has gone by without it. */
+/** `promise`, or undefined once `ms` has gone by without it: `orGiveUp`, with the give-up kept quiet. */
 function withTimeout(promise, ms = FETCH_TIMEOUT_MS) {
-	let timer;
-	return Promise.race([
-		Promise.resolve(promise),
-		new Promise(resolve => { timer = setTimeout(resolve, ms); }),
-	]).finally(() => clearTimeout(timer));
+	return orGiveUp(promise, ms).catch(error => {
+		if (error instanceof PictureError && error.reason === "stalled") return undefined;
+		throw error;
+	});
 }
 
 /**
@@ -893,19 +889,19 @@ function fontData(url) {
  * ONLY THE WEIGHTS IN USE, where a family has a face at that weight: Font Awesome alone is six files.
  */
 export async function fontFaceCss(doc, families) {
-	const rules = [];
-	for (const [family, weights] of families) {
-		const faces = [...cssFaces(doc, family), ...configFaces(family)];
-		if (!faces.length) continue;
+	// The stylesheets walked once for every family: Foundry's run to thousands of rules.
+	const sheetFaces = cssFaces(doc);
+	// Every family's files fetched at once; the rules still come out in the families' and faces' order.
+	const perFamily = await Promise.all([...families].map(async ([family, weights]) => {
+		const faces = [...sheetFaces.filter(face => sameFamily(face.family, family)), ...configFaces(family)];
 		const atWeight = faces.filter(face => [...weights].some(w => weightCovers(face.weight, w)));
 		const wanted = atWeight.length ? atWeight : faces;
-		// Every file fetched at once; the rules still come out in the faces' order.
 		const srcs = await Promise.all(wanted.map(face => face.src()));
-		wanted.forEach((face, i) => {
-			if (srcs[i]) rules.push(`@font-face{font-family:"${family.replace(/"/g, "")}";src:${srcs[i]};${face.descriptors}}`);
-		});
-	}
-	return rules.join("\n");
+		return wanted.map((face, i) => (srcs[i]
+			? `@font-face{font-family:"${family.replace(/"/g, "")}";src:${srcs[i]};${face.descriptors}}`
+			: null));
+	}));
+	return perFamily.flat().filter(Boolean).join("\n");
 }
 
 function weightCovers(range, weight) {
@@ -913,8 +909,8 @@ function weightCovers(range, weight) {
 	return weight >= lo && weight <= hi;
 }
 
-/** The faces a stylesheet declares for `family`, each able to embed its first file. */
-function cssFaces(doc, family) {
+/** The faces the stylesheets declare, each with its family and able to embed its first file. */
+function cssFaces(doc) {
 	const out = [];
 	const visit = (rules, href) => {
 		for (const rule of rules ?? []) {
@@ -928,7 +924,6 @@ function cssFaces(doc, family) {
 			}
 			if (rule.cssRules && !(rule instanceof doc.defaultView.CSSFontFaceRule)) visit(rule.cssRules, href);
 			if (!(rule instanceof doc.defaultView.CSSFontFaceRule)) continue;
-			if (!sameFamily(firstFamily(rule.style.getPropertyValue("font-family")), family)) continue;
 			let descriptors = "";
 			for (let i = 0; i < rule.style.length; i++) {
 				const name = rule.style[i];
@@ -937,6 +932,7 @@ function cssFaces(doc, family) {
 			}
 			const srcList = rule.style.getPropertyValue("src");
 			out.push({
+				family: firstFamily(rule.style.getPropertyValue("font-family")),
 				weight: rule.style.getPropertyValue("font-weight") || "400",
 				descriptors,
 				src: async () => {
@@ -1054,15 +1050,19 @@ async function settle(doc, img) {
 	});
 }
 
-/** `img` drawn onto a canvas of `width` by `height` as a PNG, or null where the browser will not. */
-async function pngOf(doc, img, width, height) {
+/**
+ * `img` drawn onto a canvas of `width` by `height` as a PNG, or null where the browser will not. With
+ * `from`, only that rectangle of it (its pixels), as a crop.
+ */
+async function pngOf(doc, img, width, height, from = null) {
 	const canvas = doc.createElement("canvas");
 	try {
 		canvas.width = width;
 		canvas.height = height;
 		const ctx = canvas.getContext("2d");
 		if (!ctx) return null;
-		ctx.drawImage(img, 0, 0, width, height);
+		if (from) ctx.drawImage(img, from.x, from.y, from.width, from.height, 0, 0, width, height);
+		else ctx.drawImage(img, 0, 0, width, height);
 		// A long allowance: a large board's PNG is real work, and only a window that has gone is to stop it.
 		return await orGiveUp(new Promise(resolve => canvas.toBlob(resolve, "image/png")), FETCH_TIMEOUT_MS * 4);
 	}

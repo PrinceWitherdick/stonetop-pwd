@@ -333,16 +333,6 @@ export class RelmapGroupBar extends RelmapBoardBar {
 	}
 
 	/**
-	 * The outline has moved between paints (Arrange carrying its people): follow its name there, and
-	 * nothing else. `refresh` repaints every control on the bar, which is too much sixty times a second.
-	 */
-	slideTo(id, at) {
-		if (!this.isOpen || !at || this.id !== id) return;
-		this._at = at;
-		this.place();
-	}
-
-	/**
 	 * The board has been repainted underneath. The group may have moved, been recoloured by somebody
 	 * else, or been rubbed out; the NAME FIELD is never refilled, for the tie bar's reason: the
 	 * reader typing in it has the newer words.

@@ -72,14 +72,14 @@ describe("the edits a window and a Scene make the same way", () => {
 	it("tells the line bar who a line joins and where its words sit", () => {
 		const graph = { nodes: { a: { name: "Ann", x: 10 }, b: { name: "Bob", x: 90 } }, edges: { e: { a: "a", b: "b" } } };
 		const shape = { anchor: { left: 50, top: 50 }, curve: { from: 1 } };
-		const held = tieInfo(graph, shape, "e", (g, id) => g.nodes[id].name.toUpperCase());
-		expect(held.from).toEqual({ name: "ANN", x: 10 });
-		expect(held.to).toEqual({ name: "BOB", x: 90 });
+		const held = tieInfo(graph, shape, "e");
+		expect(held.from).toEqual({ name: "Ann", x: 10 });
+		expect(held.to).toEqual({ name: "Bob", x: 90 });
 		expect(held.at).toBe(shape.anchor);
 		expect(held.curve).toBe(shape.curve);
 		// A line the paint did not draw is one the bar lets go of.
-		expect(tieInfo(graph, null, "e", () => "")).toBeNull();
-		expect(tieInfo(graph, shape, "gone", () => "")).toBeNull();
+		expect(tieInfo(graph, null, "e")).toBeNull();
+		expect(tieInfo(graph, shape, "gone")).toBeNull();
 	});
 
 	it("writes a person bar's Save as one patch, worded by what it changed", () => {

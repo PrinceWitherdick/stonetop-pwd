@@ -6,6 +6,9 @@
 // fight overlay's canvas, a colour preview) reads and follows it from here. A leaf, so the colour
 // modules can use it without importing settings.js.
 
+/** The palette's classes, as applySheetContrast puts them on the document root. */
+export const PALETTE_CLASSES = Object.freeze(["stonetop-dark", "stonetop-slate", "stonetop-high-contrast"]);
+
 /** Fired by applySheetContrast whenever the palette's classes on the root change. */
 export const PALETTE_HOOK = "stonetopPaletteChanged";
 

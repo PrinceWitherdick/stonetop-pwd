@@ -8,7 +8,7 @@ import { WEATHER_FX_PARTS, WEATHER_FX_SETTING } from "./seasons/weather-fx-parts
 import { isPrimaryGM } from "./utils/primary-gm.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./actors/character/shared-sheets.js";
 import { localize } from "./utils/i18n.js";
-import { PALETTE_HOOK } from "./utils/palette.js";
+import { PALETTE_CLASSES, PALETTE_HOOK } from "./utils/palette.js";
 import { MIN_MAP_BRIGHTNESS } from "./hooks/map-brightness.js";
 import { applyTimelineKindColours, normalizeKindColours } from "./timeline/timeline-colours.js";
 import { AGES_CHANGED_HOOK, agesToStored, normalizeAges } from "./timeline/timeline-ages.js";
@@ -2689,15 +2689,13 @@ export function applySheetContrast(value, high = getBooleanSetting("highContrast
 	let palette = String(value ?? "");
 	if (palette === "auto") palette = foundryAppsAreDark() ? "dark" : "normal";
 	const root = document.documentElement;
-	const worn = () => _PALETTE_CLASSES.map(name => root.classList.contains(name)).join();
+	const worn = () => PALETTE_CLASSES.map(name => root.classList.contains(name)).join();
 	const before = worn();
 	root.classList.toggle("stonetop-high-contrast", high === true);
 	root.classList.toggle("stonetop-dark", palette === "dark" || palette === "slate");
 	root.classList.toggle("stonetop-slate", palette === "slate");
 	if (worn() !== before) globalThis.Hooks?.callAll?.(PALETTE_HOOK);
 }
-
-const _PALETTE_CLASSES = ["stonetop-high-contrast", "stonetop-dark", "stonetop-slate"];
 
 /** The `highContrast` checkbox, applied over whatever page the reader has picked. */
 export function applyHighContrast(value) {

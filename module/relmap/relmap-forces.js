@@ -40,7 +40,7 @@ import { HostFrame } from "../utils/host-frame.js";
 /** The Pull dial, in whole percentages of the springs' own strength. */
 export const RELMAP_PULL_MIN = 0;
 export const RELMAP_PULL_MAX = 200;
-export const RELMAP_PULL_STEP = 25;
+const RELMAP_PULL_STEP = 25;
 export const RELMAP_PULL_BASE = 100;
 
 /** Where this reader's Pull is kept: per client and flat across worlds, like the weights' dials. */
@@ -124,6 +124,8 @@ export class RelmapForces {
 		/** id -> { x, y, vx, vy, fx, fy, pinned } in board pixels; `fx` set while it is held, `pinned`
 		 * while it stands where somebody else put it (`update`). */
 		this.nodes = new Map();
+		/** `nodes`' values as an array for `tick`, made again only when `update` adds or drops somebody. */
+		this._list = null;
 		/** Where the document had each person when it was last read, in percentages. */
 		this.stored = new Map();
 		this.sheet = { width: 1, height: 1 };
@@ -161,6 +163,7 @@ export class RelmapForces {
 		}
 		const people = graph?.nodes ?? {};
 		let changed = fresh;
+		this._list = null;
 		for (const id of [...this.nodes.keys()]) {
 			if (!people[id]) { this.nodes.delete(id); this.stored.delete(id); changed = true; }
 		}
@@ -284,12 +287,18 @@ export class RelmapForces {
 		node.fx = null; node.fy = null;
 		node.vx = 0; node.vy = 0;
 		if (put) node.pinned = false;
-		if (![...this.nodes.values()].some(n => n.fx !== null)) this.alphaTarget = 0;
+		if (!this.anyHeld()) this.alphaTarget = 0;
 	}
 
 	/** Who is being held. */
 	held() {
 		return [...this.nodes].filter(([, node]) => node.fx !== null).map(([id]) => id);
+	}
+
+	/** Whether anybody is being held: `held().length`, without the arrays, for every frame. */
+	anyHeld() {
+		for (const node of this.nodes.values()) if (node.fx !== null) return true;
+		return false;
 	}
 
 	/** At rest: cold, and nobody held keeping it warm. */
@@ -302,7 +311,7 @@ export class RelmapForces {
 		if (this.settled) return false;
 		this.alpha += (this.alphaTarget - this.alpha) * DECAY;
 		const alpha = this.alpha;
-		const list = [...this.nodes.values()];
+		const list = this._list ??= [...this.nodes.values()];
 		const nodes = this.nodes;
 
 		// THE SPRINGS. Worked out from where each end WILL be (position plus speed), as d3 does, which is
@@ -485,7 +494,7 @@ export class ForcesSession {
 	_tick() {
 		if (this._stopped) return;
 		let moving;
-		if (this._still && !this.sim.held().length) {
+		if (this._still && !this.sim.anyHeld()) {
 			this.sim.settle();
 			moving = false;
 		} else {

@@ -896,15 +896,6 @@ export function growFor(snug, rect) {
 	});
 }
 
-/** The rectangle offsets `grow` put an outline on whose snug rectangle is `snug`: `growFor` undone. */
-export function grownRect(snug, grow) {
-	const room = readGroupGrow(grow);
-	return {
-		left: snug.left - room.left, top: snug.top - room.top,
-		right: snug.right + room.right, bottom: snug.bottom + room.bottom,
-	};
-}
-
 /**
  * Whether a point (board pixels) is inside a group's shape drawn on `rect`: the rectangle for a box,
  * the ellipse through its corners for an oval. Asked of each member's FACE CENTRE when a resize is

@@ -32,3 +32,29 @@ export function personOnBoard(node) {
 		missing: !!node?.uuid && !actor,
 	};
 }
+
+/** What somebody on a board is called, for a sentence about them: `personOnBoard`'s name. */
+export function nameOnBoard(graph, id) {
+	return personOnBoard(graph?.nodes?.[id]).name;
+}
+
+/**
+ * Everybody on a board as rows for a chooser: the id the board knows them by and `personOnBoard`, in
+ * name order.
+ *
+ * ONE BUILDER FOR EVERY VIEW. This was written twice over, and the two had come apart: one listed the
+ * STORED name in whatever order the flag came back in, the other the live actor's name sorted. Somebody
+ * renamed on their sheet appeared under two different names in two lists on the same board, and the
+ * unsorted one was in an order nothing could predict, which on a map of forty people is a list you
+ * have to read all of.
+ *
+ * THE ACTOR IS PART OF THE ROW because the chooser sorts by it: the people picker offers the village's
+ * own lists, and a row that carried only a name would land everybody under "Everyone else".
+ */
+export function peopleOnBoard(graph) {
+	return Object.keys(graph?.nodes ?? {})
+		.map(id => ({ id, ...personOnBoard(graph.nodes[id]) }))
+		// By name, then by id: two people can share a name, and object key order is not stable across a
+		// flag merge (see relmap-store.js `edgesBetween`).
+		.sort((a, b) => (a.name === b.name ? (a.id < b.id ? -1 : 1) : a.name < b.name ? -1 : 1));
+}

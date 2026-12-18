@@ -146,6 +146,15 @@ export function chipRasterPx(size, zoom) {
 	return Math.min(CHIP_RASTER_MAX, Math.max(CHIP_RASTER_MIN, want));
 }
 
+/** A plan's groups or lines split by a drag's carried ids (`beginMoving`): [still, carried]. */
+function splitMoving(list, moving) {
+	if (!moving) return [list, []];
+	const still = [];
+	const carried = [];
+	for (const item of list) (moving.has(item.id) ? carried : still).push(item);
+	return [still, carried];
+}
+
 /** A quadratic as a polyline fine enough for `step` board pixels a piece. */
 function flatten(q, step) {
 	const rough = Math.hypot(q.control.x - q.from.x, q.control.y - q.from.y)
@@ -618,12 +627,9 @@ export class BoardGraphics extends PIXI.Container {
 
 	/** The groups' outlines: the still ones and the carried ones, or only the carried (`movingOnly`). */
 	_drawGroups(movingOnly = false) {
-		const moving = this.moving?.groups;
-		const groups = this.plan.groups;
-		if (!movingOnly) {
-			this._groupsInto(this.groupFills.clear(), this.groupLines.clear(), moving ? groups.filter(g => !moving.has(g.id)) : groups);
-		}
-		this._groupsInto(this.movingGroupFills.clear(), this.movingGroupLines.clear(), moving ? groups.filter(g => moving.has(g.id)) : []);
+		const [still, carried] = splitMoving(this.plan.groups, this.moving?.groups);
+		if (!movingOnly) this._groupsInto(this.groupFills.clear(), this.groupLines.clear(), still);
+		this._groupsInto(this.movingGroupFills.clear(), this.movingGroupLines.clear(), carried);
 	}
 
 	_groupsInto(fills, lines, groups) {
@@ -677,10 +683,9 @@ export class BoardGraphics extends PIXI.Container {
 
 	/** Every stroke, in this light: the still ones and the carried ones, or only the carried (`movingOnly`). */
 	_drawStrokes(movingOnly = false) {
-		const moving = this.moving?.edges;
-		const edges = this.plan.edges;
-		if (!movingOnly) this._strokesInto(this.lines.clear(), moving ? edges.filter(e => !moving.has(e.id)) : edges);
-		this._strokesInto(this.movingLines.clear(), moving ? edges.filter(e => moving.has(e.id)) : []);
+		const [still, carried] = splitMoving(this.plan.edges, this.moving?.edges);
+		if (!movingOnly) this._strokesInto(this.lines.clear(), still);
+		this._strokesInto(this.movingLines.clear(), carried);
 	}
 
 	_strokesInto(g, edges) {
@@ -711,10 +716,9 @@ export class BoardGraphics extends PIXI.Container {
 
 	/** The arrowheads, split as the strokes are (`_drawStrokes`). */
 	_drawHeads(movingOnly = false) {
-		const moving = this.moving?.edges;
-		const edges = this.plan.edges;
-		if (!movingOnly) this._headsInto(this.heads.clear(), moving ? edges.filter(e => !moving.has(e.id)) : edges);
-		this._headsInto(this.movingHeads.clear(), moving ? edges.filter(e => moving.has(e.id)) : []);
+		const [still, carried] = splitMoving(this.plan.edges, this.moving?.edges);
+		if (!movingOnly) this._headsInto(this.heads.clear(), still);
+		this._headsInto(this.movingHeads.clear(), carried);
 	}
 
 	_headsInto(g, edges) {
@@ -1325,23 +1329,26 @@ export class BoardGraphics extends PIXI.Container {
 	/** The line whose caption's words are under a board point, or null. Hidden captions are not there. */
 	captionAt(at) {
 		if (this.captionsHidden) return null;
-		// Asked on every move of the pointer: one point reused, not one made per caption.
+		// Asked on every move of the pointer: one point reused, not one made per caption, and the LAST hit
+		// kept (the one drawn on top) rather than the Map copied to walk it backwards.
 		this._hitPoint ??= new PIXI.Point();
-		for (const [id, t] of [...this._captionTexts].reverse()) {
+		let hit = null;
+		for (const [id, t] of this._captionTexts) {
 			if (t.destroyed) continue;
 			const local = t.localTransform.applyInverse(at, this._hitPoint);
-			if (t.getLocalBounds().contains(local.x, local.y)) return id;
+			if (t.getLocalBounds().contains(local.x, local.y)) hit = id;
 		}
-		return null;
+		return hit;
 	}
 
-	/** The group whose name chip is under a board point, or null. */
+	/** The group whose name chip is under a board point, or null: the last drawn, on top, where two overlap. */
 	groupNameAt(at) {
-		for (const [id, { box, w, h }] of [...this._groupNameBoxes].reverse()) {
+		let hit = null;
+		for (const [id, { box, w, h }] of this._groupNameBoxes) {
 			const x = at.x - box.position.x;
 			const y = at.y - box.position.y;
-			if (x >= 0 && x <= w && y >= 0 && y <= h) return id;
+			if (x >= 0 && x <= w && y >= 0 && y <= h) hit = id;
 		}
-		return null;
+		return hit;
 	}
 }

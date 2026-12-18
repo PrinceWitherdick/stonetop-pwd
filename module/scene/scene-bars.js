@@ -25,7 +25,6 @@ import { SYSTEM_ID } from "../system-id.js";
 import { localize } from "../utils/i18n.js";
 import { renderTemplate } from "../utils/foundry-compat.js";
 import { boardLookClasses } from "./board-style.js";
-import { personOnBoard } from "../utils/portrait.js";
 import { RelmapTieBar } from "../utils/relmap-tie-bar.js";
 import { RelmapGroupBar } from "../utils/relmap-group-bar.js";
 import { RelmapPersonBar } from "../utils/relmap-person-bar.js";
@@ -46,12 +45,6 @@ const BAR_SELECTORS = [".stonetop-relmap-tiebar", ".stonetop-relmap-groupbar", "
 
 /** The class the Scene's layer of bars carries, beside the window's own classes. */
 const SCENE_BARS_CLASS = "stonetop-relmap-scene-bars";
-
-/** A person's live name, as the faces show it. */
-const nameOf = (graph, id) => {
-	const node = graph?.nodes?.[id];
-	return node ? personOnBoard(node).name : "";
-};
 
 /** The gap kept between a bar's room and core's interface round it, in CSS pixels. */
 const CLEAR_GAP_PX = 8;
@@ -248,7 +241,7 @@ export class SceneBars {
 		this.tie = new RelmapTieBar(root, {
 			...shared.tie,
 			surface,
-			tieAt: id => tieInfo(host.graph(), host.plan()?.shapes?.get(id), id, nameOf),
+			tieAt: id => tieInfo(host.graph(), host.plan()?.shapes?.get(id), id),
 			// The words typed, on the line at once, while the write waits out its breath. Kept for the
 			// overlay too, so a repaint meanwhile (somebody else's write) still shows them.
 			onSaying: (id, said) => {
@@ -398,7 +391,7 @@ export class SceneBars {
 		const painted = this.host.graph();
 		if (!plan || !painted?.nodes?.[id]) return null;
 		return personInfo({
-			id, painted, stored: this.host.stored(), board: plan.board, nameScale: plan.scales?.name, nameOf,
+			id, painted, stored: this.host.stored(), board: plan.board, nameScale: plan.scales?.name,
 		});
 	}
 

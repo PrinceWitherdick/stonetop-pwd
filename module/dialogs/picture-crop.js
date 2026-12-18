@@ -7,7 +7,7 @@
 //
 // THE GEOMETRY IS PURE (`moveCrop`, `cropOfPicture`, `cropFit`): worked in the dialog's own pixels, and
 // turned into the picture's whole pixels only on Save. The cut itself is utils/board-picture.js
-// `cropPictureBlob`.
+// `cropPictureBlob` (which also says whether a crop is the whole picture, `isWholePicture`).
 //
 // ⚠ EVERY DRAG IS CAPTURED ON THE ELEMENT PRESSED, never listened for on a document. The dialog opens
 // in whichever browser window the reader is working in (`hereRenderOptions`), a map popped out into a
@@ -26,8 +26,8 @@ export const CROP_HANDLES = Object.freeze(["n", "ne", "e", "se", "s", "sw", "w",
 export const CROP_MIN = 24;
 
 /** How far an arrow key moves the box or a handle, in the dialog's pixels; with Shift, the larger. */
-export const CROP_STEP = 1;
-export const CROP_STEP_LARGE = 10;
+const CROP_STEP = 1;
+const CROP_STEP_LARGE = 10;
 
 /** The most room the picture is given in the dialog, before the reader's screen takes some away. */
 const VIEW_WIDTH_MAX = 760;
@@ -105,11 +105,6 @@ export function cropOfPicture(box, scale, picture) {
 	const [x, width] = span(box.left, box.width, picture.width);
 	const [y, height] = span(box.top, box.height, picture.height);
 	return { x, y, width, height };
-}
-
-/** Whether a crop is the whole picture, so the picture can be saved as it was made. */
-export function isWholePicture(crop, picture) {
-	return !crop || (crop.x === 0 && crop.y === 0 && crop.width === picture.width && crop.height === picture.height);
 }
 
 /**

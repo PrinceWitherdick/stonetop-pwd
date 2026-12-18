@@ -43,7 +43,7 @@ const PERSON_TYPES = new Set(["character", "npc"]);
  * Actor class to ask (the same fallback the character sheet's background neighbors use). This system
  * grants players the permission once per world (Ready.js#_ensurePlayerActorCreationGrant), and a GM
  * who has since revoked it gets a map where only they may. */
-export function mayCreateActors() {
+function mayCreateActors() {
 	return globalThis.Actor?.canUserCreate?.(game.user) ?? !!game.user?.isGM;
 }
 

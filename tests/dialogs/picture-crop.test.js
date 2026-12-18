@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	CROP_HANDLES, CROP_MIN, askPictureCrop, cropFit, cropOfPicture, isWholePicture, moveCrop,
+	CROP_HANDLES, CROP_MIN, askPictureCrop, cropFit, cropOfPicture, moveCrop,
 } from "../../module/dialogs/picture-crop.js";
+import { isWholePicture } from "../../module/utils/board-picture.js";
 
 // CROPPING A PICTURE OF THE MAP BEFORE IT IS SAVED. The box is worked in the dialog's pixels and only
 // turned into the picture's on Save, so the geometry is tested here as numbers; the dialog itself is

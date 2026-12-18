@@ -14,6 +14,7 @@ import { RELMAP_HEAD_PX } from "../utils/relmap-geometry.js";
 import { RELMAP_INKS } from "../relmap/relmap-store.js";
 import { boardGrounds, parseColourAlpha } from "../relmap/relmap-ink.js";
 import { RELMAP_WEIGHTS, boardRootStyle, weightScales } from "../relmap/relmap-weights.js";
+import { PALETTE_CLASSES } from "../utils/palette.js";
 
 /**
  * One CSS colour as `{color, alpha}`, `color` a 0xRRGGBB number: whatever `parseColourAlpha` reads,
@@ -100,9 +101,6 @@ export function fontString(font, px = font.fontSize) {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-
-/** The palette's classes, which this system wears on the document root (settings.js#applySheetContrast). */
-const PALETTE_CLASSES = ["stonetop-dark", "stonetop-slate", "stonetop-high-contrast"];
 
 /**
  * The classes the board's look is read under: the map window's own, and the palette the reader has on.

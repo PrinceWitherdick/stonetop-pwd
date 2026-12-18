@@ -52008,10 +52008,6 @@ body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-press
 	transform: translateX(-50%);
 	max-width: calc(100% - 16px);
 	padding: 0 0.45em;
-	border: 1px solid var(--st-card-rule);
-	border-radius: var(--st-radius-lg);
-	background: var(--stonetop-bg);
-	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 	pointer-events: auto;
 }
 
@@ -54752,10 +54748,6 @@ button.stonetop-relmap-subtitle:focus-visible {
 	gap: 0.4em;
 	max-width: calc(100% - 16px);
 	padding: 0.3em 0.45em;
-	border: 1px solid var(--st-card-rule);
-	border-radius: var(--st-radius-lg);
-	background: var(--stonetop-bg);
-	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 
 /* ⚠ CORE'S BUTTON MARGIN OFF the bar's own entries (`body.game .app button`, `margin: 0 1px`): the
@@ -54824,6 +54816,15 @@ button.stonetop-relmap-subtitle:focus-visible {
 	gap: 0.3em;
 	max-width: calc(100% - 12px);
 	padding: 0.3em 0.45em;
+}
+
+/* THE BARS' PANEL, worn by everything floated over the board: the three bars, Arrange's bar, and a
+   Scene's row of boards. One rule, so a change to the panel cannot leave one of them in the old dress. */
+.stonetop-relmap-tiebar,
+.stonetop-relmap-groupbar,
+.stonetop-relmap-personbar,
+.stonetop-relmap-forcebar,
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
 	border: 1px solid var(--st-card-rule);
 	border-radius: var(--st-radius-lg);
 	background: var(--stonetop-bg);

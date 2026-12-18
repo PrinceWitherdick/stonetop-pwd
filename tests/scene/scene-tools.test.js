@@ -283,7 +283,6 @@ describe("a Scene's layer, as the Map tools see it", () => {
 		globalThis.game.activeTool = "lines";
 		const { layer } = layerOver();
 		const state = layer.toolsState();
-		expect(state.name).toBe("The Court");
 		expect(state.tools.map(tool => tool.name)).toEqual(["arrange", "lines", "group"]);
 		expect(state.tools.find(tool => tool.pressed).name).toBe("lines");
 		// Another group of core's up: none of the map's three is picked.

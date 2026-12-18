@@ -4426,8 +4426,6 @@
         "cannotMake": "This board is not on a Scene yet, and only someone who may make Scenes can put it on one.",
         "control": "Relationship map",
         "arrange": "Move and edit. Drag a portrait, or the name under it, to move them; double-click a portrait for the sheet. Drag the link handle on a portrait's corner to another portrait to draw a line, or click it to choose who; Alt-drag a portrait does the same. Click a line, a group, or the name under a portrait to change it; drag a group's corners to resize it. Drop an actor from the sidebar to put them on the map.",
-        "captions": "Show what the lines say",
-        "window": "Open this board in its window, to edit it",
         "noBoard": "The board this Scene shows has been deleted, or is not shared with you.",
         "writeFailed": "That move could not be saved. Try it again, or ask your GM to check your permissions.",
         "notShared": "This board is on a Scene you cannot go to yet. Ask your GM to share it or show it to the table.",

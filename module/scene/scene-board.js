@@ -15,6 +15,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { boardMetrics } from "../utils/relmap-geometry.js";
 import { notifyNear } from "../utils/detached-window.js";
+import { localize } from "../utils/i18n.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
 import {
 	getMapPage, getRelationshipMap, hasLegacyBoard, listMapPages, ownershipLevels, readGraph, relationshipMapName,
@@ -614,7 +615,7 @@ export function sceneToShow(scenes, user = globalThis.game?.user) {
 
 /** Tell this reader something, in their language. */
 function say(kind, key) {
-	notifyNear(null, kind, globalThis.game?.i18n?.localize?.(key) ?? key);
+	notifyNear(null, kind, localize(key));
 }
 
 /**

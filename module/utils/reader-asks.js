@@ -5,7 +5,7 @@
 import { localize } from "./i18n.js";
 import { escHtml } from "./strings.js";
 import { confirmOutcome } from "./ask-with-buttons.js";
-import { notifyNear } from "./detached-window.js";
+import { hereRenderOptions, notifyNear } from "./detached-window.js";
 
 /** May this reader open core's file browser? Asked afresh each time: the right can change under an open board. */
 export function mayBrowseFiles() {
@@ -49,10 +49,9 @@ export async function confirmDialog({ title, body, confirm, cancel, danger = fal
  * @param {string} current
  * @param {(path: string) => void} pick
  * @param {object} [opts]
- * @param {object} [opts.where]  render options placing it in the reader's browser window.
  * @param {*} [opts.near]  where to say a right taken away (`notifyNear`).
  */
-export async function browseChipImage(current, pick, { where = {}, near = null } = {}) {
+export async function browseChipImage(current, pick, { near = null } = {}) {
 	const FilePicker = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 	if (!FilePicker) return;
 	// The bar asks first and hides its button; said here too, for a right taken away in between.
@@ -63,7 +62,8 @@ export async function browseChipImage(current, pick, { where = {}, near = null }
 	const picker = new FilePicker({ type: "image", current: current ?? "", callback: path => pick(path) });
 	try {
 		await picker.browse(undefined, { render: false });
-		await picker.render({ force: true, ...where });
+		// In the browser window the reader is working in (`hereRenderOptions`), as `confirmDialog`'s is.
+		await picker.render({ force: true, ...hereRenderOptions() });
 	} catch (err) {
 		console.warn("Stonetop | relationship map: could not open the file browser", err);
 	}

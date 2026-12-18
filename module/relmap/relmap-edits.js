@@ -9,6 +9,7 @@
 // layer's own), both of which go through the board's one history.
 
 import { format, localize } from "../utils/i18n.js";
+import { nameOnBoard } from "../utils/portrait.js";
 import { notifyNear } from "../utils/detached-window.js";
 import { browseChipImage, confirmDialog, mayBrowseFiles } from "../utils/reader-asks.js";
 import { DRAFT_CHIP_ID } from "../utils/relmap-person-bar.js";
@@ -17,7 +18,7 @@ import {
 } from "../utils/relmap-geometry.js";
 import {
 	RELMAP_CHIP_IMAGE_MAX, RELMAP_INKS, RELMAP_SIDE_DEFAULT, addEdgePatch, addGroupPatch, chipPatch, chipsWorn,
-	dropChipPatch, edgePatch, groupMembersPatch, groupPatch, nodeChipsPatch, nodePatch, withPersonChange,
+	dropChipPatch, edgePatch, groupMembersPatch, groupPatch, nodeChipsPatch, nodePatch, seatArrivals, withPersonChange,
 } from "./relmap-store.js";
 import { readGraph } from "./relmap-doc.js";
 import { seatPatch } from "./relmap-dead.js";
@@ -27,7 +28,7 @@ import { labelItalicFor, penFor, rememberPen } from "./relmap-pen.js";
 import { getLastSize, rememberSize } from "./relmap-size.js";
 
 /** What the chip form says about a chip's own image, by the person bar's word for it (`onBadImage`). */
-export const CHIP_IMAGE_SAID = Object.freeze({
+const CHIP_IMAGE_SAID = Object.freeze({
 	type: "stonetop.relmap.chips.imageBad",
 	long: "stonetop.relmap.chips.imageLong",
 	local: "stonetop.relmap.chips.imageLocal",
@@ -79,9 +80,8 @@ export function rememberLinePen(entry, fields) {
  * @param {(patch: object, opts: object) => Promise<boolean>} host.write  the view's tracked write.
  * @param {*} [host.near]  where to say things (`notifyNear`).
  * @param {(q: object) => Promise<boolean>} [host.confirm]
- * @param {() => object} [host.where]  render options placing the file browser where the reader is.
  */
-export function barHandlers({ doc, entry, write, near = null, confirm = confirmDialog, where = () => ({}) }) {
+export function barHandlers({ doc, entry, write, near = null, confirm = confirmDialog }) {
 	const nudged = scope => (chose, used) => notifyNear(near, "info", format(inkMovedKey(chose, used, scope), { chose, used }));
 	return {
 		tie: {
@@ -115,7 +115,7 @@ export function barHandlers({ doc, entry, write, near = null, confirm = confirmD
 			onDropChip: chipId => askDropChip(doc(), chipId, confirm),
 			onNudged: nudged("stonetop.relmap.chips"),
 			onNeedName: () => notifyNear(near, "warn", localize("stonetop.relmap.chips.needName")),
-			onBrowseImage: (current, pick) => browseChipImage(current, pick, { where: where(), near }),
+			onBrowseImage: (current, pick) => browseChipImage(current, pick, { near }),
 			canBrowse: mayBrowseFiles,
 			onBadImage: why => notifyNear(near, "warn",
 				format(CHIP_IMAGE_SAID[why] ?? "stonetop.relmap.chips.imageBad", { max: RELMAP_CHIP_IMAGE_MAX })),
@@ -200,7 +200,7 @@ export class PersonDraft {
  * Read off the two colours rather than off the theme, so it says what actually happened. `scope` is
  * where the pair of strings lives: `stonetop.relmap` for a line, `stonetop.relmap.groups` for a group's outline.
  */
-export function inkMovedKey(chose, used, scope = "stonetop.relmap") {
+function inkMovedKey(chose, used, scope = "stonetop.relmap") {
 	const was = parseColour(chose);
 	const now = parseColour(used);
 	return was && now && luminance(now) > luminance(was) ? `${scope}.inkLightened` : `${scope}.inkDeepened`;
@@ -251,9 +251,8 @@ export function inksInUse(graph) {
  * @param {object} graph
  * @param {object|null|undefined} shape
  * @param {string} id
- * @param {(graph: object, id: string) => string} nameOf  a person's live name, as the faces show it.
  */
-export function tieInfo(graph, shape, id, nameOf) {
+export function tieInfo(graph, shape, id) {
 	const edge = graph?.edges?.[id];
 	if (!shape || !edge) return null;
 	// The caption where there is one, and the honest middle of the stroke where there is not.
@@ -263,7 +262,7 @@ export function tieInfo(graph, shape, id, nameOf) {
 	const from = graph.nodes[edge.a];
 	const to = graph.nodes[edge.b];
 	// Live names, as the faces show them: a renamed actor's old name on the arrows read as somebody else.
-	const names = { a: from ? nameOf(graph, edge.a) : "", b: to ? nameOf(graph, edge.b) : "" };
+	const names = { a: from ? nameOnBoard(graph, edge.a) : "", b: to ? nameOnBoard(graph, edge.b) : "" };
 	return {
 		edge,
 		// `x` is what decides which way the two one-way arrows point, and it is the SEAT this view gave
@@ -302,10 +301,9 @@ export function tieInfo(graph, shape, id, nameOf) {
  * @param {{x: number, y: number}} [opts.spot]  where they stand now, a move not yet written included.
  * @param {{height: number}} opts.board  the sheet, in board pixels.
  * @param {number} [opts.nameScale]  the reader's names dial (`scales.name`).
- * @param {(graph: object, id: string) => string} opts.nameOf
  * @returns {object|null}  null when the paint has nobody of that id.
  */
-export function personInfo({ id, painted, stored = null, spot = null, board, nameScale = 1, nameOf }) {
+export function personInfo({ id, painted, stored = null, spot = null, board, nameScale = 1 }) {
 	const shown = painted?.nodes?.[id];
 	if (!shown || !board?.height) return null;
 	const node = (stored ?? painted)?.nodes?.[id] ?? shown;
@@ -315,7 +313,7 @@ export function personInfo({ id, painted, stored = null, spot = null, board, nam
 	// side, so the bar stays put while the reader tries the sides in it.
 	const below = (node.side ?? RELMAP_SIDE_DEFAULT) === RELMAP_SIDE_DEFAULT;
 	const drop = below ? personReach(nameScale).subTop : RELMAP_NODE_PX / 2 + 4;
-	const name = nameOf(painted, id);
+	const name = nameOnBoard(painted, id);
 	return {
 		node,
 		at: { left: at.x, top: at.y + (drop / board.height) * 100 },
@@ -340,7 +338,7 @@ export function personInfo({ id, painted, stored = null, spot = null, board, nam
  * @param {{name: string, icon?: string, ink?: string}} def
  * @param {*} [near]  where to say so (`notifyNear`).
  */
-export function newChipFor(doc, def, near = null) {
+function newChipFor(doc, def, near = null) {
 	const named = def.name.toLocaleLowerCase();
 	const twin = chipLibrary(readGraph(doc), { doc }).find(chip => chip.name.toLocaleLowerCase() === named);
 	if (!twin) return { id: foundry.utils.randomID(), ...def };
@@ -361,7 +359,7 @@ export function newChipFor(doc, def, near = null) {
  * @param {string} chipId
  * @param {(q: object) => Promise<boolean>} [confirm]
  */
-export async function askDropChip(doc, chipId, confirm = confirmDialog) {
+async function askDropChip(doc, chipId, confirm = confirmDialog) {
 	const chip = doc ? readGraph(doc).chips?.[chipId] : null;
 	if (!chip) return false;
 	const elsewhere = chipElsewhere(chipId, { doc });
@@ -425,7 +423,7 @@ export function personSave(graph, id, change) {
  * What follows a person bar's Save once it is written: the italics remembered for the map's next new
  * label (`labelItalicFor`), and each chip changed on every other board that has it, which is not undone.
  */
-export async function afterPersonSave(entry, doc, change, spread) {
+async function afterPersonSave(entry, doc, change, spread) {
 	// Not awaited, as the line pen is not: it rides alongside the write the reader is looking at.
 	if ("italic" in (change?.fields ?? {})) rememberPen(entry, { italic: change.fields.italic });
 	for (const [chipId, def] of spread ?? []) await spreadChip(chipId, def, { doc });
@@ -483,6 +481,31 @@ export function personFor(graph, actor, spot) {
 	}, { resolve: () => actor });
 	if (!Object.keys(patch).length) return null;
 	return { patch, label: format("stonetop.relmap.history.added", { name: actor.name }) };
+}
+
+/**
+ * SEVERAL PEOPLE SEATED AT ONCE, as ONE patch, for every view's "Add someone".
+ *
+ * NOT A LOOP OVER `personFor`, and the difference is what the table sees. Six calls is six document
+ * updates, six broadcasts and six repaints on every open window, and six steps to undo something the
+ * reader did once. It is also six seatings worked out against a board that has not been written yet, so
+ * the second arrival lands on the first: `freeSpot` reads the graph, and the graph does not know about
+ * anybody still in flight.
+ *
+ * `seatArrivals` is the same seater the party and village boards fill themselves with, which is what
+ * keeps a newcomer off somebody's lap here too: it sizes the portraits for the board these people are
+ * about to MAKE (the sheet grows with its cast), keeps its own list of what is taken as it goes, and lays
+ * a whole ring out where the board it is filling is empty. A dead actor arrives wearing the Dead chip,
+ * in the same write (relmap/relmap-dead.js).
+ *
+ * @returns {{patch: object, count: number, label: string}|null}  null where nobody would be added.
+ */
+export function peopleFor(graph, actors) {
+	const seating = seatArrivals(graph, actors.map(actor => ({ uuid: actor.uuid, name: actor.name, img: actor.img ?? "" })));
+	const patch = seatPatch(graph, seating.nodes);
+	const count = Object.keys(seating.nodes).length;
+	if (!count || !Object.keys(patch).length) return null;
+	return { patch, count, label: format("stonetop.relmap.history.addedCount", { count }) };
 }
 
 /**
