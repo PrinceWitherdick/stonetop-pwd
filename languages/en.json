@@ -4367,7 +4367,16 @@
       },
       "window": {
         "detach": "Pop out",
-        "attach": "Pop back in"
+        "attach": "Pop back in",
+        "picture": "Save picture",
+        "pictureSaved": "Saved a picture of this map as {name}.",
+        "pictureEmpty": "There is nobody on this map yet, so there is nothing to take a picture of.",
+        "pictureMissing": "{count} image(s) could not be put in the picture: the file is missing, is not a picture, or is kept on a website that would not lend it or did not answer. Portraits are shown as empty circles, and a chip's own image is left out of its chip.",
+        "pictureFailed": "The picture could not be made. This browser may not support it; try Chrome, Edge, Firefox or Foundry's desktop app.",
+        "pictureBusy": "Still making the last picture of this map. It will be saved in a moment.",
+        "pictureHidden": "The map could not be laid out to take its picture. Open its window out and try again.",
+        "pictureTooLarge": "This map is too large for this browser to make into one picture. Moving people closer together makes the picture smaller.",
+        "pictureName": "Relationship map"
       }
     },
     "people": {

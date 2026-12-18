@@ -6072,3 +6072,66 @@ describe("the person bar's one frame, across a pop out", () => {
 		expect(app.sync).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("saving a picture of the map", () => {
+	beforeEach(() => { globalThis.game.i18n = TABLE; });
+
+	const buttons = () => {
+		const base = vi.spyOn(globalThis.Application.prototype, "_getHeaderButtons")
+			.mockReturnValue([{ label: "Close", class: "close", icon: "fas fa-times", onclick() {} }]);
+		try {
+			return new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._getHeaderButtons();
+		} finally {
+			base.mockRestore();
+		}
+	};
+
+	// It writes nothing to the map, so a reader who may only look is offered it too; and it sits in
+	// front of Close, where the other press that belongs to this reader alone (Pop out) sits.
+	it("is offered on the title bar, in front of Close", () => {
+		const all = buttons();
+		const classes = all.map(button => button.class);
+		expect(classes.indexOf("stonetop-relmap-map-picture")).toBe(classes.indexOf("close") - 1);
+		const picture = all.find(button => button.class === "stonetop-relmap-map-picture");
+		expect(picture.label).toBe("Save picture");
+		expect(picture.icon).toContain("fa-camera");
+	});
+
+	it("does nothing on a window with no board drawn", async () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		await expect(app._savePicture()).resolves.toBeUndefined();
+		expect(app._picturing).toBeFalsy();
+	});
+
+	describe("while it is being made", () => {
+		let was;
+		beforeEach(() => {
+			was = globalThis.ui;
+			globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+		});
+		afterEach(() => { globalThis.ui = was; });
+
+		// A second press used to be swallowed without a word, which on a slow host read as a dead button.
+		it("says so to a second press, and makes no second picture", async () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._picturing = true;
+			app._boardEl = vi.fn();
+			await app._savePicture();
+			expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(TABLE.localize("stonetop.relmap.window.pictureBusy"));
+			expect(app._boardEl).not.toHaveBeenCalled();
+		});
+
+		// A minimised window's board is not laid out, and measured as "nobody on this map yet".
+		it("opens a minimised window out before it takes the picture", async () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._minimized = true;
+			app.maximize = vi.fn(async () => { app._minimized = false; });
+			// A board with no document to stage it in: taken as nothing on it, which is all this needs.
+			app._boardEl = () => ({});
+			await app._savePicture();
+			expect(app.maximize).toHaveBeenCalledTimes(1);
+			expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(TABLE.localize("stonetop.relmap.window.pictureEmpty"));
+			expect(app._picturing).toBe(false);
+		});
+	});
+});

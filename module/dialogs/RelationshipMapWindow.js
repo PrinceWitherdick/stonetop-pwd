@@ -83,6 +83,7 @@ import { introRegards } from "../relmap/relmap-intros.js";
 import { getObjectSetting, isRelationshipMapShown, refuseHiddenFeature } from "../settings.js";
 import { playbookSlug } from "../utils/playbook-slug.js";
 import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
+import { pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
 import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
@@ -3248,21 +3249,29 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	/**
-	 * POP OUT, IN FRONT OF CLOSE, on a core that can (v14): the map in a browser window of its own, to
-	 * put on a second screen. Core offers its own windows this from their header; the map is AppV1,
-	 * which core never offers it to, so it is offered here, just in front of Close as core's own sits.
-	 * Not on the steading sheet's tab, whose board is a panel with no title bar (RelationshipMapPanel).
+	 * The title bar's own presses, IN FRONT OF CLOSE, in this order, as one run:
+	 *  • SAVE PICTURE, of the map that is up, for everybody, a reader who may only look included: it
+	 *    writes nothing to the map. Not on the strip of tabs with the board's own tools, because a
+	 *    reader who may only look at a collection of one map gets no strip at all.
+	 *  • POP OUT, on a core that can (v14): the map in a browser window of its own, to put on a second
+	 *    screen. Core offers its own windows this from their header; the map is AppV1, which core never
+	 *    offers it to, so it is offered here, just in front of Close as core's own sits.
+	 * Neither is on the steading sheet's tab, whose board is a panel with no title bar
+	 * (RelationshipMapPanel): its way out to this window is where they are.
 	 */
 	_getHeaderButtons() {
 		const buttons = super._getHeaderButtons();
-		if (canDetach()) {
-			const closeAt = buttons.findIndex(button => button.class === "close");
-			buttons.splice(closeAt < 0 ? buttons.length : closeAt, 0, {
-				...this._detachControl(),
-				class: "stonetop-relmap-map-detach",
-				onclick: () => this._toggleDetached(),
-			});
-		}
+		const closeAt = buttons.findIndex(button => button.class === "close");
+		buttons.splice(closeAt < 0 ? buttons.length : closeAt, 0, {
+			label: localize("stonetop.relmap.window.picture"),
+			class: "stonetop-relmap-map-picture",
+			icon: "fas fa-camera",
+			onclick: () => this._savePicture(),
+		}, ...(canDetach() ? [{
+			...this._detachControl(),
+			class: "stonetop-relmap-map-detach",
+			onclick: () => this._toggleDetached(),
+		}] : []));
 		return buttons;
 	}
 
@@ -3308,6 +3317,62 @@ export class RelationshipMapWindow extends StonetopDialog {
 			this._paintDetachButton();
 			this.render();
 		});
+	}
+
+	/**
+	 * Save the map that is up as a PNG: the board as this reader sees it (their dials, their theme,
+	 * captions on or off), at 1:1 and twice the pixels, cropped to what is on it. See
+	 * utils/board-picture.js for how, and for what is left out.
+	 *
+	 * ONE AT A TIME: a second press while the first is still drawing is not queued, so an impatient
+	 * double-click is one file and not two; it is told the first is still being drawn, and the button
+	 * says it is busy (`aria-busy`) until it is. Nothing in the drawing waits for ever
+	 * (board-picture.js `FETCH_TIMEOUT_MS`), so it is never busy for good.
+	 *
+	 * NAMED AT THE PRESS: the file is called what the map was called when it was asked for, not what a
+	 * rename that landed while the picture was drawn made it.
+	 *
+	 * A MINIMISED WINDOW IS OPENED OUT FIRST. Its board is not laid out, so it has no size to measure,
+	 * and the picture is of the board as the reader would see it open.
+	 */
+	async _savePicture() {
+		if (this._picturing) {
+			notifyNear(this, "info", localize("stonetop.relmap.window.pictureBusy"));
+			return;
+		}
+		if (!this._boardEl()) return;
+		const name = pictureFileName([this.entry?.name, this.mapPage?.name], localize("stonetop.relmap.window.pictureName"));
+		const button = this.element?.[0]?.querySelector?.(".window-header .stonetop-relmap-map-picture");
+		this._picturing = true;
+		button?.setAttribute("aria-busy", "true");
+		button?.setAttribute("aria-disabled", "true");
+		try {
+			if (this._minimized) await this.maximize();
+			const board = this._boardEl();
+			if (!board) return;
+			const shot = await takeBoardPicture(board);
+			if (!shot) {
+				notifyNear(this, "info", localize("stonetop.relmap.window.pictureEmpty"));
+				return;
+			}
+			// From the board's own document, which is the popped-out window's for a map popped out.
+			savePictureFile(board.ownerDocument, shot.blob, name);
+			this._announce(format("stonetop.relmap.window.pictureSaved", { name }));
+			if (shot.missing) {
+				notifyNear(this, "warn", format("stonetop.relmap.window.pictureMissing", { count: shot.missing }));
+			}
+		} catch (err) {
+			if (err?.reason === "hidden") notifyNear(this, "warn", localize("stonetop.relmap.window.pictureHidden"));
+			else if (err?.reason === "too-large") notifyNear(this, "error", localize("stonetop.relmap.window.pictureTooLarge"));
+			else {
+				console.error("Stonetop | relationship map: could not save a picture of the map", err);
+				notifyNear(this, "error", localize("stonetop.relmap.window.pictureFailed"));
+			}
+		} finally {
+			this._picturing = false;
+			button?.removeAttribute("aria-busy");
+			button?.removeAttribute("aria-disabled");
+		}
 	}
 
 	/** Rename the board that is up. The box opens on the name it already has, so a reader fixing a
