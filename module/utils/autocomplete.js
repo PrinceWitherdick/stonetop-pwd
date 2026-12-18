@@ -197,10 +197,12 @@ class StonetopAutocompleteController {
  * height is capped at `maxHeight` and the room it opens into, but never below `minHeight`. With a
  * `minWidth` it is at least that wide and kept 8px inside the window; without, it matches `rect`.
  * Shared by this popup and the suggestion menu (utils/suggestion-menu.js), which differ only in numbers.
+ * `win` is the browser window the popup is on: a menu in a popped-out relationship map measures that
+ * window, not the main one (utils/detached-window.js).
  */
-export function placeFixedPopup(popup, rect, { maxHeight, openUpBelow, minHeight, minWidth = null }) {
+export function placeFixedPopup(popup, rect, { maxHeight, openUpBelow, minHeight, minWidth = null, win = window }) {
 	const gap = 2;
-	const below = window.innerHeight - rect.bottom - gap;
+	const below = win.innerHeight - rect.bottom - gap;
 	const above = rect.top - gap;
 	// Open downward unless that would be cramped and there's more room above.
 	const up = below < Math.min(maxHeight, openUpBelow) && above > below;
@@ -208,13 +210,13 @@ export function placeFixedPopup(popup, rect, { maxHeight, openUpBelow, minHeight
 		popup.style.left = `${rect.left}px`;
 		popup.style.width = `${rect.width}px`;
 	} else {
-		const width = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 16);
+		const width = Math.min(Math.max(rect.width, minWidth), win.innerWidth - 16);
 		popup.style.width = `${width}px`;
-		popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+		popup.style.left = `${Math.max(8, Math.min(rect.left, win.innerWidth - width - 8))}px`;
 	}
 	popup.style.maxHeight = `${Math.max(minHeight, Math.min(maxHeight, up ? above : below))}px`;
 	popup.style.top = up ? "auto" : `${rect.bottom + gap}px`;
-	popup.style.bottom = up ? `${window.innerHeight - rect.top + gap}px` : "auto";
+	popup.style.bottom = up ? `${win.innerHeight - rect.top + gap}px` : "auto";
 }
 
 /** Process-wide singleton — one popup serves every registered input. */

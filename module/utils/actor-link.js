@@ -14,6 +14,7 @@
  */
 
 import { escHtml } from "./strings.js";
+import { hereRenderOptions, notifyNear } from "./detached-window.js";
 
 /** i18n keys for the "that person is gone" warning, by what the row lists. */
 export const ACTOR_LINK_MISSING = {
@@ -44,13 +45,30 @@ export async function resolveLinkedActor(link) {
 export async function withLinkedActor(link, use, missing = ACTOR_LINK_MISSING.character) {
 	const actor = await resolveLinkedActor(link);
 	if (actor) return use(actor);
-	ui.notifications?.warn?.(game.i18n.localize(missing));
+	// Where the reader pressed, which on a popped-out map is not the main screen (v14).
+	notifyNear(null, "warn", game.i18n.localize(missing));
 	return undefined;
 }
 
 /** The common case: open the linked actor's sheet. */
 export function openLinkedActorSheet(link, missing = ACTOR_LINK_MISSING.character) {
-	return withLinkedActor(link, actor => actor.sheet?.render(true), missing);
+	return withLinkedActor(link, actor => openSheet(actor.sheet), missing);
+}
+
+/**
+ * Open a sheet, in the detached window the reader is working in when they are in one (v14).
+ *
+ * Only an ApplicationV2 sheet, which is all core can put there, and only one not open yet: a sheet
+ * already open somewhere is brought forward where it is, not taken from wherever the reader put it.
+ * Of this system's own sheets only the settlement sheet is one; the rest are AppV1 and open in the main window.
+ */
+function openSheet(sheet) {
+	if (!sheet) return undefined;
+	const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
+	if (ApplicationV2 && sheet instanceof ApplicationV2 && !sheet.rendered) {
+		return sheet.render({ force: true, ...hereRenderOptions() });
+	}
+	return sheet.render(true);
 }
 
 /**

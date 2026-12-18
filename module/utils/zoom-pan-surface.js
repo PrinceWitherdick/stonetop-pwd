@@ -23,6 +23,7 @@ import {
 } from "./image-zoom.js";
 import { GLIDE_WINDOW_MS, glideStep, throwVelocity, worthGliding } from "./pan-glide.js";
 import { prefersReducedMotion } from "./reduced-motion.js";
+import { hostWindow } from "./detached-window.js";
 
 export class ZoomPanSurface {
 	/**
@@ -153,7 +154,7 @@ export class ZoomPanSurface {
 		this._observer?.disconnect();
 		this._observer = null;
 		if (this._frameId) {
-			globalThis.cancelAnimationFrame?.(this._frameId);
+			this._host().cancelAnimationFrame?.(this._frameId);
 			this._frameId = 0;
 		}
 		this._stopGlide();
@@ -258,7 +259,9 @@ export class ZoomPanSurface {
 	 */
 	_watchViewportSize() {
 		this._measure();
-		const Observer = globalThis.ResizeObserver;
+		// The observer of the window the board is in: one from the main window does not follow an
+		// element in a window the map has been popped out into.
+		const Observer = this._host().ResizeObserver;
 		if (!Observer) return;
 		this._observer?.disconnect();
 		// Measured FIRST and unconditionally: the remembered size is what clampPan bounds a drag
@@ -559,17 +562,18 @@ export class ZoomPanSurface {
 	/**
 	 * Paint the pending offset on the next frame, and only once however many moves arrive first.
 	 *
-	 * Off the bare global, as utils/relmap-drag.js schedules its own coalesced paint: one convention
-	 * for the two things batching against the same board. A host with no `requestAnimationFrame`
+	 * Off the frames of the board's own window (`_host`), as utils/relmap-drag.js schedules its own
+	 * coalesced paint: one convention for the two things batching against the same board. A host with no `requestAnimationFrame`
 	 * paints synchronously rather than not at all.
 	 */
 	_schedule() {
 		if (this._frameId) return;
-		if (typeof globalThis.requestAnimationFrame !== "function") {
+		const host = this._host();
+		if (typeof host.requestAnimationFrame !== "function") {
 			this.apply();
 			return;
 		}
-		this._frameId = globalThis.requestAnimationFrame(() => {
+		this._frameId = host.requestAnimationFrame(() => {
 			this._frameId = 0;
 			// The surface may have been torn down between the request and the frame.
 			if (this._bound) this.apply();
@@ -647,6 +651,15 @@ export class ZoomPanSurface {
 		while (this._marks.length > 2 && t - this._marks[0].t > GLIDE_WINDOW_MS) this._marks.shift();
 	}
 
+	/**
+	 * The window the board is in, for its frames and its size observer: the main one, or the one the
+	 * map has been popped out into. A main window out of sight stops handing out frames, and a
+	 * popped-out map is very often the only thing in view. See utils/detached-window.js.
+	 */
+	_host() {
+		return hostWindow(this._view);
+	}
+
 	/** The clock the trail and the glide are both timed on. */
 	_now() {
 		return globalThis.performance?.now?.() ?? Date.now();
@@ -655,7 +668,7 @@ export class ZoomPanSurface {
 	/** Drop any pending frame and paint immediately. */
 	_paintNow() {
 		if (!this._frameId) return;
-		globalThis.cancelAnimationFrame?.(this._frameId);
+		this._host().cancelAnimationFrame?.(this._frameId);
 		this._frameId = 0;
 		this.apply();
 	}
@@ -683,7 +696,8 @@ export class ZoomPanSurface {
 
 	/** Book the next frame of the slide. */
 	_askGlideFrame() {
-		if (typeof globalThis.requestAnimationFrame !== "function") {
+		const host = this._host();
+		if (typeof host.requestAnimationFrame !== "function") {
 			// A host with no frames to hang an animation on gets no animation. `_schedule` paints
 			// synchronously in the same spot because a pan MUST land where the pointer left it; a
 			// glide is the opposite, a thing that only exists as motion, so there is nothing to
@@ -691,7 +705,7 @@ export class ZoomPanSurface {
 			this._stopGlide();
 			return;
 		}
-		this._glideId = globalThis.requestAnimationFrame(() => {
+		this._glideId = host.requestAnimationFrame(() => {
 			this._glideId = 0;
 			this._glideFrame();
 		});
@@ -733,7 +747,7 @@ export class ZoomPanSurface {
 	_stopGlide() {
 		const running = this._glide !== null;
 		if (this._glideId) {
-			globalThis.cancelAnimationFrame?.(this._glideId);
+			this._host().cancelAnimationFrame?.(this._glideId);
 			this._glideId = 0;
 		}
 		this._glide = null;

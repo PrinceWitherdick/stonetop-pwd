@@ -1,0 +1,127 @@
+{{!-- MAP TOOLS: the map window's footer, for a board on a Scene.
+
+      Driven by module/scene/SceneToolsWindow.js, and opened from the map's Scene controls. A Scene
+      shows a board with the canvas's own tools down its left-hand side, and those have room for an
+      icon each and nothing else: the dials that size the writing and the lines, the captions box,
+      Undo and Redo, Arrange and Add someone had nowhere to go. This window is where they went, with every one
+      of them doing what the same control does under the window's board, through the same code.
+
+      TWO PARTS, as the footer's two halves: what is drawn for this reader alone (open to everybody,
+      since it writes nothing to the map), and what changes the board for the table (behind the
+      editing gate). Stacked rather than side by side, because this window stands beside a canvas
+      and is narrow.
+
+      ⚠ ITS STATE IS PAINTED, NOT RENDERED. Which tool is picked, whether Arrange is running, what
+      Undo would take back and where each dial stands all change under an open window, from the Scene
+      controls or the keyboard or another view of the board, and `paint` writes them onto this markup
+      without throwing it away (so a dial pressed twice is not a dial that lost focus in between).
+      NO HOVER TOOLTIPS on anything here, by the user's wish: each button keeps its `aria-label`, so a
+      screen reader still names it, and Undo and Redo are painted with `tip: false`.
+      ONE ROOT ELEMENT, as AppV1 requires. --}}
+<div class="stonetop-relmap-scene-tools">
+
+  {{!-- ONE DIAL: its name in words (this window has the width the footer did not, so the name is
+        spelled out where the footer shows a glyph), then lighter, the number, heavier. The buttons
+        are the footer's own, attribute for attribute, so the same painter (`paintWeightDials`) and
+        the same press (`stepWeight`) serve both. --}}
+  {{#*inline "relmapToolsDial"}}
+    <div class="stonetop-relmap-scene-tools-dialrow">
+      <span class="stonetop-relmap-scene-tools-name">{{this.name}}</span>
+      <div class="stonetop-relmap-heft-dial">
+        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
+                data-relmap-weight="{{this.key}}" data-relmap-step="-1"
+                aria-label="{{this.down}}" {{#if atMin}}disabled{{/if}}>
+          <i class="fas fa-minus" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="stonetop-relmap-heft-now" data-relmap-action="weight"
+                data-relmap-weight="{{this.key}}" data-relmap-step="0"
+                aria-label="{{this.now}}"
+                aria-disabled="{{#if atBase}}true{{else}}false{{/if}}">{{this.pct}}%</button>
+        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
+                data-relmap-weight="{{this.key}}" data-relmap-step="1"
+                aria-label="{{this.up}}" {{#if atMax}}disabled{{/if}}>
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  {{/inline}}
+
+  {{!-- WHAT IS DRAWN, FOR THIS READER. In the footer's order: the names, a rule, then the captions
+        box with the three dials about a line after it. --}}
+  <section class="stonetop-relmap-scene-tools-part" role="group" aria-label="{{this.weightGroup}}">
+    <p class="stonetop-relmap-scene-tools-head" aria-hidden="true">{{this.drawnHead}}</p>
+    {{#each weightsBefore}}{{> relmapToolsDial}}{{/each}}
+    <div class="stonetop-relmap-scene-tools-rule" aria-hidden="true"></div>
+    <label class="stonetop-relmap-foot-check">
+      <input type="checkbox" class="stonetop-check" data-relmap-action="hidelabels"
+             {{#if hideLabels}}checked{{/if}}>
+      <span>{{this.labelsLabel}}</span>
+    </label>
+    {{#each weightsAfter}}{{> relmapToolsDial}}{{/each}}
+  </section>
+
+  {{!-- WHAT CHANGES THE BOARD FOR THE TABLE, behind the gate. --}}
+  {{#if canEdit}}
+  <section class="stonetop-relmap-scene-tools-part" role="group" aria-label="{{this.editHead}}">
+    <p class="stonetop-relmap-scene-tools-head" aria-hidden="true">{{this.editHead}}</p>
+    {{!-- THE THREE WAYS A PRESS ON THE BOARD IS TAKEN, which on a Scene are the map's tools in the
+          controls on the left: one of the three is always picked, and picking one here picks it there
+          (and brings the map's tools up, if another group of core's was). --}}
+    <div class="stonetop-relmap-scene-tools-row stonetop-relmap-scene-tools-row--picks">
+      {{#each tools}}
+      <button type="button" class="stonetop-relmap-tool" data-relmap-action="tool" data-relmap-tool="{{this.name}}"
+              aria-pressed="{{#if this.pressed}}true{{else}}false{{/if}}"
+              aria-label="{{this.hint}}">
+        <i class="{{this.icon}}" aria-hidden="true"></i>
+        <span>{{this.label}}</span>
+      </button>
+      {{/each}}
+    </div>
+    {{!-- ARRANGE, across the window under the picks: a switch that does something to the board rather
+          than choose how a press on it is taken. GROW SCENE TO FIT to its right, for whoever may change
+          the Scene itself: a press, not a switch, so no `aria-pressed`. The two share the row evenly. --}}
+    <div class="stonetop-relmap-scene-tools-row stonetop-relmap-scene-tools-row--arrange">
+      <button type="button" class="stonetop-relmap-tool stonetop-relmap-forcestool" data-relmap-action="forces"
+              aria-pressed="{{#if forcesOn}}true{{else}}false{{/if}}"
+              aria-label="{{this.forcesHint}}">
+        <i class="fas fa-circle-nodes" aria-hidden="true"></i>
+        <span>{{this.forcesLabel}}</span>
+      </button>
+      {{#if canGrow}}
+      <button type="button" class="stonetop-relmap-tool stonetop-relmap-growtool" data-relmap-action="grow"
+              aria-label="{{this.growHint}}">
+        <i class="fas fa-maximize" aria-hidden="true"></i>
+        <span>{{this.growLabel}}</span>
+      </button>
+      {{/if}}
+    </div>
+  </section>
+  {{else}}
+  <p class="stonetop-relmap-scene-tools-note">{{this.lookOnly}}</p>
+  {{/if}}
+
+  {{!-- THE FOOT: Undo and Redo on the left, about what this reader did, and Add someone on the right.
+        Only for a reader who may edit: there is nothing in it for anybody else. --}}
+  {{#if canEdit}}
+  <div class="stonetop-relmap-scene-tools-foot">
+    <span class="stonetop-relmap-history">
+      <button type="button" class="stonetop-relmap-tool" data-relmap-action="undo" disabled
+              aria-label="{{this.undoNothing}}">
+        <i class="fas fa-rotate-left" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="stonetop-relmap-tool" data-relmap-action="redo" disabled
+              aria-label="{{this.redoNothing}}">
+        <i class="fas fa-rotate-right" aria-hidden="true"></i>
+      </button>
+    </span>
+    <button type="button" class="stonetop-relmap-tool stonetop-relmap-add" data-relmap-action="add"
+            aria-label="{{this.addHint}}">
+      <i class="fas fa-user-plus" aria-hidden="true"></i>
+      <span>{{this.addLabel}}</span>
+    </button>
+  </div>
+  {{/if}}
+
+  {{!-- Spoken to a screen reader when a dial moves, as the window's own `.stonetop-relmap-live`. --}}
+  <div class="stonetop-relmap-live" aria-live="polite" role="status"></div>
+</div>

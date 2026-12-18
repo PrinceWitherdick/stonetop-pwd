@@ -41,7 +41,7 @@ import { format, localize } from "../utils/i18n.js";
  */
 export function pickPersonOnMap({
 	options = [], title = "", buttonLabel = "", formatLabel = null, formatManyLabel = null,
-	icon = "", multiple = false, hint = "", selected,
+	icon = "", multiple = false, hint = "", selected, aside = null,
 } = {}) {
 	const people = options.map(option => {
 		const actor = option.actor ?? null;
@@ -60,7 +60,7 @@ export function pickPersonOnMap({
 	return pickPerson({
 		title: title || localize("stonetop.relmap.linkPickTitle"),
 		buttonLabel: buttonLabel || localize("stonetop.relmap.choose"),
-		formatLabel, formatManyLabel, icon, multiple, hint, selected,
+		formatLabel, formatManyLabel, icon, multiple, hint, selected, aside,
 		groups: groupPeople(people),
 	});
 }
@@ -98,11 +98,17 @@ export function pickPersonToLink({ from = "", options = [] } = {}) {
  * set up by putting a household or a faction on it, and asking one name at a time meant reopening
  * this window, finding the list again and typing into the find box again for every person, with the
  * board repainting between each. The names are seated in one write, so it is also one step to undo.
+ *
+ * `canCreate` puts "New person" in the footer, for a face that does not exist yet: pressed, this
+ * settles on `PICKED_ASIDE` and the caller opens the New person worksheet instead.
  */
-export function pickPersonToAdd({ options = [] } = {}) {
+export function pickPersonToAdd({ options = [], canCreate = false } = {}) {
 	return pickPersonOnMap({
 		options,
 		multiple: true,
+		aside: canCreate
+			? { label: localize("stonetop.relmap.create"), hint: localize("stonetop.relmap.createHint"), icon: "fa-user-pen" }
+			: null,
 		title: localize("stonetop.relmap.addTitle"),
 		hint: localize("stonetop.relmap.addPickHint"),
 		buttonLabel: localize("stonetop.relmap.choose"),

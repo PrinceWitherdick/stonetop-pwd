@@ -49,6 +49,10 @@ vi.mock("../../module/utils/foundry-compat.js", () => ({
 		if (value !== null || !leaf.startsWith("-=")) return null;
 		return `${keyPath.slice(0, i + 1)}${leaf.slice(2)}`;
 	},
+	// The real one, so a test's own `fromUuidSync` is who somebody on the board is (`personOnBoard`).
+	resolveSync: uuid => {
+		try { return globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null; } catch { return null; }
+	},
 }));
 /** What the shared chooser was ASKED, which is the whole of what Tidy up's question is. The window
  * never sees a dialog here; the picker's own behaviour is content-prompt.test.js's business. */
@@ -57,18 +61,34 @@ vi.mock("../../module/dialogs/content-picker.js", () => ({
 	pickContentOption: config => { chooser.asked.push(config); return Promise.resolve(chooser.answer); },
 	promptForText: () => Promise.resolve(null),
 }));
+/** The crop asked for before a picture is saved: what it was shown, and what it answers. */
+const cropper = { asked: [], answer: null };
+vi.mock("../../module/dialogs/picture-crop.js", () => ({
+	askPictureCrop: config => { cropper.asked.push(config); return Promise.resolve(cropper.answer); },
+}));
+/** The picture's own steps that need a browser, stood in for; the rest are the real ones. */
+const pictureSteps = { shot: null, saved: [], cropped: [] };
+vi.mock("../../module/utils/board-picture.js", async importOriginal => ({
+	...await importOriginal(),
+	takeBoardPicture: () => Promise.resolve(pictureSteps.shot),
+	cropPictureBlob: (blob, crop) => { pictureSteps.cropped.push(crop); return Promise.resolve(`cut ${blob}`); },
+	savePictureFile: (doc, blob, name) => { pictureSteps.saved.push({ blob, name }); },
+}));
 
-const { RelationshipMapWindow, openRelationshipMap } =
+const { RelationshipMapWindow, openRelationshipMap, weightDials, weightRuns } =
 	await import("../../module/dialogs/RelationshipMapWindow.js");
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
+const { rememberLinePen } = await import("../../module/relmap/relmap-edits.js");
 const { forgetAllHistory } = await import("../../module/relmap/relmap-history.js");
+const { PICKED_ASIDE } = await import("../../module/dialogs/PersonPickerDialog.js");
 const { dropNodePatch, edgePatch, nodePatch } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_SEAT_MIN } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_REACH_MAX, RELMAP_REACH_MIN } = await import("../../module/utils/relmap-geometry.js");
 const { RELMAP_BOARD_ASPECT, RELMAP_HEAD_PX, curveWithGap, edgeLabelAnchor } =
 	await import("../../module/utils/relmap-geometry.js");
 const { SEAT_STEP } = await import("../../module/utils/relmap-drag.js");
+const { makeSomeone } = await import("../../module/dialogs/add-someone.js");
 
 /** The real English table, kept from before the suite's `beforeEach` replaces `globalThis.game`. */
 const TABLE = globalThis.game.i18n;
@@ -2112,10 +2132,6 @@ describe("the plan a render is drawn from", () => {
 		expect(app._takePlan()).toBeNull();
 	});
 
-	it("still answers with a fresh sheet for a caller that never went through getData", () => {
-		const { app } = windowFor(MAP);
-		expect(app._boardSize().width).toBeGreaterThan(0);
-	});
 });
 
 // The things a window over a shared document has to notice about that document, as opposed to about
@@ -2503,8 +2519,8 @@ describe("picking up the pen a reader drew with", () => {
 	const PEN_PREFIX = "flags.stonetop-pwd.relationshipMapPen";
 
 	it("records a colour, a stroke and a size on the map, where everybody reads them", () => {
-		const { app, entry } = windowFor();
-		app._rememberPen({ ink: "plum", dash: "dotted", size: 24 });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { ink: "plum", dash: "dotted", size: 24 });
 		expect(entry.updates).toEqual([{
 			[`${PEN_PREFIX}.ink`]: "plum",
 			[`${PEN_PREFIX}.dash`]: "dotted",
@@ -2516,14 +2532,14 @@ describe("picking up the pen a reader drew with", () => {
 	// people rather than a house style. A pen that carried either would be the board asserting
 	// something nobody said on the next line drawn.
 	it("takes nothing else the bar wrote with it", () => {
-		const { app, entry } = windowFor();
-		app._rememberPen({ label: "her mother", dir: "a-b", note: "she never says so" });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { label: "her mother", dir: "a-b", note: "she never says so" });
 		expect(entry.updates).toEqual([]);
 	});
 
 	it("says nothing twice, so an unchanged choice broadcasts nothing", () => {
-		const { app, entry } = windowFor(TWO_PEOPLE, { pen: { ink: "plum" } });
-		app._rememberPen({ ink: "plum" });
+		const { entry } = windowFor(TWO_PEOPLE, { pen: { ink: "plum" } });
+		rememberLinePen(entry, { ink: "plum" });
 		expect(entry.updates).toEqual([]);
 	});
 
@@ -2535,8 +2551,8 @@ describe("picking up the pen a reader drew with", () => {
 			get: () => 0,
 			set: (ns, key, value) => { sets.push([key, value]); return Promise.resolve(value); },
 		};
-		const { app } = windowFor();
-		app._rememberPen({ size: 24 });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { size: 24 });
 		expect(sets).toEqual([["lastCaptionSize", 24]]);
 	});
 
@@ -2546,8 +2562,8 @@ describe("picking up the pen a reader drew with", () => {
 			get: () => 0,
 			set: (ns, key, value) => { sets.push([key, value]); return Promise.resolve(value); },
 		};
-		const { app } = windowFor();
-		app._rememberPen({ ink: "plum" });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { ink: "plum" });
 		expect(sets).toEqual([]);
 	});
 });
@@ -2614,7 +2630,7 @@ describe("making a new person from the board", () => {
 		asGM();
 		const { app, entry } = windowFor();
 		const create = vi.fn(async () => NEWCOMER);
-		await app._createPerson(create);
+		await makeSomeone(app._addView(), { create });
 		expect(create).toHaveBeenCalledWith({ openSheet: false });
 		expect(entry.updates).toHaveLength(1);
 		const values = Object.entries(entry.updates[0]);
@@ -2624,7 +2640,7 @@ describe("making a new person from the board", () => {
 	it("writes nothing when the worksheet is backed out of", async () => {
 		asGM();
 		const { app, entry } = windowFor();
-		await app._createPerson(async () => null);
+		await makeSomeone(app._addView(), { create: async () => null });
 		expect(entry.updates).toEqual([]);
 	});
 
@@ -2640,24 +2656,48 @@ describe("making a new person from the board", () => {
 			asPlayer();
 			globalThis.Actor = { canUserCreate: () => true };
 			const { app, entry } = windowFor();
-			await app._createPerson(async () => NEWCOMER);
+			await makeSomeone(app._addView(), { create: async () => NEWCOMER });
 			expect(entry.updates).toHaveLength(1);
-			app._createPerson = vi.fn();
-			await app._onToolClick({ currentTarget: { dataset: { relmapAction: "create" } } });
-			expect(app._createPerson).toHaveBeenCalled();
 		});
 
-		// A world whose GM revoked the grant: the button is not rendered, and the tool refuses anyway.
+		// THROUGH ADD SOMEONE: the chooser is offered "New person", and pressing it makes and seats.
+		it("offers New person in the Add someone chooser and makes the person it asks for", async () => {
+			asPlayer();
+			globalThis.Actor = { canUserCreate: () => true };
+			globalThis.game.actors = { contents: [{ uuid: "Actor.other", name: "Other", type: "npc" }] };
+			const { app, entry } = windowFor();
+			const pick = vi.fn(async () => PICKED_ASIDE);
+			const create = vi.fn(async () => NEWCOMER);
+			await app._addPerson(pick, create);
+			expect(pick).toHaveBeenCalledWith(expect.objectContaining({ canCreate: true }));
+			expect(create).toHaveBeenCalled();
+			expect(entry.updates).toHaveLength(1);
+		});
+
+		// Everyone already seated: the chooser would be empty, so the press goes straight to making one.
+		it("goes straight to making somebody when there is nobody left to add", async () => {
+			asPlayer();
+			globalThis.Actor = { canUserCreate: () => true };
+			globalThis.game.actors = { contents: [] };
+			const { app, entry } = windowFor();
+			const pick = vi.fn();
+			await app._addPerson(pick, async () => NEWCOMER);
+			expect(pick).not.toHaveBeenCalled();
+			expect(entry.updates).toHaveLength(1);
+		});
+
+		// A world whose GM revoked the grant: the chooser offers no New person, and the method refuses anyway.
 		it("does nothing for somebody who may not create actors, from the method or the button", async () => {
 			asPlayer();
 			globalThis.Actor = { canUserCreate: () => false };
 			const { app, entry } = windowFor();
 			const create = vi.fn(async () => NEWCOMER);
-			await app._createPerson(create);
-			app._createPerson = vi.fn();
-			await app._onToolClick({ currentTarget: { dataset: { relmapAction: "create" } } });
+			await makeSomeone(app._addView(), { create });
+			globalThis.game.actors = { contents: [{ uuid: "Actor.other", name: "Other", type: "npc" }] };
+			const pick = vi.fn(async () => PICKED_ASIDE);
+			await app._addPerson(pick, create);
+			expect(pick).toHaveBeenCalledWith(expect.objectContaining({ canCreate: false }));
 			expect(create).not.toHaveBeenCalled();
-			expect(app._createPerson).not.toHaveBeenCalled();
 			expect(entry.updates).toEqual([]);
 		});
 	});
@@ -2668,7 +2708,7 @@ describe("making a new person from the board", () => {
 		asGM();
 		const entry = TWO_BOARDS();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		await app._createPerson(async () => { app._pageId = "p2"; return NEWCOMER; });
+		await makeSomeone(app._addView(), { create: async () => { app._pageId = "p2"; return NEWCOMER; } });
 		expect(entry.pages.contents.every(page => page.updates.length === 0)).toBe(true);
 		expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(expect.stringContaining("Newt"));
 	});
@@ -2772,7 +2812,7 @@ describe("the colours of the table's own already on a board", () => {
 	// offers the first of them first. The eight are not in here at all: they have their own row.
 	it("offers each one once, most-used first, and none of the eight", () => {
 		const { app } = windowFor(MANY_INKS);
-		expect(app._inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
 	});
 
 	// A group's outline drawn in the table's purple is that purple on this map as much as a line is.
@@ -2785,12 +2825,12 @@ describe("the colours of the table's own already on a board", () => {
 				g3: { name: "Kin", shape: "box", dash: "solid", ink: "#3a4fa0", members: { elena: true } },
 			},
 		});
-		expect(app._inksInUse()).toEqual(["#1d5f4a", "#7a2f8a", "#3a4fa0"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#1d5f4a", "#7a2f8a", "#3a4fa0"]);
 	});
 
 	it("offers nothing at all for a board drawn only in the eight", () => {
 		const { app } = windowFor();
-		expect(app._inksInUse()).toEqual([]);
+		expect(app._edits.tie.inksInUse()).toEqual([]);
 	});
 
 	// ⚠ READ OFF THE GRAPH AND NOT OFF `_drawn`, which is the one question this window asks of the
@@ -2800,7 +2840,7 @@ describe("the colours of the table's own already on a board", () => {
 	it("reads the whole map, not the handful of people this view is showing", () => {
 		const { app } = windowFor(MANY_INKS);
 		app._drawn = { graph: { nodes: {}, edges: {} }, shapes: new Map() };
-		expect(app._inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
 	});
 });
 
@@ -4143,10 +4183,10 @@ describe("taking a change back", () => {
 	it("makes a new chip, or hands back the one already called that", async () => {
 		const { entry, pages: [page] } = ONE_LIVING_BOARD();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		const made = app._newChip({ name: "Noble", icon: "fa-crown", ink: "ochre" });
+		const made = app._edits.person.onNewChip({ name: "Noble", icon: "fa-crown", ink: "ochre" });
 		await app._savePerson("elena", saved({ wear: [made] }));
 		expect(readGraph(page).chips[made.id]).toEqual({ name: "Noble", icon: "fa-crown", ink: "ochre" });
-		expect(app._newChip({ name: "noble", icon: "", ink: "rose" })).toEqual(made);
+		expect(app._edits.person.onNewChip({ name: "noble", icon: "", ink: "rose" })).toEqual(made);
 	});
 
 	it("changes a chip on this board, with the person, as one step", async () => {
@@ -4171,7 +4211,7 @@ describe("taking a change back", () => {
 	it("paints the person bar's change without writing it, and paints the board as stored once it goes", async () => {
 		const { entry, pages: [page] } = ONE_LIVING_BOARD();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		app._personDraft = { id: "elena", change: saved({ fields: { subtitle: "Fallen", italic: false }, wear: [DEAD_CHIP] }) };
+		app._person.draft = { id: "elena", change: saved({ fields: { subtitle: "Fallen", italic: false }, wear: [DEAD_CHIP] }) };
 		const plan = app._plan();
 		expect(plan.graph.nodes.elena).toMatchObject({ subtitle: "Fallen", italic: false, chips: { dead: true } });
 		expect(plan.graph.chips.dead).toEqual({ name: "Dead", icon: "fa-skull", ink: "crimson" });
@@ -4183,7 +4223,7 @@ describe("taking a change back", () => {
 		expect(held.boardChips).toEqual([]);
 
 		app._previewPerson("elena", null);
-		expect(app._personDraft).toBeNull();
+		expect(app._person.draft).toBeNull();
 		expect(app._plan().graph.nodes.elena.subtitle).toBe("");
 	});
 
@@ -4218,7 +4258,7 @@ describe("taking a change back", () => {
 		const saving = app._savePerson("elena", saved({ fields: { subtitle: "Fallen" } }));
 		expect(app._plan().graph.nodes.elena.subtitle).toBe("Fallen");
 		await saving;
-		expect(app._landingPerson).toBeNull();
+		expect(app._person.landing).toBeNull();
 		expect(readGraph(page).nodes.elena.subtitle).toBe("Fallen");
 	});
 
@@ -4228,20 +4268,20 @@ describe("taking a change back", () => {
 		await app._savePerson("elena", saved({ wear: [DEAD_CHIP] }));
 		await app._savePerson("stefan", saved({ wear: [DEAD_CHIP] }));
 		app._confirm = vi.fn(async () => false);
-		expect(await app._dropChip("dead")).toBe(false);
+		expect(await app._edits.person.onDropChip("dead")).toBe(false);
 		expect(readGraph(page).chips.dead).toBeTruthy();
 
 		app._confirm = vi.fn(async () => true);
-		expect(await app._dropChip("dead")).toBe(true);
+		expect(await app._edits.person.onDropChip("dead")).toBe(true);
 		// On no other board, so not the destructive skin: this board's part is all there is, and undoable.
 		expect(app._confirm.mock.calls[0][0].danger).toBe(false);
 		// ASKING WRITES NOTHING: the bar shows it gone, and its Save deletes it.
 		expect(readGraph(page).chips.dead).toBeTruthy();
-		app._personDraft = { id: "elena", change: saved({ drop: ["dead"] }) };
+		app._person.draft = { id: "elena", change: saved({ drop: ["dead"] }) };
 		const shown = app._plan().graph;
 		expect(shown.chips.dead).toBeUndefined();
 		expect(shown.nodes.stefan.chips).toEqual({});
-		app._personDraft = null;
+		app._person.draft = null;
 
 		await app._savePerson("elena", saved({ drop: ["dead"] }));
 		expect(readGraph(page).chips.dead).toBeUndefined();
@@ -5212,15 +5252,15 @@ describe("how heavily this reader wants the board drawn", () => {
 	 * assertion about the order they are offered in -- so re-ordering the dials for the way a
 	 * reader meets them failed three tests that had no opinion on it. The one test that IS about
 	 * that order says so out loud, once, above. */
-	const pctOf = (app, key) => app._weightDials().find(r => r.key === key).pct;
+	const pctOf = (app, key) => weightDials().find(r => r.key === key).pct;
 
 	it("opens at the sheet's own answer, with nothing to go back to", () => {
-		const { app } = dialled();
-		const rows = app._weightDials();
+		dialled();
+		const rows = weightDials();
 		// A stroke, the head on its end, then the words along it. See `RELMAP_WEIGHTS`.
 		expect(rows.map(r => r.key)).toEqual(["name", "word", "line", "head"]);
 		// Two runs on the footer, the rule and the captions box between them: the names, then the line.
-		const runs = app._weightRuns();
+		const runs = weightRuns();
 		expect(runs.weightsBefore.map(r => r.key)).toEqual(["name"]);
 		expect(runs.weightsAfter.map(r => r.key)).toEqual(["word", "line", "head"]);
 		expect(rows.every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
@@ -5261,7 +5301,7 @@ describe("how heavily this reader wants the board drawn", () => {
 		expect(pctOf(app, "head")).toBe(RELMAP_WEIGHT_BASE);
 		expect(pctOf(app, "word")).toBe(RELMAP_WEIGHT_BASE);
 		await press(app, "line", -1);
-		expect(app._weightDials().every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
+		expect(weightDials().every(r => r.pct === RELMAP_WEIGHT_BASE)).toBe(true);
 	});
 
 	// THE PRESS IS REMEMBERED IN THIS BROWSER AND NOWHERE ELSE. The map itself must not be
@@ -5283,6 +5323,29 @@ describe("how heavily this reader wants the board drawn", () => {
 		board.innerHTML = "";
 		await press(app, "head", 1);
 		expect(board.innerHTML).toContain("nodes=\"2\"");
+	});
+
+	// ⚠ CORE FIRES `clientSettingChanged` INSIDE THE WRITE, so the window whose dial was pressed is told
+	// to follow before it has painted the new weight. It sits that out: one press, one redraw.
+	it("redraws the board once for its own press, though the setting's hook fires inside the write", async () => {
+		const { app, root } = dialled();
+		root.style.getPropertyValue = function (name) { return this.props[name] ?? ""; };
+		const set = globalThis.game.settings.set;
+		const followed = [];
+		globalThis.game.settings.set = (ns, key, value) => {
+			const written = set(ns, key, value);
+			followed.push(app.followWeights());
+			return written;
+		};
+		const repaint = vi.spyOn(app, "_repaintBoard");
+		await press(app, "head", 1);
+		await Promise.all(followed);
+		expect(followed).toHaveLength(1);
+		expect(repaint).toHaveBeenCalledTimes(1);
+		// And a change made somewhere else is still followed.
+		stored[RELMAP_WEIGHT_SETTING] = { ...stored[RELMAP_WEIGHT_SETTING], head: RELMAP_WEIGHT_BASE };
+		await app.followWeights();
+		expect(repaint).toHaveBeenCalledTimes(2);
 	});
 
 	// ⚠ THE SIZE A CAPTION IS MEASURED AT IS THE SIZE IT IS PAINTED IN, and those are two different
@@ -5976,5 +6039,542 @@ describe("leaving a board with a line just drawn", () => {
 		app._pendingPick = "link1";
 		app._leaveBoard();
 		expect(app._pendingPick).toBe("");
+	});
+});
+describe("popping a map out into a browser window of its own", () => {
+	// An earlier suite replaces `globalThis.game` wholesale and takes `i18n` with it.
+	beforeEach(() => { globalThis.game.i18n = TABLE; });
+
+	const buttonsWith = detached => {
+		const foundryWas = globalThis.foundry;
+		globalThis.foundry = { ...foundryWas, applications: { ...foundryWas?.applications, detached } };
+		const base = vi.spyOn(globalThis.Application.prototype, "_getHeaderButtons")
+			.mockReturnValue([{ label: "Close", class: "close", icon: "fas fa-times", onclick() {} }]);
+		try {
+			return new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._getHeaderButtons();
+		} finally {
+			base.mockRestore();
+			globalThis.foundry = foundryWas;
+		}
+	};
+
+	// v14 offers its own windows "Detach Window" and never an AppV1 one, so the map offers its own,
+	// just in front of Close as core's sits.
+	it("offers Pop out in front of Close where core can detach windows", () => {
+		const buttons = buttonsWith({ openWindow() {}, windows: new Map() });
+		const classes = buttons.map(button => button.class);
+		expect(classes.slice(-2)).toEqual(["stonetop-relmap-map-detach", "close"]);
+		const pop = buttons.find(button => button.class === "stonetop-relmap-map-detach");
+		expect(pop.label).toBe("Pop out");
+		expect(pop.icon).toContain("fa-arrow-up-right-from-square");
+	});
+
+	it("offers nothing of the kind on a core that cannot (v13)", () => {
+		const buttons = buttonsWith(undefined);
+		expect(buttons.map(button => button.class)).not.toContain("stonetop-relmap-map-detach");
+	});
+
+	it("says the other way while the map is out", () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		expect(app._detachControl().label).toBe("Pop out");
+		app._relmapHost = { primary: true, win: {} };
+		expect(app._detachControl()).toEqual({ label: "Pop back in", icon: "fas fa-arrow-down-to-square" });
+	});
+
+	// A map window is somewhere to work, not an answer to a press: it never follows the reader into a
+	// detached window the way a dialog does.
+	it("opens where it is asked for, not wherever the reader last pressed", () => {
+		expect(new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._followsReader).toBe(false);
+	});
+
+	// Out, the map fills its own window: there is nothing to place, and the position core keeps is
+	// still the main window's, which is what it goes back to and what a reload reopens it at.
+	it("keeps its main-window position while it is out, and does not fold down there", async () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		app.position = { left: 40, top: 30, width: 900, height: 700 };
+		const focus = vi.fn();
+		app._relmapHost = { primary: true, win: { focus } };
+		expect(app.setPosition({ left: 0, top: 0, width: 10, height: 10 })).toEqual({ left: 40, top: 30, width: 900, height: 700 });
+		await app.minimize();
+		await app.maximize();
+		expect(focus).toHaveBeenCalledTimes(1);
+	});
+});
+
+// ARRANGE: the board laid out by its lines on this reader's screen, and written only on Keep. What this
+// holds is that promise -- nothing reaches the map while the forces run, a drop or an arrow key moves
+// somebody within them, Keep is one write and one step of the undo, and Put back writes nothing.
+describe("Arrange", () => {
+	let frames;
+	beforeEach(() => {
+		forgetAllHistory();
+		frames = [];
+		globalThis.requestAnimationFrame = fn => { frames.push(fn); return frames.length; };
+		globalThis.cancelAnimationFrame = () => {};
+	});
+	afterEach(() => {
+		forgetAllHistory();
+		delete globalThis.requestAnimationFrame;
+		delete globalThis.cancelAnimationFrame;
+	});
+	/** Run the frames asked for, up to `max`. */
+	const tick = (max = 50) => { for (let i = 0; i < max && frames.length; i++) frames.shift()(); };
+
+	it("moves nobody on the map while it runs, and says where everybody is on screen", () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		expect(app._forces).toBeTruthy();
+		tick(30);
+		expect(page.updates).toEqual([]);
+		// The board is drawn from the forces' picture, not the document's.
+		const drawn = app._withLanding(readGraph(page));
+		expect(drawn.nodes.elena).toMatchObject(app._forces.sim.spotOf("elena"));
+		expect(app._nodeAt("elena")).toEqual(app._forces.sim.spotOf("elena"));
+		app._stopForces();
+	});
+
+	it("takes a drop as a move within the forces, and writes nothing", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._previewMoves({ elena: { x: 50, y: 60 } });
+		expect(app._forces.sim.held()).toEqual(["elena"]);
+		expect(await app._moveNode("elena", { x: 55, y: 65 })).toBe(true);
+		expect(app._forces.sim.held()).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 55, y: 65 });
+		expect(page.updates).toEqual([]);
+		app._stopForces();
+	});
+
+	it("lets an abandoned drag go back where it was picked up", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._previewMoves({ elena: { x: 50, y: 60 } });
+		app._endPreview({ elena: { x: 21, y: 31 } });
+		expect(app._forces.sim.held()).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 21, y: 31 });
+		app._stopForces();
+	});
+
+	it("keeps the layout in ONE write, as one named step of the undo, and stops", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const shown = app._forces.sim.spots();
+		expect(await app._keepForces()).toBe(true);
+		expect(app._forces).toBeNull();
+		expect(page.updates).toHaveLength(1);
+		expect(readGraph(page).nodes.elena).toMatchObject(shown.elena);
+		expect(readGraph(page).nodes.stefan).toMatchObject(shown.stefan);
+		expect(app._history.canUndo).toBe(true);
+		await app._stepHistory("back");
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 20, y: 30 });
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 70, y: 30 });
+	});
+
+	// The bars place themselves off the last PAINT, and the forces move everything between paints: a tie
+	// bar open on a line hung over the paper the line had left until the web came to rest.
+	it("carries an open tie bar and group bar with their line and outline, every frame", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._tieBar = { isOpen: true, id: "link1", follow: vi.fn() };
+		app._groupBar = { isOpen: true, id: "g1", slideTo: vi.fn() };
+		let drawn = null;
+		app._drawMoves = (moves, hooks) => { drawn = hooks; };
+		app._toggleForces();
+		app._paintForces();
+		const curve = { a: 1 };
+		drawn.onEdge({ id: "link2", anchor: { left: 1, top: 1 }, curve });
+		drawn.onEdge({ id: "link1", anchor: { left: 40, top: 30 }, curve });
+		expect(app._tieBar.follow).toHaveBeenCalledTimes(1);
+		expect(app._tieBar.follow).toHaveBeenCalledWith("link1", { left: 40, top: 30 }, curve);
+		// A line with no caption is followed by its stroke's middle, as `_tieAt` seats it.
+		drawn.onEdge({ id: "link1", anchor: null, mid: { left: 45, top: 30 }, curve });
+		expect(app._tieBar.follow).toHaveBeenLastCalledWith("link1", { left: 45, top: 30 }, curve);
+		drawn.onGroup("g2", { name: { left: 1, top: 1 } });
+		drawn.onGroup("g1", { name: { left: 50, top: 10 } });
+		expect(app._groupBar.slideTo).toHaveBeenCalledTimes(1);
+		expect(app._groupBar.slideTo).toHaveBeenCalledWith("g1", { left: 50, top: 10 });
+		// No bar open, nothing to carry.
+		app._tieBar.isOpen = false;
+		app._groupBar.isOpen = false;
+		app._paintForces();
+		expect(drawn).toEqual({ onEdge: null, onGroup: null });
+		// The stand-in bars are no more than the above, so not left for the repaint the stop makes.
+		app._tieBar = null;
+		app._groupBar = null;
+		app._stopForces();
+	});
+
+	it("writes nothing on Keep when nobody has moved", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		expect(await app._keepForces()).toBe(false);
+		expect(page.updates).toEqual([]);
+		expect(app._forces).toBeNull();
+	});
+
+	it("puts everybody back, and writes nothing, when it is turned off", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		tick(30);
+		app._toggleForces();
+		expect(app._forces).toBeNull();
+		expect(page.updates).toEqual([]);
+		expect(app._nodeAt("elena")).toEqual({ x: 20, y: 30 });
+		expect(frames.length).toBeLessThanOrEqual(1);
+	});
+
+	it("stops, unkept, when the reader leaves the board", () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		app._leaveBoard();
+		expect(app._forces).toBeNull();
+		expect(page.updates).toEqual([]);
+	});
+
+	// ── REVIEW 2026-12-16: the edges of Arrange ──────────────────────────────
+	stubNotifications();
+
+	// An arrow key with forces on waits out its breath before it is put into them; stopped in that
+	// breath, the timer went off afterwards and wrote the forces' spot for the whole table.
+	it("never writes an arrow key's move made with forces on, however they are stopped", () => {
+		for (const stop of [
+			app => app._stopForces({ said: "stonetop.relmap.forces.putBack" }),
+			app => app._toggleForces(),
+			app => app._leaveBoard(),
+		]) {
+			const { entry, pages: [page] } = ONE_LIVING_BOARD();
+			const { app, root } = windowFor(null, { entry, pageId: "p1" });
+			root.children['[data-relmap-node="elena"]'] = el({ style: {} });
+			app._commitNudge = vi.fn();
+			app._toggleForces();
+			app._nudgeNode("elena", { x: 21, y: 30 });
+			expect(app._pendingNudge.size).toBe(1);
+			stop(app);
+			// The debounce's timer, going off after the stop.
+			app._writeNudge();
+			expect(page.updates).toEqual([]);
+			expect(app._pendingNudge.size).toBe(0);
+		}
+	});
+
+	it("keeps an arrow key's move still waiting, as part of the layout", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, root } = windowFor(null, { entry, pageId: "p1" });
+		root.children['[data-relmap-node="elena"]'] = el({ style: {} });
+		app._commitNudge = vi.fn();
+		app._toggleForces();
+		app._nudgeNode("elena", { x: 44, y: 66 });
+		expect(await app._keepForces()).toBe(true);
+		expect(page.updates).toHaveLength(1);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+		expect(app._pendingNudge.size).toBe(0);
+	});
+
+	it("says one person moved, not one people", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, live } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const kept = app._keepForces();
+		expect(live.textContent).toBe("stonetop.relmap.forces.keptOne");
+		expect(await kept).toBe(true);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+	});
+
+	// Nothing the forces do is in the history, so the step on top is an older change to the table's map.
+	it("takes nothing back while it runs, keys or buttons, and says why", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, root, live } = windowFor(null, { entry, pageId: "p1" });
+		const button = () => {
+			const one = el({ dataset: {}, attrs: {} });
+			one.setAttribute = (key, value) => { one.attrs[key] = value; };
+			return one;
+		};
+		const undo = button();
+		const redo = button();
+		root.children["[data-relmap-action='undo']"] = undo;
+		root.children["[data-relmap-action='redo']"] = redo;
+		await app._moveNode("stefan", { x: 60, y: 60 });
+		const written = page.updates.length;
+		app._toggleForces();
+		expect(undo.disabled).toBe(true);
+		expect(redo.disabled).toBe(true);
+		expect(undo.attrs["aria-label"]).toBe("stonetop.relmap.forces.noUndo");
+		expect(await app._stepHistory("back")).toBe(false);
+		expect(live.textContent).toBe("stonetop.relmap.forces.noUndo");
+		expect(page.updates).toHaveLength(written);
+		app._stopForces();
+		expect(undo.disabled).toBe(false);
+		expect(await app._stepHistory("back")).toBe(true);
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 70, y: 30 });
+	});
+
+	// Another reader's move, in the document but not yet in a repaint held back here, was carried off
+	// by the web and then written over by Keep.
+	it("leaves somebody another reader moved where they put them, repaint or no repaint", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		tick(20);
+		await app._moveNode("elena", { x: 44, y: 66 });
+		// The other reader's write, which this window has not repainted for.
+		await page.update(nodePatch("stefan", { x: 90, y: 80 }));
+		const before = page.updates.length;
+		expect(await app._keepForces()).toBe(true);
+		const keep = page.updates.slice(before);
+		expect(keep).toHaveLength(1);
+		expect(Object.keys(keep[0]).some(key => key.includes("stefan"))).toBe(false);
+		expect(readGraph(page).nodes.stefan).toMatchObject({ x: 90, y: 80 });
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+	});
+
+	it("keeps the forces running, layout and all, when Keep cannot be written, and says so", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app, live } = windowFor(null, { entry, pageId: "p1" });
+		const real = page.update.bind(page);
+		let refuse = true;
+		page.update = patch => {
+			if (refuse) { refuse = false; return Promise.reject(new Error("refused")); }
+			return real(patch);
+		};
+		app._toggleForces();
+		const session = app._forces;
+		await app._moveNode("elena", { x: 44, y: 66 });
+		expect(await app._keepForces()).toBe(false);
+		expect(app._forces).toBe(session);
+		expect(app._nodeAt("elena")).toEqual({ x: 44, y: 66 });
+		expect(live.textContent).toBe("stonetop.relmap.forces.keepFailed");
+		expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith("stonetop.relmap.forces.keepFailed");
+		// Told once, in Keep's own words: not the generic failure (and its redraw) on top.
+		expect(app.reportWriteFailure).not.toHaveBeenCalled();
+		expect(await app._keepForces()).toBe(true);
+		expect(readGraph(page).nodes.elena).toMatchObject({ x: 44, y: 66 });
+		expect(app._forces).toBeNull();
+	});
+
+	it("does not bring stopped forces back when a Keep fails after the reader has moved on", async () => {
+		const { entry, pages: [page] } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		let fail;
+		page.update = () => new Promise((resolve, reject) => { fail = reject; });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 44, y: 66 });
+		const kept = app._keepForces();
+		app._leaveBoard();
+		fail(new Error("refused"));
+		expect(await kept).toBe(false);
+		expect(app._forces).toBeNull();
+		// With no forces to come back to, the failure is still told, as any other failed write.
+		expect(app.reportWriteFailure).toHaveBeenCalledTimes(1);
+	});
+
+	// Started from the moves on their way to the server and then fed the bare document, the forces read a
+	// person dropped a breath before Arrange was pressed as moved by somebody else, and jumped them back.
+	it("reads a move still on its way to the server the same at the start and on every repaint", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._landingNudge.set("elena", { x: 40, y: 45 });
+		app._toggleForces();
+		app._feedForces();
+		expect(app._forces.spotOf("elena")).toEqual({ x: 40, y: 45 });
+		expect(app._forces.sim.nodes.get("elena").pinned).toBe(false);
+		app._stopForces();
+	});
+
+	it("boxes the people where the forces show them, not where the last repaint drew them", async () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app } = windowFor(null, { entry, pageId: "p1" });
+		app._toggleForces();
+		await app._moveNode("elena", { x: 80, y: 80 });
+		expect(app._nodesIn({ left: 75, top: 75, right: 85, bottom: 85 })).toEqual(["elena"]);
+		expect(app._nodesIn({ left: 15, top: 25, right: 25, bottom: 35 })).toEqual([]);
+		app._stopForces();
+	});
+
+	it("offers no group resize and no caption slide while it runs", () => {
+		const { entry } = ONE_LIVING_BOARD();
+		const { app, root } = windowFor(null, { entry, pageId: "p1" });
+		const board = el();
+		root.children[".stonetop-relmap"] = board;
+		app._toggleForces();
+		expect(board.classList.contains("is-forced")).toBe(true);
+		expect(app._resizeUnder("g1", "se", { left: 50, top: 50 })).toBeNull();
+		app._nudgeSeat("link1", { dx: 1, dy: 0, step: 0.05 });
+		expect(app._pendingSeat.size).toBe(0);
+		app._stopForces();
+		expect(board.classList.contains("is-forced")).toBe(false);
+	});
+});
+
+// REVIEW 2026-12-16 (Foundry v14 Pop out): a frame asked of the popped-out window that Pop back in then
+// closed never came, and the one-frame latch never let another be asked for.
+describe("the person bar's one frame, across a pop out", () => {
+	/** A browser window whose frames are run by hand. */
+	function frames() {
+		const queue = new Map();
+		let next = 1;
+		return {
+			requestAnimationFrame: fn => { queue.set(next, fn); return next++; },
+			cancelAnimationFrame: id => queue.delete(id),
+			step() { const due = [...queue.values()]; queue.clear(); due.forEach(fn => fn()); },
+			get waiting() { return queue.size; },
+		};
+	}
+
+	it("asks the window the board is in now, once, and gives up one waited for in a closed window", () => {
+		const { app, root } = windowFor();
+		app.sync = vi.fn();
+		const popped = frames();
+		const main = frames();
+		root.ownerDocument.defaultView = popped;
+		app._paintPersonDraft();
+		app._paintPersonDraft();
+		expect(popped.waiting).toBe(1);
+		popped.closed = true;
+		root.ownerDocument.defaultView = main;
+		app._paintPersonDraft();
+		expect(popped.waiting).toBe(0);
+		expect(main.waiting).toBe(1);
+		main.step();
+		expect(app.sync).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("saving a picture of the map", () => {
+	beforeEach(() => { globalThis.game.i18n = TABLE; });
+
+	const buttons = () => {
+		const base = vi.spyOn(globalThis.Application.prototype, "_getHeaderButtons")
+			.mockReturnValue([{ label: "Close", class: "close", icon: "fas fa-times", onclick() {} }]);
+		try {
+			return new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._getHeaderButtons();
+		} finally {
+			base.mockRestore();
+		}
+	};
+
+	// It writes nothing to the map, so a reader who may only look is offered it too; and it sits in
+	// front of Close, where the other press that belongs to this reader alone (Pop out) sits.
+	it("is offered on the title bar, in front of Close", () => {
+		const all = buttons();
+		const classes = all.map(button => button.class);
+		expect(classes.indexOf("stonetop-relmap-map-picture")).toBe(classes.indexOf("close") - 1);
+		const picture = all.find(button => button.class === "stonetop-relmap-map-picture");
+		expect(picture.label).toBe("Save picture");
+		expect(picture.icon).toContain("fa-camera");
+	});
+
+	it("does nothing on a window with no board drawn", async () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		await expect(app._savePicture()).resolves.toBeUndefined();
+		expect(app._picturing).toBeFalsy();
+	});
+
+	describe("while it is being made", () => {
+		let was;
+		beforeEach(() => {
+			was = globalThis.ui;
+			globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+		});
+		afterEach(() => { globalThis.ui = was; });
+
+		// A second press used to be swallowed without a word, which on a slow host read as a dead button.
+		it("says so to a second press, and makes no second picture", async () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._picturing = true;
+			app._boardEl = vi.fn();
+			await app._savePicture();
+			expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(TABLE.localize("stonetop.relmap.window.pictureBusy"));
+			expect(app._boardEl).not.toHaveBeenCalled();
+		});
+
+		// A minimised window's board is not laid out, and measured as "nobody on this map yet".
+		it("opens a minimised window out before it takes the picture", async () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._minimized = true;
+			app.maximize = vi.fn(async () => { app._minimized = false; });
+			// A board with no document to stage it in: taken as nothing on it, which is all this needs.
+			app._boardEl = () => ({});
+			await app._savePicture();
+			expect(app.maximize).toHaveBeenCalledTimes(1);
+			expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(TABLE.localize("stonetop.relmap.window.pictureEmpty"));
+			expect(app._picturing).toBe(false);
+		});
+	});
+
+	describe("cropped before it is saved", () => {
+		let was;
+		beforeEach(() => {
+			was = globalThis.ui;
+			globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+			cropper.asked.length = 0;
+			cropper.answer = null;
+			pictureSteps.shot = { blob: "png", width: 800, height: 600, missing: 0 };
+			pictureSteps.saved.length = 0;
+			pictureSteps.cropped.length = 0;
+		});
+		afterEach(() => {
+			globalThis.ui = was;
+			pictureSteps.shot = null;
+		});
+
+		const withBoard = () => {
+			const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+			app._boardEl = () => ({ ownerDocument: { defaultView: {} } });
+			app._announce = vi.fn();
+			return app;
+		};
+
+		it("shows the picture to crop, and saves the part chosen", async () => {
+			const app = withBoard();
+			cropper.answer = { x: 10, y: 20, width: 300, height: 200 };
+			await app._savePicture();
+			expect(cropper.asked).toHaveLength(1);
+			expect(cropper.asked[0]).toMatchObject({ blob: "png", width: 800, height: 600 });
+			expect(pictureSteps.cropped).toEqual([cropper.answer]);
+			expect(pictureSteps.saved).toHaveLength(1);
+			expect(pictureSteps.saved[0].blob).toBe("cut png");
+			expect(pictureSteps.saved[0].name).toMatch(/\.png$/);
+			expect(app._picturing).toBe(false);
+			expect(app._pictureCrop).toBeNull();
+		});
+
+		it("saves nothing, and says nothing, when the crop is cancelled", async () => {
+			const app = withBoard();
+			cropper.answer = null;
+			await app._savePicture();
+			expect(pictureSteps.saved).toHaveLength(0);
+			expect(app._announce).not.toHaveBeenCalled();
+			expect(app._picturing).toBe(false);
+		});
+
+		// The gap shows in the crop, so it is explained there, saved or not.
+		it("says what could not be put in as the crop opens, even if it is then cancelled", async () => {
+			const app = withBoard();
+			pictureSteps.shot.missing = 2;
+			cropper.answer = null;
+			await app._savePicture();
+			expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith(
+				TABLE.format("stonetop.relmap.window.pictureMissing", { count: 2 }));
+		});
+
+		// A second press while the reader is cropping is not a second picture: it finds the first.
+		it("brings the crop forward to a second press while it is open", async () => {
+			const app = withBoard();
+			const open = { bringToFront: vi.fn() };
+			app._pictureCrop = open;
+			await app._savePicture();
+			expect(open.bringToFront).toHaveBeenCalledTimes(1);
+			expect(cropper.asked).toHaveLength(0);
+		});
 	});
 });

@@ -769,6 +769,21 @@
                   aria-label="{{this.name}}" data-tooltip="{{this.name}}"><i class="fas {{this.glyph}}" aria-hidden="true"></i></button>
           {{/each}}
         </div>
+        {{!-- AN ICON OF THE TABLE'S OWN: a clan's sigil, a sect's mark. Typed or pasted as a path, or chosen
+              with core's file browser by whoever may browse files (`canBrowse`, asked again by the bar each
+              time the form opens, so the button is hidden rather than left out). Drawn in the chip's colour
+              as a silhouette, as the glyphs above are. No `maxlength`: a long address pasted in is said to
+              be too long, not cut short without a word. --}}
+        <div class="stonetop-relmap-chipform-row stonetop-relmap-chipform-image stonetop-field-btns">
+          <input type="text" class="stonetop-relmap-chipform-path" data-relmap-pbar="chipimage"
+                 aria-label="{{personBar.chips.image}}"
+                 placeholder="{{personBar.chips.imagePlaceholder}}" autocomplete="off" spellcheck="false">
+          <button type="button" class="stonetop-relmap-tiebar-btn stonetop-relmap-chipform-browse" data-relmap-pbar="chipbrowse"
+                  aria-label="{{personBar.chips.browse}}" data-tooltip="{{personBar.chips.browse}}"
+                  {{#unless personBar.chips.canBrowse}}hidden{{/unless}}>
+            <i class="fas fa-file-image" aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="stonetop-relmap-chipform-row stonetop-relmap-chipform-foot">
           <span class="stonetop-relmap-chipform-preview" role="img" aria-label="{{personBar.chips.preview}}"></span>
           <button type="button" class="stonetop-relmap-tiebar-btn stonetop-relmap-tiebar-rub" data-relmap-pbar="chipdrop"
@@ -826,6 +841,42 @@
       <i class="fas fa-expand" aria-hidden="true"></i>
     </button>
     {{/if}}
+
+    {{!-- ARRANGE, WHILE IT IS ON: how hard the lines pull, and the two ways out of it. Pinned to the
+          view's top-right corner rather than to anything on the board, because it is about the whole
+          web, and up there it is never under the people moving.
+
+          ⚠ PUT BACK BEFORE KEEP, and Keep last, as Save is last on the person's bar: the forces have
+          moved nobody for the rest of the table until Keep is pressed, so it is the final word.
+          Shown and hidden by `_paintTools`. --}}
+    <div class="stonetop-relmap-forcebar" role="group" aria-label="{{forceBar.label}}" hidden>
+      <div class="stonetop-relmap-heft-dial stonetop-relmap-forcebar-pull" data-tooltip="{{forceBar.pullHint}}">
+        <i class="stonetop-relmap-heft-mark fas fa-magnet" aria-hidden="true"></i>
+        <span class="stonetop-relmap-forcebar-name">{{forceBar.pullName}}</span>
+        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="pull" data-relmap-step="-1"
+                aria-label="{{forceBar.down}}" {{#if forceBar.atMin}}disabled{{/if}}>
+          <i class="fas fa-minus" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="stonetop-relmap-heft-now" data-relmap-action="pull" data-relmap-step="0"
+                data-tooltip="{{forceBar.reset}}" aria-label="{{forceBar.now}}"
+                aria-disabled="{{#if forceBar.atBase}}true{{else}}false{{/if}}">{{forceBar.pct}}%</button>
+        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="pull" data-relmap-step="1"
+                aria-label="{{forceBar.up}}" {{#if forceBar.atMax}}disabled{{/if}}>
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </button>
+      </div>
+      <button type="button" class="stonetop-relmap-tool" data-relmap-action="forcesback"
+              data-tooltip="{{forceBar.backHint}}" aria-label="{{forceBar.backHint}}">
+        <i class="fas fa-arrow-rotate-left" aria-hidden="true"></i>
+        <span>{{forceBar.back}}</span>
+      </button>
+      <button type="button" class="stonetop-relmap-tool stonetop-relmap-add" data-relmap-action="forceskeep"
+              data-tooltip="{{forceBar.keepHint}}" aria-label="{{forceBar.keepHint}}">
+        <i class="fas fa-check" aria-hidden="true"></i>
+        <span>{{forceBar.keep}}</span>
+      </button>
+    </div>
+
   </div>
 
   {{!-- THE FOOTER: WHAT THIS READER SEES, AND WHAT THEY CAN DO.
@@ -954,11 +1005,11 @@
           same pass out loud, and the map already answers "somebody is missing from this board"
           twice over -- drag them on, or press "Add someone".
 
-          ⚠ NO "TIDY UP". It laid the whole board out again, in a shape it asked for each time — a
-          ring seated by who knows whom, or knots pulled together by their links — and it was the
-          one tool here that threw away an arrangement the table had built up over a season in a
-          single press. Where somebody is standing on a board is now only ever where somebody put
-          them.
+          ⚠ NO "TIDY UP". Where somebody is standing on a board is only ever where somebody put
+          them: a tool that laid the whole board out again would throw away, in one press, an
+          arrangement a table built up over a season. ARRANGE is the one way to have the board laid
+          out for you, and it keeps to that: it moves people on one reader's screen only, and
+          nothing is written until they press Keep, as one step they can undo.
 
           ⚠ NO "RUB OUT PULLED-IN LINES". Two buttons stood here in turn. "Pull in ratings" wrote
           a line into this shared board for every rating anybody in the world had stored, one each
@@ -1042,23 +1093,22 @@
         <span>{{this.lineLabel}}</span>
       </button>
 
-      {{!-- MAKING SOMEBODY NEW AND PUTTING THEM ON, for whoever may create actors, players included
-            (see the `create` entry in the window's TOOLS). The sidebar's Person worksheet, then a seat on
-            this board, so a face that does not exist yet is one press rather than a trip to the
-            Actors tab and back through "Add someone".
-
-            BEFORE "ADD SOMEONE" AND UNFILLED. That button keeps the end of the row and the one fill,
-            for the reasons below; this is the rarer press. --}}
-      {{#if canCreatePerson}}
-      <button type="button" class="stonetop-relmap-tool"
-              data-relmap-action="create"
-              data-tooltip="{{this.createHint}}" aria-label="{{this.createHint}}">
-        <i class="fas fa-user-pen" aria-hidden="true"></i>
-        <span>{{this.createLabel}}</span>
+      {{!-- ARRANGE: the board laid out live by its own lines, on this reader's screen until they press
+            Keep in the bar it raises over the board. Pressed again, it stops and puts everybody back.
+            `aria-pressed` is written by `_paintTools`. --}}
+      <button type="button" class="stonetop-relmap-tool stonetop-relmap-forcestool"
+              data-relmap-action="forces" aria-pressed="false"
+              data-tooltip="{{this.forcesHint}}" aria-label="{{this.forcesHint}}">
+        <i class="fas fa-circle-nodes" aria-hidden="true"></i>
+        <span>{{this.forcesLabel}}</span>
       </button>
-      {{/if}}
 
       {{!-- PUTTING SOMEBODY ON THE BOARD, and the last press on the row.
+
+            ⚠ "NEW PERSON" LIVES INSIDE IT. Making an actor that does not exist yet used to be a
+            button of its own beside this one; it is now the far end of the chooser's footer (for
+            whoever may create actors), which kept the row from running out of room. See
+            `_addPerson`.
 
             LAST, AND FILLED. It is the only thing in this footer that adds to the board rather
             than changing what is already on it, and the only button in the window painted with

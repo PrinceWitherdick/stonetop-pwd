@@ -30,6 +30,7 @@
 //    phase and never looks at `defaultPrevented`.
 
 import { deepenInk, normalizeHex } from "../relmap/relmap-ink.js";
+import { notifyNear } from "./detached-window.js";
 
 /** The four keys that walk a row of presses, and which way along it each one goes. */
 const ROVE_ARROWS = Object.freeze({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 });
@@ -163,6 +164,29 @@ export class RelmapBoardBar {
 
 	/** Whether anything is open. */
 	get isOpen() { return !!this.id && !!this.el && !this.el.hidden; }
+
+	/**
+	 * What this bar is floating over has moved between paints: a caption dragged along its own line, or
+	 * an outline carried by Arrange. Come with it.
+	 *
+	 * ⚠ NOT `refresh`, WHICH IS THE OTHER WAY THE BAR LEARNS SOMETHING HAS MOVED. That one is for a
+	 * REPAINT — it re-reads what it holds, repaints every control on the bar, re-marks the stroke and
+	 * re-aims an open palette, all of which are right after the markup has been replaced and all of
+	 * which are far too much to do sixty times a second. A slide changes exactly one thing about this
+	 * bar: where it points. So this is the anchor and `place`, which is the same pair of steps a pan of
+	 * the whole board makes.
+	 *
+	 * ⚠ AND THE ANCHOR IS KEPT, not merely used. A pan that arrived after this would otherwise put the
+	 * bar back over the spot it has left.
+	 *
+	 * The id is checked because a slide is a gesture on one line and this bar may be holding another:
+	 * the reader can take hold of one line and then drag the words of a second.
+	 */
+	slideTo(id, at) {
+		if (!this.isOpen || !at || this.id !== id) return;
+		this._at = at;
+		this.place();
+	}
 
 	/**
 	 * Is there anything the reader has settled that the document does not have yet?
@@ -424,7 +448,7 @@ export class RelmapBoardBar {
 		if (!this._canEdit()) {
 			if (this._lostSaid !== said) {
 				this._lostSaid = said;
-				globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.("stonetop.relmap.editLost") ?? "");
+				notifyNear(null, "warn", globalThis.game?.i18n?.localize?.("stonetop.relmap.editLost") ?? "");
 			}
 			return undefined;
 		}

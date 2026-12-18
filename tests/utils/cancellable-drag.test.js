@@ -99,4 +99,22 @@ describe("Escape during a drag", () => {
 		escape();
 		expect(pick).toHaveBeenCalledTimes(1);
 	});
+
+	// A map popped out into a browser window of its own (v14): the main window never hears a key
+	// pressed there, so the drag's Escape has to be listened for in the board's own window.
+	it("listens in the window the board has been popped out into, once per window", async () => {
+		const { beginCancellableDrag } = await load();
+		let poppedKeydown = null;
+		const popped = { addEventListener: vi.fn((type, fn) => { if (type === "keydown") poppedKeydown = fn; }) };
+		const node = { ownerDocument: { defaultView: popped } };
+		const drag = vi.fn();
+		beginCancellableDrag(drag, { node });
+		beginCancellableDrag(vi.fn(), { node });
+		expect(popped.addEventListener).toHaveBeenCalledTimes(1);
+		const ev = { key: "Escape", preventDefault() {}, stopPropagation: vi.fn() };
+		beginCancellableDrag(drag, { node });
+		poppedKeydown(ev);
+		expect(drag).toHaveBeenCalledTimes(1);
+		expect(ev.stopPropagation).toHaveBeenCalled();
+	});
 });

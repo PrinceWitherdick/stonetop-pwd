@@ -129,6 +129,16 @@
         there is no default person, and a button that said "Add" over a list nobody had answered
         would be offering to add whoever happened to be first. --}}
   <footer class="stonetop-guide-nav stonetop-guide-nav--end stonetop-person-picker-foot">
+    {{!-- A SECOND WAY OUT, not an answer: "New person" on "who goes on the map", for a face that does
+          not exist yet. At the far end of the row from the two that settle the question, and
+          unfilled, so it is never read as the confirm. --}}
+    {{#if this.aside}}
+    <button type="button" class="stonetop-person-picker-aside" data-person-picker="aside"
+            data-tooltip="{{this.aside.hint}}" aria-label="{{this.aside.hint}}">
+      <i class="fas {{this.aside.icon}}" aria-hidden="true"></i>
+      <span>{{this.aside.label}}</span>
+    </button>
+    {{/if}}
     <button type="button" class="stonetop-guide-btn--primary stonetop-person-picker-choose"
             data-person-picker="choose" disabled>
       <i class="fas {{this.chooseIcon}}" aria-hidden="true"></i>

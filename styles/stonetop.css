@@ -51725,6 +51725,355 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 0;
 }
 
+/* ── Map tools: the window's footer, for a board on a Scene ──────────────────────────────────────────
+   templates/dialogs/scene-tools.hbs, module/scene/SceneToolsWindow.js. A narrow window that stands beside
+   the canvas, so the footer's one long row is stacked here: the dials one to a line with their names
+   spelled out, then the tools that change the board. Every button in it is one of the footer's
+   (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`, `.stonetop-relmap-add`, `.stonetop-relmap-history`),
+   with the geometry and centring measured there; what is set here is only where they stand. The window
+   wears the map window's classes, so its content well has no padding of core's either
+   (`.stonetop.stonetop-relmap-app .window-content`): the 12px all round is this. */
+.stonetop-relmap-scene-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 1.1em;
+	padding: 12px;
+}
+.stonetop-relmap-scene-tools-part {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+}
+/* WHAT EACH HALF IS, as a heading that reads as one: in grey at the small size it was lost among the
+   dials' own names, which are full-strength. */
+.stonetop-relmap-scene-tools-head {
+	margin: 0 0 0.15em;
+	font-size: var(--st-fs-lg);
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--st-text-body);
+}
+/* ONE DIAL TO A LINE: its name on the left, the footer's dial on the right, every dial's right-hand
+   edge on one line down the window. */
+.stonetop-relmap-scene-tools-dialrow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.6em;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+/* THE NAME TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: the row centres a
+   line box, and a line box's half-leading is floored to whole pixels, which leaves the words high. A grid
+   item, so a block, which a trim needs. */
+.stonetop-relmap-scene-tools-name {
+	color: var(--st-text-body);
+	line-height: 1.35;
+}
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-scene-tools-name {
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
+}
+/* The footer's rule after the Names dial, lying down. A div and not an `hr`, which core paints as a
+   gradient of its own. */
+.stonetop-relmap-scene-tools-rule {
+	height: 1px;
+	margin: 0.15em 0;
+	background: var(--st-card-rule);
+}
+/* THE CAPTIONS BOX AT ITS OWN WIDTH: stretched across the column, its words drifted to the middle of a
+   row as wide as the window, away from the box they belong to. */
+.stonetop-relmap-scene-tools-part > .stonetop-relmap-foot-check {
+	align-self: flex-start;
+	color: var(--st-text-body);
+}
+/* A ROW OF TOOLS, spaced by `gap` alone: core's margin under a button is taken off, so what parts them
+   is the one gap and not that plus a margin. */
+.stonetop-relmap-scene-tools-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35em;
+}
+.stonetop-relmap-scene-tools-row > button,
+.stonetop-relmap-scene-tools-foot .stonetop-relmap-history > button,
+.stonetop-relmap-scene-tools-foot > button {
+	flex: none;
+	margin: 0;
+}
+/* THE THREE PICKS IN EVEN COLUMNS, AND ARRANGE ACROSS THE WINDOW UNDER THEM: at their own widths they
+   made a ragged row that wrapped differently at every font size. `1fr` is `minmax(auto, 1fr)`, so a
+   column still never gets narrower than its words. Each button fills its column with its icon and
+   words centred in it; it stays the inline-grid `.stonetop-relmap-tool` is, whose trimmed label it centres. */
+.stonetop-relmap-scene-tools-row--picks,
+.stonetop-relmap-scene-tools-row--arrange {
+	display: grid;
+	gap: 0.4em;
+}
+.stonetop-relmap-scene-tools-row--picks {
+	grid-template-columns: repeat(3, 1fr);
+}
+/* Arrange alone across the window, or Arrange and Grow Scene to fit side by side in even halves. */
+.stonetop-relmap-scene-tools-row--arrange {
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+}
+.stonetop-relmap-scene-tools-row--picks > button,
+.stonetop-relmap-scene-tools-row--arrange > button {
+	width: 100%;
+	justify-content: center;
+	padding-inline: 0.5em;
+}
+.stonetop-relmap-scene-tools-note {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-muted);
+}
+/* THE FOOT: Undo and Redo at the left, Add someone pushed to the right. */
+.stonetop-relmap-scene-tools-foot {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	padding-top: 0.9em;
+	border-top: 1px solid var(--st-card-rule);
+}
+.stonetop-relmap-scene-tools-foot > .stonetop-relmap-add {
+	margin-inline-start: auto;
+}
+
+/* THE MAP'S TOOL HINTS READ FROM THE LEFT. Core sets the text of a tooltip opening to the RIGHT of
+   its button flush right (`TooltipManager#_setAnchor`, class `text-right`), which is fine for one word.
+   The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. Only
+   while the map's controls are up (`stonetopRelmap`, module/scene/RelmapCanvasLayer.js) and a button on
+   the tools bar is pointed at or focused, so every other tooltip stays as core sets it. */
+body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-pressed="true"]):has(#scene-controls-tools button:is(:hover, :focus-visible))
+	#tooltip.text-right {
+	text-align: left;
+}
+
+/* ── Cropping a picture of the map ──────────────────────────────────────────────────────────────
+   module/dialogs/picture-crop.js. The PNG shown shrunk to fit, with a box over it: outside the box is
+   dimmed (the box's own shadow, clipped by the stage), and its edges and corners carry handles.
+
+   ⚠ THE BOX'S LINE AND HANDLES ARE LITERAL WHITE AND BLACK, ON PURPOSE. They are drawn over the
+   picture, not over the page, and the picture's ground is whichever palette it was taken in: a token
+   that turned with the page would vanish into a picture taken in the other one. White on a dark rim
+   shows on both. (STYLEGUIDE.md, Known gaps.) */
+.stonetop-relmap-crop {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.stonetop-relmap-crop-hint {
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+
+.stonetop-relmap-crop-stage {
+	position: relative;
+	align-self: center;
+	overflow: hidden;
+	outline: 1px solid var(--st-card-rule);
+	touch-action: none;
+	user-select: none;
+}
+
+.stonetop-relmap-crop-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border: 0;
+	pointer-events: none;
+}
+
+/* The white line, a dark one outside it so it shows on a white picture too, then the dim to the
+   stage's edges. Shadows and not a border, so a handle at 0% or 100% sits on the line itself. */
+.stonetop-relmap-crop-box {
+	position: absolute;
+	cursor: move;
+	box-shadow: 0 0 0 1px #fff, 0 0 0 2px rgb(0 0 0 / 0.6), 0 0 0 100vmax rgb(0 0 0 / 0.5);
+}
+
+.stonetop-relmap-crop-box:focus-visible {
+	outline: 2px solid var(--st-btn-primary-border);
+	outline-offset: 3px;
+}
+
+.stonetop-relmap-crop-handle {
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
+	box-sizing: border-box;
+	background: #fff;
+	border: 1px solid rgb(0 0 0 / 0.7);
+	border-radius: var(--st-radius-sm);
+}
+
+/* A larger target than the square drawn, for a finger. */
+.stonetop-relmap-crop-handle::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+.stonetop-relmap-crop-handle:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--st-btn-primary-border);
+}
+
+.stonetop-relmap-crop-handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.stonetop-relmap-crop-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.stonetop-relmap-crop-handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.stonetop-relmap-crop-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.stonetop-relmap-crop-handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.stonetop-relmap-crop-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.stonetop-relmap-crop-handle--w { left: 0; top: 50%; cursor: ew-resize; }
+.stonetop-relmap-crop-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+
+.stonetop-relmap-crop-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.stonetop-relmap-crop-size {
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+/* WHOLE PICTURE wears the dialog's own button skin (every button in a Stonetop dialog's body is the
+   slate press, `.stonetop-themed .window-content button`); here it is only kept to its words' width. */
+.stonetop-relmap-crop-whole {
+	flex: none;
+	width: auto;
+	margin: 0;
+}
+
+/* ── The map's bars over a Scene's canvas ────────────────────────────────────────────────────────
+   module/scene/scene-bars.js lifts the window's line, group and label bars (and Arrange's) out of a
+   render of the window's own template and stands them over the canvas, in a layer of their own: just
+   over the canvas and under core's interface, as core's token HUD is, so the controls, the sidebar and
+   every window stay on top of them. The layer wears the window's classes (`.stonetop`,
+   `.stonetop-relmap-app`), so every token and rule that dresses the window's bars reaches these.
+
+   ⚠ THE LAYER TAKES NO PRESSES, ONLY ITS BARS DO. It covers the whole screen, and a press anywhere
+   else on it belongs to the canvas underneath: the board, the tokens, the ruler.
+
+   Its type is the window's content's, the reader's Sheet Text Size included (`.stonetop .window-content`).
+
+   The viewport here is the part of the screen core's interface leaves clear (`clearArea`): the bars are
+   placed in its pixels (`canvasSurface`), and a bar near an edge is kept inside it, as it is kept inside
+   the window's board, so none ends up under the hotbar or the sidebar. Nothing of the window's own
+   viewport is wanted: its page ground, its clipping, its grab cursor. */
+.stonetop-relmap-scene-bars {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	pointer-events: none;
+	color: var(--st-text-body);
+	font-size: calc(var(--font-size-14) * var(--stonetop-font-scale, 1));
+}
+.stonetop-relmap-scene-bars > .stonetop-relmap {
+	display: block;
+	height: 100%;
+}
+/* Laid over the part of the screen core's interface leaves clear, by `SceneBars#fit`; the whole screen
+   until it has measured. */
+.stonetop-relmap-scene-bars .stonetop-relmap-view {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	background: none;
+	cursor: auto;
+	touch-action: auto;
+}
+.stonetop-relmap-scene-bars :is(.stonetop-relmap-tiebar, .stonetop-relmap-groupbar, .stonetop-relmap-personbar, .stonetop-relmap-forcebar) {
+	pointer-events: auto;
+}
+
+/* WHICH BOARD OF THE MAP THIS SCENE SHOWS, and the others a press away (`SceneBars#paintBoards`): the
+   window's own tabs, floated over the top of the canvas on the bars' panel, while the map's tools are
+   picked. The current one is marked as the window marks it; every other one goes to its board's Scene. */
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 16px);
+	padding: 0 0.45em;
+	pointer-events: auto;
+}
+
+/* ⚠ A TAB'S WORDS CENTRED ON THEIR CAPITALS, in its own height. Outside a window core fixes every button
+   at 28px, and the window's tab, sized for the row it stands in there, ran out of the bottom of that:
+   its words read 1.8px low (measured at 1x, 1.25x and 1.5x). So the tab takes its own height here, and
+   its name (a span, unlike the window's) is trimmed to its capitals, with the trim given back as padding,
+   as the window's tool labels are (`.stonetop-relmap-tool > span`). */
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards .stonetop-relmap-page {
+	height: auto;
+	min-height: 0;
+}
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-scene-boards .stonetop-relmap-page > span {
+		display: block;
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
+}
+
+/* ⚠ CORE'S BUTTON HEIGHT IS OFF ARRANGE'S PRESSES HERE. Outside a window core sets every button to its
+   own fixed height (28px), shorter than Put back and Keep need for their padded, trimmed words, which
+   then ran out of the bottom and read 1.5px low (measured at 1x, 1.25x and 1.5x). In the window core
+   lets them size to what they hold, and so does this. */
+.stonetop-relmap-scene-bars .stonetop-relmap-forcebar .stonetop-relmap-tool {
+	height: auto;
+	min-height: 0;
+}
+
+/* A MAP POPPED OUT INTO A BROWSER WINDOW OF ITS OWN (v14; module/utils/detached-window.js) fills that
+   window, whatever size the reader drags it to. Core's inline left, top, width and height are left in
+   place, so the map goes back to where it was when it is re-attached, and are overruled here while it
+   is out: that is what the `!important`s beat, inline styles core writes on every move. No frame,
+   rounding or shadow: the browser window is the frame.
+   ⚠ AND BENEATH EVERYTHING ELSE IN IT. The z-index it brought from the main window, or the next one core
+   gives it, would put a board the size of the window over the sheets and questions it opens there,
+   with nothing of theirs left showing to bring them back. Core keeps a detached window's own primary
+   at the back the same way (StonetopDialog#bringToTop, module/utils/stonetop-dialog.js). */
+.stonetop-relmap-app.stonetop-relmap-detached {
+	position: fixed;
+	z-index: 0 !important;
+	inset: 0 !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: none;
+	max-height: none;
+	transform: none !important;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* Core's drag and resize listen to the MAIN window, so neither works in a detached one: the title bar
+   is not offered as a handle there, and the resize corner is not drawn. The browser window resizes
+   instead. A dialog put into that window (`.stonetop-relmap-guest`) is centred and stays where it is put. */
+:is(.stonetop-relmap-detached, .stonetop-relmap-guest) .window-header {
+	cursor: default;
+}
+
+:is(.stonetop-relmap-detached, .stonetop-relmap-guest) .window-resizable-handle {
+	display: none;
+}
+
 /* The "Relationship Map" button at the top of the Journal tab (hooks/journal-directory-maps.js): a
    row of its own under core's create buttons, which core already lays out and paints. */
 .stonetop-relmap-directory-actions {
@@ -53162,6 +53511,9 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 }
 
 .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: inline; }
+/* None while Arrange runs: a resize there would be worked out on this reader's layout alone and written
+   for everybody (RelationshipMapWindow.js `_paintTools`). */
+.stonetop-relmap.is-forced .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: none; }
 .stonetop-relmap-group-grip.is-nw,
 .stonetop-relmap-group-grip.is-se { cursor: nwse-resize; }
 .stonetop-relmap-group-grip.is-ne,
@@ -53675,6 +54027,50 @@ button.stonetop-relmap-chip:focus-visible,
 	min-width: 0;
 }
 
+/* AN ICON OF THE TABLE'S OWN, as a path, under the grid: a box as tall as the bar's other controls, and
+   the file browser's button beside it. */
+.stonetop-relmap-chipform-path {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: var(--relmap-bar-control);
+	margin: 0;
+	font-size: var(--relmap-bar-font);
+}
+.stonetop-relmap-chipform-path[aria-invalid="true"] {
+	border-color: var(--st-danger-ink);
+	outline: 1px solid var(--st-danger-ink);
+}
+
+/* A CHIP'S OWN IMAGE (a clan's sigil), as a silhouette in the chip's colour: the image is the MASK and
+   the colour is what shows through it, so it reads as the glyphs do in every ink and on both themes.
+   The address is on the element's own style (utils/relmap-chip-pill.js says why).
+
+   ⚠ CENTRED ON THE CAPITALS AND TAKING NO HEIGHT IN THE LINE. Its margins pull its margin box down to
+   a line through its middle, and `vertical-align` lifts that line half a cap height off the baseline:
+   so its middle is the middle of the capitals beside it, and the line box (which the pill's trim cuts
+   to the capitals) is exactly what it would be without it. The same in the Add chip menu. */
+.stonetop-relmap-chip-img {
+	--relmap-chip-img-size: round(1em, 1px);
+	display: inline-block;
+	width: var(--relmap-chip-img-size);
+	height: var(--relmap-chip-img-size);
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+	background-color: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+.stonetop-relmap-chip > .stonetop-relmap-chip-img,
+.stonetop-suggestion-menu-icon > .stonetop-relmap-chip-img {
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+}
+
+
 /* THE "DRAW LINES" TOOL IS ARMED: every face draws a line rather than moving, so it stops looking
    like something to grab. */
 .stonetop-relmap.is-drawing-lines:not(.is-readonly) .stonetop-relmap-face { cursor: crosshair; }
@@ -54121,6 +54517,21 @@ button.stonetop-relmap-subtitle:focus-visible {
 	font-size: round(1em, 1px);
 }
 
+/* ⚠ IN FORCED COLOURS (Windows High Contrast) EVERY BACKGROUND IS REPAINTED IN THE SYSTEM'S `Canvas`,
+   and the silhouette is nothing but a background seen through its mask: it would sink into the pill
+   it sits on. Let off the forcing, it is filled with `CanvasText`, the colour the pill's words are
+   forced to. ⚠ NOT `currentColor`: with the forcing let off, the colour it inherits is the theme's
+   own, unforced (measured in Chromium: the dark theme's pale grey, on the white `Canvas` of a light
+   high-contrast theme). Said again under the ink rule's selector (`.stonetop-relmap-chip > i`) to outrank it.
+   Its size and place are not touched. */
+@media (forced-colors: active) {
+	.stonetop-relmap-chip-img,
+	.stonetop-relmap-chip > .stonetop-relmap-chip-img {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+}
+
 /* Cut with an ellipsis rather than spilling past its row; the face's tooltip has the whole name. The padding
    and the margin that takes it back keep the clip off the capitals the trim (below) sits on. */
 .stonetop-relmap-chip-text {
@@ -54319,6 +54730,60 @@ button.stonetop-relmap-subtitle:focus-visible {
 	padding: 0.35em 0.9em;
 }
 
+/* ARRANGE'S BAR: the Pull dial, Put back and Keep, up while Arrange is on.
+
+   DRESSED AS THE OTHER BARS ARE (panel, rule, radius, shadow), and unlike them it is not placed by
+   script: it belongs to no one thing on the board, so it stands in the view's top-right corner, over
+   paper the reader rarely needs while the web moves, and clear of the zoom the board does underneath.
+
+   THE DIAL AND THE TWO BUTTONS ARE THE FOOTER'S OWN (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`,
+   `.stonetop-relmap-add`), so they are the same size, the same weight and centred by the same measured
+   rules as the ones the reader has already met down there. Spaced with `gap` and nothing else. */
+.stonetop-relmap-forcebar {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.4em;
+	max-width: calc(100% - 16px);
+	padding: 0.3em 0.45em;
+}
+
+/* ⚠ CORE'S BUTTON MARGIN OFF the bar's own entries (`body.game .app button`, `margin: 0 1px`): the
+   bar spaces them with its `gap`, and a pixel more beside each button is spacing it knows nothing of. */
+.stonetop-relmap-forcebar > button { margin: 0; }
+
+/* ⚠ THE DIAL AS TALL AS PUT BACK AND KEEP. Left to its contents the dial's box is the 1.35em of its
+   arrows, a step shorter than the two buttons beside it, and the three read as things of different
+   kinds. Stretched to the row's height instead -- which is the buttons' height, the tallest thing on
+   it -- and the dial's own `align-items: center` keeps the magnet, word, arrows and number on the
+   same centre line as before. */
+.stonetop-relmap-forcebar-pull { align-self: stretch; }
+
+/* The dial's own word, which the footer's dials do without: those are several of a kind on a line, and
+   this is one dial alone on a bar, where a magnet by itself would not say what it pulls.
+
+   ⚠ TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: a flex row centres a
+   line box, and Signika's sits high in it. The span is a flex ITEM here, and a block inside, never a
+   flex box of its own. */
+.stonetop-relmap-forcebar-name {
+	margin-inline-end: 0.15em;
+	color: var(--st-text-secondary);
+	line-height: 1.35;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-forcebar-name {
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
+}
+
 /* ── The tie bar ───────────────────────────────────────────────────────────────
    THE LINE THE READER HAS HOLD OF, and the four things they change about it while they are talking:
    what it says, what colour it is, which way it is read, and whether its stroke is broken.
@@ -54354,6 +54819,15 @@ button.stonetop-relmap-subtitle:focus-visible {
 	gap: 0.3em;
 	max-width: calc(100% - 12px);
 	padding: 0.3em 0.45em;
+}
+
+/* THE BARS' PANEL, worn by everything floated over the board: the three bars, Arrange's bar, and a
+   Scene's row of boards. One rule, so a change to the panel cannot leave one of them in the old dress. */
+.stonetop-relmap-tiebar,
+.stonetop-relmap-groupbar,
+.stonetop-relmap-personbar,
+.stonetop-relmap-forcebar,
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
 	border: 1px solid var(--st-card-rule);
 	border-radius: var(--st-radius-lg);
 	background: var(--stonetop-bg);
@@ -54506,6 +54980,7 @@ button.stonetop-relmap-subtitle:focus-visible {
 
    ⚠ `.stonetop-relmap-tiebar-btn` IS DELIBERATELY NOT IN THIS LIST, though it heads the two lists
    above: a tool on the bar is taken away when it cannot be used, never greyed. */
+.stonetop-relmap-tiebar-words:disabled,
 .stonetop-relmap-tiebar-inkopen:disabled,
 .stonetop-relmap-tiebar-dashopen:disabled,
 .stonetop-relmap-tiebar-sizeopen:disabled,
@@ -55746,6 +56221,10 @@ button.stonetop-relmap-subtitle:focus-visible {
 }
 
 .stonetop-person-picker-foot { flex: 0 0 auto; }
+
+/* "New person" in the relationship map's chooser: pushed to the start of a row that otherwise sits at
+   its end, so it is held apart from the confirm and Cancel it is not one of. */
+.stonetop-person-picker-foot .stonetop-person-picker-aside { margin-inline-end: auto; }
 
 /* The two buttons' words, trimmed to their capitals like a chip's. Untrimmed, flex centred their
    line box, and Signika's line box does not centre on its capitals: both read 1px high at every UI
