@@ -552,6 +552,20 @@ The glyph is `fa-pencil`.
 A dialog opened without these comes up in Foundry's own chrome. There is no global hook that
 catches it.
 
+### A relationship map popped out (Foundry v14)
+
+The map window can move into a browser window of its own (`module/utils/detached-window.js`). A
+question it asks should come up where the reader is working, on that screen, and nothing else should:
+
+- An AppV1 window opens there only if it says so: `get _followsReader() { return true; }` on the
+  class. `StonetopDialog` answers no, so a window opened by a socket or a chat card never lands on
+  the other screen. The people chooser, the content picker and the New person worksheet say yes.
+- `askWithButtons()` / `confirmOutcome()` take `here: true` for a question asked from the map; a
+  `DialogV2` of your own spreads `renderOptions: hereRenderOptions()`.
+- A notice about the map goes through `notifyNear(app, level, message)`, which shows it in the window
+  the app is in, and a popup or menu measures the window its anchor is in (`hostWindow`), never the
+  bare `window`.
+
 ### Footer buttons
 
 - **Buttons name the outcome they commit**: "Spend 1 Surplus, clear Malcontent", "Stand the muster
@@ -797,6 +811,10 @@ delete an entry when it is done.
    whether they should follow is a look to judge on screen, not in a diff.
 4. **Three washes are literal black on purpose**, on grounds that don't turn with the page. Listed
    in `token-literals.test.js`.
+4a. **The relationship map's picture crop draws its box and handles in literal white and black**
+   (`.stonetop-relmap-crop-box`, `.stonetop-relmap-crop-handle`), on purpose: they lie over the
+   picture, whose ground is the palette it was taken in, not over the page. `dark-mode.test.js`
+   keeps the handles out of its white-well scan for that reason.
 
 **Type**
 
