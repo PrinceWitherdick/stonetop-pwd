@@ -4101,7 +4101,8 @@
         "imageSlashes": "Foundry paths use forward slashes (/), not backslashes (\\): for example worlds/my-world/sigil.png.",
         "imageChars": "A path cannot have quotation marks, < or > in it. Rename the file without them, and give its path again.",
         "imageOpaque": "That image has no transparent background, so it will show as a solid block in the chip's colour. A PNG, WebP or SVG with a transparent background works best.",
-        "browseGone": "You are no longer allowed to browse files. Type or paste the image's path instead."
+        "browseGone": "You are no longer allowed to browse files. Type or paste the image's path instead.",
+        "inkLightened": "{chose} was too dark to read on the board, so the chip uses {used} instead."
       },
       "linkFromTitle": "Draw a line from {name} to whom?",
       "linkPickTitle": "Draw a line to whom?",
@@ -4181,7 +4182,8 @@
         "dash": "Outline line",
         "addSelected": "Put the {count} selected in this group",
         "takeSelected": "Take the {count} selected out of this group",
-        "drop": "Delete this group. Everyone in it stays on the map."
+        "drop": "Delete this group. Everyone in it stays on the map.",
+        "inkLightened": "{chose} was too dark to follow on this map, so this group is drawn in {used}."
       },
       "inkNamed": "Colour: {name}",
       "inkCustomHeading": "Already on this map",
@@ -4417,7 +4419,8 @@
         "showFailed": "This board could not be shown on a Scene. Try again, or ask your GM to check the Scene.",
         "redoKey": "Redo on a map's Scene",
         "redoKeyHint": "On a Scene showing a relationship map, with the map's tools picked: do again what Ctrl+Z took back."
-      }
+      },
+      "inkLightened": "{chose} was too dark to follow on this map, so this line is drawn in {used}."
     },
     "people": {
       "optionLabel": "{name} ({detail})",

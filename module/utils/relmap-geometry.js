@@ -820,6 +820,27 @@ export const RELMAP_GROUP_CORNERS = Object.freeze({
 	sw: Object.freeze({ x: "left", y: "bottom" }),
 });
 
+/** A point in the sheet's percentages (`{left, top}`), in its pixels. */
+export function pxOf({ left = 0, top = 0 } = {}, board) {
+	return { x: (Number(left) * board.width) / 100, y: (Number(top) * board.height) / 100 };
+}
+
+/** A point in the sheet's pixels (`{x, y}`), in its percentages: `pxOf` the other way. */
+export function pctOf({ x = 0, y = 0 } = {}, board) {
+	return { left: (x / board.width) * 100, top: (y / board.height) * 100 };
+}
+
+/** A rectangle's four resize corners (`RELMAP_GROUP_CORNERS`), as `{corner, x, y}`. */
+export function groupCorners(rect) {
+	if (!rect) return [];
+	return Object.entries(RELMAP_GROUP_CORNERS).map(([corner, sides]) => ({ corner, x: rect[sides.x], y: rect[sides.y] }));
+}
+
+/** The resize cursor a corner wears. */
+export function cornerCursor(corner) {
+	return corner === "nw" || corner === "se" ? "nwse-resize" : "nesw-resize";
+}
+
 /**
  * The rectangle an outline is drawn on once one of its corners is dragged to `point` (board PIXELS).
  * The OPPOSITE corner stays where it is, and the dragged one goes under the pointer, never closer to

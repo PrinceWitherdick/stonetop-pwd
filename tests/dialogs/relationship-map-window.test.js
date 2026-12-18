@@ -66,6 +66,7 @@ const { RelationshipMapWindow, openRelationshipMap } =
 	await import("../../module/dialogs/RelationshipMapWindow.js");
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
+const { rememberLinePen } = await import("../../module/relmap/relmap-edits.js");
 const { forgetAllHistory } = await import("../../module/relmap/relmap-history.js");
 const { PICKED_ASIDE } = await import("../../module/dialogs/PersonPickerDialog.js");
 const { dropNodePatch, edgePatch, nodePatch } = await import("../../module/relmap/relmap-store.js");
@@ -2508,8 +2509,8 @@ describe("picking up the pen a reader drew with", () => {
 	const PEN_PREFIX = "flags.stonetop-pwd.relationshipMapPen";
 
 	it("records a colour, a stroke and a size on the map, where everybody reads them", () => {
-		const { app, entry } = windowFor();
-		app._rememberPen({ ink: "plum", dash: "dotted", size: 24 });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { ink: "plum", dash: "dotted", size: 24 });
 		expect(entry.updates).toEqual([{
 			[`${PEN_PREFIX}.ink`]: "plum",
 			[`${PEN_PREFIX}.dash`]: "dotted",
@@ -2521,14 +2522,14 @@ describe("picking up the pen a reader drew with", () => {
 	// people rather than a house style. A pen that carried either would be the board asserting
 	// something nobody said on the next line drawn.
 	it("takes nothing else the bar wrote with it", () => {
-		const { app, entry } = windowFor();
-		app._rememberPen({ label: "her mother", dir: "a-b", note: "she never says so" });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { label: "her mother", dir: "a-b", note: "she never says so" });
 		expect(entry.updates).toEqual([]);
 	});
 
 	it("says nothing twice, so an unchanged choice broadcasts nothing", () => {
-		const { app, entry } = windowFor(TWO_PEOPLE, { pen: { ink: "plum" } });
-		app._rememberPen({ ink: "plum" });
+		const { entry } = windowFor(TWO_PEOPLE, { pen: { ink: "plum" } });
+		rememberLinePen(entry, { ink: "plum" });
 		expect(entry.updates).toEqual([]);
 	});
 
@@ -2540,8 +2541,8 @@ describe("picking up the pen a reader drew with", () => {
 			get: () => 0,
 			set: (ns, key, value) => { sets.push([key, value]); return Promise.resolve(value); },
 		};
-		const { app } = windowFor();
-		app._rememberPen({ size: 24 });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { size: 24 });
 		expect(sets).toEqual([["lastCaptionSize", 24]]);
 	});
 
@@ -2551,8 +2552,8 @@ describe("picking up the pen a reader drew with", () => {
 			get: () => 0,
 			set: (ns, key, value) => { sets.push([key, value]); return Promise.resolve(value); },
 		};
-		const { app } = windowFor();
-		app._rememberPen({ ink: "plum" });
+		const { entry } = windowFor();
+		rememberLinePen(entry, { ink: "plum" });
 		expect(sets).toEqual([]);
 	});
 });
@@ -2801,7 +2802,7 @@ describe("the colours of the table's own already on a board", () => {
 	// offers the first of them first. The eight are not in here at all: they have their own row.
 	it("offers each one once, most-used first, and none of the eight", () => {
 		const { app } = windowFor(MANY_INKS);
-		expect(app._inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
 	});
 
 	// A group's outline drawn in the table's purple is that purple on this map as much as a line is.
@@ -2814,12 +2815,12 @@ describe("the colours of the table's own already on a board", () => {
 				g3: { name: "Kin", shape: "box", dash: "solid", ink: "#3a4fa0", members: { elena: true } },
 			},
 		});
-		expect(app._inksInUse()).toEqual(["#1d5f4a", "#7a2f8a", "#3a4fa0"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#1d5f4a", "#7a2f8a", "#3a4fa0"]);
 	});
 
 	it("offers nothing at all for a board drawn only in the eight", () => {
 		const { app } = windowFor();
-		expect(app._inksInUse()).toEqual([]);
+		expect(app._edits.tie.inksInUse()).toEqual([]);
 	});
 
 	// ⚠ READ OFF THE GRAPH AND NOT OFF `_drawn`, which is the one question this window asks of the
@@ -2829,7 +2830,7 @@ describe("the colours of the table's own already on a board", () => {
 	it("reads the whole map, not the handful of people this view is showing", () => {
 		const { app } = windowFor(MANY_INKS);
 		app._drawn = { graph: { nodes: {}, edges: {} }, shapes: new Map() };
-		expect(app._inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
+		expect(app._edits.tie.inksInUse()).toEqual(["#7a2f8a", "#1d5f4a"]);
 	});
 });
 
@@ -4172,10 +4173,10 @@ describe("taking a change back", () => {
 	it("makes a new chip, or hands back the one already called that", async () => {
 		const { entry, pages: [page] } = ONE_LIVING_BOARD();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		const made = app._newChip({ name: "Noble", icon: "fa-crown", ink: "ochre" });
+		const made = app._edits.person.onNewChip({ name: "Noble", icon: "fa-crown", ink: "ochre" });
 		await app._savePerson("elena", saved({ wear: [made] }));
 		expect(readGraph(page).chips[made.id]).toEqual({ name: "Noble", icon: "fa-crown", ink: "ochre" });
-		expect(app._newChip({ name: "noble", icon: "", ink: "rose" })).toEqual(made);
+		expect(app._edits.person.onNewChip({ name: "noble", icon: "", ink: "rose" })).toEqual(made);
 	});
 
 	it("changes a chip on this board, with the person, as one step", async () => {
@@ -4200,7 +4201,7 @@ describe("taking a change back", () => {
 	it("paints the person bar's change without writing it, and paints the board as stored once it goes", async () => {
 		const { entry, pages: [page] } = ONE_LIVING_BOARD();
 		const { app } = windowFor(null, { entry, pageId: "p1" });
-		app._personDraft = { id: "elena", change: saved({ fields: { subtitle: "Fallen", italic: false }, wear: [DEAD_CHIP] }) };
+		app._person.draft = { id: "elena", change: saved({ fields: { subtitle: "Fallen", italic: false }, wear: [DEAD_CHIP] }) };
 		const plan = app._plan();
 		expect(plan.graph.nodes.elena).toMatchObject({ subtitle: "Fallen", italic: false, chips: { dead: true } });
 		expect(plan.graph.chips.dead).toEqual({ name: "Dead", icon: "fa-skull", ink: "crimson" });
@@ -4212,7 +4213,7 @@ describe("taking a change back", () => {
 		expect(held.boardChips).toEqual([]);
 
 		app._previewPerson("elena", null);
-		expect(app._personDraft).toBeNull();
+		expect(app._person.draft).toBeNull();
 		expect(app._plan().graph.nodes.elena.subtitle).toBe("");
 	});
 
@@ -4247,7 +4248,7 @@ describe("taking a change back", () => {
 		const saving = app._savePerson("elena", saved({ fields: { subtitle: "Fallen" } }));
 		expect(app._plan().graph.nodes.elena.subtitle).toBe("Fallen");
 		await saving;
-		expect(app._landingPerson).toBeNull();
+		expect(app._person.landing).toBeNull();
 		expect(readGraph(page).nodes.elena.subtitle).toBe("Fallen");
 	});
 
@@ -4257,20 +4258,20 @@ describe("taking a change back", () => {
 		await app._savePerson("elena", saved({ wear: [DEAD_CHIP] }));
 		await app._savePerson("stefan", saved({ wear: [DEAD_CHIP] }));
 		app._confirm = vi.fn(async () => false);
-		expect(await app._dropChip("dead")).toBe(false);
+		expect(await app._edits.person.onDropChip("dead")).toBe(false);
 		expect(readGraph(page).chips.dead).toBeTruthy();
 
 		app._confirm = vi.fn(async () => true);
-		expect(await app._dropChip("dead")).toBe(true);
+		expect(await app._edits.person.onDropChip("dead")).toBe(true);
 		// On no other board, so not the destructive skin: this board's part is all there is, and undoable.
 		expect(app._confirm.mock.calls[0][0].danger).toBe(false);
 		// ASKING WRITES NOTHING: the bar shows it gone, and its Save deletes it.
 		expect(readGraph(page).chips.dead).toBeTruthy();
-		app._personDraft = { id: "elena", change: saved({ drop: ["dead"] }) };
+		app._person.draft = { id: "elena", change: saved({ drop: ["dead"] }) };
 		const shown = app._plan().graph;
 		expect(shown.chips.dead).toBeUndefined();
 		expect(shown.nodes.stefan.chips).toEqual({});
-		app._personDraft = null;
+		app._person.draft = null;
 
 		await app._savePerson("elena", saved({ drop: ["dead"] }));
 		expect(readGraph(page).chips.dead).toBeUndefined();

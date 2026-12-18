@@ -907,7 +907,7 @@ export function normalizeGraph(raw) {
 		}
 		// ⚠ AND A GROUP WITH NOBODY LEFT STANDING IS NOT ON THE BOARD AT ALL. Its last member taken off,
 		// it has no outline to draw, so nothing could select or rub it out, and its colour still counted
-		// as worn (`_makeGroup`) and as already on the map (`_inksInUse`). Skipped here, on the READ: the
+		// as worn (`_makeGroup`) and as already on the map (`inksInUse`). Skipped here, on the READ: the
 		// stored group stays, so the undo that puts its people back puts it back with them. An outline
 		// round nobody is nothing, which is also why taking the last people out rubs a group out.
 		if (!Object.keys(members).length) continue;

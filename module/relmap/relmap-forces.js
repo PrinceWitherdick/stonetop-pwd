@@ -69,6 +69,18 @@ export function rememberPull(value) {
 	return next;
 }
 
+/**
+ * The Pull dial pressed: one step down (-1) or up (1), or back to the base by its readout (0). The new
+ * Pull is remembered; `was` says whether it moved.
+ *
+ * @returns {{was: number, next: number}}
+ */
+export function stepPull(step) {
+	const was = getPull();
+	const next = rememberPull(step === 0 ? RELMAP_PULL_BASE : was + step * RELMAP_PULL_STEP);
+	return { was, next };
+}
+
 // How far apart two people with a line between them settle, in board pixels: a face each (72), and
 // room between them for a few words of caption.
 const LINK_PX = 230;

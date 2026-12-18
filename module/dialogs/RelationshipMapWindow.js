@@ -16,7 +16,7 @@
 //    Repainting under a drag replaces the element the pointer is holding.
 
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
-import { confirmOutcome } from "../utils/ask-with-buttons.js";
+import { confirmDialog } from "../utils/reader-asks.js";
 import { escHtml } from "../utils/strings.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { finitePlace } from "../utils/window-restore.js";
@@ -30,28 +30,17 @@ import { touchesFlag } from "../utils/touches-flag.js";
 import { ZoomPanSurface } from "../utils/zoom-pan-surface.js";
 import { groupPressed, pressStartsBox, pressStartsDraw, wireRelmapDrag } from "../utils/relmap-drag.js";
 import {
-	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_FLOOR_PX, RELMAP_CAPTION_PX,
-	RELMAP_GROUP_CORNERS, RELMAP_HEAD_PX, RELMAP_NODE_PX,
-	ROUTE_HEAD_PATH, ROUTE_HEAD_VIEWBOX,
-	bandPath, boardBounds, boardMetrics,
-	captionRoomPx, captionSize, clampReach, edgeLabelAnchor, freeSpot, groupFloor, groupShapes,
-	groupsInside, growFor, grownRect, insideGroupShape, nodeRadiusPct, personReach, resizeRect,
-	seatAlong,
+	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_FLOOR_PX, RELMAP_CAPTION_PX, RELMAP_HEAD_PX, ROUTE_HEAD_PATH,
+	ROUTE_HEAD_VIEWBOX, bandPath, boardBounds, boardMetrics, captionRoomPx, captionSize, clampReach,
+	edgeLabelAnchor, freeSpot, groupCorners, groupShapes, groupsInside, nodeRadiusPct, pxOf, seatAlong,
 } from "../utils/relmap-geometry.js";
 import {
-	RELMAP_CHIP_ICONS, RELMAP_CHIP_IMAGE_MAX, RELMAP_CHIP_NAME_MAX,
-	RELMAP_DASHES, RELMAP_DASH_DEFAULT, RELMAP_DIRS, RELMAP_FLAG, RELMAP_GROUP_DASHES, RELMAP_GROUP_SHAPES, RELMAP_INKS,
-	RELMAP_LABEL_MAX, RELMAP_SIDES, RELMAP_SIDE_DEFAULT, RELMAP_SUBTITLE_LINES, RELMAP_SUBTITLE_MAX, RELMAP_SEAT_MIN,
-	RELMAP_SIZES, RELMAP_SIZE_MAX, RELMAP_SIZE_MIN,
-	addEdgePatch, addGroupPatch, chipPatch, chipsWorn, dropChipPatch, nodeChipsPatch,
+	RELMAP_DASH_DEFAULT, RELMAP_FLAG, RELMAP_SIDE_DEFAULT, RELMAP_SEAT_MIN,
 	dropEdgePatch, dropGroupPatch, dropNodePatch, edgePatch, fanIndexes,
-	groupMembersPatch, groupPatch, nodePatch, pruneDeadPatch, readSeat, seatArrivals, takenSpots, withPersonChange, withSpots,
+	groupMembersPatch, pruneDeadPatch, readSeat, seatArrivals, takenSpots, withSpots,
 } from "../relmap/relmap-store.js";
-import { RELMAP_INK_ACROSS, RELMAP_INK_PRESETS, inkPaint, normalizeHex }
-	from "../relmap/relmap-ink.js";
+import { inkPaint } from "../relmap/relmap-ink.js";
 import { rememberBoard } from "../relmap/relmap-last.js";
-import { labelItalicFor, penFor, rememberPen } from "../relmap/relmap-pen.js";
-import { getLastSize, rememberSize } from "../relmap/relmap-size.js";
 import {
 	RELMAP_WEIGHTS, RELMAP_WEIGHT_BASE, RELMAP_WEIGHT_MAX, RELMAP_WEIGHT_MIN, RELMAP_WEIGHT_SPLIT, RELMAP_WEIGHT_STEP,
 	boardRootStyle, getWeights, setWeights, weightScales,
@@ -59,12 +48,16 @@ import {
 import {
 	applyRemembered, flushHeldEdits, forgetHistory, historyFor, holdEditsBack, sayStep, stepDoneWords,
 } from "../relmap/relmap-history.js";
-import { RelmapTieBar, TIE_DIR_ICONS } from "../utils/relmap-tie-bar.js";
+import { RelmapTieBar } from "../utils/relmap-tie-bar.js";
+import { barWords, paintDial, paintPull } from "../relmap/relmap-bar-words.js";
+import {
+	PersonDraft, barHandlers, groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized,
+	linkFor, movesPatch, onBoard, ontoGone, personFor, personInfo, tieInfo,
+} from "../relmap/relmap-edits.js";
 import { RelmapGroupBar } from "../utils/relmap-group-bar.js";
-import { DRAFT_CHIP_ID, RelmapPersonBar } from "../utils/relmap-person-bar.js";
+import { RelmapPersonBar } from "../utils/relmap-person-bar.js";
 import { chipPaint } from "../utils/relmap-chip-pill.js";
 import { cutForCaption, edgeShapes, fitCaption } from "../utils/relmap-edges.js";
-import { chipElsewhere, chipLibrary, chipWearPatch, spreadChip } from "../relmap/relmap-chips.js";
 import { seatPatch } from "../relmap/relmap-dead.js";
 import { hasOwnRingArt, partyCharacters } from "../utils/playbook-actors.js";
 import {
@@ -91,7 +84,7 @@ import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
 import { attachApp, canDetach, detachApp, hereRenderOptions, hostWindow, notifyNear } from "../utils/detached-window.js";
 import {
-	RELMAP_PULL_BASE, RELMAP_PULL_MAX, RELMAP_PULL_MIN, RELMAP_PULL_STEP, ForcesSession, getPull, rememberPull,
+	ForcesSession, getPull, stepPull,
 } from "../relmap/relmap-forces.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { HostFrame } from "../utils/host-frame.js";
@@ -113,20 +106,6 @@ const FOCUS_KEYS = Object.freeze([
 	"data-relmap-words", "data-relmap-group",
 ]);
 
-/** How long a burst of remote writes is allowed to coalesce before the board repaints. */
-const SYNC_DEBOUNCE_MS = 50;
-/** What the chip form says about a chip's own image, by the person bar's word for it (`onBadImage`). */
-const CHIP_IMAGE_SAID = Object.freeze({
-	type: "stonetop.relmap.chips.imageBad",
-	long: "stonetop.relmap.chips.imageLong",
-	local: "stonetop.relmap.chips.imageLocal",
-	slashes: "stonetop.relmap.chips.imageSlashes",
-	chars: "stonetop.relmap.chips.imageChars",
-	missing: "stonetop.relmap.chips.imageMissing",
-	opaque: "stonetop.relmap.chips.imageOpaque",
-	browse: "stonetop.relmap.chips.browseGone",
-});
-
 /**
  * Whether an actor update touched anything a face on the map shows: the name, the picture, or the
  * crop the GM framed it with (`portraitFrame`, see utils/portrait-frame.js), set or rubbed out.
@@ -140,30 +119,8 @@ function changedFace(changed) {
 	return touchesFlag(changed, "portraitFrame");
 }
 
-/**
- * One stepped dial written after a press: the weights' and the Forces' Pull. `sel` picks the dial's
- * three buttons, told apart by `data-relmap-step` (-1, 0 the readout, 1).
- *
- * AT THE BASE THERE IS NOWHERE TO GO BACK TO, so the readout stops being a button and goes on being a
- * readout. `aria-disabled` and not `disabled`: a screen reader moving through this corner should still
- * meet the number, and a disabled button is skipped by some of them entirely.
- *
- * THE TWO ARROWS GO DEAD AT THE ENDS rather than pressing to no effect. The dial's reader holds the
- * value inside the bounds whatever arrives, so this only tells the reader what that gate is about to do.
- */
-function paintDial(root, sel, { pct, min, max, base, now }) {
-	const button = step => root.querySelector(`${sel}[data-relmap-step="${step}"]`);
-	const readout = button("0");
-	if (readout) {
-		readout.textContent = `${pct}%`;
-		readout.setAttribute("aria-disabled", String(pct === base));
-		readout.setAttribute("aria-label", now);
-	}
-	const down = button("-1");
-	if (down) down.disabled = pct <= min;
-	const up = button("1");
-	if (up) up.disabled = pct >= max;
-}
+/** How long a burst of remote writes is allowed to coalesce before the board repaints. */
+const SYNC_DEBOUNCE_MS = 50;
 
 /**
  * What one wheel notch multiplies the board's zoom by, and it is DELIBERATELY GENTLER than the
@@ -505,11 +462,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._groupBar = null;
 		// The bar a person's label raises. See utils/relmap-person-bar.js.
 		this._personBar = null;
-		// WHAT THAT BAR IS CHANGING AND HAS NOT SAVED, `{id, change}`, painted over the stored board for
-		// this reader alone (`_withPersonDraft`), and the one SAVED and not yet back from the server, held
-		// on the board until it is so the board does not flash back. See `_savePerson`.
-		this._personDraft = null;
-		this._landingPerson = null;
 		this._personPaint = false;
 		// Its one frame, asked of the window the board is in at the time (`_paintPersonDraft`).
 		this._personFrame = new HostFrame(() => hostWindow(this._root));
@@ -848,86 +800,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// ARRANGE, and the small bar it raises over the board. See `_toggleForces`.
 			forcesLabel: localize("stonetop.relmap.forces.tool"),
 			forcesHint: localize("stonetop.relmap.forces.toolHint"),
-			forceBar: {
-				label: localize("stonetop.relmap.forces.bar"),
-				pullName: localize("stonetop.relmap.forces.pull"),
-				pullHint: localize("stonetop.relmap.forces.pullHint"),
-				...this._pullDial(),
-				keep: localize("stonetop.relmap.forces.keep"),
-				keepHint: localize("stonetop.relmap.forces.keepHint"),
-				back: localize("stonetop.relmap.forces.back"),
-				backHint: localize("stonetop.relmap.forces.backHint"),
-			},
-			groupBar: {
-				label: localize("stonetop.relmap.groups.bar"),
-				name: localize("stonetop.relmap.groups.name"),
-				placeholder: localize("stonetop.relmap.groups.placeholder"),
-				ink: localize("stonetop.relmap.groups.ink"),
-				shape: localize("stonetop.relmap.groups.shape"),
-				shapes: RELMAP_GROUP_SHAPES.map(key => ({
-					key,
-					name: localize(`stonetop.relmap.groups.shapes.${key}`),
-					icon: key === "oval" ? "far fa-circle" : "far fa-square",
-				})),
-				// The stroke, in the line bar's own words and drawn with its own sample: one stroke
-				// is one name wherever it is chosen.
-				dash: localize("stonetop.relmap.groups.dash"),
-				dashes: RELMAP_GROUP_DASHES.map(key => ({ key, name: localize(`stonetop.relmap.dashes.${key}`) })),
-				add: localize("stonetop.relmap.groups.addSelected"),
-				take: localize("stonetop.relmap.groups.takeSelected"),
-				drop: localize("stonetop.relmap.groups.drop"),
-			},
-			// THE LABEL UNDER A PERSON'S NAME, and the one field its bar holds. One name for both: the
-			// bar holds nothing but that field, so the group and the field answer to the same words.
-			personBar: {
-				label: localize("stonetop.relmap.subtitle.field"),
-				placeholder: localize("stonetop.relmap.subtitle.placeholder"),
-				maxLength: RELMAP_SUBTITLE_MAX,
-				lines: RELMAP_SUBTITLE_LINES,
-				hint: format("stonetop.relmap.subtitle.hint", { max: RELMAP_SUBTITLE_LINES }),
-				// WHERE THE NAME, LABEL AND CHIPS GO, one radio per side, and whether the label is italic.
-				// Nothing on this part of the bar is written until Save.
-				where: localize("stonetop.relmap.subtitle.where"),
-				// Above first, then below, left and right. The store's list is not reordered.
-				sides: ["above", "below", "left", "right"].filter(key => RELMAP_SIDES.includes(key))
-					.map(key => ({ key, name: localize(`stonetop.relmap.subtitle.side.${key}`) })),
-				italic: localize("stonetop.relmap.subtitle.italic"),
-				save: localize("stonetop.relmap.subtitle.save"),
-				close: localize("stonetop.relmap.subtitle.close"),
-				// THE CHIPS' WORDS. `edit` and `off` are PATTERNS with `{chip}` left in: the bar fills in
-				// which chip, and carries no i18n of its own.
-				chips: {
-					add: localize("stonetop.relmap.chips.add"),
-					newChip: localize("stonetop.relmap.chips.newChip"),
-					menuHeading: localize("stonetop.relmap.chips.menuHeading"),
-					edit: localize("stonetop.relmap.chips.edit"),
-					off: localize("stonetop.relmap.chips.off"),
-					name: localize("stonetop.relmap.chips.name"),
-					namePlaceholder: localize("stonetop.relmap.chips.namePlaceholder"),
-					nameMax: RELMAP_CHIP_NAME_MAX,
-					colour: localize("stonetop.relmap.chips.colour"),
-					colourOwn: localize("stonetop.relmap.chips.colourOwn"),
-					icon: localize("stonetop.relmap.chips.icon"),
-					preview: localize("stonetop.relmap.chips.preview"),
-					save: localize("stonetop.relmap.chips.save"),
-					cancel: localize("stonetop.relmap.chips.cancel"),
-					delete: localize("stonetop.relmap.chips.delete"),
-					// "No icon" leads the grid; its key is the empty icon a chip stores.
-					icons: [
-						{ key: "", glyph: "fa-ban", name: localize("stonetop.relmap.chips.noIcon") },
-						...RELMAP_CHIP_ICONS.map(key => ({ key, glyph: key, name: localize(`stonetop.relmap.chips.icons.${key}`) })),
-					],
-					// AN ICON OF THE TABLE'S OWN, as a path. Core's file browser shows nothing to somebody who
-					// may not browse files (a plain Player, by default), so they get the box without the button
-					// (hidden, not left out: the bar asks again each time the form opens).
-					// ⚠ NO `maxlength` ON THE BOX: it would cut a long address pasted in without a word, and
-					// the half left over could still look like a path. The bar says one is too long instead.
-					image: localize("stonetop.relmap.chips.image"),
-					imagePlaceholder: localize("stonetop.relmap.chips.imagePlaceholder"),
-					browse: localize("stonetop.relmap.chips.browse"),
-					canBrowse: game.user?.can?.("FILES_BROWSE") !== false,
-				},
-			},
+			// EVERY WORD ON THE FOUR BARS OVER THE BOARD, shared with the Scene's (relmap/relmap-bar-words.js).
+			...barWords({ pull: getPull() }),
 			// ⚠ THE VISIBLE NAMES ONLY. What each of these two can actually do, and what it would
 			// take back, is written onto the elements by `_paintHistory` — the history is this
 			// reader's own and is not part of the document a render was built from. They come up
@@ -936,97 +810,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// so what a render supplies for them is the name they answer to while they are off.
 			undoNothing: localize("stonetop.relmap.history.backNothing"),
 			redoNothing: localize("stonetop.relmap.history.forwardNothing"),
-			// ⚠ THE TIE BAR'S SHELL, AND ONLY ITS SHELL. Everything about it that depends on WHICH
-			// line is open -- which colour the chooser shows, what the two arrow buttons are called, which
-			// way they point -- is written by `RelmapTieBar` when it opens, because a render knows
-			// nothing about a line the reader has not clicked yet. What is settled here is the part
-			// that never changes: the eight colours to choose between, the two kinds of stroke, and the
-			// field.
-			maxLength: RELMAP_LABEL_MAX,
-			labelField: localize("stonetop.relmap.labelField"),
-			// The writing box's prompt. It stays while the box is focused (the stylesheet says why),
-			// because it is what tells a reader that clicking a line lets them write on it.
-			labelHint: localize("stonetop.relmap.labelHint"),
-			inkLabel: localize("stonetop.relmap.inkField"),
-			dirLabel: localize("stonetop.relmap.dirField"),
-			dashLabel: localize("stonetop.relmap.dashField"),
-			inks: RELMAP_INKS.map(key => ({ key, name: localize(`stonetop.relmap.inks.${key}`) })),
-			// The word the bar puts beside its disc, and its spoken name. A PATTERN and not a
-			// finished phrase: which colour it names changes with every line the reader clicks, and
-			// `RelmapTieBar` has no i18n in it to build one with -- see `_said` there.
-			inkNamed: localize("stonetop.relmap.inkNamed"),
-			// THE REST OF THE WHEEL, under the eight: forty colours nobody named, each stored and
-			// drawn as exactly what a hex typed into the picker is. See `RELMAP_INK_PRESETS`, which
-			// says why they are frozen hexes and what a preset costs against one of the eight.
-			//
-			// ⚠ NAMED HERE AND NOWHERE ELSE. `RelmapTieBar` has no i18n in it, so a swatch's name has
-			// to arrive on the swatch -- and these need one more than anything else in this window
-			// does, because the words came off the discs when this became a grid, and a tooltip
-			// reading "#0c6d78" is not a name to anybody choosing by reading.
-			inkPresets: RELMAP_INK_PRESETS.map(({ key, hex }) => ({
-				hex, name: localize(`stonetop.relmap.inkPresets.${key}`),
-			})),
-			// How wide the palette is laid out, which is the ARROW KEYS as much as the stylesheet:
-			// Up and Down step by a row, and this is what a row is. See `RELMAP_INK_ACROSS`.
-			inkAcross: RELMAP_INK_ACROSS,
-			// THE LAST ROW OF THE PALETTE, and deliberately NOT part of `RELMAP_INKS`: that is the
-			// eight this system ships and a test holds it to the eight the stylesheet paints. These
-			// are the colours the table has typed for itself on THIS board, which the bar fills in
-			// from `inksInUse` -- so what the render supplies is the empty slots and the words.
-			inkCustomSlots: [...Array(RELMAP_INK_ACROSS).keys()],
-			inkCustomHeading: localize("stonetop.relmap.inkCustomHeading"),
-			inkCustomNamed: localize("stonetop.relmap.inkCustomNamed"),
-			inkCustomField: localize("stonetop.relmap.inkCustomField"),
-			// From `RELMAP_DIRS` and not four buttons written out by hand, which is what the ink and
-			// dash groups beside it already do: a direction the store knows and the template does not
-			// is a stored answer with no button, and `markChosen` carries a defensive branch for
-			// exactly that drift. The two one-way icons are rewritten on open from where the faces
-			// actually sit -- see `_nameDirs` -- so these are only what they are BUILT with.
-			dirs: RELMAP_DIRS.map(key => ({
-				key, icon: TIE_DIR_ICONS[key], name: localize(`stonetop.relmap.dirs.${key}`),
-			})),
-			// No icon: each of these DRAWS the line it means, from the stylesheet. See the template,
-			// and `--st-relmap-dotted` / `--st-relmap-dashed` for the patterns they are drawn with.
-			//
-			// ⚠ THE ORDER IS `RELMAP_DASHES`' OWN and is read down the panel: whole, broken, barely.
-			// A third answer is what turned this row of presses into a chooser -- three 26px squares
-			// on a strip that floats over the drawing is a third of the bar spent on the question a
-			// table asks least, and the panel costs the width only while it is open.
-			dashes: RELMAP_DASHES.map(key => ({
-				key, name: localize(`stonetop.relmap.dashes.${key}`),
-			})),
-			// The spoken name of whichever stroke the open line has, as a PATTERN: which one that is
-			// changes with every line the reader clicks, and `RelmapTieBar` has no i18n in it to
-			// build a phrase with. The colour's trigger is given its own the same way -- see `_said`.
-			dashNamed: localize("stonetop.relmap.dashNamed"),
-			// HOW BIG THE WRITING IS, from `RELMAP_SIZES` and not five rows written out by hand, for
-			// the reason the inks and the strokes are: a step the store would keep and the template
-			// does not offer is an answer a reader can be looking at and cannot choose.
-			//
-			// ⚠ THE VALUE IS THE NUMBER ITSELF, in board pixels, and it is the same number twice
-			// over: the row is marked by it and the sample in that row is SET in it, so what a
-			// reader is choosing between is what they are looking at.
-			sizeLabel: localize("stonetop.relmap.sizeField"),
-			sizes: RELMAP_SIZES.map(({ key, px }) => ({
-				px, name: localize(`stonetop.relmap.sizes.${key}`),
-			})),
-			// The spoken name of whichever size the open line is set in, as a PATTERN, exactly as
-			// the colour and the stroke are given theirs. See `_said` in the bar.
-			sizeNamed: localize("stonetop.relmap.sizeNamed"),
-			// What the trigger shows before a line has been clicked. The bar rewrites it on every
-			// open; this is here so the first paint is a number rather than a hole.
-			sizeBase: RELMAP_CAPTION_PX,
-			// The bounds on a size somebody types, said to the browser as well so the spinner cannot
-			// walk out of them. `readSize` is still what holds a TYPED number to them: an input's
-			// `min` is a hint to the control, not a promise about its value.
-			sizeMin: RELMAP_SIZE_MIN,
-			sizeMax: RELMAP_SIZE_MAX,
-			sizeOwnLabel: localize("stonetop.relmap.sizeOwnLabel"),
-			sizeOwnField: localize("stonetop.relmap.sizeOwnField"),
-			tie: {
-				label: localize("stonetop.relmap.tie.label"),
-				rub: localize("stonetop.relmap.tie.rub"),
-			},
 			labelsLabel: localize("stonetop.relmap.hideLabels"),
 			labelsHint: localize("stonetop.relmap.hideLabelsHint"),
 			// ── The three dials on the footer ──────────────────────────────────────────
@@ -1124,7 +907,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const stored = graph ?? this._withLanding(readGraph(this.boardDoc));
 		// A PERSON'S LABEL OR CHIPS BEING CHANGED IN THEIR BAR are drawn as changed, on every pass that
 		// paints or measures the board, so the outlines and the gaps agree with the words shown.
-		const whole = this._withPersonDraft(stored);
+		const whole = this._person.overlay(stored);
 		return {
 			graph: whole,
 			// The board without that change, for the bar to measure what it has changed against.
@@ -1540,10 +1323,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._groupBar = null;
 		this._personBar = null;
 		// The person bar's unsaved change went with the bar: the board this render drew it on is put back.
-		if (this._personDraft) {
-			this._personDraft = null;
-			this._paintPersonDraft();
-		}
+		this._person.clear();
 
 		// Adopted BEFORE the early return. Left until after it, a render that somehow produced no
 		// viewport would leave this pointing at the PREVIOUS render, and the next live update would
@@ -1597,27 +1377,11 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._paintCaptionZoom(this._surface);
 
 		// AFTER the surface, which it asks for its numbers, and after the board, which it marks.
+		// What a field writes, what is said and the chips' library are every view's alike (`_edits`).
 		this._tieBar = new RelmapTieBar(root, {
+			...this._edits.tie,
 			surface: () => this._surface,
 			tieAt: id => this._tieAt(id),
-			// ONE STEP FOR A BURST OF TYPING, keyed by the line. The bar writes within a breath of
-			// the last keystroke, so a caption typed out in full is half a dozen writes; recorded
-			// separately they would fill the history and take six presses to undo.
-			//
-			// ⚠ AND THE PEN IS PICKED UP ON THE WAY PAST. A colour, a stroke or a caption size
-			// chosen here is what the NEXT line drawn on this map is born in; nothing already on
-			// the board moves. Caught here rather than inside the bar because the bar is a DOM
-			// component with no globals and no documents in it -- the same reason `onNudged` is a
-			// handler rather than a notification raised there -- and because this is the one place
-			// every route to those three passes through: the swatches, the five size steps, the hex
-			// field, the number field, and the flush that a closing bar makes. See `_rememberPen`.
-			onField: (id, fields) => {
-				this._rememberPen(fields);
-				return this._write(edgePatch(id, fields), {
-					label: localize("stonetop.relmap.history.editedLink"), coalesce: `edge:${id}`,
-					onto: { kind: "edges", id },
-				});
-			},
 			// THE KEYSTROKES THEMSELVES, WHICH ARE NOT A WRITE. What the reader is typing goes on
 			// the line, here, at once -- while the write above still waits out its delay so the
 			// table is not repainted per letter.
@@ -1625,21 +1389,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// AND RUBBED OUT FROM THE SAME BAR, which is the one thing the window that used to open
 			// here did that a table does mid-sentence. No confirm: see the button in the template.
 			onRub: id => this._rubOutLink(id),
-			// ⚠ SAID OUT LOUD WHEN A CHOSEN COLOUR HAD TO BE MOVED. A colour quietly swapped for a
-			// different one is the board lying about what the reader chose; a colour refused is the
-			// choice taken away and nothing given back. So it is deepened, used, and reported -- and
-			// the notice NAMES the colour that was actually used, so somebody who wanted that exact
-			// hex knows at once that they have not got it, and why. See `deepenInk`.
-			onNudged: (chose, used) => notifyNear(this, "info",
-				format("stonetop.relmap.inkDeepened", { chose, used }),
-			),
-			// ⚠ THE COLOURS ALREADY ON THIS BOARD, READ OFF THE BOARD. Not a list remembered per
-			// reader in a setting: a table that has settled on one particular purple wants that
-			// purple on the next line too, and every client at that table wants the same offer --
-			// which is exactly what the map itself already says, with nothing stored to say it
-			// twice. It also stays true by itself: a colour the table stops using stops being
-			// offered, because the lines drawn in it are gone.
-			inksInUse: () => this._inksInUse(),
 			// THE BOARD'S MARKUP IS THE WINDOW'S, and this is the fourth mark a repaint has to put
 			// back, beside the lit web, the caption mode and the history buttons.
 			onPicked: id => this._paintPickedLine(id),
@@ -1648,49 +1397,25 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 		// AND THE GROUP'S BAR, beside it. Only one of the two is ever up: see `_bars`.
 		this._groupBar = new RelmapGroupBar(root, {
+			...this._edits.group,
 			surface: () => this._surface,
 			groupAt: id => this._groupAt(id),
-			// ONE STEP FOR A BURST, keyed by the group, as the tie bar keys its writes by the line.
-			onField: (id, fields) => this._write(groupPatch(id, fields), {
-				label: localize("stonetop.relmap.history.editedGroup"), coalesce: `group:${id}`,
-				onto: { kind: "groups", id },
-			}),
 			onMembers: (id, way) => this._regroup(id, way),
 			onDrop: id => this._dropGroup(id),
 			onPicked: id => this._paintPickedGroup(id),
 			selected: () => this._selected,
-			// The tie bar's notice, naming the outline rather than a line. See `deepenInk`.
-			onNudged: (chose, used) => notifyNear(this, "info",
-				format("stonetop.relmap.groups.inkDeepened", { chose, used }),
-			),
 			canEdit: () => this.canEdit,
 		});
 
 		// AND THE LABEL UNDER A PERSON'S NAME, its side, italics and chips: shown on the board as they are
 		// changed, and written as one step on Save.
 		this._personBar = new RelmapPersonBar(root, {
+			...this._edits.person,
 			surface: () => this._surface,
 			personAt: id => this._personAt(id),
 			onPreview: (id, change) => this._previewPerson(id, change),
 			onSave: (id, change) => this._savePerson(id, change),
 			canEdit: () => this.canEdit,
-			// AND THEIR CHIPS: the menu's list, what a new chip is, and the question a Delete asks.
-			library: () => chipLibrary(readGraph(this.boardDoc), { doc: this.boardDoc }),
-			onNewChip: def => this._newChip(def),
-			// A new label starts in the italics the last one saved on this board had.
-			italicDefault: () => labelItalicFor(this.entry),
-			onDropChip: chipId => this._dropChip(chipId),
-			onNudged: (chose, used) => notifyNear(this, "info",
-				format("stonetop.relmap.chips.inkDeepened", { chose, used }),
-			),
-			onNeedName: () => notifyNear(this, "warn", localize("stonetop.relmap.chips.needName")),
-			// AN ICON OF THE TABLE'S OWN: core's file browser, and what is said when a path will not do.
-			// Asked each time the form opens and on the press, since the right can change under an open board.
-			onBrowseImage: (current, pick) => this._browseChipImage(current, pick),
-			canBrowse: () => game.user?.can?.("FILES_BROWSE") !== false,
-			onBadImage: why => notifyNear(this, "warn",
-				format(CHIP_IMAGE_SAID[why] ?? "stonetop.relmap.chips.imageBad", { max: RELMAP_CHIP_IMAGE_MAX }),
-			),
 		});
 
 		this._teardownDrag = wireRelmapDrag(root, {
@@ -2042,20 +1767,19 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// whole cost of a repaint's first step spent on a question the paint already answers. Somebody
 		// in the document and not yet in the paint has a repaint already coming, which reads the actor
 		// fresh. Read off the document only before anything has been painted.
-		const onBoard = actor => {
+		const shown = actor => {
 			const uuid = actor?.uuid;
 			if (!uuid || !(this.rendered || this._isMidRender())) return false;
-			const graph = this._drawn?.graph ?? readGraph(this.boardDoc);
-			return Object.values(graph?.nodes ?? {}).some(node => node.uuid === uuid);
+			return onBoard(this._drawn?.graph ?? readGraph(this.boardDoc), uuid);
 		};
 		on("updateActor", (actor, changed) => {
 			if (!changedFace(changed)) return;
-			if (onBoard(actor)) repaint();
+			if (shown(actor)) repaint();
 		});
 		// Deleted, the face goes to its dashed "no longer in this world" look; restored by an undo, it
 		// comes back. Both are the same question about who is on the board.
-		on("deleteActor", actor => { if (onBoard(actor)) repaint(); });
-		on("createActor", actor => { if (onBoard(actor)) repaint(); });
+		on("deleteActor", actor => { if (shown(actor)) repaint(); });
+		on("createActor", actor => { if (shown(actor)) repaint(); });
 		// The chips' face has loaded (utils/relmap-chip-measure.js): the pills were packed by the
 		// per-character table until now, and are packed again in the face they are drawn in.
 		on(RELMAP_CHIP_FACE_HOOK, repaint);
@@ -3250,32 +2974,15 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 
 	/**
-	 * The window's one "are you sure", asked twice: dropping a board, and taking somebody off one.
-	 *
-	 * ONE SHELL, because both are the same question, asked through the system's own confirm
-	 * (utils/ask-with-buttons.js#confirmOutcome), which keeps the parts that must not drift: the
-	 * themed classes that give the dialog our chrome at all, and a dismissed window meaning "no"
-	 * instead of throwing. The buttons NAME the outcome rather than answering a question the reader
-	 * has to hold in their head, and the affirmative one is first, which is this system's order
-	 * everywhere. Enter presses it, as it always has here.
-	 *
-	 * `danger` wears the destructive skin (styles/stonetop.css), which is for dropping a board: that
-	 * destroys work nobody can get back, while removing a person is undoable and so is not red.
+	 * The window's one "are you sure", asked for dropping a board, taking somebody off one, and deleting
+	 * a chip: the map's own question (utils/reader-asks.js#confirmDialog), shared with its Scene. A seam
+	 * of the window's own, so a test can answer it.
 	 *
 	 * @param {{title: string, body: string, confirm: string, cancel: string, danger?: boolean}} q
 	 * @returns {Promise<boolean>} Whether the reader pressed the affirmative button.
 	 */
-	async _confirm({ title, body, confirm, cancel, danger = false }) {
-		const go = await confirmOutcome({
-			title,
-			content: `<p>${escHtml(body)}</p>`,
-			yes: { label: confirm, ...(danger ? { className: "stonetop-dialog-btn--danger" } : {}) },
-			no: { label: cancel },
-			defaultYes: true,
-			// Where the reader is working: a map popped out onto a second screen asks there.
-			here: true,
-		});
-		return go === true;
+	_confirm(q) {
+		return confirmDialog(q);
 	}
 
 	/**
@@ -3627,7 +3334,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// step). Asked of the board the write is about to land on, in the same breath.
 		// A write about SEVERAL (`ids`, a group moved together) is refused the same way if any one of
 		// them has gone; `_moveNodes` leaves the missing out before it asks, so this is a rail.
-		if (onto && !(onto.ids ?? [onto.id]).every(id => graph[onto.kind]?.[id])) {
+		if (ontoGone(graph, onto)) {
 			// ⚠ AND THE REPAINT THAT TOOK THEM OFF IS LET THROUGH. It was most likely held back by this very
 			// write (a bar holding words counts as busy), and nothing else would flush it until the focus
 			// left the board: the gone face and its open bar stood there, refusing every keystroke.
@@ -3652,30 +3359,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			else this.reportWriteFailure(localize("stonetop.relmap.noun"), err);
 			return false;
 		}
-	}
-
-	/**
-	 * PICK UP THE PEN A READER JUST DREW WITH, so the next line on this map starts in it.
-	 *
-	 * ⚠ TWO RECORDS AND THEY ARE NOT THE SAME RECORD, which is the whole of why this is a method
-	 * with a name rather than two lines in a closure.
-	 *
-	 *  • THE MAP'S, and it is what actually decides: the colour, the stroke and the caption size a
-	 *    new line is born in, shared by everybody editing that map, exactly as the table asked. It
-	 *    reads what is there before writing, so an unchanged choice -- most presses, the choosers
-	 *    being painted on every open of the bar -- broadcasts nothing. See relmap/relmap-pen.js.
-	 *  • THIS READER'S OWN SIZE, still, and it is not redundant. That one is flat across every
-	 *    world (relmap/relmap-size.js), so it is what a reader on a screen magnifier carries onto a
-	 *    map nobody has set a size on yet. `penFor` is where the two meet, and the map wins the
-	 *    moment anybody at the table has an answer.
-	 *
-	 * NEITHER IS AWAITED and neither may hold the line up. The write the reader is actually watching
-	 * is the one to the line itself, and a pen that failed to stick is not worth a word over a
-	 * colour that landed.
-	 */
-	_rememberPen(fields) {
-		rememberPen(this.entry, fields);
-		if ("size" in (fields ?? {})) rememberSize(fields.size);
 	}
 
 	// ── Taking a change back ────────────────────────────────────────
@@ -4444,33 +4127,25 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (this._forces) return this._placeInForces(moves);
 		const doc = this.boardDoc;
 		const graph = doc ? readGraph(doc) : null;
-		const here = graph?.nodes ?? {};
-		let patch = null;
-		const ids = [];
+		// Who is still here, each held to reach (`movesPatch`, shared with a Scene's Keep).
+		const moved = movesPatch(graph, moves);
+		if (!moved) return false;
 		const landing = this._landingNudge;
-		const spots = [];
-		for (const [id, at] of Object.entries(moves ?? {})) {
-			if (!here[id]) continue;
-			// Reach and not the sheet: see `RELMAP_REACH_MIN`. The same rule `nodePatch` holds it
-			// to, applied here first so what is painted is what is about to be stored.
-			const spot = { x: clampReach(at?.x), y: clampReach(at?.y) };
+		for (const [id, spot] of moved.spots) {
 			// ⚠ PAINTED HERE, BEFORE THE AWAIT -- see the paragraph above `_moveNode` for why.
 			this._paintNodeAt(id, spot);
-			patch = { ...patch, ...nodePatch(id, spot) };
-			ids.push(id);
 			// HELD AS LANDING until the server has it, a drag's drop as much as an arrow key's: see
 			// `_withLanding`. Let go only where no later move has replaced it since.
 			landing.set(id, spot);
-			spots.push([id, spot]);
 		}
-		if (!ids.length) return false;
+		const { ids } = moved;
 		const label = said || (ids.length === 1
 			? localize("stonetop.relmap.history.moved")
 			: format("stonetop.relmap.history.movedMany", { count: ids.length }));
 		try {
-			return await this._write(patch, { label, coalesce, onto: { kind: "nodes", ids }, graph, onFail });
+			return await this._write(moved.patch, { label, coalesce, onto: { kind: "nodes", ids }, graph, onFail });
 		} finally {
-			for (const [id, spot] of spots) if (landing.get(id) === spot) landing.delete(id);
+			for (const [id, spot] of moved.spots) if (landing.get(id) === spot) landing.delete(id);
 		}
 	}
 
@@ -4585,85 +4260,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 		return false;
 	}
 
-	/**
-	 * The colours of the table's own that this board is already drawn in, most-used first.
-	 *
-	 * ⚠ READ OFF THE GRAPH AND NOT OFF `_drawn`, which is the one place in this window that says
-	 * so. Every other question the bar asks is about the board IN FRONT OF THE READER -- where a
-	 * line's middle is, which of two faces is on the left. This one is about the MAP: with the
-	 * pulled-in lines put away, `_drawn` would offer only the colours of what is still showing, and
-	 * the reader would find their purple missing for a reason nothing on screen explains.
-	 *
-	 * MOST-USED FIRST, so a board where one colour means "owes money" and another was tried once
-	 * offers the first of them first. Ties keep the order the lines were drawn in, which is stable
-	 * across clients: `Object.values` walks a graph's edges in insertion order, and every client
-	 * reads the same stored object.
-	 *
-	 * GROUPS COUNT TOO, after the lines: an outline drawn in the table's purple is that purple on
-	 * this map as much as a line is, and the next line wanting to match it should find it offered.
-	 */
-	_inksInUse() {
-		const graph = readGraph(this.boardDoc);
-		const inked = [...Object.values(graph?.edges ?? {}), ...Object.values(graph?.groups ?? {})];
-		const counted = new Map();
-		for (const edge of inked) {
-			const hex = normalizeHex(edge?.ink);
-			if (hex) counted.set(hex, (counted.get(hex) ?? 0) + 1);
-		}
-		// `sort` is stable, so equal counts come out in the order they were first met.
-		return [...counted.entries()].sort((a, b) => b[1] - a[1]).map(([hex]) => hex);
-	}
-
-	/**
-	 * One line as the bar needs it: what it stores, who it joins, and where to float.
-	 *
-	 * ⚠ ASKED OF THE BOARD IN FRONT OF THE READER, not of the document. Where a line's middle is
-	 * depends on the bow the geometry gave it and on how far its pair was fanned apart, and neither
-	 * of those is in the stored coordinates -- a bar placed from the document would float beside the
-	 * stroke rather than over it. `_drawn` is the geometry the last paint actually used.
-	 *
-	 * NULL FOR A LINE THAT IS NOT DRAWN, which is how the bar learns to let go: somebody else
-	 * rubbing it out, or the reader putting the pulled-in lines away.
-	 */
+	/** One line as the bar needs it (`tieInfo`), asked of the last paint (`_drawn`), never of the document. */
 	_tieAt(id) {
-		const shape = this._drawn?.shapes?.get(id);
-		const graph = this._drawn?.graph;
-		const edge = graph?.edges?.[id];
-		if (!shape || !edge) return null;
-		// The caption where there is one, and the honest middle of the stroke where there is not.
-		// See `edgeShapes`, which works both out from one curve.
-		const at = shape.anchor ?? shape.mid;
-		if (!at) return null;
-		const from = graph.nodes[edge.a];
-		const to = graph.nodes[edge.b];
-		// Live names, as the faces show them: a renamed actor's old name on the arrows read as somebody else.
-		const names = { a: from ? this._nameOf(graph, edge.a) : "", b: to ? this._nameOf(graph, edge.b) : "" };
-		return {
-			edge,
-			// `x` is what decides which way the two one-way arrows point, and it is the SEAT this
-			// view gave them rather than the stored one, for the reason above.
-			from: { name: names.a, x: from?.x ?? 0 },
-			to: { name: names.b, x: to?.x ?? 0 },
-			// The arrow buttons in the two people's own names. A tie set the wrong way round is
-			// invisible in the writing and glaring on the board, and "which end did I draw from" is
-			// not a thing anybody remembers -- the same reasoning the dialog's family-tie options
-			// are named under.
-			// Keyed by the four answers themselves (`RELMAP_DIRS`), which is what the buttons carry and
-			// what the bar reads: a second set of names re-keyed on arrival was two vocabularies for one
-			// four-valued enum.
-			said: {
-				none: localize("stonetop.relmap.dirs.none"),
-				both: localize("stonetop.relmap.dirs.both"),
-				"a-b": format("stonetop.relmap.dirToward", { name: names.b }),
-				"b-a": format("stonetop.relmap.dirToward", { name: names.a }),
-			},
-			at,
-			// WHERE THE WHOLE STROKE RUNS, and not only where its middle is. `at` is one point, and one
-			// point cannot tell the bar which way the line leaves it: a near-vertical link has its top
-			// half directly above its own middle, so a bar seated "above the middle" sits across it.
-			// Handed over as the drawn curve for the bar to walk. See `place`.
-			curve: shape.curve ?? null,
-		};
+		return tieInfo(this._drawn?.graph, this._drawn?.shapes?.get(id), id, (graph, who) => this._nameOf(graph, who));
 	}
 
 	/**
@@ -4695,20 +4294,12 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const doc = this.boardDoc;
 		const graph = readGraph(doc);
 		if (!graph.nodes[a] || !graph.nodes[b]) return;
-		const id = foundry.utils.randomID();
-		// ⚠ IN THE PEN THIS MAP IS BEING DRAWN WITH, which is the one thing about a new line that
-		// is not the shipped default: its colour, its stroke and its caption size are whichever were
-		// last chosen on this map, by anybody at the table. A table that has settled on dotted plum
-		// for the rumours would otherwise get slate and solid on every line and have to say it again
-		// on the bar afterwards, on a board where six lines are drawn while they talk. See
-		// relmap/relmap-pen.js, which is also where the one field NOT remembered -- which way the
-		// line is read -- is argued out.
-		//
-		// The shipped defaults on a map nobody has chosen anything on, which is `addEdgePatch`'s own
-		// answer and every line ever drawn before this existed. The size this READER last asked for
-		// is the seed for that case alone; `penFor` says why it still gets a say.
-		const pen = penFor(this.entry, { size: getLastSize() });
-		const written = await this._write(addEdgePatch(id, { a, b, ...pen }), {
+		// ⚠ IN THE PEN THIS MAP IS BEING DRAWN WITH, which is the one thing about a new line that is not the
+		// shipped default. See `linkFor`, shared with the Scene, and relmap/relmap-pen.js.
+		const link = linkFor(this.entry, graph, a, b);
+		if (!link) return;
+		const { id } = link;
+		const written = await this._write(link.patch, {
 			announce: format("stonetop.relmap.linked", {
 				a: this._nameOf(graph, a), b: this._nameOf(graph, b),
 			}),
@@ -4786,35 +4377,18 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	_personAt(id) {
 		const graph = this._drawn?.graph;
-		const painted = graph?.nodes?.[id];
-		const board = this._drawn?.board;
-		if (!painted || !board?.height) return null;
-		// ⚠ THE PERSON AS STORED, NOT AS PAINTED: the paint carries the bar's own unsaved change
-		// (`_withPersonDraft`), and a bar that took that for the stored person would think nothing changed.
-		const stored = this._drawn?.stored ?? graph;
-		const node = stored?.nodes?.[id] ?? painted;
-		// WHERE THEY STAND NOW, an arrow-key nudge not yet written (or not yet back) included: read off
-		// the paint alone, Enter on a label just after a nudge opened the bar where they had been.
-		const spot = this._nodeAt(id, graph) ?? painted;
-		// Under the name as the reader has it sized (`personReach`), which is where the label is drawn;
-		// for somebody whose words stand over or beside the face, just under the face itself. By the
-		// STORED side, so the bar stays put while the reader tries the sides in it.
-		const below = (node.side ?? RELMAP_SIDE_DEFAULT) === RELMAP_SIDE_DEFAULT;
-		const drop = below ? personReach(this._drawn?.scales?.name).subTop : RELMAP_NODE_PX / 2 + 4;
-		return {
-			node,
-			at: { left: spot.x, top: spot.y + (drop / board.height) * 100 },
-			// The top of the face, for a bar with no room below it to sit above the person instead.
-			lift: { left: spot.x, top: spot.y - (RELMAP_NODE_PX / 2 / board.height) * 100 },
-			// What a screen reader hears the bar called: WHOSE label it is, by the name as painted.
-			label: format("stonetop.relmap.subtitle.bar", { name: this._nameOf(graph, id) }),
-			// And the title over the bar: "Label for Lord Elroy".
-			title: format("stonetop.relmap.subtitle.title", { name: this._nameOf(graph, id) }),
-			// The chips they wear as painted, the bar's change included, in the order the board draws them.
-			chips: chipsWorn(painted, graph),
-			// The chips this board has as stored: the ones the bar's Delete can reach.
-			boardChips: Object.keys(stored?.chips ?? {}),
-		};
+		if (!graph?.nodes?.[id]) return null;
+		return personInfo({
+			id,
+			painted: graph,
+			stored: this._drawn?.stored,
+			// WHERE THEY STAND NOW, an arrow-key nudge not yet written (or not yet back) included: read off
+			// the paint alone, Enter on a label just after a nudge opened the bar where they had been.
+			spot: this._nodeAt(id, graph),
+			board: this._drawn?.board,
+			nameScale: this._drawn?.scales?.name,
+			nameOf: (painted, who) => this._nameOf(painted, who),
+		});
 	}
 
 	// ── Chips ("Dead", "Noble") ─────────────────────────────────────
@@ -4823,78 +4397,34 @@ export class RelationshipMapWindow extends StonetopDialog {
 	// changed in the person bar, shown at once and written with the label on its Save (`_savePerson`).
 
 	/**
-	 * What a new chip named in the chip form is: the chip already called that anywhere, or a new one.
-	 * Two "Noble"s would be one chip twice in the menu.
+	 * WHAT THE PERSON BAR IS CHANGING AND HAS NOT SAVED, painted over the stored map for this reader
+	 * alone, and the one SAVED and not yet back from the server, held on the board until it is so the
+	 * board does not flash back. Shared with a Scene's person bar (relmap/relmap-edits.js). Made on
+	 * first use.
 	 */
-	_newChip(def) {
-		const named = def.name.toLocaleLowerCase();
-		const twin = chipLibrary(readGraph(this.boardDoc), { doc: this.boardDoc })
-			.find(chip => chip.name.toLocaleLowerCase() === named);
-		if (!twin) return { id: foundry.utils.randomID(), ...def };
-		// The reader chose a colour and an icon for a chip that turns out to exist already: say so,
-		// or the form closing on a different-looking chip reads as their choice being ignored.
-		if ((twin.ink ?? "") !== (def.ink ?? "") || (twin.icon ?? "") !== (def.icon ?? "")) {
-			notifyNear(this, "info", format("stonetop.relmap.chips.usedTwin", { chip: twin.name }));
-		}
-		return { id: twin.id, name: twin.name, icon: twin.icon, ink: twin.ink };
+	get _person() {
+		return this._personHeld ??= new PersonDraft(() => this._paintPersonDraft());
 	}
 
-	/**
-	 * Ask whether to delete a chip, saying how far it reaches. Nothing is written: the person bar shows
-	 * it gone and `_savePerson` deletes it, off everybody on this board (undoable) and off every other
-	 * board that has it (not). False when the reader thought better of it.
-	 */
-	async _dropChip(chipId) {
-		const graph = readGraph(this.boardDoc);
-		const chip = graph.chips[chipId];
-		if (!chip) return false;
-		const elsewhere = chipElsewhere(chipId, { doc: this.boardDoc });
-		const body = [format("stonetop.relmap.chips.deleteBody", { chip: chip.name })];
-		if (elsewhere) body.push(format("stonetop.relmap.chips.deleteElsewhere", { count: elsewhere }));
-		const go = await this._confirm({
-			title: format("stonetop.relmap.chips.deleteTitle", { chip: chip.name }),
-			body: body.join(" "),
-			confirm: localize("stonetop.relmap.chips.deleteYes"),
-			cancel: localize("stonetop.relmap.chips.cancel"),
-			danger: elsewhere > 0,
+	/** What every view's bars are told alike: what a field writes, what is said, the chips' library. */
+	get _edits() {
+		return this._barEdits ??= barHandlers({
+			doc: () => this.boardDoc,
+			entry: () => this.entry,
+			write: (patch, opts) => this._write(patch, opts),
+			near: this,
+			confirm: q => this._confirm(q),
+			// Core's file browser, in the browser window the reader is working in.
+			where: () => hereRenderOptions(),
 		});
-		return !!go;
-	}
-
-	/**
-	 * Core's file browser, for a chip's own icon: opened on `current` (or where it was last), in the
-	 * browser window the reader is working in, and `pick` told the path chosen. Nothing is written: the
-	 * chip form takes the path as if it had been typed.
-	 *
-	 * Browsed BEFORE it is drawn, so it can be drawn where the reader is: core's `render` browses first
-	 * for a picker that has not, and draws it in the main window, whatever it was asked.
-	 */
-	async _browseChipImage(current, pick) {
-		const FilePicker = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-		if (!FilePicker) return;
-		// The bar asks first and hides its button; said here too, for a right taken away in between.
-		if (game.user?.can?.("FILES_BROWSE") === false) {
-			notifyNear(this, "warn", localize("stonetop.relmap.chips.browseGone"));
-			return;
-		}
-		const where = hereRenderOptions();
-		const picker = new FilePicker({ type: "image", current: current ?? "", callback: path => pick(path) });
-		try {
-			await picker.browse(undefined, { render: false });
-			await picker.render({ force: true, ...where });
-		} catch (err) {
-			console.warn("Stonetop | relationship map: could not open the file browser", err);
-		}
 	}
 
 	/**
 	 * THE PERSON BAR'S CHANGE, SHOWN AND NOT WRITTEN: the board is repainted with it laid over the
-	 * stored board (`_withPersonDraft`), for this reader alone. Null puts the board back as stored.
+	 * stored map (`PersonDraft#overlay`), for this reader alone. Null puts the board back as stored.
 	 */
 	_previewPerson(id, change) {
-		if (!change && !this._personDraft) return;
-		this._personDraft = change && id ? { id, change } : null;
-		this._paintPersonDraft();
+		this._person.preview(id, change);
 	}
 
 	/**
@@ -4918,75 +4448,16 @@ export class RelationshipMapWindow extends StonetopDialog {
 		}, 0);
 	}
 
-	/** The board with the person bar's change on it: one saved and on its way first, then the open one. */
-	_withPersonDraft(graph) {
-		let out = graph;
-		for (const draft of [this._landingPerson, this._personDraft]) {
-			if (draft) out = withPersonChange(out, draft.id, draft.change);
-		}
-		return out;
-	}
-
 	/**
 	 * The person bar's Save: the label, the side, the italics and the chips, as ONE write and one step of
 	 * the undo. Never folded into the step before it: each Save is a change the reader chose to make.
 	 * A chip changed here is then changed on every other board that has it, which is not undone.
 	 *
-	 * ⚠ HELD ON THE BOARD UNTIL IT LANDS (`_landingPerson`): the bar lets its change go as it closes,
+	 * ⚠ HELD ON THE BOARD UNTIL IT LANDS (`PersonDraft#save`): the bar lets its change go as it closes,
 	 * and the board would otherwise flash back to the old label until the server answered.
 	 */
 	async _savePerson(id, change) {
-		if (!change) return false;
-		const graph = readGraph(this.boardDoc);
-		const { fields = {}, wear = [], off = [], defs = {}, drop = [] } = change;
-		const patch = {};
-		if (Object.keys(fields).length) Object.assign(patch, nodePatch(id, fields) ?? {});
-		if (off.length) Object.assign(patch, nodeChipsPatch(id, [], off) ?? {});
-		// A chip deleted: its definition and everybody's leaf for it, on this board.
-		const dropped = new Set(drop.filter(chipId => graph.chips[chipId]));
-		for (const chipId of dropped) Object.assign(patch, dropChipPatch(graph, chipId) ?? {});
-		const worn = new Set();
-		for (const chip of wear) {
-			// The form's stand-in for a chip with no id yet is never stored: its Save gives it one.
-			if (!chip?.id || chip.id === DRAFT_CHIP_ID || dropped.has(chip.id)) continue;
-			worn.add(chip.id);
-			// Defined on this board as changed, where it has never had it.
-			Object.assign(patch, chipWearPatch(graph, id, { ...chip, ...(defs[chip.id] ?? {}) }) ?? {});
-		}
-		const spread = [];
-		for (const [chipId, def] of Object.entries(defs)) {
-			if (dropped.has(chipId)) continue;
-			if (graph.chips[chipId]) Object.assign(patch, chipPatch(chipId, def) ?? {});
-			else if (!worn.has(chipId)) continue;
-			spread.push([chipId, def]);
-		}
-		// And off every other board that has it, once this one is written.
-		for (const chipId of dropped) spread.push([chipId, null]);
-		if (!Object.keys(patch).length) return false;
-		const label = Object.keys(fields).length ? "editedPerson"
-			: dropped.size ? "droppedChip"
-				: wear.length || off.length ? "editedChips" : "editedChip";
-		const landing = { id, change };
-		this._landingPerson = landing;
-		let written = false;
-		try {
-			written = await this._write(patch, {
-				label: localize(`stonetop.relmap.history.${label}`),
-				onto: { kind: "nodes", id }, graph,
-			});
-		} finally {
-			if (this._landingPerson === landing) {
-				this._landingPerson = null;
-				// Refused or failed, the board goes back to what is stored.
-				if (!written) this._paintPersonDraft();
-			}
-		}
-		if (!written) return false;
-		// THE ITALICS SAVED ARE WHAT THE NEXT NEW LABEL ON THIS BOARD STARTS IN (`labelItalicFor`). Not
-		// awaited, as the line pen is not: it rides alongside the write the reader is looking at.
-		if ("italic" in fields) rememberPen(this.entry, { italic: fields.italic });
-		for (const [chipId, def] of spread) await spreadChip(chipId, def, { doc: this.boardDoc });
-		return written;
+		return this._person.save(this.boardDoc, this.entry, id, change, (patch, opts) => this._write(patch, opts));
 	}
 
 	/** A person's label on the board as painted NOW, for the focus to go back to. Walked, not built. */
@@ -5265,37 +4736,17 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 	/** The Pull dial in the Arrange bar, moved one step, or put back to 100% by its readout. */
 	_stepPull(button) {
-		const step = Number(button?.dataset?.relmapStep) || 0;
-		const now = getPull();
-		const next = rememberPull(step === 0 ? RELMAP_PULL_BASE : now + step * RELMAP_PULL_STEP);
+		const { was, next } = stepPull(Number(button?.dataset?.relmapStep) || 0);
 		this._paintPull(next);
-		if (next === now) return;
+		if (next === was) return;
 		this._announce(format("stonetop.relmap.forces.pullNow", { pct: next }));
 		this._forces?.setPull(next);
-	}
-
-	/** What the Pull dial says and which of its buttons may be pressed, for the template and the painter. */
-	_pullDial(pull = getPull()) {
-		return {
-			pct: pull,
-			atMin: pull <= RELMAP_PULL_MIN,
-			atMax: pull >= RELMAP_PULL_MAX,
-			atBase: pull === RELMAP_PULL_BASE,
-			down: localize("stonetop.relmap.forces.pullDown"),
-			up: localize("stonetop.relmap.forces.pullUp"),
-			now: format("stonetop.relmap.forces.pullNow", { pct: pull }),
-			reset: localize("stonetop.relmap.forces.pullReset"),
-		};
 	}
 
 	/** The Pull dial written onto the bar after a press. */
 	_paintPull(pull = getPull()) {
 		const bar = this._root?.querySelector?.(".stonetop-relmap-forcebar");
-		if (!bar) return;
-		paintDial(bar, "[data-relmap-action='pull']", {
-			pct: pull, min: RELMAP_PULL_MIN, max: RELMAP_PULL_MAX, base: RELMAP_PULL_BASE,
-			now: format("stonetop.relmap.forces.pullNow", { pct: pull }),
-		});
+		if (bar) paintPull(bar, pull);
 	}
 
 	_armLines(on) {
@@ -5353,12 +4804,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	async _makeGroup(ids) {
 		const graph = readGraph(this.boardDoc);
-		const members = [...new Set(ids ?? [])].filter(id => graph.nodes[id]);
-		if (!members.length) return;
-		const worn = new Set(Object.values(graph.groups ?? {}).map(group => group.ink));
-		const ink = RELMAP_INKS.find(key => !worn.has(key)) ?? RELMAP_INKS[0];
-		const id = foundry.utils.randomID();
-		const written = await this._write(addGroupPatch(id, { members, ink }), {
+		const made = groupFor(graph, ids);
+		if (!made) return;
+		const { id, members } = made;
+		const written = await this._write(made.patch, {
 			announce: format("stonetop.relmap.groups.made", { count: members.length }),
 			label: localize("stonetop.relmap.history.grouped"),
 			onto: { kind: "nodes", ids: members },
@@ -5484,28 +4933,34 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// NOT WITH ARRANGE ON: their corners are hidden then, for the reason `_paintTools` gives. Null is
 		// a resize refused, which puts the outline back and writes nothing (`_resizeGroup`).
 		if (this._forces) return null;
-		const shape = this._drawn?.groups?.get(id);
-		const board = this._drawn?.board;
-		if (!shape || !board || !at) return null;
-		const px = spot => ({ x: (spot.x / 100) * board.width, y: (spot.y / 100) * board.height });
-		// The graph as painted, read ONCE: this runs every frame of the drag, and `_nodeAt` without one
-		// normalises the whole board again for every member.
-		const graph = this._drawn.graph ?? readGraph(this.boardDoc);
-		// Never smaller than the biggest of them alone, label and all: see `groupFloor`.
-		const min = groupFloor(shape.members.map(member => graph?.nodes?.[member]));
-		const asked = resizeRect(shape.outline.rect, corner, px({ x: at.left, y: at.top }), { square, min });
-		if (!asked) return null;
-		// HELD TO WHAT WILL BE STORED: the offsets are capped (`readGroupGrow`), and the rectangle who
-		// stays is judged against has to be the one the outline is drawn on once it is let go.
-		const grow = growFor(shape.outline.snug, asked);
-		const rect = grownRect(shape.outline.snug, grow);
-		const staying = [];
-		const leaving = [];
-		for (const member of shape.members) {
-			const spot = this._nodeAt(member, graph);
-			(spot && insideGroupShape(shape.group.shape, rect, px(spot)) ? staying : leaving).push(member);
-		}
-		return { rect, grow, staying, leaving };
+		const state = at ? this._resizeState(id) : null;
+		if (!state) return null;
+		const { board } = state;
+		// The arithmetic is the edit's own (`groupResize`), shared with the Scene. The people's own size is
+		// read off the graph as painted, read ONCE: this runs every frame of the drag.
+		return groupResize(state, id, corner, pxOf(at, board), {
+			square, floorGraph: this._drawn?.graph ?? readGraph(this.boardDoc),
+		});
+	}
+
+	/**
+	 * What one resize is worked out against, gathered ONCE per gesture (`_beginPreview` says why) and
+	 * kept until it ends: the board as STORED, with every portrait the arrow keys have moved and the
+	 * document not yet heard about at its unwritten spot (as `_beginPreview` does, for its reason), and
+	 * every group's outline on it, built exactly as the paint builds them, unnamed chips and all.
+	 *
+	 * Off the document and not `_drawn`, because the drag layer defers repaints: somebody added to
+	 * the group by another player since the last paint is in it, and a second resize started before the
+	 * first one's repaint starts from the shape the first one wrote.
+	 */
+	_resizeState(id) {
+		if (this._resizePreview?.id === id) return this._resizePreview;
+		const plan = this._plan(this._withLanding(readGraph(this.boardDoc), { pending: true }));
+		const state = this._resizePreview = {
+			...groupResizeState(plan.graph, plan.board, { scales: plan.scales, unnamed: localize("stonetop.relmap.groups.unnamed") }),
+			id, parts: null,
+		};
+		return state;
 	}
 
 	/**
@@ -5522,21 +4977,13 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (this._forces) return;
 		const board = this._boardEl();
 		if (!board) return;
-		let preview = this._resizePreview;
-		if (preview?.id !== id) {
-			const plan = this._plan(readGraph(this.boardDoc));
-			preview = this._resizePreview = {
-				id, graph: plan.graph, board: plan.board, scales: plan.scales,
-				within: groupsInside(plan.graph.groups ?? {}), parts: indexGroupParts(board),
-				stored: plan.graph.groups?.[id]?.grow ?? null,
-			};
-		}
+		// The resize's own state (`_resizeState`), the one its arithmetic is worked out against.
+		const preview = this._resizeState(id);
+		preview.parts ??= indexGroupParts(board);
 		const group = preview.graph.groups?.[id];
 		if (!group) return;
-		group.grow = resize?.grow ?? preview.stored;
-		for (const { id: shown, outline } of groupShapes(preview.graph, preview.board, {
-			within: preview.within, wordScale: preview.scales?.word,
-		})) {
+		// The same outlines as a Scene's resize (`groupsResized`), the stored board left as it is.
+		for (const { id: shown, outline } of groupsResized(preview, id, resize)) {
 			redrawGroup(preview.parts.get(shown), shown, outline);
 		}
 		if (!resize) { this._lightGroup(this._litGroup); return; }
@@ -5567,35 +5014,22 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	async _resizeGroup(id, corner, at, { square = false } = {}) {
 		const resize = this._resizeUnder(id, corner, at, { square });
-		if (!resize) return;
+		const state = this._resizePreview;
+		// Measured again against whoever stays, refused where nobody would, and nothing written for a resize
+		// that changes nothing: see `groupResizeWrite`, shared with the Scene.
 		const graph = readGraph(this.boardDoc);
-		const group = graph.groups?.[id];
-		if (!group) return;
-		if (!resize.staying.length) {
+		const write = resize ? groupResizeWrite(state, graph, id, resize) : null;
+		if (!write?.patch) {
+			// Refused, gone or unchanged: the outline goes back to what is stored.
 			this._previewResize(id, null);
 			this._resizePreview = null;
-			this._announce(localize("stonetop.relmap.groups.resizeEmpty"));
+			if (write?.empty) this._announce(localize("stonetop.relmap.groups.resizeEmpty"));
 			return;
 		}
-		let { grow } = resize;
-		if (resize.leaving.length) {
-			const after = foundry.utils.deepClone(graph);
-			after.groups[id].members = Object.fromEntries(resize.staying.map(member => [member, true]));
-			after.groups[id].grow = null;
-			const snug = groupShapes(after, this._drawn.board, {
-				only: new Set([id]), wordScale: this._drawn.scales?.word,
-			}).find(shape => shape.id === id)?.outline?.snug;
-			grow = growFor(snug, resize.rect);
-		}
-		const was = group.grow;
-		const same = Object.keys(grow).every(side => grow[side] === was?.[side]);
-		if (same && !resize.leaving.length) return;
-		await this._write({
-			...(same ? {} : groupPatch(id, { grow })),
-			...(groupMembersPatch(id, [], resize.leaving) ?? {}),
-		}, {
-			announce: resize.leaving.length
-				? format("stonetop.relmap.groups.resizedOut", { count: resize.leaving.length })
+		this._resizePreview = null;
+		await this._write(write.patch, {
+			announce: write.leaving.length
+				? format("stonetop.relmap.groups.resizedOut", { count: write.leaving.length })
 				: "",
 			label: localize("stonetop.relmap.history.resizedGroup"),
 			onto: { kind: "groups", id },
@@ -5810,15 +5244,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	async _addNodeFor(actor, spot) {
-		const id = foundry.utils.randomID();
-		const graph = readGraph(this.boardDoc);
-		// A dead actor arrives wearing the Dead chip, in the same write (relmap/relmap-dead.js).
-		const patch = seatPatch(graph, {
-			[id]: { uuid: actor.uuid, name: actor.name, img: actor.img ?? "", x: spot.left, y: spot.top },
-		}, { resolve: () => actor });
-		return this._write(Object.keys(patch).length ? patch : null, {
+		const seated = personFor(readGraph(this.boardDoc), actor, spot);
+		return this._write(seated?.patch ?? null, {
 			announce: format("stonetop.relmap.added", { name: actor.name }),
-			label: format("stonetop.relmap.history.added", { name: actor.name }),
+			label: seated?.label ?? "",
 		});
 	}
 
@@ -6430,7 +5859,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			const actor = await fromUuid(data.uuid);
 			if (!actor) return;
 			const graph = readGraph(this.boardDoc);
-			if (Object.values(graph.nodes).some(node => node.uuid === actor.uuid)) {
+			if (onBoard(graph, actor.uuid)) {
 				notifyNear(this, "info", format("stonetop.relmap.alreadyHere", { name: actor.name }));
 				return;
 			}
@@ -6551,7 +5980,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._tieBar = null;
 		this._groupBar = null;
 		this._personBar = null;
-		this._personDraft = null;
+		this._person.clear({ repaint: false });
 		this._teardownDrag?.();
 		this._teardownDrag = null;
 		// The two document-level listeners the undo keys need. A closed window that kept them would
@@ -6664,10 +6093,8 @@ function redrawGroup(parts, id, outline) {
  * on (`outline.rect`), which are the box's own corners and four points on an oval's line.
  */
 function gripsOf(id, outline) {
-	const rect = outline?.rect;
-	if (!rect) return [];
-	return Object.entries(RELMAP_GROUP_CORNERS).map(([corner, sides]) => ({
-		id, corner, x: Math.round(rect[sides.x] * 10) / 10, y: Math.round(rect[sides.y] * 10) / 10,
+	return groupCorners(outline?.rect).map(({ corner, x, y }) => ({
+		id, corner, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10,
 	}));
 }
 
