@@ -5978,3 +5978,97 @@ describe("leaving a board with a line just drawn", () => {
 		expect(app._pendingPick).toBe("");
 	});
 });
+describe("popping a map out into a browser window of its own", () => {
+	// An earlier suite replaces `globalThis.game` wholesale and takes `i18n` with it.
+	beforeEach(() => { globalThis.game.i18n = TABLE; });
+
+	const buttonsWith = detached => {
+		const foundryWas = globalThis.foundry;
+		globalThis.foundry = { ...foundryWas, applications: { ...foundryWas?.applications, detached } };
+		const base = vi.spyOn(globalThis.Application.prototype, "_getHeaderButtons")
+			.mockReturnValue([{ label: "Close", class: "close", icon: "fas fa-times", onclick() {} }]);
+		try {
+			return new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._getHeaderButtons();
+		} finally {
+			base.mockRestore();
+			globalThis.foundry = foundryWas;
+		}
+	};
+
+	// v14 offers its own windows "Detach Window" and never an AppV1 one, so the map offers its own,
+	// just in front of Close as core's sits.
+	it("offers Pop out in front of Close where core can detach windows", () => {
+		const buttons = buttonsWith({ openWindow() {}, windows: new Map() });
+		const classes = buttons.map(button => button.class);
+		expect(classes.slice(-2)).toEqual(["stonetop-relmap-map-detach", "close"]);
+		const pop = buttons.find(button => button.class === "stonetop-relmap-map-detach");
+		expect(pop.label).toBe("Pop out");
+		expect(pop.icon).toContain("fa-arrow-up-right-from-square");
+	});
+
+	it("offers nothing of the kind on a core that cannot (v13)", () => {
+		const buttons = buttonsWith(undefined);
+		expect(buttons.map(button => button.class)).not.toContain("stonetop-relmap-map-detach");
+	});
+
+	it("says the other way while the map is out", () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		expect(app._detachControl().label).toBe("Pop out");
+		app._relmapHost = { primary: true, win: {} };
+		expect(app._detachControl()).toEqual({ label: "Pop back in", icon: "fas fa-arrow-down-to-square" });
+	});
+
+	// A map window is somewhere to work, not an answer to a press: it never follows the reader into a
+	// detached window the way a dialog does.
+	it("opens where it is asked for, not wherever the reader last pressed", () => {
+		expect(new RelationshipMapWindow(entryFor(TWO_PEOPLE), {})._followsReader).toBe(false);
+	});
+
+	// Out, the map fills its own window: there is nothing to place, and the position core keeps is
+	// still the main window's, which is what it goes back to and what a reload reopens it at.
+	it("keeps its main-window position while it is out, and does not fold down there", async () => {
+		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
+		app.position = { left: 40, top: 30, width: 900, height: 700 };
+		const focus = vi.fn();
+		app._relmapHost = { primary: true, win: { focus } };
+		expect(app.setPosition({ left: 0, top: 0, width: 10, height: 10 })).toEqual({ left: 40, top: 30, width: 900, height: 700 });
+		await app.minimize();
+		await app.maximize();
+		expect(focus).toHaveBeenCalledTimes(1);
+	});
+});
+
+
+// REVIEW 2026-12-16 (Foundry v14 Pop out): a frame asked of the popped-out window that Pop back in then
+// closed never came, and the one-frame latch never let another be asked for.
+describe("the person bar's one frame, across a pop out", () => {
+	/** A browser window whose frames are run by hand. */
+	function frames() {
+		const queue = new Map();
+		let next = 1;
+		return {
+			requestAnimationFrame: fn => { queue.set(next, fn); return next++; },
+			cancelAnimationFrame: id => queue.delete(id),
+			step() { const due = [...queue.values()]; queue.clear(); due.forEach(fn => fn()); },
+			get waiting() { return queue.size; },
+		};
+	}
+
+	it("asks the window the board is in now, once, and gives up one waited for in a closed window", () => {
+		const { app, root } = windowFor();
+		app.sync = vi.fn();
+		const popped = frames();
+		const main = frames();
+		root.ownerDocument.defaultView = popped;
+		app._paintPersonDraft();
+		app._paintPersonDraft();
+		expect(popped.waiting).toBe(1);
+		popped.closed = true;
+		root.ownerDocument.defaultView = main;
+		app._paintPersonDraft();
+		expect(popped.waiting).toBe(0);
+		expect(main.waiting).toBe(1);
+		main.step();
+		expect(app.sync).toHaveBeenCalledTimes(1);
+	});
+});

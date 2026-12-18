@@ -14,6 +14,7 @@
 // give a vertical swipe back to a scrolling parent, and there is no scroller here.
 
 import { beginCancellableDrag, endCancellableDrag, isLiftedDrag } from "./relationship-board.js";
+import { hostDocument, hostWindow } from "./detached-window.js";
 import { holdTravel } from "./relmap-geometry.js";
 
 /**
@@ -324,6 +325,14 @@ export function wireRelmapDrag(root, {
 	const view = root?.querySelector?.(".stonetop-relmap-view");
 	if (!board || !view) return () => {};
 
+	// THE PAGE THIS BOARD IS ON, and its window: the main one, or a browser window of its own once the
+	// map has been popped out. Every page-wide question below -- what is under the pointer, which keys
+	// are down, when the next frame is -- is asked of these and never of the bare globals, which are
+	// the main window's wherever the board is (utils/detached-window.js). A pop-out re-renders the
+	// window, which wires a new board, so asking once here is enough.
+	const doc = hostDocument(view);
+	const host = hostWindow(view);
+
 	let drag = null;
 	let frameId = 0;
 	// Set by a release that ENDED A REAL DRAG, and read by the one click the browser derives from
@@ -365,12 +374,12 @@ export function wireRelmapDrag(root, {
 	const isPaper = el => el === view || !!board.contains?.(el);
 
 	/** The rubber band a half-drawn line is shown as. Made once, reused, never re-rendered. */
-	const rubber = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	const rubber = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
 	rubber.setAttribute("class", "stonetop-relmap-rubber");
 	rubber.setAttribute("viewBox", "0 0 100 100");
 	rubber.setAttribute("preserveAspectRatio", "none");
 	rubber.setAttribute("aria-hidden", "true");
-	const rubberLine = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	const rubberLine = doc.createElementNS("http://www.w3.org/2000/svg", "path");
 	rubberLine.setAttribute("vector-effect", "non-scaling-stroke");
 	rubber.appendChild(rubberLine);
 
@@ -379,12 +388,12 @@ export function wireRelmapDrag(root, {
 	 * own 0-100 space, so it stays on the paper it was started on through a zoom, with a stroke that
 	 * stays the same width on screen whatever the scale.
 	 */
-	const marquee = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	const marquee = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
 	marquee.setAttribute("class", "stonetop-relmap-marquee");
 	marquee.setAttribute("viewBox", "0 0 100 100");
 	marquee.setAttribute("preserveAspectRatio", "none");
 	marquee.setAttribute("aria-hidden", "true");
-	const marqueeBox = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	const marqueeBox = doc.createElementNS("http://www.w3.org/2000/svg", "path");
 	marqueeBox.setAttribute("vector-effect", "non-scaling-stroke");
 	marquee.appendChild(marqueeBox);
 
@@ -480,7 +489,7 @@ export function wireRelmapDrag(root, {
 	 * the line came FROM, who is not somebody it can be dropped on.
 	 */
 	function nodeUnder(clientX, clientY, exclude) {
-		for (const el of document.elementsFromPoint?.(clientX, clientY) ?? []) {
+		for (const el of doc.elementsFromPoint?.(clientX, clientY) ?? []) {
 			// ⚠ THE FIRST THING NOT ON THIS BOARD ENDS THE SEARCH. The stack runs all the way down, so a
 			// portrait underneath another window laid over the map is still in it: taken from there, a
 			// line let go of over that window was drawn to somebody the reader could not see, and the
@@ -538,7 +547,7 @@ export function wireRelmapDrag(root, {
 		// core's dismiss and closes the window instead. See relationship-board.js. Only an Escape
 		// aimed at this board's window, or at nothing in particular: no button is down, and the GM
 		// may have gone off to another window, whose own Escape must still work there.
-		beginCancellableDrag(cancelAim, { owns: aimOwnsEscape });
+		beginCancellableDrag(cancelAim, { owns: aimOwnsEscape, node: view });
 		nodeEl(id)?.classList.add("is-link-source");
 		onLinkPicked?.(id);
 		if (clientX !== null) schedule();
@@ -560,7 +569,7 @@ export function wireRelmapDrag(root, {
 	/** Whether an Escape is the pick's: pressed with the focus in the board's window, or nowhere. */
 	function aimOwnsEscape(ev) {
 		const target = ev?.target;
-		if (!target || target === globalThis.document?.body || target === globalThis.document?.documentElement) return true;
+		if (!target || target === doc?.body || target === doc?.documentElement) return true;
 		const frame = view?.closest?.(".app, .application") ?? view;
 		return frame?.contains?.(target) ?? true;
 	}
@@ -599,7 +608,7 @@ export function wireRelmapDrag(root, {
 		const finished = drag;
 		drag = null;
 		endCancellableDrag(cancelDrag);
-		if (frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+		if (frameId) { host.cancelAnimationFrame(frameId); frameId = 0; }
 		if (!finished) return null;
 		try { view.releasePointerCapture?.(finished.pointerId); } catch { /* already gone */ }
 		// EVERY PORTRAIT BEING CARRIED, which is one unless a selection is: each wears the travel and
@@ -756,7 +765,7 @@ export function wireRelmapDrag(root, {
 	}
 
 	function schedule() {
-		if (!frameId) frameId = requestAnimationFrame(frame);
+		if (!frameId) frameId = host.requestAnimationFrame(frame);
 	}
 
 	// ⚠ ESCAPE IS A PRESS'S FROM THE MOMENT IT IS ARMED, not from the moment it travels. Taken only at
@@ -765,7 +774,7 @@ export function wireRelmapDrag(root, {
 	view.addEventListener("pointerdown", ev => {
 		const before = drag;
 		arm(ev);
-		if (drag && drag !== before) beginCancellableDrag(cancelDrag);
+		if (drag && drag !== before) beginCancellableDrag(cancelDrag, { node: view });
 	});
 
 	function arm(ev) {
@@ -1051,7 +1060,7 @@ export function wireRelmapDrag(root, {
 			// leaves the window, and the pointerup has to arrive even if it happens out over the
 			// scene canvas. Taken only here, so an unmoved press keeps its own click (see above).
 			view.setPointerCapture?.(drag.pointerId);
-			beginCancellableDrag(cancelDrag);
+			beginCancellableDrag(cancelDrag, { node: view });
 			board.classList.add("is-dragging");
 			// The rubber band belongs to ONE of the three gestures. A caption being slid is marked
 			// the way a portrait being carried is -- on the element itself, for the stylesheet --
@@ -1608,14 +1617,14 @@ export function wireRelmapDrag(root, {
 		drag.square = ev.type === "keydown";
 		schedule();
 	};
-	globalThis.document?.addEventListener?.("keydown", squareKey);
-	globalThis.document?.addEventListener?.("keyup", squareKey);
+	doc?.addEventListener?.("keydown", squareKey);
+	doc?.addEventListener?.("keyup", squareKey);
 
 	const teardown = () => {
 		endAim();
 		end();
-		globalThis.document?.removeEventListener?.("keydown", squareKey);
-		globalThis.document?.removeEventListener?.("keyup", squareKey);
+		doc?.removeEventListener?.("keydown", squareKey);
+		doc?.removeEventListener?.("keyup", squareKey);
 	};
 	// For the window, which stands the "Draw lines" tool down from its own footer, outside this board.
 	teardown.stopAiming = () => endAim();

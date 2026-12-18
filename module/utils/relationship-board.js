@@ -655,7 +655,7 @@ const flightKey = (actor, id) => `${actor?.id ?? "?"}:${id}`;
 // lines" pick is up on the map window), and when the later one ends the earlier must get Escape back.
 // Cleared by the last one out, a pick left the key to core's dismiss, which closed the window.
 const cancellables = [];
-let escapeWatcherWired = false;
+const escapeWatchers = new WeakSet();
 
 // Escape must be SWALLOWED, not merely default-prevented. Foundry's KeyboardManager binds
 // keydown on `window` in the bubble phase and never looks at `defaultPrevented`
@@ -667,13 +667,16 @@ let escapeWatcherWired = false;
 // propagation from a capture-phase listener on window means the event never travels onward,
 // so core's bubble-phase listener on the same node never runs. Same idiom as tab-search.js.
 //
-// ONE listener for the module, wired lazily on the first drag and never removed. Per-drag
-// add/remove would leak a global Escape-swallower on any drag whose teardown was missed,
-// and a listener per wrapper would accumulate one per sheet re-render.
-function ensureEscapeWatcher() {
-	if (escapeWatcherWired || typeof window === "undefined") return;
-	escapeWatcherWired = true;
-	window.addEventListener("keydown", ev => {
+// ONE listener PER BROWSER WINDOW, wired lazily on the first drag in it and never removed.
+// Per-drag add/remove would leak a global Escape-swallower on any drag whose teardown was
+// missed, and a listener per wrapper would accumulate one per sheet re-render. Per window
+// because a relationship map can be popped out into a window of its own
+// (utils/detached-window.js), whose keys the main window never hears; the stack stays one,
+// so the latest gesture anywhere still answers first.
+function ensureEscapeWatcher(win) {
+	if (!win?.addEventListener || escapeWatchers.has(win)) return;
+	escapeWatchers.add(win);
+	win.addEventListener("keydown", ev => {
 		if (ev.key !== "Escape") return;
 		// The latest gesture that claims this key. One that only claims an Escape aimed at its own
 		// window (a pick, held with no button down) lets one meant for somewhere else go by.
@@ -692,15 +695,28 @@ function ensureEscapeWatcher() {
  * `owns(ev)`, when given, narrows which Escapes are this gesture's: one it returns false for goes by
  * untouched, to the next gesture down or to core. A drag (button held) leaves it out and takes any.
  *
+ * `node`, an element the gesture is on, says which browser window's keys to listen to; left out, the
+ * main one.
+ *
  * Exported because every pointer-drag surface in the system needs exactly this and the watcher
- * must be ONE listener: a second copy in another module is a second capture-phase Escape
+ * must be ONE listener per window: a second copy in another module is a second capture-phase Escape
  * swallower with its own idea of which drag is live, and the KeyboardManager discovery above
  * would then have to be re-made in every copy the next time core changes.
  */
-export function beginCancellableDrag(cancel, { owns = null } = {}) {
+export function beginCancellableDrag(cancel, { owns = null, node = null } = {}) {
 	endCancellableDrag(cancel);
 	cancellables.push({ cancel, owns });
-	ensureEscapeWatcher();
+	ensureEscapeWatcher(keysWindow(node));
+}
+
+/**
+ * The window whose keys an Escape for a gesture on `node` arrives in: the one it has been popped out
+ * into, or the main one.
+ */
+function keysWindow(node) {
+	const doc = node?.ownerDocument;
+	if (doc && doc !== globalThis.document && doc.defaultView) return doc.defaultView;
+	return typeof window === "undefined" ? null : window;
 }
 
 /**

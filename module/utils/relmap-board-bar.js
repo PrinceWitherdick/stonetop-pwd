@@ -30,6 +30,7 @@
 //    phase and never looks at `defaultPrevented`.
 
 import { deepenInk, normalizeHex } from "../relmap/relmap-ink.js";
+import { notifyNear } from "./detached-window.js";
 
 /** The four keys that walk a row of presses, and which way along it each one goes. */
 const ROVE_ARROWS = Object.freeze({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 });
@@ -424,7 +425,7 @@ export class RelmapBoardBar {
 		if (!this._canEdit()) {
 			if (this._lostSaid !== said) {
 				this._lostSaid = said;
-				globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.("stonetop.relmap.editLost") ?? "");
+				notifyNear(null, "warn", globalThis.game?.i18n?.localize?.("stonetop.relmap.editLost") ?? "");
 			}
 			return undefined;
 		}

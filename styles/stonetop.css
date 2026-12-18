@@ -51722,6 +51722,40 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 0;
 }
 
+/* A MAP POPPED OUT INTO A BROWSER WINDOW OF ITS OWN (v14; module/utils/detached-window.js) fills that
+   window, whatever size the reader drags it to. Core's inline left, top, width and height are left in
+   place, so the map goes back to where it was when it is re-attached, and are overruled here while it
+   is out: that is what the `!important`s beat, inline styles core writes on every move. No frame,
+   rounding or shadow: the browser window is the frame.
+   ⚠ AND BENEATH EVERYTHING ELSE IN IT. The z-index it brought from the main window, or the next one core
+   gives it, would put a board the size of the window over the sheets and questions it opens there,
+   with nothing of theirs left showing to bring them back. Core keeps a detached window's own primary
+   at the back the same way (StonetopDialog#bringToTop, module/utils/stonetop-dialog.js). */
+.stonetop-relmap-app.stonetop-relmap-detached {
+	position: fixed;
+	z-index: 0 !important;
+	inset: 0 !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: none;
+	max-height: none;
+	transform: none !important;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* Core's drag and resize listen to the MAIN window, so neither works in a detached one: the title bar
+   is not offered as a handle there, and the resize corner is not drawn. The browser window resizes
+   instead. A dialog put into that window (`.stonetop-relmap-guest`) is centred and stays where it is put. */
+:is(.stonetop-relmap-detached, .stonetop-relmap-guest) .window-header {
+	cursor: default;
+}
+
+:is(.stonetop-relmap-detached, .stonetop-relmap-guest) .window-resizable-handle {
+	display: none;
+}
+
 /* The "Relationship Map" button at the top of the Journal tab (hooks/journal-directory-maps.js): a
    row of its own under core's create buttons, which core already lays out and paints. */
 .stonetop-relmap-directory-actions {

@@ -30,6 +30,12 @@ const HOME_INFO = {
 
 export class AddSteadingMemberDialog extends StonetopDialog {
 	/**
+	 * Opens in a popped-out relationship map's browser window when the press that asked for it was made
+	 * there (New person's worksheet); see StonetopDialog#_followsReader.
+	 */
+	get _followsReader() { return true; }
+
+	/**
 	 * @param {"resident"|"neighbor"} type  Which worksheet to show (neighbors also pick a Home).
 	 * @param {object} [options]  AppV1 options, plus `titleOverride` and `confirmLabel` for
 	 *   callers that use the worksheet outside the steading's rosters (the sidebar "Create

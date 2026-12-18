@@ -4353,6 +4353,10 @@
           "name": "Names",
           "hint": "How big each person's name and the label under it are set, as a percentage. Chips and group outlines keep their size. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
         }
+      },
+      "window": {
+        "detach": "Pop out",
+        "attach": "Pop back in"
       }
     },
     "people": {

@@ -56,6 +56,12 @@ const TEMPLATE = "systems/stonetop-pwd/templates/dialogs/person-picker.hbs";
 
 export class PersonPickerDialog extends StonetopDialog {
 	/**
+	 * Opens in a popped-out relationship map's browser window when the press that asked for it was made
+	 * there (the map's Add someone); see StonetopDialog#_followsReader.
+	 */
+	get _followsReader() { return true; }
+
+	/**
 	 * @param {object} p
 	 * @param {string} p.title         window title, already localized.
 	 * @param {Array} p.groups         the lists, from `groupPeople`; each `{key, label, hint, icon,

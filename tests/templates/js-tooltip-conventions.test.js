@@ -31,8 +31,11 @@ const EXCEPTIONS = new Set([
 ]);
 
 // Receivers of `.title =` that are data, not elements: models and snapshots (`this`), a window's
-// options, a resource, an expedition entry, and the playbook reader's parsed blocks.
+// options, a resource, an expedition entry, and the playbook reader's parsed blocks. And a page's
+// `document`, whose title is the browser window's title bar (a relationship map popped out into a
+// window of its own, utils/detached-window.js), not a tooltip.
 const DATA_RECEIVERS = new Set(["this", "this.options", "resource", "entry", "cur", "g", "p"]);
+const isData = receiver => DATA_RECEIVERS.has(receiver) || /(?:^|\.)document$/.test(receiver);
 
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true })
 	.flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".js") ? [path.join(dir, e.name)] : []);
@@ -47,7 +50,7 @@ const MARKUP = /(?<![-\w])title=["'$\\]|setAttribute\(\s*["']title["']/;
 const offences = ({ rel, source }) => source.split("\n").flatMap((line, i) => {
 	if (!code(line)) return [];
 	const found = [];
-	for (const m of line.matchAll(ASSIGN)) if (!DATA_RECEIVERS.has(m[1])) found.push(`${rel}:${i + 1} ${m[1]}.title =`);
+	for (const m of line.matchAll(ASSIGN)) if (!isData(m[1])) found.push(`${rel}:${i + 1} ${m[1]}.title =`);
 	if (MARKUP.test(line)) found.push(`${rel}:${i + 1} title in markup`);
 	return found;
 });
@@ -85,6 +88,8 @@ describe("a tooltip built in JS", () => {
 		const probe = source => offences({ rel: "x.js", source });
 		expect(probe("btn.title = \"Roll\";")).toHaveLength(1);
 		expect(probe("resource.title = label;")).toHaveLength(0);
+		expect(probe("host.win.document.title = name;")).toHaveLength(0);
+		expect(probe("documentEl.title = name;")).toHaveLength(1);
 		expect(probe("if (a.title == b) go();")).toHaveLength(0);
 		expect(probe("const html = `<a title=\"x\">y</a>`;")).toHaveLength(1);
 		expect(probe("const html = `<a data-title=\"x\" data-tooltip=\"y\">z</a>`;")).toHaveLength(0);

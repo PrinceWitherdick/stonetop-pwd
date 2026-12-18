@@ -15,6 +15,7 @@
  */
 
 import { placeFixedPopup } from "./autocomplete.js";
+import { elementOf, hostDocument, hostWindow } from "./detached-window.js";
 import { localize } from "./i18n.js";
 
 const MAX_HEIGHT = 300;
@@ -52,7 +53,12 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 
 	const esc = foundry.utils.escapeHTML;
 	const used = usedHint ?? localize("stonetop.suggestionMenu.added");
-	const menu = document.createElement("ul");
+	// ON THE BUTTON'S OWN PAGE: the main window's, or a browser window of its own once a relationship
+	// map has been popped out, where a menu on the main page's body would open on the other screen.
+	// Its keys, presses, scrolls and size are that page's too. See utils/detached-window.js.
+	const doc = hostDocument(anchor);
+	const win = hostWindow(anchor);
+	const menu = doc.createElement("ul");
 	menu.className = "stonetop-autocomplete stonetop-suggestion-menu";
 	menu.setAttribute("role", "menu");
 	if (anchor.id) menu.setAttribute("aria-labelledby", anchor.id);
@@ -70,7 +76,7 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 	menu.innerHTML = row("", blankLabel, "", { blank: true })
 		+ (items.length && heading ? `<li class="stonetop-suggestion-menu-heading" role="presentation">${esc(heading)}</li>` : "")
 		+ items.map(i => row(i.value, i.label, i.used ? used : (i.hint ?? ""), { used: !!i.used, item: i })).join("");
-	document.body.appendChild(menu);
+	doc.body.appendChild(menu);
 
 	const options = () => [...menu.querySelectorAll('[role="menuitem"]:not([aria-disabled="true"])')];
 	const pick = li => {
@@ -82,12 +88,12 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 
 	// At least 360 wide, so a prompt's name is not cut for its hint ("Manifest or possess a body").
 	const place = () => placeFixedPopup(menu, anchor.getBoundingClientRect(),
-		{ maxHeight: MAX_HEIGHT, openUpBelow: 180, minHeight: 100, minWidth: 360 });
+		{ maxHeight: MAX_HEIGHT, openUpBelow: 180, minHeight: 100, minWidth: 360, win });
 
 	menu.addEventListener("click", ev => pick(ev.target.closest('[role="menuitem"]')));
 	menu.addEventListener("keydown", ev => {
 		const list = options();
-		const at = list.indexOf(document.activeElement);
+		const at = list.indexOf(doc.activeElement);
 		const go = i => { ev.preventDefault(); list[(i + list.length) % list.length]?.focus(); };
 		switch (ev.key) {
 			case "ArrowDown": return go(at + 1);
@@ -95,7 +101,7 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 			case "Home": return go(0);
 			case "End": return go(list.length - 1);
 			case "Enter":
-			case " ": ev.preventDefault(); return pick(document.activeElement.closest?.('[role="menuitem"]'));
+			case " ": ev.preventDefault(); return pick(doc.activeElement.closest?.('[role="menuitem"]'));
 			case "Escape": ev.preventDefault(); ev.stopPropagation(); return closeSuggestionMenu({ refocus: true });
 			case "Tab": return closeSuggestionMenu();
 		}
@@ -107,11 +113,11 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 	// chat log, the sidebar) cannot have moved it. Any other keeps it pinned to its button, and a
 	// button scrolled away (or re-rendered out of the page) takes the menu with it.
 	// Placed at most ONCE A FRAME: a scroll fires many times a frame, and each placing reads the button's box.
-	const frame = globalThis.requestAnimationFrame ?? (fn => setTimeout(fn, 16));
+	const frame = win.requestAnimationFrame?.bind(win) ?? (fn => setTimeout(fn, 16));
 	let queued = false;
 	const reflow = ev => {
 		const target = ev?.target;
-		if (target && (menu.contains(target) || (target !== document && !target.contains?.(anchor)))) return;
+		if (target && (menu.contains(target) || (target !== doc && !target.contains?.(anchor)))) return;
 		if (!anchor.isConnected) return closeSuggestionMenu();
 		if (queued) return;
 		queued = true;
@@ -123,21 +129,20 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 	const resize = () => closeSuggestionMenu();
 	// The menu goes with its button's window, so no window has to put it away in its own close().
 	const windowClosed = app => {
-		const el = app?.element?.jquery ? app.element[0] : app?.element;
-		if (el?.contains?.(anchor)) closeSuggestionMenu();
+		if (elementOf(app)?.contains?.(anchor)) closeSuggestionMenu();
 	};
 	const hooks = globalThis.Hooks;
 	const hookIds = hooks?.on ? CLOSE_HOOKS.map(name => [name, hooks.on(name, windowClosed)]) : [];
-	document.addEventListener("pointerdown", outside, true);
-	window.addEventListener("scroll", reflow, true);
-	window.addEventListener("resize", resize);
+	doc.addEventListener("pointerdown", outside, true);
+	win.addEventListener("scroll", reflow, true);
+	win.addEventListener("resize", resize);
 
 	current = {
 		menu, anchor,
 		cleanup: () => {
-			document.removeEventListener("pointerdown", outside, true);
-			window.removeEventListener("scroll", reflow, true);
-			window.removeEventListener("resize", resize);
+			doc.removeEventListener("pointerdown", outside, true);
+			win.removeEventListener("scroll", reflow, true);
+			win.removeEventListener("resize", resize);
 			for (const [name, id] of hookIds) hooks.off?.(name, id);
 		},
 	};

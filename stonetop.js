@@ -147,6 +147,7 @@ import { wireSeasonsReminderResets } from "./module/seasons/seasons-change-remin
 import { onSteadingPeopleUpdate, repaintOpenSteadingRosters } from "./module/actors/steading/steading-people.js";
 import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/utils/resizable-dialogs.js";
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
+import { guardDialogClose, trackReaderWindow } from "./module/utils/detached-window.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
 import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
 import { createStonetopJournalEntryClass } from "./module/journal/section-anchors.js";
@@ -358,6 +359,12 @@ Hooks.once("init", () => {
 	// light theme even in a dark-mode world. Core already does this for AppV1; this
 	// covers our ApplicationV2 windows. Native Foundry windows are left alone.
 	registerStonetopLightTheme();
+
+	// Which browser window the reader is working in, so a dialog opened from a relationship map popped
+	// out into a window of its own (v14) opens there; and an Escape pressed in the main window leaves
+	// the questions asked there alone. module/utils/detached-window.js.
+	trackReaderWindow();
+	guardDialogClose();
 
 	// A window that re-renders under a still pointer takes the tooltipped element out of the page,
 	// and Foundry's tooltip, which goes by the pointer, would hang over where it was.

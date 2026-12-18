@@ -30,6 +30,7 @@
 import { RelmapBoardBar, markChosen } from "./relmap-board-bar.js";
 import { chipPaint, chipPillHtml, esc } from "./relmap-chip-pill.js";
 import { closeSuggestionMenu, openSuggestionMenu } from "./suggestion-menu.js";
+import { notifyNear } from "./detached-window.js";
 import { deepenInk, normalizeHex, resolveInkHex } from "../relmap/relmap-ink.js";
 import {
 	RELMAP_INK_DEFAULT, RELMAP_SIDE_DEFAULT, RELMAP_SUBTITLE_LINES, chipNameOf, readItalic, readSide, subtitleOf,
@@ -519,7 +520,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		// ⚠ SAID, NOT DROPPED QUIETLY: edit rights taken away while the bar was up (the GM changing who
 		// owns the map) would otherwise lose the change with nothing on screen to say so.
 		if (!this._canEdit()) {
-			globalThis.ui?.notifications?.warn?.(localize("stonetop.relmap.editLost"));
+			notifyNear(null, "warn", localize("stonetop.relmap.editLost"));
 			return undefined;
 		}
 		if (this.subtitle) this._saved = this.subtitle.value;

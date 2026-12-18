@@ -86,6 +86,8 @@ import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
 import { promptForText } from "./content-picker.js";
 import { FINE_ZOOM_STEP } from "../utils/image-zoom.js";
+import { attachApp, canDetach, detachApp, hostWindow, notifyNear } from "../utils/detached-window.js";
+import { HostFrame } from "../utils/host-frame.js";
 
 // Plain literals, not built from SYSTEM_ID: tests/templates/partial-registration.test.js proves
 // every precached template is actually reached by finding its PATH in the JS, and an interpolated
@@ -461,6 +463,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._personDraft = null;
 		this._landingPerson = null;
 		this._personPaint = false;
+		// Its one frame, asked of the window the board is in at the time (`_paintPersonDraft`).
+		this._personFrame = new HostFrame(() => hostWindow(this._root));
 		this._litGroup = null;
 		this._pickedGroupParts = [];
 		// Its four resize corners, the size they were last drawn at, and one resize's worth of preview.
@@ -1582,7 +1586,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// choice taken away and nothing given back. So it is deepened, used, and reported -- and
 			// the notice NAMES the colour that was actually used, so somebody who wanted that exact
 			// hex knows at once that they have not got it, and why. See `deepenInk`.
-			onNudged: (chose, used) => ui.notifications?.info?.(
+			onNudged: (chose, used) => notifyNear(this, "info",
 				format("stonetop.relmap.inkDeepened", { chose, used }),
 			),
 			// ⚠ THE COLOURS ALREADY ON THIS BOARD, READ OFF THE BOARD. Not a list remembered per
@@ -1612,7 +1616,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			onPicked: id => this._paintPickedGroup(id),
 			selected: () => this._selected,
 			// The tie bar's notice, naming the outline rather than a line. See `deepenInk`.
-			onNudged: (chose, used) => ui.notifications?.info?.(
+			onNudged: (chose, used) => notifyNear(this, "info",
 				format("stonetop.relmap.groups.inkDeepened", { chose, used }),
 			),
 			canEdit: () => this.canEdit,
@@ -1632,10 +1636,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// A new label starts in the italics the last one saved on this board had.
 			italicDefault: () => labelItalicFor(this.entry),
 			onDropChip: chipId => this._dropChip(chipId),
-			onNudged: (chose, used) => ui.notifications?.info?.(
+			onNudged: (chose, used) => notifyNear(this, "info",
 				format("stonetop.relmap.chips.inkDeepened", { chose, used }),
 			),
-			onNeedName: () => ui.notifications?.warn?.(localize("stonetop.relmap.chips.needName")),
+			onNeedName: () => notifyNear(this, "warn", localize("stonetop.relmap.chips.needName")),
 		});
 
 		this._teardownDrag = wireRelmapDrag(root, {
@@ -2630,7 +2634,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// SAID OUT LOUD, and it is worth saying even though nobody asked: a tab appearing by itself,
 		// or lines arriving on a board somebody is not looking at, is a change to a shared document
 		// that nobody pressed a button for.
-		ui.notifications?.info?.(format("stonetop.relmap.pages.partySeeded", {
+		notifyNear(this, "info", format("stonetop.relmap.pages.partySeeded", {
 			name: said.page?.name ?? localize("stonetop.relmap.pages.party"),
 			people: said.addedPeople,
 			lines: said.addedLines,
@@ -2678,7 +2682,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// SAID OUT LOUD EITHER WAY. A dozen faces arriving on a shared board that somebody else is
 		// looking at is a change nobody pressed a button for, and the count is how they know what
 		// happened rather than that the map broke.
-		ui.notifications?.info?.(format("stonetop.relmap.pages.villageSeeded", {
+		notifyNear(this, "info", format("stonetop.relmap.pages.villageSeeded", {
 			name: said.page?.name ?? "",
 			people: said.addedPeople,
 		}));
@@ -2990,7 +2994,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			if (!await moveMapPage(this.entry, movedId, beforeId)) return false;
 		} catch (err) {
 			console.error("Stonetop | could not move the page", err);
-			ui.notifications?.warn?.(localize("stonetop.relmap.pages.moveFailed"));
+			notifyNear(this, "warn", localize("stonetop.relmap.pages.moveFailed"));
 			// Said as well as shown: a reader on a magnifier is looking at the tab they just tried
 			// to move, not at the corner of the screen a notification appears in.
 			this._announce(localize("stonetop.relmap.pages.moveFailed"));
@@ -3139,7 +3143,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (name === null) return;
 		const page = await createMapPage(this.entry, name);
 		if (!page) {
-			ui.notifications?.warn?.(localize("stonetop.relmap.pages.failed"));
+			notifyNear(this, "warn", localize("stonetop.relmap.pages.failed"));
 			return;
 		}
 		// Through the ordinary switch, which already drops the focus and the highlight, lands any
@@ -3210,8 +3214,73 @@ export class RelationshipMapWindow extends StonetopDialog {
 			yes: { label: confirm, ...(danger ? { className: "stonetop-dialog-btn--danger" } : {}) },
 			no: { label: cancel },
 			defaultYes: true,
+			// Where the reader is working: a map popped out onto a second screen asks there.
+			here: true,
 		});
 		return go === true;
+	}
+
+	/**
+	 * POP OUT, IN FRONT OF CLOSE, on a core that can (v14): the map in a browser window of its own, to
+	 * put on a second screen. Core offers its own windows this from their header; the map is AppV1,
+	 * which core never offers it to, so it is offered here, just in front of Close as core's own sits.
+	 * Not on the steading sheet's tab, whose board is a panel with no title bar (RelationshipMapPanel).
+	 */
+	_getHeaderButtons() {
+		const buttons = super._getHeaderButtons();
+		if (canDetach()) {
+			const closeAt = buttons.findIndex(button => button.class === "close");
+			buttons.splice(closeAt < 0 ? buttons.length : closeAt, 0, {
+				...this._detachControl(),
+				class: "stonetop-relmap-map-detach",
+				onclick: () => this._toggleDetached(),
+			});
+		}
+		return buttons;
+	}
+
+	/** The pop-out button's words and glyph, for whichever way it would move the window now. */
+	_detachControl() {
+		return this._relmapHost
+			? { label: localize("stonetop.relmap.window.attach"), icon: "fas fa-arrow-down-to-square" }
+			: { label: localize("stonetop.relmap.window.detach"), icon: "fas fa-arrow-up-right-from-square" };
+	}
+
+	/**
+	 * Say the other way on the pop-out button. AppV1 draws its header once, as the window opens, so
+	 * the button is rewritten in place rather than redrawn.
+	 */
+	_paintDetachButton() {
+		const button = this.element?.[0]?.querySelector?.(".window-header .stonetop-relmap-map-detach");
+		if (!button) return;
+		const { label, icon } = this._detachControl();
+		button.querySelector("i")?.setAttribute("class", icon);
+		for (const node of [...button.childNodes]) if (node.nodeType === 3) node.remove();
+		button.append(label);
+	}
+
+	/**
+	 * Pop the map out into a browser window of its own, or put it back in the main one.
+	 *
+	 * ⚠ NOTHING IS AWAITED BEFORE `detachApp`: the browser allows the new window only inside the click
+	 * that asked for it (utils/detached-window.js).
+	 *
+	 * THEN DRAWN AGAIN, which is what makes the board work where it now is. Everything the board
+	 * listens to beyond its own elements -- the keys for undo, Shift during a resize, Escape during a
+	 * drag, the window's size -- was wired to the document it was in, and a render wires it all again
+	 * to the one it is in now (utils/detached-window.js says why that is not the same thing).
+	 */
+	_toggleDetached() {
+		if (this._relmapHost) {
+			attachApp(this);
+			this._paintDetachButton();
+			return this.render();
+		}
+		return detachApp(this).then(win => {
+			if (!win) return;
+			this._paintDetachButton();
+			this.render();
+		});
 	}
 
 	/** Rename the board that is up. The box opens on the name it already has, so a reader fixing a
@@ -3524,7 +3593,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const entry = way === "back" ? history.peekUndo() : history.peekRedo();
 		const commit = () => (way === "back" ? history.commitUndo() : history.commitRedo());
 		if (!entry) {
-			ui.notifications?.info?.(localize(`stonetop.relmap.history.${way}Nothing`));
+			notifyNear(this, "info", localize(`stonetop.relmap.history.${way}Nothing`));
 			return false;
 		}
 		const patch = stepPatch(readGraph(this.boardDoc), entry[way]);
@@ -3533,7 +3602,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// left to write. The step is spent either way, so it moves across rather than sitting
 			// at the top of the stack refusing to do anything every time it is pressed.
 			commit();
-			ui.notifications?.info?.(localize("stonetop.relmap.history.gone"));
+			notifyNear(this, "info", localize("stonetop.relmap.history.gone"));
 			return false;
 		}
 		const said = format(`stonetop.relmap.history.${way}Done`, { what: entry.label });
@@ -3541,7 +3610,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// back, and the button would flip the same edit on and off for ever.
 		if (!await this._write(patch, { announce: said, remember: false })) return false;
 		commit();
-		ui.notifications?.info?.(said);
+		notifyNear(this, "info", said);
 		return true;
 	}
 
@@ -4290,7 +4359,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const node = readGraph(this.boardDoc).nodes[id];
 		if (!node) return;
 		if (!node.uuid) {
-			ui.notifications?.info?.(format("stonetop.relmap.noSheet", { name: node.name }));
+			notifyNear(this, "info", format("stonetop.relmap.noSheet", { name: node.name }));
 			return;
 		}
 		// ⚠ `actorUuid`, WHICH IS NOT WHAT THE NODE CALLS IT. `resolveLinkedActor` reads
@@ -4315,7 +4384,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// sheet — two names for one person in one small window.
 		const from = this._nameOf(graph, id);
 		if (!others.length) {
-			ui.notifications?.info?.(localize("stonetop.relmap.nobodyToLink"));
+			notifyNear(this, "info", localize("stonetop.relmap.nobodyToLink"));
 			return;
 		}
 		const to = await pickPersonToLink({ from, options: others });
@@ -4335,7 +4404,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	_stillOn(doc) {
 		if (this.boardDoc === doc) return true;
-		ui.notifications?.info?.(localize("stonetop.relmap.boardMoved"));
+		notifyNear(this, "info", localize("stonetop.relmap.boardMoved"));
 		return false;
 	}
 
@@ -4588,7 +4657,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// The reader chose a colour and an icon for a chip that turns out to exist already: say so,
 		// or the form closing on a different-looking chip reads as their choice being ignored.
 		if ((twin.ink ?? "") !== (def.ink ?? "") || (twin.icon ?? "") !== (def.icon ?? "")) {
-			ui.notifications?.info?.(format("stonetop.relmap.chips.usedTwin", { chip: twin.name }));
+			notifyNear(this, "info", format("stonetop.relmap.chips.usedTwin", { chip: twin.name }));
 		}
 		return { id: twin.id, name: twin.name, icon: twin.icon, ink: twin.ink };
 	}
@@ -4630,13 +4699,20 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * so a press held on the board still holds it back.
 	 */
 	_paintPersonDraft() {
+		// The frames of the window the board is in: a hidden main window stops giving frames out, and
+		// a popped-out map is often the only one in view. ⚠ AND ASKED AGAIN OF THE RIGHT ONE when the
+		// board has moved since the last was asked for (utils/host-frame.js): a frame asked of a
+		// popped-out window that Pop back in has closed never comes, and the bar's changes stopped
+		// showing on the board for the rest of the session.
+		this._personFrame ??= new HostFrame(() => hostWindow(this._root));
+		if (this._personFrame.ask(() => this.sync())) return;
+		// A host with no frames at all: the next task, once however many keys come first.
 		if (this._personPaint) return;
 		this._personPaint = true;
-		const frame = globalThis.requestAnimationFrame ?? (fn => setTimeout(fn, 0));
-		frame(() => {
+		setTimeout(() => {
 			this._personPaint = false;
 			this.sync();
-		});
+		}, 0);
 	}
 
 	/** The board with the person bar's change on it: one saved and on its way first, then the open one. */
@@ -5147,7 +5223,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			.filter(actor => ["character", "npc"].includes(actor.type) && !already.has(actor.uuid)
 				&& actor.visible !== false);
 		if (!actors.length) {
-			ui.notifications?.info?.(localize("stonetop.relmap.everyoneAdded"));
+			notifyNear(this, "info", localize("stonetop.relmap.everyoneAdded"));
 			return;
 		}
 		// THE ACTOR RIDES ALONG on each row, and not only their name: it is what sorts the chooser
@@ -5201,7 +5277,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const actor = await create({ openSheet: false });
 		if (!actor) return;
 		if (this.boardDoc !== doc) {
-			ui.notifications?.info?.(format("stonetop.relmap.createdNotSeated", { name: actor.name }));
+			notifyNear(this, "info", format("stonetop.relmap.createdNotSeated", { name: actor.name }));
 			return;
 		}
 		// Read again now the worksheet is done, for the reason `_addPerson` gives.
@@ -5876,7 +5952,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			if (!actor) return;
 			const graph = readGraph(this.boardDoc);
 			if (Object.values(graph.nodes).some(node => node.uuid === actor.uuid)) {
-				ui.notifications?.info?.(format("stonetop.relmap.alreadyHere", { name: actor.name }));
+				notifyNear(this, "info", format("stonetop.relmap.alreadyHere", { name: actor.name }));
 				return;
 			}
 			// Where they were dropped: anywhere the reader can see is somewhere a person may stand,
@@ -5973,6 +6049,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// The live region is only NOW the one the reader is on, and so is the control they pressed.
 		this._saySoFar();
 		this._takeFocusBack();
+		// A detached window's title bar is the browser's, and says what the map is called now.
+		if (this._relmapHost?.primary) this._relmapHost.win.document.title = this.title;
 		if (!this._minimizeOnRender) return;
 		this._minimizeOnRender = false;
 		await this.minimize();
@@ -6007,6 +6085,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	async close(options = {}) {
+		// FIRST, before anything below is torn down: a map popped out is not closed by an Escape pressed
+		// in the main window. See `StonetopDialog#_isEscapeFromElsewhere`.
+		if (this._isEscapeFromElsewhere(options)) return;
 		// ⚠ READ BACK BY `_render`, and that is why it is a flag on the window rather than a local.
 		// A close can arrive while the FIRST render is still in the air, and AppV1 answers it by
 		// doing nothing at all — see there for what would otherwise be left running.

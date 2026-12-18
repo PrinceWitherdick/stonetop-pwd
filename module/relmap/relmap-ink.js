@@ -29,6 +29,7 @@
 // and answers null rather than guessing at anything else.
 
 import { isDarkPalette } from "../utils/palette.js";
+import { hostWindow } from "../utils/detached-window.js";
 
 /**
  * The class fragment a line wearing a colour of its own is drawn with.
@@ -281,9 +282,9 @@ export function boardGrounds(root = globalThis.document?.documentElement ?? null
 		return [parseColour(RELMAP_GROUND_FALLBACK.page), parseColour(RELMAP_GROUND_FALLBACK.panel)];
 	}
 	const read = name => {
-		const said = root && globalThis.getComputedStyle
-			? globalThis.getComputedStyle(root).getPropertyValue(name)
-			: "";
+		// Asked of the window the board is in, which is not the main one once the map is popped out.
+		const host = root ? hostWindow(root) : null;
+		const said = host?.getComputedStyle ? host.getComputedStyle(root).getPropertyValue(name) : "";
 		return parseColour(said);
 	};
 	const page = read("--st-page") ?? parseColour(RELMAP_GROUND_FALLBACK.page);
@@ -354,8 +355,9 @@ export function deepenInk(hex, { grounds = boardGrounds(), floor = RELMAP_INK_FL
  * @returns {string}  the hex, or "" where the token cannot be read (no document, no stylesheet).
  */
 export function resolveInkHex(key, root = globalThis.document?.documentElement ?? null) {
-	if (!root || !globalThis.getComputedStyle) return "";
-	const said = globalThis.getComputedStyle(root).getPropertyValue(`--st-relmap-ink-${key}`);
+	const host = root ? hostWindow(root) : null;
+	if (!host?.getComputedStyle) return "";
+	const said = host.getComputedStyle(root).getPropertyValue(`--st-relmap-ink-${key}`);
 	const rgb = parseColour(said);
 	return rgb ? rgbToHex(rgb) : "";
 }
