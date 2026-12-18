@@ -332,6 +332,16 @@ describe("everybody on the board kept on the canvas", () => {
 			expect(tokens[0]._movementHistory).toBeNull();
 		});
 
+		// On a hex Scene core sizes a token by the grid's sizeX/sizeY, not by squares of grid.size.
+		it("takes a token's size as core does, so its middle holds on a hex Scene too", () => {
+			const token = { id: "t1", x: 2000, y: 700, width: 1, height: 1, getSize: () => ({ width: 116, height: 100 }) };
+			const { tokens } = followTheBoard({ grid: { size: 100 }, tokens: [token] }, from, to);
+			const was = onBoard({ x: 2058, y: 750 }, from);
+			const now = onBoard({ x: tokens[0].x + 58, y: tokens[0].y + 50 }, to);
+			expect(now.x).toBeCloseTo(was.x, 0);
+			expect(now.y).toBeCloseTo(was.y, 0);
+		});
+
 		it("clears what core clears when it moves lights, sounds and regions", () => {
 			const scene = {
 				lights: [{ id: "l", x: 1580, y: 650 }],

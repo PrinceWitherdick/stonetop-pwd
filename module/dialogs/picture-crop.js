@@ -89,22 +89,22 @@ export function moveCrop(box, handle, dx, dy, bounds, min = CROP_MIN) {
  * ⚠ AN EDGE WITHIN A PICTURE PIXEL OF THE PICTURE'S OWN IS THE PICTURE'S. The dialog shows the
  * picture shrunk, so the box's edges land between picture pixels, and an edge left where it opened
  * must still be the edge, or a picture saved without a crop loses a row to the rounding.
+ *
+ * ⚠ THE SIZE IS ROUNDED ONCE, NOT GOT FROM TWO ROUNDED EDGES: rounded apart, the edges of a box only
+ * dragged, not resized, round differently from place to place and its size flickers by a pixel.
  */
 export function cropOfPicture(box, scale, picture) {
-	const W = picture.width;
-	const H = picture.height;
 	const s = scale > 0 ? scale : 1;
-	const snap = (v, end) => (v <= 1 ? 0 : v >= end - 1 ? end : Math.round(v));
-	const x = snap(box.left / s, W);
-	const y = snap(box.top / s, H);
-	const right = snap((box.left + box.width) / s, W);
-	const bottom = snap((box.top + box.height) / s, H);
-	return {
-		x: Math.min(x, W - 1),
-		y: Math.min(y, H - 1),
-		width: Math.max(1, right - x),
-		height: Math.max(1, bottom - y),
+	const span = (start, size, end) => {
+		const from = start / s;
+		const to = (start + size) / s;
+		const at = Math.min(from <= 1 ? 0 : Math.round(from), end - 1);
+		const length = to >= end - 1 ? end - at : Math.round(size / s);
+		return [at, Math.min(Math.max(1, length), end - at)];
 	};
+	const [x, width] = span(box.left, box.width, picture.width);
+	const [y, height] = span(box.top, box.height, picture.height);
+	return { x, y, width, height };
 }
 
 /** Whether a crop is the whole picture, so the picture can be saved as it was made. */

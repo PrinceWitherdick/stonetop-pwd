@@ -4450,7 +4450,16 @@
         "growNotAllowed": "Only someone who may change this Scene can grow it.",
         "growFailed": "The Scene could not be grown. Try again, or change its size in its settings."
       },
-      "inkLightened": "{chose} was too dark to follow on this map, so this line is drawn in {used}."
+      "inkLightened": "{chose} was too dark to follow on this map, so this line is drawn in {used}.",
+      "sceneTools": {
+        "button": "Map tools: sizes, labels, undo and everything else the map's window has",
+        "title": "Map tools",
+        "openMap": "Open map",
+        "drawn": "How it is drawn, for you",
+        "edit": "Change the board",
+        "hand": "Move",
+        "lookOnly": "You can look at this board but not change it."
+      }
     },
     "people": {
       "optionLabel": "{name} ({detail})",

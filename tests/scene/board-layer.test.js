@@ -44,7 +44,7 @@ class FakeGraphics extends FakeDisplay {
 }
 for (const name of [
 	"beginFill", "endFill", "beginTextureFill", "lineStyle", "moveTo", "lineTo", "quadraticCurveTo",
-	"drawRect", "drawRoundedRect", "drawCircle", "drawEllipse", "drawPolygon",
+	"drawRect", "drawRoundedRect", "drawCircle", "drawEllipse", "drawPolygon", "drawShape",
 ]) {
 	FakeGraphics.prototype[name] = function (...args) { this.calls.push([name, ...args]); return this; };
 }
@@ -66,7 +66,7 @@ const PIXI_FAKE = {
 	Sprite: class extends FakeDisplay { constructor(texture) { super(); this.texture = texture; } },
 	Texture: { from: source => { const t = fakeTexture(source, source); madeTextures.push(t); return t; } },
 	LINE_CAP: { ROUND: "round" },
-	LINE_JOIN: { ROUND: "round" },
+	LINE_JOIN: { ROUND: "round", BEVEL: "bevel" },
 };
 
 let BoardGraphics;
@@ -76,6 +76,8 @@ let loadChipImage;
 let createRelmapCanvasLayer;
 let installSceneBoardHooks;
 let showsOtherBoard;
+let outlineCanvasOnly;
+let outlineAsCore;
 
 /** Core's InteractionLayer, as far as the layer leans on it. */
 class FakeInteractionLayer {
@@ -91,7 +93,7 @@ beforeAll(async () => {
 	globalThis.foundry.canvas = { layers: { InteractionLayer: FakeInteractionLayer } };
 	vi.doMock("../../module/dialogs/RelationshipMapWindow.js", () => ({ openRelationshipMap: vi.fn() }));
 	({ BoardGraphics, chipRasterPx, chipSilhouette, loadChipImage } = await import("../../module/scene/board-graphics.js"));
-	({ createRelmapCanvasLayer, installSceneBoardHooks, showsOtherBoard } = await import("../../module/scene/RelmapCanvasLayer.js"));
+	({ createRelmapCanvasLayer, installSceneBoardHooks, outlineAsCore, outlineCanvasOnly, showsOtherBoard } = await import("../../module/scene/RelmapCanvasLayer.js"));
 });
 
 afterAll(() => {
@@ -1094,22 +1096,44 @@ describe("Arrange on a board's Scene", () => {
 		}
 	});
 
-	// ⚠ Core lights the switch before it asks the layer.
-	it("puts the Scene controls' switch out again when it cannot start", () => {
+	it("does not start Arrange with nothing drawn", () => {
 		fakeCanvas();
 		const Layer = createRelmapCanvasLayer();
 		const layer = new Layer();
-		const tool = { active: true };
-		const render = vi.fn();
-		globalThis.ui = { controls: { controls: { stonetopRelmap: { tools: { forces: tool } } }, render } };
+		// Nothing drawn yet: no plan, no board.
+		layer.setForces(true);
+		expect(layer._forces ?? null).toBeNull();
+	});
+
+	// ⚠ ARRANGE ONLY EVER RUNS UNDER THE MAP'S CONTROLS (`_deactivate` puts it back on leaving them), and
+	// the Map tools window stays open under Tokens: Arrange started from there brings the controls up.
+	it("brings the map's controls up when Arrange starts under another layer's", () => {
+		fakeCanvas();
+		const activate = vi.fn();
+		const uiWas = globalThis.ui;
+		globalThis.ui = { controls: { activate } };
 		try {
-			// Nothing drawn yet: no plan, no board.
+			const Layer = createRelmapCanvasLayer();
+			const layer = new Layer();
+			layer._startForces = () => { layer._forces = {}; };
+			layer.active = false;
 			layer.setForces(true);
-			expect(layer._forces ?? null).toBeNull();
-			expect(tool.active).toBe(false);
-			expect(render).toHaveBeenCalled();
+			expect(activate).toHaveBeenCalledWith({ control: "stonetopRelmap" });
+			// Already up: nothing to bring up.
+			layer._forces = null;
+			layer.active = true;
+			activate.mockClear();
+			layer.setForces(true);
+			expect(activate).not.toHaveBeenCalled();
+			// Refused: the controls are left where the reader had them.
+			layer._startForces = () => {};
+			layer._syncForcesTool = () => {};
+			layer._forces = null;
+			layer.active = false;
+			layer.setForces(true);
+			expect(activate).not.toHaveBeenCalled();
 		} finally {
-			delete globalThis.ui;
+			globalThis.ui = uiWas;
 		}
 	});
 
@@ -1134,6 +1158,83 @@ describe("Arrange on a board's Scene", () => {
 			globalThis.Hooks = hooksWas;
 			delete globalThis.ui;
 		}
+	});
+
+	// The hand works from the first press, as in the window: core hands a canvas press only to the layer
+	// whose controls are picked. ⚠ Picked on core's controls render AFTER `canvasReady`, which is when
+	// core rebuilds its controls for the new Scene (Canvas#draw, v13 and v14).
+	describe("arriving at a board's Scene", () => {
+		const BOARD = { "stonetop-pwd": { board: { entry: "E1", page: "P1" } } };
+		let handlers;
+		let hooksWas;
+		beforeEach(() => {
+			handlers = new Map();
+			hooksWas = globalThis.Hooks;
+			globalThis.Hooks = { on: (name, fn) => handlers.set(name, fn), once: (name, fn) => handlers.set(name, fn) };
+			installSceneBoardHooks();
+		});
+		afterEach(() => {
+			globalThis.Hooks = hooksWas;
+			delete globalThis.ui;
+		});
+
+		/** Core's Scene controls: picked `control`, offering the groups named in `offered`. */
+		function fakeControls(control, offered) {
+			const controls = {
+				control: { name: control },
+				controls: Object.fromEntries(offered.map(name => [name, { name }])),
+				activate: vi.fn(({ control: to }) => { controls.control = { name: to }; }),
+			};
+			globalThis.ui = { controls };
+			return controls;
+		}
+
+		/** Go to `scene`, as core does: tear down, draw, `canvasReady`, then the controls rebuilt. */
+		function goTo(scene, controls, offered) {
+			handlers.get("canvasTearDown")();
+			fakeCanvas({ scene });
+			handlers.get("canvasReady")();
+			controls.controls = Object.fromEntries(offered.map(name => [name, { name }]));
+			handlers.get("renderSceneControls")();
+		}
+
+		it("picks the map's controls, once core's controls for the Scene have them", () => {
+			const controls = fakeControls("tokens", ["tokens"]);
+			fakeCanvas({ scene: { id: "S0", flags: {} } });
+			handlers.get("canvasTearDown")();
+			fakeCanvas({ scene: { id: "S1", flags: BOARD } });
+			handlers.get("canvasReady")();
+			// A render with the last Scene's controls still up: nothing to pick yet.
+			handlers.get("renderSceneControls")();
+			expect(controls.activate).not.toHaveBeenCalled();
+			controls.controls = { tokens: {}, stonetopRelmap: {} };
+			handlers.get("renderSceneControls")();
+			expect(controls.activate).toHaveBeenCalledExactlyOnceWith({ control: "stonetopRelmap" });
+			// Once: a reader who goes to Tokens afterwards stays there.
+			controls.control = { name: "tokens" };
+			handlers.get("renderSceneControls")();
+			expect(controls.activate).toHaveBeenCalledTimes(1);
+		});
+
+		it("leaves a Scene with no board on what core picks", () => {
+			const controls = fakeControls("tokens", ["tokens"]);
+			fakeCanvas({ scene: { id: "S0", flags: BOARD } });
+			goTo({ id: "S2", flags: {} }, controls, ["tokens"]);
+			expect(controls.activate).not.toHaveBeenCalledWith({ control: "stonetopRelmap" });
+		});
+
+		// Core redraws a Scene for a new size or grid (Grow Scene to fit among them).
+		it("keeps a reader on Tokens when their board's Scene is drawn again, and on the map if they were", () => {
+			const scene = { id: "S1", flags: BOARD };
+			const controls = fakeControls("tokens", ["tokens", "stonetopRelmap"]);
+			fakeCanvas({ scene });
+			goTo(scene, controls, ["tokens", "stonetopRelmap"]);
+			expect(controls.activate).not.toHaveBeenCalledWith({ control: "stonetopRelmap" });
+
+			controls.control = { name: "stonetopRelmap" };
+			goTo(scene, controls, ["tokens", "stonetopRelmap"]);
+			expect(controls.activate).toHaveBeenLastCalledWith({ control: "stonetopRelmap" });
+		});
 	});
 
 	// ⚠ CORE DEACTIVATES THE LAYER BEFORE `canvasTearDown` (Canvas#tearDown), under `canvas.loading`.
@@ -1187,5 +1288,82 @@ describe("an oval group's corners on a Scene", () => {
 		const ne = groupCorners(outline.rect).find(grip => grip.corner === "ne");
 		expect(BoardGraphics.prototype.gripAt.call(drawn, ne)).toBe("ne");
 		expect(BoardGraphics.prototype.gripAt.call(drawn, { x: group.right, y: group.top })).toBeNull();
+	});
+});
+
+// Core outlines every Scene twice: the padded canvas, and the Scene's own rectangle inside it. On a
+// board's Scene the paper and the people run on into the padding, so the inner square marked nothing.
+describe("a board's Scene outlined at the canvas's edge alone", () => {
+	const RECT = { x: 0, y: 0, width: 2000, height: 1600 };
+	const canvasWith = (outline, padding = 0.5) => ({
+		scene: { padding },
+		dimensions: { rect: RECT, sceneRect: { x: 500, y: 400, width: 1000, height: 800 }, uiScale: 1.5 },
+		interface: { children: [outline] },
+	});
+	/** Core's two lines: the canvas's edge, then the faint one round the Scene's rectangle. */
+	const coreOutline = () => new FakeGraphics()
+		.lineStyle({ alpha: 0.75 }).drawShape(RECT)
+		.lineStyle({ alpha: 0.25 }).drawShape({ x: 500, y: 400, width: 1000, height: 800 });
+
+	it("draws the canvas's edge and nothing round the Scene's rectangle", () => {
+		const outline = coreOutline();
+		outlineCanvasOnly(canvasWith(outline));
+		const shapes = outline.calls.filter(([name]) => name === "drawShape").map(([, shape]) => shape);
+		expect(shapes).toEqual([RECT]);
+		const style = outline.calls.find(([name]) => name === "lineStyle")[1];
+		expect(style).toMatchObject({ alpha: 0.75, color: 0, width: 6, alignment: 1 });
+	});
+
+	it("leaves a Scene with no padding as core drew it: its rectangle is the canvas's edge", () => {
+		const outline = coreOutline();
+		const before = [...outline.calls];
+		outlineCanvasOnly(canvasWith(outline, 0));
+		expect(outline.calls).toEqual(before);
+	});
+
+	it("leaves the group alone where its first child is not a bare Graphics", () => {
+		const container = new FakeContainer();
+		expect(() => outlineCanvasOnly(canvasWith(container))).not.toThrow();
+		const parent = new FakeGraphics();
+		parent.children = [new FakeGraphics()];
+		const before = [...parent.calls];
+		outlineCanvasOnly(canvasWith(parent));
+		expect(parent.calls).toEqual(before);
+	});
+
+	// A Scene that stops showing a board while it is up is an ordinary Scene again, with no redraw.
+	describe("drawn back as core drew it, once the board goes", () => {
+		const SCENE_RECT = { x: 500, y: 400, width: 1000, height: 800 };
+		const releaseWas = globalThis.game?.release;
+		afterAll(() => { globalThis.game.release = releaseWas; });
+		const shapesOf = outline => outline.calls.filter(([name]) => name === "drawShape").map(([, shape]) => shape);
+
+		it("puts the faint line round the Scene's rectangle back (v14: every Scene)", () => {
+			globalThis.game.release = { generation: 14 };
+			const outline = coreOutline();
+			const canvas = canvasWith(outline);
+			outlineCanvasOnly(canvas);
+			outlineAsCore(canvas);
+			expect(shapesOf(outline)).toEqual([RECT, SCENE_RECT]);
+			const alphas = outline.calls.filter(([name]) => name === "lineStyle").map(([, style]) => style.alpha);
+			expect(alphas).toEqual([0.75, 0.25]);
+		});
+
+		it("on v13, only round a Scene with no background picture, as core draws it", () => {
+			globalThis.game.release = { generation: 13 };
+			const outline = coreOutline();
+			const canvas = canvasWith(outline);
+			canvas.scene.background = { src: "map.webp" };
+			outlineCanvasOnly(canvas);
+			outlineAsCore(canvas);
+			expect(shapesOf(outline)).toEqual([RECT]);
+		});
+
+		it("leaves an outline it never trimmed alone", () => {
+			const outline = coreOutline();
+			const before = [...outline.calls];
+			outlineAsCore(canvasWith(outline));
+			expect(outline.calls).toEqual(before);
+		});
 	});
 });

@@ -22,7 +22,7 @@ import { onPaletteChange } from "../utils/palette.js";
 import { FEATURE_SWITCH_HOOK, isRelationshipMapShown } from "../settings.js";
 import { boardMetrics, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
-import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
+import { RELMAP_FLAG, fanIndexes, nodePatch, seatArrivals, withSpots } from "../relmap/relmap-store.js";
 import { applyPatch, canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
 import { applyRemembered, flushHeldEdits, historyFor, holdEditsBack, sayStep } from "../relmap/relmap-history.js";
 import {
@@ -34,6 +34,9 @@ import { SceneBars } from "./scene-bars.js";
 import { edgeNear, facesIn, outlineNear } from "./board-hits.js";
 import { RELMAP_WEIGHT_SETTING, weightScales } from "../relmap/relmap-weights.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
+import { addSomeone } from "../dialogs/add-someone.js";
+import { closeSceneTools, followSceneTools, toggleSceneTools } from "./SceneToolsWindow.js";
+import { seatPatch } from "../relmap/relmap-dead.js";
 import { edgeShapes } from "../utils/relmap-edges.js";
 import { BoardGraphics } from "./board-graphics.js";
 import { boardPlan, edgeGeometry, litLines, outlineGeometry, planExtent, sayOnPlan } from "./board-plan.js";
@@ -63,9 +66,20 @@ const SYNC_DEBOUNCE_MS = 50;
  * box under either name, whichever layer is up (`Canvas##canDragLeftStart`).
  */
 const TOOLS = Object.freeze({
-	arrange: "arrange", lines: "lines", group: "group", forces: "forces", captions: "captions", window: "window",
-	grow: "grow",
+	arrange: "arrange", lines: "lines", group: "group", forces: "forces",
+	tools: "tools", grow: "grow",
 });
+
+/**
+ * THE THREE WAYS A PRESS ON THE BOARD IS TAKEN, as the Map tools window offers them (`toolsState`): the
+ * same three tools, icons and hints as the Scene controls above. `editor`: offered only to a reader who
+ * may change the board, as the controls offer them.
+ */
+const PICKS = Object.freeze([
+	{ name: TOOLS.arrange, icon: "fas fa-hand", hint: "stonetop.relmap.scene.arrange", label: "stonetop.relmap.sceneTools.hand", editor: false },
+	{ name: TOOLS.lines, icon: "fas fa-bezier-curve", hint: "stonetop.relmap.scene.lines", label: "stonetop.relmap.lineTool", editor: true },
+	{ name: TOOLS.group, icon: "fa-regular fa-object-group", hint: "stonetop.relmap.scene.group", label: "stonetop.relmap.groups.tool", editor: true },
+]);
 
 /** How far off a line's stroke or a group's outline a press may land and still take hold of it, in screen pixels. */
 const REACH_PX = 6;
@@ -97,7 +111,7 @@ export function createRelmapCanvasLayer() {
 			// Nor where the GM has switched the relationship map off for the whole table.
 			if (!isRelationshipMapShown() || !sceneBoardOf(globalThis.canvas?.scene)) return null;
 			// Drawing lines and groups for a reader who may change the board; a reader who may only look
-			// gets the hand (hover, double-click) and the captions, as before. Asked as the controls are
+			// gets the hand (hover, double-click), as before. Asked as the controls are
 			// built: a gesture asks again, since who may edit can change under an open Scene.
 			const board = boardForScene(globalThis.canvas?.scene);
 			const editor = !!board?.doc && canEditRelationshipMap(board.doc);
@@ -116,6 +130,7 @@ export function createRelmapCanvasLayer() {
 				},
 			} : {};
 			const drawing = editor ? {
+				// DRAW LINES, GROUP AND ARRANGE ON THE BAR, and in the Map tools window too: either picks them.
 				[TOOLS.lines]: {
 					name: TOOLS.lines,
 					order: 2,
@@ -131,7 +146,8 @@ export function createRelmapCanvasLayer() {
 					onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
 				},
 				// ARRANGE, as the window's: a switch beside the tools rather than one of them, so the hand,
-				// "Draw lines" and "Group" all go on working while the web moves.
+				// "Draw lines" and "Group" all go on working while the web moves. Kept in step with the Map
+				// tools window's switch by `_syncForcesTool`, whichever of the two turned it.
 				[TOOLS.forces]: {
 					name: TOOLS.forces,
 					order: 4,
@@ -158,22 +174,17 @@ export function createRelmapCanvasLayer() {
 						onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
 					},
 					...drawing,
-					[TOOLS.captions]: {
-						name: TOOLS.captions,
-						order: 5,
-						title: "stonetop.relmap.scene.captions",
-						icon: "fa-solid fa-font",
-						toggle: true,
-						active: !captionsHidden,
-						onChange: (_event, shown) => canvas[RELMAP_LAYER]?.setCaptionsShown(shown),
-					},
-					[TOOLS.window]: {
-						name: TOOLS.window,
-						order: 6,
-						title: "stonetop.relmap.scene.window",
-						icon: "fa-solid fa-up-right-from-square",
+					// EVERYTHING ELSE THE WINDOW'S FOOTER HAS, for which there is no room here: the dials that size
+					// the names, the writing, the lines and the arrowheads, Undo and Redo, Add someone, and the way
+					// to the map's window (Open map, on its title bar). For every
+					// reader, since the dials write nothing to the map. See SceneToolsWindow.js.
+					[TOOLS.tools]: {
+						name: TOOLS.tools,
+						order: 7,
+						title: "stonetop.relmap.sceneTools.button",
+						icon: "fas fa-toolbox",
 						button: true,
-						onChange: () => canvas[RELMAP_LAYER]?.openWindow(),
+						onChange: () => toggleSceneTools(() => globalThis.canvas?.[RELMAP_LAYER] ?? null),
 					},
 					...grow,
 				},
@@ -424,6 +435,8 @@ export function createRelmapCanvasLayer() {
 				for (const bar of this.bars?.bars ?? []) bar.discard();
 				this._dropGraphics();
 				this._sayMissing();
+				// Nothing left for the Map tools to work: put away.
+				closeSceneTools();
 				return;
 			}
 			this._toldMissing = false;
@@ -475,6 +488,7 @@ export function createRelmapCanvasLayer() {
 			this.bars?.refresh();
 			graphics.setGripsShown(!this._forces);
 			this._paintBoards();
+			followSceneTools();
 		}
 
 		// ── The map's other boards ─────────────────────────────────────
@@ -569,6 +583,74 @@ export function createRelmapCanvasLayer() {
 		setCaptionsShown(shown) {
 			captionsHidden = !shown;
 			this.graphics?.setCaptionsHidden(captionsHidden);
+			followSceneTools();
+		}
+
+		// ── The Map tools window ─────────────────────────────────────────
+
+		/**
+		 * What the Map tools window shows of this Scene now (SceneToolsWindow.js). `key` changes with the
+		 * board and with the right to edit it, which are what change the window's controls.
+		 */
+		toolsState() {
+			const board = this.board;
+			const canEdit = this.canEdit;
+			const picked = globalThis.ui?.controls?.control?.name === RELMAP_LAYER ? globalThis.game?.activeTool : "";
+			// Grow Scene to fit, for whoever may change the Scene itself, as on the Scene controls' bar.
+			const canGrow = !!board && !!globalThis.canvas?.scene?.canUserModify?.(globalThis.game?.user, "update");
+			return {
+				key: board ? `${board.entry?.id ?? ""}.${board.page?.id ?? ""}.${canEdit}.${canGrow}` : "",
+				name: board?.page?.name ?? board?.entry?.name ?? "",
+				canEdit,
+				canGrow,
+				doc: board?.doc ?? null,
+				captionsHidden,
+				forcesOn: !!this._forces,
+				tools: PICKS.filter(pick => canEdit || !pick.editor)
+					.map(pick => ({ ...pick, pressed: picked === pick.name })),
+			};
+		}
+
+		/** One of the three ways a press is taken, picked in the Scene controls, with the map's group up. */
+		pickTool(name) {
+			if (!PICKS.some(pick => pick.name === name)) return undefined;
+			return globalThis.ui?.controls?.activate?.({ control: RELMAP_LAYER, tool: name });
+		}
+
+		/**
+		 * "Add someone" on the Scene: the window's chooser and "New person" (dialogs/add-someone.js), with
+		 * the arrivals seated as the window seats them and written as one step of the board's history.
+		 *
+		 * @param {{pick?: Function, create?: Function}} [seams]  what the tests stand in for.
+		 */
+		addSomeone(seams = {}) {
+			const doc = this.board?.doc;
+			if (!doc || !this.canEdit) return null;
+			const tell = (kind, message) => globalThis.ui?.notifications?.[kind]?.(message);
+			return addSomeone({
+				doc,
+				current: () => this.board?.doc ?? null,
+				stillOn: was => {
+					if (this.board?.doc === was) return true;
+					tell("info", localize("stonetop.relmap.boardMoved"));
+					return false;
+				},
+				seatOne: (actor, spot) => {
+					const seated = personFor(readGraph(doc), actor, spot);
+					return seated ? this.writeEdit(seated.patch, { label: seated.label }) : false;
+				},
+				// ONE WRITE for several, as the window's `_addNodesFor`: one broadcast, one step of the undo.
+				seatMany: (graph, actors) => {
+					const seating = seatArrivals(graph, actors.map(actor => ({
+						uuid: actor.uuid, name: actor.name, img: actor.img ?? "",
+					})));
+					const patch = seatPatch(graph, seating.nodes);
+					const count = Object.keys(seating.nodes).length;
+					if (!count || !Object.keys(patch).length) return false;
+					return this.writeEdit(patch, { label: format("stonetop.relmap.history.addedCount", { count }), graph });
+				},
+				notify: tell,
+			}, seams);
 		}
 
 		/**
@@ -740,7 +822,7 @@ export function createRelmapCanvasLayer() {
 			this.graphics?.setLit(null);
 			this.toolChanged();
 			// The bars are the map's tools as much as the hand is: picking Tokens puts them down, and the
-			// boards' strip with them. ⚠ AND ARRANGE IS PUT BACK: it lives in these controls, and a layout
+			// boards' strip with them. ⚠ AND ARRANGE IS PUT BACK: it belongs to the map's tools, and a layout
 			// left moving under Tokens would have nothing on screen to Keep it or stop it with.
 			this.bars?.closeAll();
 			// ⚠ QUIETLY WHILE THE CANVAS IS TORN DOWN: core deactivates every layer before `canvasTearDown`
@@ -1220,13 +1302,16 @@ export function createRelmapCanvasLayer() {
 		// together and everybody pushes everybody else away, ON THIS READER'S SCREEN ONLY until Keep, which
 		// writes the layout as one step of their undo. Put back, or the tool again, drops it.
 
-		/** Arrange on or off, from the Scene controls' switch. Off puts everybody back, nothing written. */
+		/** Arrange on or off, from the Scene controls' switch or the Map tools window. Off puts everybody back, nothing written. */
 		setForces(on, { quiet = false } = {}) {
 			if (on) {
 				this._startForces();
-				// ⚠ CORE LIGHTS THE SWITCH BEFORE ASKING: where Arrange could not start (nothing drawn yet, the
-				// board gone, no right to edit it), it is put out again rather than left lit over nothing.
+				// Refused (no board drawn yet, or no longer this reader's to edit): the switch back off.
 				if (!this._forces) this._syncForcesTool(false);
+				// ⚠ ONLY UNDER THE MAP'S CONTROLS, which `_deactivate` holds to: the Map tools window stays
+				// open under Tokens, and Arrange pressed there brings the map's controls up with it (drawn
+				// with the switch on, since `_forces` is already set when the bar is rendered).
+				else if (this.active === false) globalThis.ui?.controls?.activate?.({ control: RELMAP_LAYER });
 				return;
 			}
 			if (!this._forces) return;
@@ -1258,7 +1343,10 @@ export function createRelmapCanvasLayer() {
 			this.refresh();
 		}
 
-		/** Arrange's bar and the Scene controls' switch up or down with it; the group corners hidden while on. */
+		/**
+		 * Arrange's bar up or down with it, and the Scene controls' switch and the Map tools window told;
+		 * the group corners hidden while on.
+		 */
 		_showForces(on) {
 			if (on) {
 				this.graphics?.setGripsShown(false);
@@ -1267,6 +1355,7 @@ export function createRelmapCanvasLayer() {
 				this.bars?.showForces(false);
 			}
 			this._syncForcesTool(on);
+			followSceneTools();
 		}
 
 		/** The Scene controls' switch kept in step with Arrange, however it was turned on or off. */
@@ -1595,7 +1684,10 @@ export function installSceneBoardHooks() {
 	Hooks.on("updateScene", (scene, changed) => {
 		if (scene?.id !== globalThis.canvas?.scene?.id || !showsOtherBoard(changed)) return;
 		layer()?.queueRefresh();
-		if (!sceneBoardOf(scene)) leaveRelmapControl();
+		if (!sceneBoardOf(scene)) {
+			leaveRelmapControl();
+			outlineAsCore(globalThis.canvas);
+		} else outlineCanvasOnly(globalThis.canvas);
 		ui.controls?.render?.({ reset: true });
 	});
 	// A SCENE GOING with the map's tools picked: off them now, while core still has the group. The Scene
@@ -1605,18 +1697,81 @@ export function installSceneBoardHooks() {
 	// (Core has deactivated the layer by now, which puts it back quietly too: see `_deactivate`.)
 	Hooks.on("canvasTearDown", () => {
 		layer()?.setForces(false, { quiet: true });
+		noteLeaving();
 		leaveRelmapControl();
 	});
 	Hooks.on("canvasPan", () => layer()?.onPan());
+	// The Map tools window follows the Scene controls: a tool picked there, or a switch turned. Core
+	// re-renders its controls for either, and has no hook of its own for a pick (neither v13 nor v14).
+	Hooks.on("renderSceneControls", () => {
+		pickMapOnArrival();
+		followSceneTools();
+	});
 	// An actor dropped on the board with the map's tools picked joins the map instead of becoming a token.
 	Hooks.on("dropCanvasData", (_canvas, data) => layer()?.dropData(data) ?? true);
 	Hooks.on("canvasReady", () => {
 		// ONE HANDLER FOR THE LIFE OF THE PAGE: core keeps every one it is given and has no way to take
 		// one back, and refuses the same function twice, so this is safe across every Scene change.
 		globalThis.canvas?.registerMouseMoveHandler?.(onCanvasMouseMove, 0, null, true);
+		if (sceneBoardOf(globalThis.canvas?.scene)) outlineCanvasOnly(globalThis.canvas);
+		noteArriving(globalThis.canvas?.scene);
 		// And once more now the canvas is whole, if anything changed while it was being drawn.
 		layer()?.settle();
 	});
+}
+
+/**
+ * A board's Scene outlined at the canvas's edge alone, without the line core draws round the Scene's
+ * own rectangle.
+ *
+ * Core's interface group outlines every Scene twice (`#drawOutline`, both cores): a dark line round the
+ * padded canvas, where the primary group is masked and a token stood past it is cut off, and a faint one
+ * round the Scene's rectangle, to mark the playable space from the buffer. On a board's Scene there is
+ * no such line to mark: the board's paper runs on into the padding, people may stand there, and tokens
+ * go there as freely as anywhere. So the faint square round the middle was a border round nothing. The
+ * edge of the canvas is a real one, and keeps its line.
+ *
+ * ⚠ FOUND BY ITS PLACE: the outline is the first child core gives the group on every draw (its
+ * `_tearDown` empties the group first), and is not kept anywhere it could be named. Anything else there,
+ * or a Scene with no padding (whose rectangle IS the canvas's edge), is left as core drew it.
+ */
+export function outlineCanvasOnly(canvas) {
+	const outline = canvas?.interface?.children?.[0];
+	const rect = canvas?.dimensions?.rect;
+	if (!canvas?.scene?.padding || !rect || !(outline instanceof PIXI.Graphics) || outline.children?.length) return;
+	outline.clear().lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
+	outline.relmapTrimmed = true;
+}
+
+/**
+ * Core's own outline drawn back, on a Scene that stopped showing a board while it was up: without a
+ * redraw, the faint line `outlineCanvasOnly` took away would stay gone from an ordinary Scene.
+ *
+ * As core's `#drawOutline` draws it: the canvas's edge where there is padding, and the Scene's
+ * rectangle inside, fainter beside an edge. v13 draws that inner line only on a Scene with no
+ * background picture; v14 on every Scene. Only an outline this module trimmed is touched.
+ */
+export function outlineAsCore(canvas) {
+	const outline = canvas?.interface?.children?.[0];
+	const { rect, sceneRect } = canvas?.dimensions ?? {};
+	if (!(outline instanceof PIXI.Graphics) || !outline.relmapTrimmed || !rect || !sceneRect) return;
+	const edge = canvas.scene?.padding !== 0;
+	const inner = (globalThis.game?.release?.generation ?? 13) >= 14 || !canvas.scene?.background?.src;
+	outline.clear();
+	if (edge) outline.lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
+	if (inner) outline.lineStyle(outlineStyle(canvas, edge ? 0.25 : 0.75)).drawShape(sceneRect).endFill();
+	delete outline.relmapTrimmed;
+}
+
+/** The line core outlines a Scene with, at the given strength. */
+function outlineStyle(canvas, alpha) {
+	return {
+		alignment: 1,
+		alpha,
+		color: 0x000000,
+		join: PIXI.LINE_JOIN.BEVEL,
+		width: 4 * (canvas.dimensions?.uiScale ?? 1),
+	};
 }
 
 /** The keys of a Scene's board flag that record what the module wrote, rather than say what it shows. */
@@ -1648,6 +1803,48 @@ export function showsOtherBoard(changed) {
 function leaveRelmapControl() {
 	const controls = globalThis.ui?.controls;
 	if (controls?.control?.name === RELMAP_LAYER) controls.activate({ control: "tokens" });
+}
+
+/**
+ * THE MAP'S CONTROLS PICKED ON ARRIVING AT A BOARD'S SCENE, so the hand (hover, the link handle, drags)
+ * works from the first press, as it does in the window, with no trip to the Scene controls first. Core
+ * hands a canvas press only to the layer whose controls are picked, so under Tokens the board hears
+ * nothing; Tokens stays one click away.
+ *
+ * `leaving`: the Scene torn down last, and whether the map's controls were picked on it. The same Scene
+ * drawn again (core redraws it for a new size, a new grid, or Grow Scene to fit) keeps what the reader
+ * had: one who had gone to Tokens is not pulled back to the map.
+ *
+ * `arriving`: the Scene whose controls are to be picked. ⚠ NOT AT `canvasReady`: core rebuilds its
+ * controls for the new Scene only after that hook (`render({ reset: true })`, Canvas#draw, v13 and v14),
+ * and until then the map's group may not be among them. Picked on the first render that has it.
+ */
+let leaving = { scene: "", onMap: false };
+let arriving = "";
+
+/** A Scene going: remember whether the map's controls were picked on it. Before `leaveRelmapControl`. */
+function noteLeaving() {
+	leaving = {
+		scene: globalThis.canvas?.scene?.id ?? "",
+		onMap: globalThis.ui?.controls?.control?.name === RELMAP_LAYER,
+	};
+}
+
+/** A Scene drawn: its controls to be picked, if it shows a board and the reader had not left the map on it. */
+function noteArriving(scene) {
+	const was = leaving;
+	leaving = { scene: "", onMap: false };
+	arriving = scene?.id && sceneBoardOf(scene) && (scene.id !== was.scene || was.onMap) ? scene.id : "";
+}
+
+/** The map's controls picked, once, as soon as core's controls for the Scene just drawn have them. */
+function pickMapOnArrival() {
+	if (!arriving) return;
+	const controls = globalThis.ui?.controls;
+	if (globalThis.canvas?.scene?.id !== arriving) { arriving = ""; return; }
+	if (!controls?.controls?.[RELMAP_LAYER]) return;
+	arriving = "";
+	if (controls.control?.name !== RELMAP_LAYER) controls.activate?.({ control: RELMAP_LAYER });
 }
 
 /** Core's mouse-move loop, handed to whichever layer is on the canvas now. */

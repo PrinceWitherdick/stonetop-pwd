@@ -255,9 +255,12 @@ export function followTheBoard(scene, from, to) {
 		const docs = list(name);
 		if (docs.length) update[name] = docs.map(each);
 	};
+	// A TOKEN'S SIZE AS CORE TAKES IT (`TokenDocument#getSize`): on a hex Scene that is the grid's
+	// `sizeX`/`sizeY` and core's hex rounding, not squares of `grid.size`, or its middle lands off.
 	put("tokens", t => {
-		const halfW = ((Number(t.width) || 1) * grid) / 2;
-		const halfH = ((Number(t.height) || 1) * grid) / 2;
+		const size = typeof t.getSize === "function" ? t.getSize() : null;
+		const halfW = (size?.width ?? (Number(t.width) || 1) * grid) / 2;
+		const halfH = (size?.height ?? (Number(t.height) || 1) * grid) / 2;
 		const mid = at(t.x + halfW, t.y + halfH);
 		return { _id: t.id, x: Math.round(mid.x - halfW), y: Math.round(mid.y - halfH), _movementHistory: null };
 	});

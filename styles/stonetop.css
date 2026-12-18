@@ -51722,6 +51722,134 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 0;
 }
 
+/* ── Map tools: the window's footer, for a board on a Scene ──────────────────────────────────────────
+   templates/dialogs/scene-tools.hbs, module/scene/SceneToolsWindow.js. A narrow window that stands beside
+   the canvas, so the footer's one long row is stacked here: the dials one to a line with their names
+   spelled out, then the tools that change the board. Every button in it is one of the footer's
+   (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`, `.stonetop-relmap-add`, `.stonetop-relmap-history`),
+   with the geometry and centring measured there; what is set here is only where they stand. The window
+   wears the map window's classes, so its content well has no padding of core's either
+   (`.stonetop.stonetop-relmap-app .window-content`): the 12px all round is this. */
+.stonetop-relmap-scene-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 1.1em;
+	padding: 12px;
+}
+.stonetop-relmap-scene-tools-part {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+}
+/* WHAT EACH HALF IS, as a heading that reads as one: in grey at the small size it was lost among the
+   dials' own names, which are full-strength. */
+.stonetop-relmap-scene-tools-head {
+	margin: 0 0 0.15em;
+	font-size: var(--st-fs-lg);
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--st-text-body);
+}
+/* ONE DIAL TO A LINE: its name on the left, the footer's dial on the right, every dial's right-hand
+   edge on one line down the window. */
+.stonetop-relmap-scene-tools-dialrow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.6em;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+/* THE NAME TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: the row centres a
+   line box, and a line box's half-leading is floored to whole pixels, which leaves the words high. A grid
+   item, so a block, which a trim needs. */
+.stonetop-relmap-scene-tools-name {
+	color: var(--st-text-body);
+	line-height: 1.35;
+}
+@supports (text-box: trim-both cap alphabetic) {
+	.stonetop-relmap-scene-tools-name {
+		text-box: trim-both cap alphabetic;
+		padding-block: calc((1lh - 1cap) / 2);
+	}
+}
+/* The footer's rule after the Names dial, lying down. A div and not an `hr`, which core paints as a
+   gradient of its own. */
+.stonetop-relmap-scene-tools-rule {
+	height: 1px;
+	margin: 0.15em 0;
+	background: var(--st-card-rule);
+}
+/* THE CAPTIONS BOX AT ITS OWN WIDTH: stretched across the column, its words drifted to the middle of a
+   row as wide as the window, away from the box they belong to. */
+.stonetop-relmap-scene-tools-part > .stonetop-relmap-foot-check {
+	align-self: flex-start;
+	color: var(--st-text-body);
+}
+/* A ROW OF TOOLS, spaced by `gap` alone: core's margin under a button is taken off, so what parts them
+   is the one gap and not that plus a margin. */
+.stonetop-relmap-scene-tools-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35em;
+}
+.stonetop-relmap-scene-tools-row > button,
+.stonetop-relmap-scene-tools-foot .stonetop-relmap-history > button,
+.stonetop-relmap-scene-tools-foot > button {
+	flex: none;
+	margin: 0;
+}
+/* THE THREE PICKS IN EVEN COLUMNS, AND ARRANGE ACROSS THE WINDOW UNDER THEM: at their own widths they
+   made a ragged row that wrapped differently at every font size. `1fr` is `minmax(auto, 1fr)`, so a
+   column still never gets narrower than its words. Each button fills its column with its icon and
+   words centred in it; it stays the inline-grid `.stonetop-relmap-tool` is, whose trimmed label it centres. */
+.stonetop-relmap-scene-tools-row--picks,
+.stonetop-relmap-scene-tools-row--arrange {
+	display: grid;
+	gap: 0.4em;
+}
+.stonetop-relmap-scene-tools-row--picks {
+	grid-template-columns: repeat(3, 1fr);
+}
+/* Arrange alone across the window, or Arrange and Grow Scene to fit side by side in even halves. */
+.stonetop-relmap-scene-tools-row--arrange {
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+}
+.stonetop-relmap-scene-tools-row--picks > button,
+.stonetop-relmap-scene-tools-row--arrange > button {
+	width: 100%;
+	justify-content: center;
+	padding-inline: 0.5em;
+}
+.stonetop-relmap-scene-tools-note {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-muted);
+}
+/* THE FOOT: Undo and Redo at the left, Add someone pushed to the right. */
+.stonetop-relmap-scene-tools-foot {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	padding-top: 0.9em;
+	border-top: 1px solid var(--st-card-rule);
+}
+.stonetop-relmap-scene-tools-foot > .stonetop-relmap-add {
+	margin-inline-start: auto;
+}
+
+/* THE MAP'S TOOL HINTS READ FROM THE LEFT. Core sets the text of a tooltip opening to the RIGHT of
+   its button flush right (`TooltipManager#_setAnchor`, class `text-right`), which is fine for one word.
+   The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. Only
+   while the map's controls are up (`stonetopRelmap`, module/scene/RelmapCanvasLayer.js) and a button on
+   the tools bar is pointed at or focused, so every other tooltip stays as core sets it. */
+body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-pressed="true"]):has(#scene-controls-tools button:is(:hover, :focus-visible))
+	#tooltip.text-right {
+	text-align: left;
+}
+
 /* ── Cropping a picture of the map ──────────────────────────────────────────────────────────────
    module/dialogs/picture-crop.js. The PNG shown shrunk to fit, with a box over it: outside the box is
    dimmed (the box's own shadow, clipped by the stage), and its edges and corners carry handles.

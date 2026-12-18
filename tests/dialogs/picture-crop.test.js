@@ -75,6 +75,16 @@ describe("the crop, in the picture's own pixels", () => {
 		expect(isWholePicture(crop, PICTURE)).toBe(true);
 	});
 
+	// Rounded edge by edge, a box only dragged came out a pixel wider in some places than others.
+	it("keeps its size while the box is only moved", () => {
+		const sizes = new Set();
+		for (let left = 2; left < 150; left += 0.37) {
+			const crop = cropOfPicture({ left, top: left / 2, width: 200.3, height: 150.3 }, 0.6, PICTURE);
+			sizes.add(`${crop.width}x${crop.height}`);
+		}
+		expect([...sizes]).toEqual(["334x251"]);
+	});
+
 	it("is not the whole picture once an edge has moved", () => {
 		const crop = cropOfPicture({ left: 10, top: 0, width: 390, height: 300 }, 0.25, PICTURE);
 		expect(crop.x).toBe(40);

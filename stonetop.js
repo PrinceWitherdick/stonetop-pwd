@@ -765,6 +765,8 @@ Hooks.once("init", () => {
 		"stonetop.intro-match":            "systems/stonetop-pwd/templates/dialogs/intro-match.hbs",
 		"stonetop.intro-questions":        "systems/stonetop-pwd/templates/dialogs/intro-questions.hbs",
 		"stonetop.person-picker":          "systems/stonetop-pwd/templates/dialogs/person-picker.hbs",
+		// The relationship map's Map tools, beside a board's Scene (module/scene/SceneToolsWindow.js).
+		"stonetop.scene-tools":            "systems/stonetop-pwd/templates/dialogs/scene-tools.hbs",
 		// Rendered by BOTH Death's Door's last step and the standalone Post-Death chooser.
 		"stonetop.post-death-choices":   "systems/stonetop-pwd/templates/dialogs/partials/post-death-choices.hbs",
 		"stonetop.move-mark-level":      "systems/stonetop-pwd/templates/actor/partials/move-mark-level.hbs",
