@@ -115,6 +115,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	 * @param {HTMLElement} root  the window's root element.
 	 * @param {object} handlers
 	 * @param {Function} handlers.surface  `() => ZoomPanSurface|null`.
+	 * @param {HTMLElement} [handlers.view]  the element the bar is kept inside (RelmapBoardBar).
 	 * @param {Function} handlers.personAt  `id => {node, at}|null`: the person as painted now, and the
 	 *        point on the board (percentages) the bar's top edge is centred on. Null when they are gone,
 	 *        which closes the bar.
@@ -144,7 +145,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	 * @param {Function} [handlers.canBrowse]  `() => boolean`: whether the reader may browse files now.
 	 */
 	constructor(root, {
-		surface, personAt, onSave, onPreview, onPicked, canEdit = () => true,
+		surface, view, personAt, onSave, onPreview, onPicked, canEdit = () => true,
 		library, onNewChip, onDropChip, onNudged, onNeedName, italicDefault, onBrowseImage, onBadImage,
 		canBrowse,
 	} = {}) {
@@ -153,7 +154,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 			bar: ".stonetop-relmap-personbar",
 			press: "relmap-pbar",
 			writing: { field: "subtitle", key: "subtitle" },
-		}, { surface, onPicked, canEdit });
+		}, { surface, view, onPicked, canEdit });
 		this._personAt = personAt ?? (() => null);
 		this._onSave = onSave ?? (() => {});
 		this._onPreview = onPreview ?? (() => {});

@@ -68,7 +68,9 @@ describe("the Map tools window's rows", () => {
 	it("trims a dial's name to its capitals, as a block and not a flex or grid box", () => {
 		const name = declarations(CSS, ".stonetop-relmap-scene-tools-name");
 		expect(name).toMatch(/text-box\s*:\s*trim-both cap alphabetic/);
-		expect(name).toMatch(/padding-block\s*:\s*calc\(\(1lh - 1cap\) \/ 2\)/);
+		// The shared trim pair, not the formula written out again (see the --st-trim-top block).
+		expect(name).toMatch(/padding-top\s*:\s*var\(--st-trim-top\)/);
+		expect(name).toMatch(/padding-bottom\s*:\s*var\(--st-trim-bottom\)/);
 		expect(declared(name, "display") ?? "").not.toMatch(/flex|grid/);
 		// A grid item of its row, which is what makes the span a block.
 		expect(TEMPLATE).toMatch(/<div class="stonetop-relmap-scene-tools-dialrow"[^>]*>\s*<span class="stonetop-relmap-scene-tools-name">/);

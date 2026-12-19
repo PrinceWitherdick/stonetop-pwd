@@ -1519,6 +1519,17 @@ figure.stonetop-map figcaption {
 	color: transparent;
 }
 
+/* A FIELD THAT SAYS IT IS WRONG (`aria-invalid="true"`, set by the script that checked it, beside words
+   that say why): a danger-ink rule, doubled by a 1px outline so the frame is heavier as well as red
+   (colour is never the only signal). One rule for every window, so a new check does not invent a third
+   look: the improvement builder's name and mark fields, and a chip's image path on the relationship
+   map's person bar. A window's own focus ring, later in the file at this weight, still shows over it.
+   Guarded by tests/styles/field-invalid.test.js. */
+.stonetop :is(input, select, textarea)[aria-invalid="true"] {
+	border-color: var(--st-danger-ink);
+	outline: 1px solid var(--st-danger-ink);
+}
+
 #navigation #scene-list .scene.gm {
 	border-color: var(--st-slate-rule);
 	background-color: hsl(308deg 6.5% 13%);
@@ -10537,9 +10548,6 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	font-size: var(--st-fs-sm);
 	font-weight: bold;
 	color: var(--st-danger-ink, #a02020);
-}
-.stonetop-improvement-builder-form input[aria-invalid="true"] {
-	border-color: var(--st-danger-ink, #a02020);
 }
 
 /* The Preview panel's soft warnings (no requirements, blank rows left out): a note, not an
@@ -51766,12 +51774,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-relmap-scene-tools-name {
 	color: var(--st-text-body);
 	line-height: 1.35;
-}
-@supports (text-box: trim-both cap alphabetic) {
-	.stonetop-relmap-scene-tools-name {
-		text-box: trim-both cap alphabetic;
-		padding-block: calc((1lh - 1cap) / 2);
-	}
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
 }
 /* The footer's rule after the Names dial, lying down. A div and not an `hr`, which core paints as a
    gradient of its own. */
@@ -51965,10 +51970,12 @@ body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-press
 
    Its type is the window's content's, the reader's Sheet Text Size included (`.stonetop .window-content`).
 
-   The viewport here is the part of the screen core's interface leaves clear (`clearArea`): the bars are
-   placed in its pixels (`canvasSurface`), and a bar near an edge is kept inside it, as it is kept inside
-   the window's board, so none ends up under the hotbar or the sidebar. Nothing of the window's own
-   viewport is wanted: its page ground, its clipping, its grab cursor. */
+   The bars stand in a room of their own (`.stonetop-relmap-scene-room`), the part of the screen core's
+   interface leaves clear (`clearArea`): they are placed in its pixels (`canvasSurface`), and a bar near
+   an edge is kept inside it, as it is kept inside the window's board, so none ends up under the hotbar
+   or the sidebar. Not the window's viewport class, whose page ground, clipping and grab cursor are
+   nothing wanted here. Between the two, the window's root (`.stonetop-relmap`), so the rules scoped to
+   it reach these bars too (tests/styles/relationship-map-scene-bars.test.js). */
 .stonetop-relmap-scene-bars {
 	position: fixed;
 	inset: 0;
@@ -51977,25 +51984,35 @@ body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-press
 	color: var(--st-text-body);
 	font-size: calc(var(--font-size-14) * var(--stonetop-font-scale, 1));
 }
+/* A block, not the window's grid of strip, board and footer: the room is all it holds. */
 .stonetop-relmap-scene-bars > .stonetop-relmap {
 	display: block;
 	height: 100%;
 }
 /* Laid over the part of the screen core's interface leaves clear, by `SceneBars#fit`; the whole screen
    until it has measured. */
-.stonetop-relmap-scene-bars .stonetop-relmap-view {
+.stonetop-relmap-scene-room {
 	position: absolute;
 	left: 0;
 	top: 0;
 	width: 100%;
 	height: 100%;
-	overflow: visible;
-	background: none;
-	cursor: auto;
-	touch-action: auto;
 }
 .stonetop-relmap-scene-bars :is(.stonetop-relmap-tiebar, .stonetop-relmap-groupbar, .stonetop-relmap-personbar, .stonetop-relmap-forcebar) {
 	pointer-events: auto;
+}
+
+/* ⚠ CORE'S BUTTON HEIGHT IS OFF EVERY BUTTON HERE. Outside a window core's bare `button` rule pins
+   `height` and `min-height` to its own fixed size (28px), which in a window its compatibility layer
+   lets go: Put back and Keep, and a board's tab, were too short for their padded, trimmed words and read
+   1.5px and 1.8px low (measured at 1x, 1.25x and 1.5x), and a control sized under it (a dial's 1.35em
+   arrows, the 26px squares) is held up to it by the `min-height`. Let go here too, so each sizes as it
+   does in the window. At a bare
+   button's weight (`:where`), so every control of the bars that names a height of its own keeps it;
+   core's rule is layered and loses to it anyway. */
+:where(.stonetop-relmap-scene-bars) button {
+	height: auto;
+	min-height: 0;
 }
 
 /* WHICH BOARD OF THE MAP THIS SCENE SHOWS, and the others a press away (`SceneBars#paintBoards`): the
@@ -52011,30 +52028,14 @@ body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-press
 	pointer-events: auto;
 }
 
-/* ⚠ A TAB'S WORDS CENTRED ON THEIR CAPITALS, in its own height. Outside a window core fixes every button
-   at 28px, and the window's tab, sized for the row it stands in there, ran out of the bottom of that:
-   its words read 1.8px low (measured at 1x, 1.25x and 1.5x). So the tab takes its own height here, and
-   its name (a span, unlike the window's) is trimmed to its capitals, with the trim given back as padding,
-   as the window's tool labels are (`.stonetop-relmap-tool > span`). */
-.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards .stonetop-relmap-page {
-	height: auto;
-	min-height: 0;
-}
-@supports (text-box: trim-both cap alphabetic) {
-	.stonetop-relmap-scene-boards .stonetop-relmap-page > span {
-		display: block;
-		text-box: trim-both cap alphabetic;
-		padding-block: calc((1lh - 1cap) / 2);
-	}
-}
-
-/* ⚠ CORE'S BUTTON HEIGHT IS OFF ARRANGE'S PRESSES HERE. Outside a window core sets every button to its
-   own fixed height (28px), shorter than Put back and Keep need for their padded, trimmed words, which
-   then ran out of the bottom and read 1.5px low (measured at 1x, 1.25x and 1.5x). In the window core
-   lets them size to what they hold, and so does this. */
-.stonetop-relmap-scene-bars .stonetop-relmap-forcebar .stonetop-relmap-tool {
-	height: auto;
-	min-height: 0;
+/* ⚠ A TAB'S WORDS CENTRED ON THEIR CAPITALS. Its name (a span, unlike the window's) is trimmed to its
+   capitals, with the trim given back as padding, as the window's tool labels are
+   (`.stonetop-relmap-tool > span`). */
+.stonetop-relmap-scene-boards .stonetop-relmap-page > span {
+	display: block;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
 }
 
 /* A MAP POPPED OUT INTO A BROWSER WINDOW OF ITS OWN (v14; module/utils/detached-window.js) fills that
@@ -53955,12 +53956,17 @@ button.stonetop-relmap-chip:focus-visible,
 	gap: 4px;
 }
 
-.stonetop-relmap-chipform-name {
+/* The chip's name, and under the grid its image's path (`.stonetop-relmap-chipform-path`): two boxes
+   as tall as the bar's other controls, in its type. */
+.stonetop-relmap-chipform-name,
+.stonetop-relmap-chipform-path {
 	flex: 1 1 auto;
-	min-width: 8em;
 	height: var(--relmap-bar-control);
 	margin: 0;
 	font-size: var(--relmap-bar-font);
+}
+.stonetop-relmap-chipform-name {
+	min-width: 8em;
 }
 
 .stonetop-relmap-chipform-btn {
@@ -54024,18 +54030,10 @@ button.stonetop-relmap-chip:focus-visible,
 	min-width: 0;
 }
 
-/* AN ICON OF THE TABLE'S OWN, as a path, under the grid: a box as tall as the bar's other controls, and
-   the file browser's button beside it. */
+/* AN ICON OF THE TABLE'S OWN, as a path, under the grid, with the file browser's button beside it. Sized
+   with the name box above; a path it cannot load is marked by the shared `[aria-invalid]` rule. */
 .stonetop-relmap-chipform-path {
-	flex: 1 1 auto;
 	min-width: 0;
-	height: var(--relmap-bar-control);
-	margin: 0;
-	font-size: var(--relmap-bar-font);
-}
-.stonetop-relmap-chipform-path[aria-invalid="true"] {
-	border-color: var(--st-danger-ink);
-	outline: 1px solid var(--st-danger-ink);
 }
 
 /* A CHIP'S OWN IMAGE (a clan's sigil), as a silhouette in the chip's colour: the image is the MASK and
@@ -54772,13 +54770,9 @@ button.stonetop-relmap-subtitle:focus-visible {
 	color: var(--st-text-secondary);
 	line-height: 1.35;
 	white-space: nowrap;
-}
-
-@supports (text-box: trim-both cap alphabetic) {
-	.stonetop-relmap-forcebar-name {
-		text-box: trim-both cap alphabetic;
-		padding-block: calc((1lh - 1cap) / 2);
-	}
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
 }
 
 /* ── The tie bar ───────────────────────────────────────────────────────────────

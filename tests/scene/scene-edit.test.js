@@ -186,7 +186,14 @@ describe("the bars over a Scene's canvas", () => {
 			expect(canvasEl.nextElementSibling).toBe(bars.root);
 			expect(bars.root.classList.contains("stonetop-relmap-app")).toBe(true);
 			expect(bars.root.classList.contains("stonetop-relmap-scene-bars")).toBe(true);
-			const view = bars.root.querySelector(".stonetop-relmap-view");
+			// The window template's root, so its `.stonetop-relmap …` rules reach these bars; and in it a
+			// room of the layer's own, never the board's viewport, whose look would have to be undone.
+			const map = bars.root.querySelector(":scope > .stonetop-relmap");
+			expect(map).not.toBeNull();
+			expect(bars.root.querySelector(".stonetop-relmap-view")).toBeNull();
+			const view = map.querySelector(":scope > .stonetop-relmap-scene-room");
+			// And the bars are handed that room as the box they are kept in.
+			for (const bar of bars.bars) expect(bar._view).toBe(view);
 			for (const sel of [".stonetop-relmap-tiebar", ".stonetop-relmap-groupbar", ".stonetop-relmap-personbar", ".stonetop-relmap-forcebar"]) {
 				expect(view.querySelector(sel)).not.toBeNull();
 			}

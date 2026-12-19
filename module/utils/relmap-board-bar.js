@@ -95,6 +95,10 @@ export class RelmapBoardBar {
 	 * @param {object} handlers
 	 * @param {Function} handlers.surface  `() => ZoomPanSurface|null` -- asked rather than held,
 	 *        because a re-render builds a new one and the bar outlives that.
+	 * @param {HTMLElement} [handlers.view]  the element the bar is kept inside, measured when the
+	 *        surface has not measured its viewport yet: the window's board viewport, or the room a
+	 *        Scene's bars are laid in. Handed in by whoever holds the bar, because which element
+	 *        that is is the host's markup, not the bar's.
 	 * @param {Function} handlers.onField  `(id, fields) => Promise` -- write these fields.
 	 * @param {Function} handlers.onPicked  `id => void` -- mark what on the board this bar belongs to,
 	 *        or nothing for "". The board's markup is the window's to walk, not the bar's.
@@ -102,7 +106,7 @@ export class RelmapBoardBar {
 	 *        on this board is: ownership can change under an open window.
 	 */
 	constructor(root, { bar, press, writing = null, held = {}, spacing = null } = {}, {
-		surface, onField, onPicked, canEdit = () => true,
+		surface, view = null, onField, onPicked, canEdit = () => true,
 	} = {}) {
 		this.root = root ?? null;
 		this._surface = surface ?? (() => null);
@@ -123,10 +127,10 @@ export class RelmapBoardBar {
 		this._field = writing
 			? this.el?.querySelector?.(`[data-${press}='${writing.field}']`) ?? null
 			: null;
-		// The viewport this bar is clamped into, found ONCE. `place()` runs on every painted frame of
-		// a pan, and a lookup per frame is a lookup per frame for an element that cannot change: a bar
-		// is thrown away and rebuilt with the root it was given.
-		this._view = root?.querySelector?.(".stonetop-relmap-view") ?? null;
+		// The viewport this bar is clamped into, handed in ONCE. `place()` runs on every painted frame
+		// of a pan, and a lookup per frame is a lookup per frame for an element that cannot change: a
+		// bar is thrown away and rebuilt with the root it was given.
+		this._view = view;
 
 		/** Which thing on the board is open, or "" for none. */
 		this.id = "";

@@ -762,6 +762,7 @@ Hooks.once("init", () => {
 		"stonetop.level-up-other-card":  "systems/stonetop-pwd/templates/dialogs/partials/level-up-other-card.hbs",
 		"stonetop.relationship-map":       "systems/stonetop-pwd/templates/dialogs/relationship-map.hbs",
 		"stonetop.relationship-map-board": "systems/stonetop-pwd/templates/dialogs/partials/relationship-map-board.hbs",
+		"stonetop.relationship-map-dial":  "systems/stonetop-pwd/templates/dialogs/partials/relationship-map-dial.hbs",
 		"stonetop.intro-match":            "systems/stonetop-pwd/templates/dialogs/intro-match.hbs",
 		"stonetop.intro-questions":        "systems/stonetop-pwd/templates/dialogs/intro-questions.hbs",
 		"stonetop.person-picker":          "systems/stonetop-pwd/templates/dialogs/person-picker.hbs",

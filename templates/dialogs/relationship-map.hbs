@@ -943,36 +943,9 @@
           ⚠ ONE HINT ON EACH DIAL AND A NAME ON EVERY BUTTON. Three tooltips each explaining that
           this belongs to the reader alone would be the same paragraph three times over on one line.
           What a dial has to say for itself is which of the three it is. --}}
-    {{!-- ONE DIAL, written once and drawn in two runs below. --}}
-    {{#*inline "stonetopRelmapDial"}}
-      <div class="stonetop-relmap-heft-dial" data-tooltip="{{this.hint}}">
-        <i class="stonetop-relmap-heft-mark {{this.icon}}" aria-hidden="true"></i>
-        {{!-- LIGHTER ON THE LEFT AND HEAVIER ON THE RIGHT, with the number between them, because
-              that is the order the value itself runs in and the order every stepper a reader has
-              met is in. Dead at the ends rather than pressing to no effect. --}}
-        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="-1"
-                aria-label="{{this.down}}" {{#if atMin}}disabled{{/if}}>
-          <i class="fas fa-minus" aria-hidden="true"></i>
-        </button>
-        {{!-- THE READOUT IS ALSO THE WAY BACK to a hundred per cent, which is what its own label
-              says: a third button per dial would be twelve controls on a line that has room for
-              nine, and "put this one back" is the same question about the same one of the three.
-              `aria-disabled` and not `disabled` at the base, so a screen reader still meets the
-              number -- some skip a disabled button entirely, and the number is the point. --}}
-        <button type="button" class="stonetop-relmap-heft-now" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="0"
-                data-tooltip="{{this.reset}}" aria-label="{{this.now}}"
-                aria-disabled="{{#if atBase}}true{{else}}false{{/if}}">{{this.pct}}%</button>
-        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="1"
-                aria-label="{{this.up}}" {{#if atMax}}disabled{{/if}}>
-          <i class="fas fa-plus" aria-hidden="true"></i>
-        </button>
-      </div>
-    {{/inline}}
     <div class="stonetop-relmap-heft" role="group" aria-label="{{this.weightGroup}}">
-      {{#each weightsBefore}}{{> stonetopRelmapDial}}{{/each}}
+      {{!-- ONE DIAL, shared with Map tools (partials/relationship-map-dial.hbs), drawn in two runs. --}}
+      {{#each weightsBefore}}{{> "stonetop.relationship-map-dial" mark=true tips=true}}{{/each}}
       {{!-- A RULE AFTER THE NAMES DIAL (user, 2026-11-07): the names are the writing under each
             face, and everything after it is about the lines, so a hairline says the two are
             different things. Decoration only: each dial already says which it is.
@@ -988,7 +961,7 @@
                {{#if hideLabels}}checked{{/if}}>
         <span>{{this.labelsLabel}}</span>
       </label>
-      {{#each weightsAfter}}{{> stonetopRelmapDial}}{{/each}}
+      {{#each weightsAfter}}{{> "stonetop.relationship-map-dial" mark=true tips=true}}{{/each}}
     </div>
 
     {{!-- THE BOARD'S OWN TOOLS, behind the editing gate and nothing else, held against the

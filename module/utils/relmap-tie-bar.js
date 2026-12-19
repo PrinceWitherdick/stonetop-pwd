@@ -308,6 +308,7 @@ export class RelmapTieBar extends RelmapBoardBar {
 	 * @param {object} handlers
 	 * @param {Function} handlers.surface   `() => ZoomPanSurface|null` — asked rather than held,
 	 *                   because a re-render builds a new one and this bar outlives that.
+	 * @param {HTMLElement} [handlers.view]  the element the bar is kept inside (RelmapBoardBar).
 	 * @param {Function} handlers.tieAt     `id => {edge, from, to, at}|null` — everything about one
 	 *                   line as it stands RIGHT NOW: its stored fields, the two people's names, and
 	 *                   where on the board (in percentages) the bar should sit. Null when the line
@@ -343,7 +344,7 @@ export class RelmapTieBar extends RelmapBoardBar {
 	 *                   more thing every test of this file has to stub.
 	 */
 	constructor(root, {
-		surface, tieAt, onField, onSaying, onRub, onPicked, onNudged, inksInUse,
+		surface, view, tieAt, onField, onSaying, onRub, onPicked, onNudged, inksInUse,
 		canEdit = () => true,
 	} = {}) {
 		// NO `spacing`: this bar chooses its own seat (`_seat`), off the whole of its line.
@@ -352,7 +353,7 @@ export class RelmapTieBar extends RelmapBoardBar {
 			press: "relmap-tie",
 			writing: { field: "words", key: "label" },
 			held: TIE_DEFERRED,
-		}, { surface, onField, onPicked, canEdit });
+		}, { surface, view, onField, onPicked, canEdit });
 		this._tieAt = tieAt ?? (() => null);
 		this._onSaying = onSaying ?? (() => {});
 		this._onRub = onRub ?? (() => {});

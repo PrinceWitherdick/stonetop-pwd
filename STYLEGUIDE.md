@@ -418,6 +418,12 @@ Four skins. Pick one; do not restate its colours in a new rule.
   follow-up ("Roll your damage") is slate.
 - Core gives every button in a V1 window `width: 100%`, `line-height: 28px` and
   `transition: all 0.5s`. The shared classes undo all three; a hand-rolled button has to as well.
+- **Outside any window** (a layer of ours over the canvas, such as the relationship map's bars on a
+  Scene) core's bare `button` rule pins `height` and `min-height` to a fixed size that a window's
+  compatibility layer would have let go. Let it go once for the whole layer, at a bare button's
+  weight, so each control sizes as it does in a window and one that names its own height keeps it:
+  `:where(.stonetop-relmap-scene-bars) button { height: auto; min-height: 0; }`. Not a patch per
+  button.
 - Icon first, then the label. Buttons name what they do (section 8).
 - `.stonetop-readonly` turns off every button under it. A button that only takes the reader somewhere
   (to another tab or sheet) stays live there with `pointer-events: auto` on its own class, as the Plans
@@ -464,6 +470,11 @@ leaves out; don't win against that rule with a heavier selector. Read-only state
 number field wearing `.stonetop-cf-input` grows with its text (core pins both at one fixed height,
 which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
 to match a neighbour is sized in `em` and listed in `cf-field-height`.
+
+A field the script has found **wrong** carries `aria-invalid="true"`, beside words that say why. One
+rule paints every such field, `.stonetop :is(input, select, textarea)[aria-invalid="true"]`: a
+`--st-danger-ink` border doubled by a 1px outline. Don't write a window's own invalid look
+(`tests/styles/field-invalid.test.js`).
 
 ### Checks, radios, marks
 
@@ -783,6 +794,7 @@ What that means for a new component:
 | `chip-centring`, `status-pills` | Chips trim to caps; no hand nudges; pills share one height |
 | `checkbox-skin-coverage`, `radio-reset` | Every checkbox class is in the skin; radios lose core's 2px drop |
 | `field-btns` | Buttons beside a field sit in a `.stonetop-field-btns` row |
+| `field-invalid` | One look for a field marked `aria-invalid`, from one rule |
 | `cf-field-height` | A wizard's select and one-line fields grow with their text; no rule pins one at a fixed height |
 | `dialog-button-specificity`, `dialog-danger-button` | Footer overrides carry the shared scope; the red confirm reads `--st-red-*` |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
