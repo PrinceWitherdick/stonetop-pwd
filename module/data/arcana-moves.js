@@ -374,6 +374,8 @@ export function condensedMoveTrigger(move, backHtml) {
 	if (!name.size) return null;
 	const html = String(backHtml ?? "");
 	const runs = [];
+	// matchAll starts at the shared regex's lastIndex: reset it, or a run of an earlier parse skips triggers
+	_FRONT_TRIGGER_RE.lastIndex = 0;
 	for (const m of html.matchAll(_FRONT_TRIGGER_RE)) {
 		const words = _wordsOf(m[1]);
 		if (words.length < 2 || _shareHeld(words, name) < _RETOLD) continue;
@@ -498,7 +500,10 @@ function _lastTrigger(html, from, to) {
 	_FRONT_TRIGGER_RE.lastIndex = 0;
 	for (let m; (m = _FRONT_TRIGGER_RE.exec(html)); ) {
 		if (m.index < from) continue;
-		if (m.index + m[0].length > to) break;
+		if (m.index + m[0].length > to) {
+			_FRONT_TRIGGER_RE.lastIndex = 0;
+			break;
+		}
 		const start = m.index + m[0].indexOf(m[1]);
 		found = { text: m[1].trim(), start, end: start + m[1].length };
 	}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
 	CONDENSED_MOVE_SLUG, condensedArcanumMove, condensedMoveRetold, condensedMoveTrigger, findArcanumMove, foldCondensedMove,
-	markArcanumMoveNames, parseArcanumMoves,
+	markArcanumMoveNames, parseArcanumFrontMoves, parseArcanumMoves,
 } from "../../module/data/arcana-moves.js";
 import { loadArcanaPackDocs } from "../fakes/sourcePack.js";
 
@@ -240,6 +240,16 @@ describe("a condensed move the back already prints", () => {
 			if (!condensedMoveRetold(back.move, back.description)) continue;
 			expect(condensedMoveTrigger(back.move, back.description), slug).not.toBe(null);
 		}
+	});
+
+	// The trigger regex is shared and global: a front parse that stops partway must not leave
+	// condensedMoveTrigger starting past the back's trigger (the move would print twice).
+	it("finds the trigger no matter what was parsed before it", () => {
+		const move = { name: "When you wear the ring at dawn" };
+		const back = "<p>When you <strong><em>wear the ring at dawn</em></strong>, it glows.</p>";
+		parseArcanumFrontMoves("<p>When you <strong><em>hold the ring to the light</em></strong>, roll +WIS. On a 10+, you see.</p>"
+			+ "<p>Later, and more words to pad this paragraph out. When you <strong><em>speak the word of the ring aloud in the dark</em></strong>, it hums.</p>");
+		expect(condensedMoveTrigger(move, back)).not.toBe(null);
 	});
 
 	it("hangs the handle on the trigger the move names, not on a later one", () => {
