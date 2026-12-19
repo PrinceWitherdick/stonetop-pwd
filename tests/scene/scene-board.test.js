@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeGraph } from "../../module/relmap/relmap-store.js";
 import { boardMetrics, curveWithGap, edgeCurve, gapCuts, gapPath, gapRuns } from "../../module/utils/relmap-geometry.js";
-import { boardPlan, litLines, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
+import { boardPlan, litLines, planChange, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
 import { cssColour, cssDashes, cssPx } from "../../module/scene/board-style.js";
 import {
 	convertedPageOf, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, scenesForBoard, sheetFrame,
@@ -128,6 +128,49 @@ describe("boardPlan", () => {
 
 		it("is nothing for a line the plan does not draw", () => {
 			expect(sayOnPlan(planned(), "nobody", "words", { measure })).toBeNull();
+		});
+	});
+
+	// ⚠ `groupShapes` hands back an outline and no words: a name read off it was every chip left empty.
+	it("names each group's chip by the group's own name, or as unnamed", () => {
+		const grouped = normalizeGraph({
+			...graphOf([["a", { x: 20, y: 30 }], ["b", { x: 80, y: 30 }]]),
+			groups: { g1: { name: "Kin", members: { a: true } }, g2: { name: "", members: { b: true } } },
+		});
+		const plan = boardPlan(grouped, { scales, unnamed: "A group" });
+		const byId = Object.fromEntries(plan.groups.map(group => [group.id, group.name]));
+		expect(byId.g1).toMatchObject({ text: "Kin", unnamed: false });
+		expect(byId.g2).toMatchObject({ text: "A group", unnamed: true });
+	});
+
+	describe("what changed between two plans of a board (`planChange`)", () => {
+		const measure = text => text.length * 10;
+		const planOf = (people, links = [["a", "b", { label: "owes" }]]) => boardPlan(normalizeGraph(graphOf(people, links)), { scales, measure, basePx: 16 });
+		const ANN = ["a", { name: "Ann", x: 20, y: 30 }];
+		const BO = ["b", { name: "Bo", x: 80, y: 30 }];
+
+		it("counts nobody and no words where only places changed", () => {
+			const moved = planOf([["a", { name: "Ann", x: 30, y: 40 }], BO]);
+			expect(planChange(planOf([ANN, BO]), moved)).toEqual({ people: [], words: false });
+		});
+
+		it("names the people who look different, by their label, side or name", () => {
+			const was = planOf([ANN, BO]);
+			expect(planChange(was, planOf([["a", { name: "Ann", x: 20, y: 30, subtitle: "Squire" }], BO])).people).toEqual(["a"]);
+			expect(planChange(was, planOf([ANN, ["b", { name: "Bo", x: 80, y: 30, side: "left" }]])).people).toEqual(["b"]);
+		});
+
+		it("says the words changed for a caption that says something else", () => {
+			const was = planOf([ANN, BO]);
+			expect(planChange(was, planOf([ANN, BO], [["a", "b", { label: "fears" }]])).words).toBe(true);
+			expect(planChange(was, planOf([ANN, BO], [["a", "b", {}]])).words).toBe(true);
+		});
+
+		it("is no change it can name for another board: somebody or a line come or gone", () => {
+			const was = planOf([ANN, BO]);
+			expect(planChange(was, planOf([ANN, BO, ["c", { x: 50, y: 80 }]]))).toBeNull();
+			expect(planChange(was, planOf([ANN, BO], []))).toBeNull();
+			expect(planChange(null, was)).toBeNull();
 		});
 	});
 

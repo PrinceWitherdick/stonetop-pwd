@@ -4,6 +4,8 @@
 // is under the pointer of the things PIXI has set (a caption's words, a group's name, a person's plate)
 // is asked of the drawing itself (board-graphics.js), which knows how big they came out.
 
+import { quadAt } from "../utils/relmap-geometry.js";
+
 /** How many straight pieces a stroke's curve is walked in, for a press to find it. */
 const STEPS = 16;
 
@@ -16,13 +18,9 @@ function segmentDistance(p, a, b) {
 	return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-/** The point on a quadratic run (`{from, control, to}`) at `t`. */
-export function quadAt(q, t) {
-	const u = 1 - t;
-	return {
-		x: u * u * q.from.x + 2 * u * t * q.control.x + t * t * q.to.x,
-		y: u * u * q.from.y + 2 * u * t * q.control.y + t * t * q.to.y,
-	};
+/** The point on a quadratic run (`{from, control, to}`) at `t`: the geometry's own curve, on both axes. */
+export function runAt(q, t) {
+	return { x: quadAt(q.from.x, q.control.x, q.to.x, t), y: quadAt(q.from.y, q.control.y, q.to.y, t) };
 }
 
 /** Is `p` farther than `reach` from the box round a run's three points? The curve is inside that box. */
@@ -37,7 +35,7 @@ export function runDistance(p, run) {
 	let best = Infinity;
 	let last = run.from;
 	for (let i = 1; i <= STEPS; i++) {
-		const next = quadAt(run, i / STEPS);
+		const next = runAt(run, i / STEPS);
 		best = Math.min(best, segmentDistance(p, last, next));
 		last = next;
 	}

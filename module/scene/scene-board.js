@@ -109,6 +109,14 @@ export function canMakeScene() {
 }
 
 /**
+ * May this reader change this Scene itself (its flags, its size)? Core's own answer: the GM, all but
+ * always. Asked by every write the module makes to a Scene and by Grow Scene to fit, in one spelling.
+ */
+export function canChangeScene(scene, user = globalThis.game?.user) {
+	return !!scene?.canUserModify?.(user, "update");
+}
+
+/**
  * Has this reader turned the game canvas off (core's "Disable Game Canvas", `core.noCanvas`)? Then no
  * Scene is ever drawn for them, and a Scene made or viewed from here would be one nobody at this screen
  * can see: the map's window hides its Show on a Scene button instead.
@@ -543,7 +551,7 @@ export async function syncScenes({ entryId = null } = {}) {
 	return writeScenes(scene => {
 		const said = sceneBoardOf(scene);
 		if (!said || (entryId && said.entry !== entryId)) return null;
-		if (!scene.canUserModify?.(user, "update") || !actsForDocument(scene)) return null;
+		if (!canChangeScene(scene, user) || !actsForDocument(scene)) return null;
 		return sceneSync(scene, { owner });
 	}, "a Scene could not follow its map");
 }
@@ -563,7 +571,7 @@ export async function pinScenesToPage(entry, page) {
 	if (!entry?.id || !page?.id || !user) return 0;
 	return writeScenes(scene => {
 		const said = sceneBoardOf(scene);
-		if (said?.entry !== entry.id || said.page || !scene.canUserModify?.(user, "update")) return null;
+		if (said?.entry !== entry.id || said.page || !canChangeScene(scene, user)) return null;
 		return { [`flags.${SYSTEM_ID}.${SCENE_BOARD_FLAG}.page`]: page.id };
 	}, "a Scene could not be pointed at its board's page");
 }

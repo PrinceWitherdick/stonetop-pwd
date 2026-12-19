@@ -195,6 +195,16 @@ describe("the bars over a Scene's canvas", () => {
 		expect(bars.overlay(graph).edges.e.label).toBe("old");
 	});
 
+	// The person bar's change, shown on that person alone (the layer's `sayPerson`), not a whole repaint.
+	it("show a person bar's change on the person that bar holds", () => {
+		const host = { plan: () => null, frame: () => null, repaint: vi.fn(), sayPerson: vi.fn() };
+		const bars = new SceneBars(host);
+		bars.person = { id: "a" };
+		bars.personDraft.preview("a", { fields: { subtitle: "Squire" } });
+		expect(host.sayPerson).toHaveBeenCalledWith("a");
+		expect(host.repaint).not.toHaveBeenCalled();
+	});
+
 	it("take hold of a line drawn a moment ago on the first paint that has it in", () => {
 		const bars = new SceneBars({ plan: () => null, frame: () => null });
 		bars.openTie = vi.fn();
