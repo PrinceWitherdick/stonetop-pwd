@@ -8807,12 +8807,13 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
-		 * The Arcana tab's GM row: `{ shown, name }`, shown to a GM on a playbook whose backgrounds
-		 * list major arcana, `name` the given card's front title or "".
+		 * The Arcana tab's GM row: `{ shown, name }`, shown to a GM in edit mode on a playbook whose
+		 * backgrounds list major arcana, `name` the given card's front title or "". Edit mode only:
+		 * it is a setup control, and in play it sat at the top of every Seeker's tab.
 		 */
 		async _seekerMajorGrantRow(playbookDoc) {
 			const character = this._stonetopCharacter;
-			if (!game.user?.isGM) return { shown: false, name: "" };
+			if (!game.user?.isGM || !this._editMode) return { shown: false, name: "" };
 			// A character still being made has no playbook yet: the one its player's walkthrough is on,
 			// so the GM can give the major while the player's window is open (it redraws on the grant).
 			const playbook = playbookDoc ?? await character.playbookInCreation?.();

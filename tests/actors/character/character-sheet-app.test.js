@@ -399,11 +399,12 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect((await cardOf(arcanaSheet({ isGM: false }))).canGiveCard).toBe(false);
 		});
 
-		// The GM's "Give a major arcanum" row (seeker-major-grant.js): a GM, on a playbook whose
-		// backgrounds list major arcana (the Seeker's).
-		it("shows the GM's give-a-major row to a GM on a Seeker only", async () => {
-			const grantRow = async ({ isGM, majors = ["mindgem"], grant = "" }) => {
+		// The GM's "Give a major arcanum" row (seeker-major-grant.js): a GM, in edit mode, on a
+		// playbook whose backgrounds list major arcana (the Seeker's).
+		it("shows the GM's give-a-major row to a GM in edit mode on a Seeker only", async () => {
+			const grantRow = async ({ isGM, majors = ["mindgem"], grant = "", editMode = true }) => {
 				const sheet = arcanaSheet({ isGM });
+				sheet._editMode = editMode;
 				const typed = sheet.actor.typedActor;
 				typed.seekerMajorGrant = () => grant;
 				typed.getArcanum = vi.fn(async slug => ({ slug, front: { title: "The Mindgem" } }));
@@ -413,6 +414,7 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect((await arcanaSheet({ isGM: true }).getData()).stonetop.seekerMajorGrant).toEqual({ shown: false, name: "" });
 			// Mid-creation, before any playbook is committed: the one the player's walkthrough is on.
 			const midCreation = arcanaSheet({ isGM: true });
+			midCreation._editMode = true;
 			midCreation.actor.typedActor.playbookInCreation = vi.fn(async () => ({ backgrounds: [{ slug: "patriot", majorArcana: ["mindgem"] }] }));
 			midCreation.actor.typedActor.seekerMajorGrant = () => "";
 			expect((await midCreation._seekerMajorGrantRow(null)).shown).toBe(true);
@@ -420,6 +422,9 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect(await grantRow({ isGM: true, grant: "mindgem" })).toEqual({ shown: true, name: "The Mindgem" });
 			expect((await grantRow({ isGM: false, grant: "mindgem" })).shown).toBe(false);
 			expect((await grantRow({ isGM: true, majors: [] })).shown).toBe(false);
+			// Out of edit mode it is gone, given major or not.
+			expect(await grantRow({ isGM: true, editMode: false })).toEqual({ shown: false, name: "" });
+			expect(await grantRow({ isGM: true, grant: "mindgem", editMode: false })).toEqual({ shown: false, name: "" });
 		});
 	});
 
