@@ -36756,6 +36756,38 @@ th:has(> .stonetop-roll-table-btn) {
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
 }
 
+/* Consecutive paragraphs, and a paragraph and its list, need air: with margin:0 they
+   ran together into one block of text. */
+.stonetop-welcome-section p:not([class]) + p:not([class]),
+.stonetop-welcome-section p:not([class]) + .stonetop-welcome-points {
+	margin-top: 8px;
+}
+
+/* A panel's "what you can do here" list: short spiral-bulleted lines in place of a
+   paragraph per option (tests/styles/spiral-bullets.test.js). */
+ul.stonetop-welcome-points {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
+	line-height: 1.5;
+}
+ul.stonetop-welcome-points li {
+	position: relative;
+	margin: 4px 0 0;
+	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
+}
+ul.stonetop-welcome-points li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.55;
+}
+
 /* A paragraph that follows an action button (e.g. step 6's "Resist the urge…"
    after Walk Through Let Spring Burst Forth) needs its own top gap — the button has
    no bottom margin, so the paragraph's margin:0 would otherwise leave them touching. */
