@@ -18,6 +18,7 @@
 
 import { ROUTE_HEAD_POINTS } from "../utils/route-path.js";
 import { RELMAP_PLATE_GAP_PX, RELMAP_SUBTITLE_LINES_MAX, groupCorners } from "../utils/relmap-geometry.js";
+import { loadChipImage } from "../utils/chip-image.js";
 import { fitCaption } from "../utils/relmap-edges.js";
 import { measuringContext } from "../utils/measuring-canvas.js";
 import { fontString } from "./board-style.js";
@@ -56,49 +57,9 @@ function smoothGraphics() {
 	return new Smooth();
 }
 
-/** How long a chip's own picture may take to arrive before the chip is drawn without it, in ms. */
-const CHIP_IMAGE_WAIT_MS = 15000;
-
 /** The fewest and the most pixels a side a chip's picture is rastered at (`_tinted`). */
 const CHIP_RASTER_MIN = 32;
 const CHIP_RASTER_MAX = 256;
-
-/**
- * A chip's own picture as an image element, or null for one that will not load: never a promise that
- * hangs. An image that answers neither way is given up on after `CHIP_IMAGE_WAIT_MS`.
- *
- * ⚠ NOT THROUGH CORE'S `loadTexture`, for the two things it does to an SVG. It hands one to PIXI's
- * SVGResource, which throws inside its own `onload` for an SVG that gives a viewBox and no width or
- * height, so the load neither resolves nor rejects and the chip waits for ever. And it rasters an SVG
- * at the size it declares, so a `width="16"` icon is sixteen pixels however far in the table zooms. An
- * image element has neither trouble: it takes an SVG's proportions from its viewBox, and is drawn
- * again at whatever size it is drawn at (`chipSilhouette`).
- *
- * Asked for with CORS, as the window's own `mask-image` is, so a picture from another site that
- * allows it can be drawn on the canvas, and one that does not fails here rather than tainting it.
- */
-export function loadChipImage(src, { wait = CHIP_IMAGE_WAIT_MS } = {}) {
-	const Img = globalThis.Image;
-	if (!Img || !src) return Promise.resolve(null);
-	return new Promise(resolve => {
-		const img = new Img();
-		let timer = null;
-		const settle = value => {
-			if (timer === null) return;
-			clearTimeout(timer);
-			timer = null;
-			img.onload = null;
-			img.onerror = null;
-			resolve(value);
-		};
-		timer = setTimeout(() => settle(null), wait);
-		img.onload = () => settle(img);
-		img.onerror = () => settle(null);
-		img.crossOrigin = "anonymous";
-		img.decoding = "async";
-		img.src = src;
-	});
-}
 
 /**
  * A chip's picture as a silhouette in one colour, on a square canvas `px` a side: the picture fitted

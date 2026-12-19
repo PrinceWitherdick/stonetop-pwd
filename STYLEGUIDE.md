@@ -565,6 +565,10 @@ question it asks should come up where the reader is working, on that screen, and
 - A notice about the map goes through `notifyNear(app, level, message)`, which shows it in the window
   the app is in, and a popup or menu measures the window its anchor is in (`hostWindow`), never the
   bare `window`.
+- A window in a browser window of its own wears `stonetop-detached-primary` (the one that owns and
+  fills it: the map) or `stonetop-detached-guest` (a dialog put in it and centred there). They are
+  any `StonetopDialog`'s, not only the map's, so a rule for how a window looks out there hangs on
+  them, not on a relationship-map class.
 
 ### Footer buttons
 

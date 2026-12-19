@@ -2895,7 +2895,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 	/** The pop-out button's words and glyph, for whichever way it would move the window now. */
 	_detachControl() {
-		return this._relmapHost
+		return this._detachedHost
 			? { label: localize("stonetop.relmap.window.attach"), icon: "fas fa-arrow-down-to-square" }
 			: { label: localize("stonetop.relmap.window.detach"), icon: "fas fa-arrow-up-right-from-square" };
 	}
@@ -2925,7 +2925,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * to the one it is in now (utils/detached-window.js says why that is not the same thing).
 	 */
 	_toggleDetached() {
-		if (this._relmapHost) {
+		if (this._detachedHost) {
 			attachApp(this);
 			this._paintDetachButton();
 			return this.render();
@@ -2948,7 +2948,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const scene = await showBoardOnScene(this.boardDoc ? this.entry : null, this.mapPage);
 		// PRESSED ON A MAP POPPED OUT (v14), the Scene is drawn on the main screen, behind the window the
 		// reader is looking at: that one is brought forward, where the browser lets a page do that.
-		if (scene && this._relmapHost) globalThis.window?.focus?.();
+		if (scene && this._detachedHost) globalThis.window?.focus?.();
 		return scene;
 	}
 
@@ -5752,7 +5752,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._saySoFar();
 		this._takeFocusBack();
 		// A detached window's title bar is the browser's, and says what the map is called now.
-		if (this._relmapHost?.primary) this._relmapHost.win.document.title = this.title;
+		if (this._detachedHost?.primary) this._detachedHost.win.document.title = this.title;
 		if (!this._minimizeOnRender) return;
 		this._minimizeOnRender = false;
 		await this.minimize();

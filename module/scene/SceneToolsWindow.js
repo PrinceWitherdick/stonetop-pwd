@@ -33,9 +33,9 @@ export class SceneToolsWindow extends StonetopDialog {
 	/**
 	 * @param {{layer: () => object|null}} p  the Scene's map layer, asked afresh every time.
 	 */
-	constructor({ layer } = {}, options = {}) {
+	constructor({ layer }, options = {}) {
 		super(options);
-		this._layer = typeof layer === "function" ? layer : () => null;
+		this._layer = layer;
 		/** Which board and which right to edit the markup was rendered for: either changing re-renders. */
 		this._renderedFor = "";
 		this._watching = null;
@@ -73,7 +73,7 @@ export class SceneToolsWindow extends StonetopDialog {
 			label: localize("stonetop.relmap.sceneTools.openMap"),
 			class: "stonetop-relmap-scene-tools-open",
 			icon: "fas fa-book-open",
-			onclick: () => this._layer()?.openWindow?.(),
+			onclick: () => this._layer()?.openWindow(),
 		});
 		return buttons;
 	}
@@ -118,7 +118,7 @@ export class SceneToolsWindow extends StonetopDialog {
 
 	/** What the layer says it is showing, or the state of a Scene with no board on it. */
 	_sceneState() {
-		return this._layer()?.toolsState?.() ?? {
+		return this._layer()?.toolsState() ?? {
 			key: "", canEdit: false, canGrow: false, doc: null, captionsHidden: false, forcesOn: false, tools: [],
 		};
 	}
@@ -140,7 +140,7 @@ export class SceneToolsWindow extends StonetopDialog {
 		});
 		root.addEventListener("change", ev => {
 			const box = ev.target;
-			if (box?.dataset?.relmapAction === "hidelabels") this._layer()?.setCaptionsShown?.(!box.checked);
+			if (box?.dataset?.relmapAction === "hidelabels") this._layer()?.setCaptionsShown(!box.checked);
 		});
 		this._watchHistory();
 		this.paint();
@@ -151,12 +151,12 @@ export class SceneToolsWindow extends StonetopDialog {
 		const layer = this._layer();
 		switch (action) {
 			case "weight": return this._stepWeight(button);
-			case "tool": return layer?.pickTool?.(button.dataset.relmapTool);
-			case "forces": return layer?.setForces?.(!layer.toolsState?.().forcesOn);
-			case "grow": return layer?.growSceneToFit?.();
-			case "undo": return layer?.stepHistory?.("back");
-			case "redo": return layer?.stepHistory?.("forward");
-			case "add": return layer?.addSomeone?.();
+			case "tool": return layer?.pickTool(button.dataset.relmapTool);
+			case "forces": return layer?.setForces(!layer.toolsState().forcesOn);
+			case "grow": return layer?.growSceneToFit();
+			case "undo": return layer?.stepHistory("back");
+			case "redo": return layer?.stepHistory("forward");
+			case "add": return layer?.addSomeone();
 			default: return undefined;
 		}
 	}

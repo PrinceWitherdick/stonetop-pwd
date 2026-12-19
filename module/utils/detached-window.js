@@ -129,7 +129,7 @@ const popping = new WeakSet();
  * ⚠ A DOUBLE CLICK ON POP OUT FOLDS THE WINDOW. The button sits on the title bar, and core folds a V1
  * window on a double click there (`_onToggleMinimize`), while the browser window from the first click
  * is still loading: the map would arrive folded, its board hidden and nothing there to unfold it with.
- * `StonetopDialog#minimize` asks this, and does not fold a window that is going.
+ * `DetachableWindow#minimize` asks this, and does not fold a window that is going.
  */
 export function isDetaching(app) {
 	return popping.has(app);
@@ -139,7 +139,7 @@ export function isDetaching(app) {
 let opened = 0;
 function freshWindowId(app) {
 	const random = globalThis.foundry?.utils?.randomID?.() ?? `${Date.now().toString(36)}${++opened}`;
-	return `stonetop-relmap-detached-${app.appId}-${random}`;
+	return `stonetop-detached-${app.appId}-${random}`;
 }
 
 /**
@@ -149,7 +149,7 @@ function freshWindowId(app) {
  * be asked for inside the click that wanted it (`detachApp`), which a slide would make it wait past.
  * Popped out folded, the browser window would take the size of the title bar, and the board would stay
  * hidden in it with no way to unfold it (there is no workspace in a detached window to fold into or
- * out of, see `StonetopDialog#minimize`). So this is the end of core's `maximize`
+ * out of, see `DetachableWindow#minimize`). So this is the end of core's `maximize`
  * (appv1/api/application-v1.mjs), without the animation that leads up to it.
  *
  * False while the window is part way through folding or unfolding (`_minimized` is null then), which
@@ -188,7 +188,7 @@ export async function detachApp(app) {
 	const source = globalThis.window;
 	const detached = manager();
 	const el = elementOf(app);
-	if (!detached || !el || app._relmapHost || popping.has(app)) return null;
+	if (!detached || !el || app._detachedHost || popping.has(app)) return null;
 	if (!unfoldNow(app, el)) return null;
 	popping.add(app);
 	try {
@@ -225,7 +225,7 @@ async function popOut(app, el, detached, source) {
 	}
 	// SHUT, OR REDRAWN FROM SCRATCH, OR ALREADY OUT, while the new window loaded: nothing to move, and
 	// the new window would sit there empty.
-	if (!app.rendered || elementOf(app) !== el || app._relmapHost) {
+	if (!app.rendered || elementOf(app) !== el || app._detachedHost) {
 		win.close();
 		return null;
 	}
@@ -234,8 +234,8 @@ async function popOut(app, el, detached, source) {
 	win.document.body.append(el);
 	// Registered with core, so that closing the browser window closes the map with it.
 	detached.windows.get(id)?.applications.set(id, app);
-	el.classList.add("stonetop-relmap-detached");
-	app._relmapHost = { win, id, winId: id, primary: true, release: blockFrameDrag(el) };
+	el.classList.add("stonetop-detached-primary");
+	app._detachedHost = { win, id, winId: id, primary: true, release: blockFrameDrag(el) };
 	watchForReload(win, id);
 	return win;
 }
@@ -247,10 +247,10 @@ async function popOut(app, el, detached, source) {
  * the reader is answering it, and core closes the window when it goes (`checkEmpty`).
  */
 export function attachApp(app) {
-	if (!app?._relmapHost?.primary) return false;
+	if (!app?._detachedHost?.primary) return false;
 	const el = elementOf(app);
 	if (el) {
-		el.classList.remove("stonetop-relmap-detached");
+		el.classList.remove("stonetop-detached-primary");
 		globalThis.document.body.append(el);
 	}
 	releaseHost(app);
@@ -267,7 +267,7 @@ export function hostGuest(app, win) {
 	const detached = manager();
 	const el = elementOf(app);
 	const entry = win?.id ? detached?.windows.get(win.id) : null;
-	if (!el || !entry || app._relmapHost) return false;
+	if (!el || !entry || app._detachedHost) return false;
 	// ⚠ THE FOCUS DOES NOT TRAVEL WITH IT. A dialog gives the focus to its first field as it draws,
 	// which is in the main window, and moving the element out of a document takes the focus from it.
 	// Nothing would then answer the keys: not the typing it was focused for, not Enter, and not the
@@ -276,8 +276,8 @@ export function hostGuest(app, win) {
 	const refocus = focused && focused !== el && el.contains(focused) ? focused : null;
 	win.document.body.append(el);
 	refocus?.focus?.({ preventScroll: true });
-	el.classList.add("stonetop-relmap-guest");
-	const key = `stonetop-relmap-guest-${app.appId}`;
+	el.classList.add("stonetop-detached-guest");
+	const key = `stonetop-detached-guest-${app.appId}`;
 	entry.applications.set(key, app);
 	const unblock = blockFrameDrag(el);
 	const recentre = () => placeGuest(app);
@@ -290,7 +290,7 @@ export function hostGuest(app, win) {
 		app.close();
 	};
 	el.addEventListener("keydown", dismiss);
-	app._relmapHost = {
+	app._detachedHost = {
 		win, id: key, winId: win.id, primary: false,
 		release: () => {
 			unblock();
@@ -311,7 +311,7 @@ export function hostGuest(app, win) {
  * position core keeps is left as it was; the dialog's place on the page is what moves.
  */
 export function placeGuest(app, { width, height } = {}) {
-	const host = app?._relmapHost;
+	const host = app?._detachedHost;
 	const el = elementOf(app);
 	if (!host || !el) return app?.position;
 	const position = app.position;
@@ -335,15 +335,15 @@ export function placeGuest(app, { width, height } = {}) {
  * leaves the window to whoever else is in it, and closes it if that was nobody.
  */
 export function releaseHost(app) {
-	const host = app?._relmapHost;
+	const host = app?._detachedHost;
 	if (!host) return;
-	app._relmapHost = null;
+	app._detachedHost = null;
 	host.release();
 	// ⚠ UNREGISTERED BEFORE THE WINDOW SHUTS. Core closes every application still listed against a
 	// window that has been closed (`_onWindowClosed`), and one put back is now open in the main window.
 	const detached = manager();
 	// By the name it had when this one went in: a reloaded window has lost it (`watchForReload`).
-	detached?.windows.get(host.winId ?? host.win.id)?.applications.delete(host.id);
+	detached?.windows.get(host.winId)?.applications.delete(host.id);
 	if (host.win.closed) return;
 	if (detached) detached.checkEmpty(host.win);
 	else host.win.close();
@@ -394,19 +394,19 @@ function watchForReload(win, id) {
 export function hostReloaded(win, id) {
 	const detached = manager();
 	const entry = detached?.windows.get(id);
-	const ours = [...(entry?.applications.values() ?? [])].filter(app => app?._relmapHost?.win === win);
+	const ours = [...(entry?.applications.values() ?? [])].filter(app => app?._detachedHost?.win === win);
 	// Every guest of ours there is closed: what it was showing is gone. AT ONCE, with no slide, see
-	// `StonetopDialog#close`.
-	const guests = ours.filter(app => !app._relmapHost.primary);
-	for (const app of guests) app._relmapHost.lost = true;
-	const primary = ours.find(app => app._relmapHost.primary);
+	// `DetachableWindow#close`.
+	const guests = ours.filter(app => !app._detachedHost.primary);
+	for (const app of guests) app._detachedHost.lost = true;
+	const primary = ours.find(app => app._detachedHost.primary);
 	if (!primary || !entry) {
 		for (const app of guests) app.close?.();
 		return;
 	}
 	// A WINDOW OF OURS IS CLOSED, and core told as it would have been had the reader closed it: what
 	// else it held (a sheet that followed the map out) lost its page too. Core's own windows are core's.
-	primary._relmapHost.lost = true;
+	primary._detachedHost.lost = true;
 	win.close();
 	detached.windows.delete(id);
 	for (const app of [...entry.applications.values()]) if (app !== primary) app?.close?.();
@@ -471,6 +471,24 @@ export function notifyNear(near, level, message, options) {
 	return notice;
 }
 
+/**
+ * Whether a close is core's Escape, pressed somewhere `app` (V1 or V2) is not.
+ *
+ * Core's dismiss key closes every window open (client-keybindings.mjs), and it listens on the MAIN
+ * window only, so for a window whose element is in another document it is always a key pressed
+ * somewhere else: on the canvas, to let go of a token, with the map popped out onto the other screen
+ * precisely so it stays open beside the table. Such a window is closed by its own Close, by an Escape
+ * pressed in it (a guest's `hostGuest` listener, a DialogV2's own), or by its browser window closing.
+ *
+ * ONE QUESTION FOR BOTH KINDS, asked of where the element is rather than of our bookkeeping: our V1
+ * windows ask it first thing in `close` (`StonetopDialog`, the map), and `guardDialogClose` asks it
+ * for a DialogV2, whose class is core's. Tested in tests/utils/detached-window.test.js and
+ * tests/utils/stonetop-dialog-detached.test.js.
+ */
+export function isEscapeFromElsewhere(app, options) {
+	return !!options?.closeKey && hostDocument(elementOf(app)) !== globalThis.document;
+}
+
 /** The ApplicationV2 windows whose `close` `guardDialogClose` has already wrapped. */
 const guarded = new WeakSet();
 
@@ -482,22 +500,134 @@ const guarded = new WeakSet();
  * ⚠ CORE'S DISMISS CLOSES EVERY FRAMED ApplicationV2, wherever it is (client-keybindings.mjs, "close
  * open UI windows"), and core listens for it on the main window only. Escape on the canvas, to let go
  * of a token, would throw away the question the reader was answering on the other screen. Our V1
- * windows refuse the same close in `StonetopDialog#_isEscapeFromElsewhere`; a DialogV2 is core's class,
- * so it is the instance's `close` that is wrapped, as each one is drawn. Escape pressed IN the dialog
+ * windows refuse the same close in their own `close` (`isEscapeFromElsewhere`); a DialogV2 is core's
+ * class, so it is the instance's `close` that is wrapped, as each one is drawn. Escape pressed IN the dialog
  * is the dialog's own (DialogV2 `_onKeyDown`), and still closes it.
  *
  * Only windows wearing this system's dialog class (`stonetop`, which `themedDialogClasses` gives every
  * one): a sheet or a core window is core's to close. Call once, from `init`.
  */
-export function guardDialogClose(dialogClass = "stonetop") {
+export function guardDialogClose() {
 	globalThis.Hooks?.on?.("renderApplicationV2", app => {
-		if (!app || guarded.has(app) || !elementOf(app)?.classList?.contains(dialogClass)) return;
+		if (!app || guarded.has(app) || !elementOf(app)?.classList?.contains("stonetop")) return;
 		guarded.add(app);
 		const close = app.close;
 		app.close = function guardedClose(options = {}, ...rest) {
-			const doc = elementOf(this)?.ownerDocument;
-			if (options?.closeKey && doc && doc !== globalThis.document) return Promise.resolve(this);
+			if (isEscapeFromElsewhere(this, options)) return Promise.resolve(this);
 			return close.call(this, options, ...rest);
 		};
 	});
+}
+
+/**
+ * A V1 window that can stand in a detached browser window: how it opens, is placed, folds, is raised
+ * and closes there. `StonetopDialog` is built on it, so any of this system's AppV1 windows can be put
+ * in one; which of them follow the reader there is `_followsReader`. Everything here reads
+ * `_detachedHost`, which only this file writes. Tested in tests/utils/stonetop-dialog-detached.test.js.
+ *
+ * A subclass whose `close` tears anything down asks `_isEscapeFromElsewhere` before it does, as
+ * `StonetopDialog#close` and the map's do: a close refused here would leave it torn down and open.
+ */
+export function DetachableWindow(Base) {
+	return class extends Base {
+		constructor(...args) {
+			super(...args);
+			/** The detached browser window this one is in, while it is in one (`detachApp`, `hostGuest`). */
+			this._detachedHost = null;
+		}
+
+		/**
+		 * Whether this window opens in the detached browser window the reader is working in, when they
+		 * are working in one (Foundry v14: a relationship map popped out).
+		 *
+		 * ⚠ NO BY DEFAULT, unlike the module this came from, where every window was the map's. Most of
+		 * this system's windows are opened by something other than a press in a popped-out map (a chat
+		 * card, a socket call to every player, a sheet in the main window), and one of those landing in a
+		 * map's browser window on another screen would never be seen. The windows the map itself asks
+		 * with (the people chooser, the content picker's prompts) say yes.
+		 */
+		get _followsReader() { return false; }
+
+		async _render(force, options) {
+			// Asked BEFORE the render, while the press that opened this is still the last thing that
+			// happened; and only as it opens, since a window already somewhere stays there.
+			const guestIn = this.rendered || this._detachedHost || !this._followsReader ? null : readerWindow();
+			await super._render(force, options);
+			if (guestIn && this.rendered && !this._detachedHost) hostGuest(this, guestIn);
+		}
+
+		/**
+		 * Placed by core in the main window, or by us in a detached one.
+		 *
+		 * A window that owns its detached window fills it, so there is nothing to place, and the position
+		 * core holds stays the one it had in the main window: what it goes back to when it is re-attached,
+		 * and what a reload reopens it at. A dialog standing in somebody else's is centred in it.
+		 */
+		setPosition(position = {}) {
+			const host = this._detachedHost;
+			if (!host) return super.setPosition?.(position);
+			if (host.primary) return this.position;
+			return placeGuest(this, position);
+		}
+
+		/**
+		 * Not in a detached window, where there is no workspace to fold it down into, nor on its way to
+		 * one (`isDetaching` says how a fold gets asked for then).
+		 */
+		async minimize() {
+			if (this._detachedHost || isDetaching(this)) return;
+			return super.minimize?.();
+		}
+
+		/** In a detached window, raising it means raising that window. */
+		async maximize() {
+			if (this._detachedHost) { this._detachedHost.win.focus?.(); return; }
+			return super.maximize?.();
+		}
+
+		/**
+		 * In a detached window, raising it means raising that window.
+		 *
+		 * ⚠ AND NOTHING MORE FOR THE WINDOW THAT FILLS IT. Core raises a window on every press inside it
+		 * (Draggable's `pointerdown`), and a map raised over the sheet or the question it had just opened
+		 * in its own browser window would bury them behind a board as big as the window, with no title bar
+		 * of theirs left to reach. It stays beneath everything else there (styles:
+		 * `.stonetop-detached-primary`), as core keeps a detached window's own primary ApplicationV2
+		 * (application.mjs `bringToFront`).
+		 */
+		bringToTop() {
+			this._detachedHost?.win.focus?.();
+			if (this._detachedHost?.primary) return undefined;
+			return super.bringToTop?.();
+		}
+
+		/**
+		 * `isEscapeFromElsewhere` for this window. A popped-out MAP is not put away by an Escape pressed
+		 * in it either, since the board takes Escape for its own (letting go of a drag, a bar, a
+		 * half-drawn line) and nothing there closes the map on it.
+		 */
+		_isEscapeFromElsewhere(options) {
+			return isEscapeFromElsewhere(this, options);
+		}
+
+		async close(options = {}) {
+			// AT ONCE, NOT WITH CORE'S SLIDE, for a window that owns its detached window or whose detached
+			// window has gone: the browser window closing is all the leaving there is to see, and a slide on
+			// a page that has been shut is not something to count on finishing -- one that never did would
+			// leave this window CLOSING for good. Core's close removes the element only at the end of the
+			// slide, so without it the element is removed here.
+			const host = this._detachedHost;
+			const instant = !!host && (host.primary || host.win.closed || !!host.lost);
+			const el = instant ? elementOf(this) : null;
+			try {
+				return await super.close(instant ? { ...options, animate: false } : options);
+			} finally {
+				// Only once it has actually shut: core ignores a close that lands mid-render.
+				if (host && this._state === this.constructor.RENDER_STATES?.CLOSED) {
+					el?.remove();
+					releaseHost(this);
+				}
+			}
+		}
+	};
 }

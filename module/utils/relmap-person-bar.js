@@ -31,6 +31,7 @@ import { RelmapBoardBar, markChosen } from "./relmap-board-bar.js";
 import { chipIconHtml, chipPaint, chipPillHtml, esc } from "./relmap-chip-pill.js";
 import { closeSuggestionMenu, openSuggestionMenu } from "./suggestion-menu.js";
 import { hostWindow, notifyNear } from "./detached-window.js";
+import { loadChipImage } from "./chip-image.js";
 import { deepenInk, normalizeHex, resolveInkHex } from "../relmap/relmap-ink.js";
 import {
 	RELMAP_INK_DEFAULT, RELMAP_SIDE_DEFAULT, RELMAP_SUBTITLE_LINES, chipImageOf, chipImageProblem, chipNameOf,
@@ -976,9 +977,10 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	}
 
 	/**
-	 * Load the image the way the chip will: a mask is fetched in CORS mode, so an address on another
-	 * server that will not share it draws nothing, even where an ordinary <img> would show it. One given
-	 * up on (`CHIP_IMAGE_PROBE_MS`) counts as not loading.
+	 * Load the image the way the chip will, with the Scene's own loader (`loadChipImage`): a mask is
+	 * fetched in CORS mode, so an address on another server that will not share it draws nothing, even
+	 * where an ordinary <img> would show it. One given up on (`CHIP_IMAGE_PROBE_MS`) counts as not loading.
+	 * Settled a microtask after the image answers, even one that answers at once: Save waits on `done`.
 	 *
 	 * @returns {{icon: string, state: string, opaque: boolean, done: Promise}|null}  the fetch, which Save
 	 *          waits on (`_saveChip`); null where there is no way to fetch one, and it is taken as it is.
@@ -987,22 +989,10 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		const Img = hostWindow(this.el).Image ?? globalThis.Image;
 		if (typeof Img !== "function") return null;
 		const probe = { icon, state: "loading", opaque: false, done: null };
-		probe.done = new Promise(resolve => {
-			const img = new Img();
-			let timer = 0;
-			const settle = state => {
-				if (probe.state !== "loading") return;
-				clearTimeout(timer);
-				img.onload = img.onerror = null;
-				probe.state = state;
-				if (state === "ok") probe.opaque = imageIsOpaque(img, img.ownerDocument ?? globalThis.document);
-				resolve(probe);
-			};
-			img.crossOrigin = "anonymous";
-			img.onload = () => settle("ok");
-			img.onerror = () => settle("bad");
-			timer = setTimeout(() => settle("bad"), CHIP_IMAGE_PROBE_MS);
-			img.src = icon;
+		probe.done = loadChipImage(icon, { Img, wait: CHIP_IMAGE_PROBE_MS }).then(img => {
+			probe.state = img ? "ok" : "bad";
+			if (img) probe.opaque = imageIsOpaque(img, img.ownerDocument ?? globalThis.document);
+			return probe;
 		});
 		this._probe = probe;
 		probe.done

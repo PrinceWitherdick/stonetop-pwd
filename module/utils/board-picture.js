@@ -419,9 +419,9 @@ function boardMarks(board) {
 	return out;
 }
 
-/** `promise`, or undefined once `ms` has gone by without it: `orGiveUp`, with the give-up kept quiet. */
-function withTimeout(promise, ms = FETCH_TIMEOUT_MS) {
-	return orGiveUp(promise, ms).catch(error => {
+/** `promise`, or undefined once `FETCH_TIMEOUT_MS` has gone by without it: `orGiveUp`, kept quiet. */
+function withTimeout(promise) {
+	return orGiveUp(promise).catch(error => {
 		if (error instanceof PictureError && error.reason === "stalled") return undefined;
 		throw error;
 	});

@@ -6,6 +6,7 @@
 // light or dark followed and let go of.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadChipImage } from "../../module/utils/chip-image.js";
 
 // ── A stand-in PIXI, just wide enough ───────────────────────────────────────────────────────────
 
@@ -72,7 +73,6 @@ const PIXI_FAKE = {
 let BoardGraphics;
 let chipRasterPx;
 let chipSilhouette;
-let loadChipImage;
 let createRelmapCanvasLayer;
 let installSceneBoardHooks;
 let showsOtherBoard;
@@ -92,7 +92,7 @@ beforeAll(async () => {
 	globalThis.PIXI = PIXI_FAKE;
 	globalThis.foundry.canvas = { layers: { InteractionLayer: FakeInteractionLayer } };
 	vi.doMock("../../module/dialogs/RelationshipMapWindow.js", () => ({ openRelationshipMap: vi.fn() }));
-	({ BoardGraphics, chipRasterPx, chipSilhouette, loadChipImage } = await import("../../module/scene/board-graphics.js"));
+	({ BoardGraphics, chipRasterPx, chipSilhouette } = await import("../../module/scene/board-graphics.js"));
 	({ createRelmapCanvasLayer, installSceneBoardHooks, outlineAsCore, outlineCanvasOnly, showsOtherBoard } = await import("../../module/scene/RelmapCanvasLayer.js"));
 });
 

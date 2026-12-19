@@ -6077,7 +6077,7 @@ describe("popping a map out into a browser window of its own", () => {
 	it("says the other way while the map is out", () => {
 		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
 		expect(app._detachControl().label).toBe("Pop out");
-		app._relmapHost = { primary: true, win: {} };
+		app._detachedHost = { primary: true, win: {} };
 		expect(app._detachControl()).toEqual({ label: "Pop back in", icon: "fas fa-arrow-down-to-square" });
 	});
 
@@ -6093,7 +6093,7 @@ describe("popping a map out into a browser window of its own", () => {
 		const app = new RelationshipMapWindow(entryFor(TWO_PEOPLE), {});
 		app.position = { left: 40, top: 30, width: 900, height: 700 };
 		const focus = vi.fn();
-		app._relmapHost = { primary: true, win: { focus } };
+		app._detachedHost = { primary: true, win: { focus } };
 		expect(app.setPosition({ left: 0, top: 0, width: 10, height: 10 })).toEqual({ left: 40, top: 30, width: 900, height: 700 });
 		await app.minimize();
 		await app.maximize();

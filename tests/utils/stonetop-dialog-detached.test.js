@@ -36,11 +36,12 @@ function hosted({ primary = true, closed = false } = {}) {
 		},
 	};
 	const app = new StonetopDialog();
-	const el = { remove: vi.fn() };
+	// In a document of its own, as an element moved into another browser window is.
+	const el = { remove: vi.fn(), ownerDocument: {} };
 	app.element = Object.assign([el], { jquery: "3.7" });
 	app._state = STATES.RENDERED;
 	const release = vi.fn();
-	app._relmapHost = { win, id: primary ? "w1" : "guest", primary, release };
+	app._detachedHost = { win, id: primary ? "w1" : "guest", winId: "w1", primary, release };
 	return { app, win, el, release, applications };
 }
 
@@ -52,7 +53,7 @@ describe("closing a window that is in a detached browser window", () => {
 		await app.close({ closeKey: true });
 		expect(closeSpy).not.toHaveBeenCalled();
 		expect(release).not.toHaveBeenCalled();
-		expect(app._relmapHost).not.toBe(null);
+		expect(app._detachedHost).not.toBe(null);
 	});
 
 	it("still answers core's Escape in the main window", async () => {
@@ -69,7 +70,7 @@ describe("closing a window that is in a detached browser window", () => {
 		expect(el.remove).toHaveBeenCalled();
 		expect(release).toHaveBeenCalled();
 		expect(applications.has("w1")).toBe(false);
-		expect(app._relmapHost).toBe(null);
+		expect(app._detachedHost).toBe(null);
 	});
 
 	it("slides away as usual from a window it is only a guest in", async () => {
@@ -89,7 +90,7 @@ describe("closing a window that is in a detached browser window", () => {
 	// Reloaded out from under it: the page it was on is gone, and a slide there might never end.
 	it("shuts at once when the page it was on has been reloaded away", async () => {
 		const { app, el } = hosted({ primary: false });
-		app._relmapHost.lost = true;
+		app._detachedHost.lost = true;
 		await app.close();
 		expect(closeSpy).toHaveBeenCalledWith({ animate: false });
 		expect(el.remove).toHaveBeenCalled();
@@ -102,7 +103,7 @@ describe("closing a window that is in a detached browser window", () => {
 		app._state = STATES.RENDERING;
 		await app.close();
 		expect(release).not.toHaveBeenCalled();
-		expect(app._relmapHost).not.toBe(null);
+		expect(app._detachedHost).not.toBe(null);
 	});
 });
 

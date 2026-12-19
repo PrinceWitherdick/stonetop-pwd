@@ -142,15 +142,15 @@ describe("popping a map out and back in", () => {
 		const app = v1App();
 		const win = await detachApp(app);
 		expect(manager.openWindow).toHaveBeenCalledWith(expect.objectContaining({ id: win.id }));
-		expect(win.id).toMatch(/^stonetop-relmap-detached-7-./);
+		expect(win.id).toMatch(/^stonetop-detached-7-./);
 		expect(app.el.ownerDocument).toBe(win.document);
 		expect(win.document.body.contains(app.el)).toBe(true);
 		expect(document.body.contains(app.el)).toBe(false);
-		expect(app.el.classList.contains("stonetop-relmap-detached")).toBe(true);
+		expect(app.el.classList.contains("stonetop-detached-primary")).toBe(true);
 		expect(win.document.title).toBe("The Court");
 		// Registered, so core closes the map when the reader closes the browser window.
 		expect(manager.windows.get(win.id).applications.get(win.id)).toBe(app);
-		expect(app._relmapHost).toMatchObject({ win, primary: true });
+		expect(app._detachedHost).toMatchObject({ win, primary: true });
 	});
 
 	it("does not pop out twice, nor without a manager", async () => {
@@ -173,7 +173,7 @@ describe("popping a map out and back in", () => {
 		expect(await detachApp(app)).toBe(null);
 		expect(opened.close).toHaveBeenCalled();
 		expect(app.el.ownerDocument).toBe(document);
-		expect(app._relmapHost ?? null).toBe(null);
+		expect(app._detachedHost ?? null).toBe(null);
 	});
 
 	it("comes to nothing when the popup is blocked", async () => {
@@ -191,11 +191,11 @@ describe("popping a map out and back in", () => {
 		expect(attachApp(app)).toBe(true);
 		expect(app.el.ownerDocument).toBe(document);
 		expect(document.body.contains(app.el)).toBe(true);
-		expect(app.el.classList.contains("stonetop-relmap-detached")).toBe(false);
+		expect(app.el.classList.contains("stonetop-detached-primary")).toBe(false);
 		// ⚠ Still registered when the window shut, core would close the map it just put back.
 		expect(manager.windows.get(win.id).applications.size).toBe(0);
 		expect(win.close).toHaveBeenCalled();
-		expect(app._relmapHost).toBe(null);
+		expect(app._detachedHost).toBe(null);
 		expect(attachApp(app)).toBe(false);
 	});
 
@@ -226,7 +226,7 @@ describe("popping a map out and back in", () => {
 		releaseHost(app);
 		expect(manager.windows.get(win.id).applications.size).toBe(0);
 		expect(win.close).toHaveBeenCalled();
-		expect(app._relmapHost).toBe(null);
+		expect(app._detachedHost).toBe(null);
 	});
 
 	// `window.open` with the name of a window still open navigates that one, and the last can outlive
@@ -252,7 +252,7 @@ describe("popping a map out and back in", () => {
 		expect(one).not.toBe(null);
 		expect(two).toBe(null);
 		expect(manager.openWindow).toHaveBeenCalledTimes(1);
-		expect(app._relmapHost.win).toBe(one);
+		expect(app._detachedHost.win).toBe(one);
 		// And may go again once that one has landed and come back.
 		attachApp(app);
 		expect(await detachApp(app)).not.toBe(null);
@@ -264,12 +264,12 @@ describe("popping a map out and back in", () => {
 		let opened;
 		manager.openWindow.mockImplementationOnce(async ({ id }) => {
 			opened = popup(id);
-			app._relmapHost = elsewhere;
+			app._detachedHost = elsewhere;
 			return opened;
 		});
 		expect(await detachApp(app)).toBe(null);
 		expect(opened.close).toHaveBeenCalled();
-		expect(app._relmapHost).toBe(elsewhere);
+		expect(app._detachedHost).toBe(elsewhere);
 		expect(app.el.ownerDocument).toBe(document);
 	});
 
@@ -311,7 +311,7 @@ describe("a detached window reloaded out from under the map", () => {
 		const map = v1App({ appId: 1 });
 		const order = [];
 		map.close = vi.fn(async options => {
-			order.push(["close", options, map._relmapHost?.lost]);
+			order.push(["close", options, map._detachedHost?.lost]);
 			map.rendered = false;
 			releaseHost(map);
 		});
@@ -335,11 +335,11 @@ describe("a detached window reloaded out from under the map", () => {
 		}
 		// Shut at once (its page is gone), and opened again from scratch.
 		expect(order).toEqual([["close", { animate: false }, true], ["render", true]]);
-		expect(map._relmapHost).toBe(null);
+		expect(map._detachedHost).toBe(null);
 		expect(win.close).toHaveBeenCalled();
 		expect(manager.windows.has(id)).toBe(false);
 		expect(dialog.close).toHaveBeenCalled();
-		expect(dialog._relmapHost.lost).toBe(true);
+		expect(dialog._detachedHost.lost).toBe(true);
 		expect(sheet.close).toHaveBeenCalled();
 		expect(callAll).toHaveBeenCalledWith("closeDetachedWindow", id, win);
 	});
@@ -354,7 +354,7 @@ describe("a detached window reloaded out from under the map", () => {
 		vi.advanceTimersByTime(1500);
 		expect(map.close).not.toHaveBeenCalled();
 		expect(map.render).not.toHaveBeenCalled();
-		expect(map._relmapHost).not.toBe(null);
+		expect(map._detachedHost).not.toBe(null);
 		expect(manager.windows.has(win.id)).toBe(true);
 	});
 
@@ -477,8 +477,8 @@ describe("a dialog following the reader into a detached window", () => {
 		dialog.position = { left: 1500, top: 900, width: 1000, height: 520 };
 		expect(hostGuest(dialog, win)).toBe(true);
 		expect(dialog.el.ownerDocument).toBe(win.document);
-		expect(dialog.el.classList.contains("stonetop-relmap-guest")).toBe(true);
-		expect(manager.windows.get(win.id).applications.get("stonetop-relmap-guest-2")).toBe(dialog);
+		expect(dialog.el.classList.contains("stonetop-detached-guest")).toBe(true);
+		expect(manager.windows.get(win.id).applications.get("stonetop-detached-guest-2")).toBe(dialog);
 		// Never wider or taller than the window it is in, and placed inside it, whatever the main
 		// window's position said.
 		expect(dialog.el.style.width).toBe("800px");
@@ -537,7 +537,7 @@ describe("a dialog following the reader into a detached window", () => {
 		const dialog = v1App({ appId: 2 });
 		hostGuest(dialog, win);
 		releaseHost(dialog);
-		expect(manager.windows.get(win.id).applications.has("stonetop-relmap-guest-2")).toBe(false);
+		expect(manager.windows.get(win.id).applications.has("stonetop-detached-guest-2")).toBe(false);
 		expect(manager.windows.get(win.id).applications.get(win.id)).toBe(map);
 		expect(win.close).not.toHaveBeenCalled();
 		expect(win.removeEventListener).toHaveBeenCalledWith("resize", expect.any(Function));
