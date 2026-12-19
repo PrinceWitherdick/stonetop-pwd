@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
 	RELMAP_COALESCE_MS, RELMAP_HISTORY_MAX, RelmapHistory, describeWrite, forgetAllHistory,
-	flushHeldEdits, forgetHistory, historyFor, holdEditsBack, stepPatch,
+	flushHeldEdits, forgetHistory, historyFor, holdEditsBack, ontoGone, stepBoard, stepPatch, writeToBoard,
 } from "../../module/relmap/relmap-history.js";
 import {
 	addChipPatch, addEdgePatch, addNodePatch, dropEdgePatch, dropNodePatch, edgePatch, nodeChipsPatch,
@@ -677,5 +677,113 @@ describe("edits held back by a view, written before any view steps", () => {
 		wrote.length = 0;
 		await flushHeldEdits(board);
 		expect(wrote).toEqual([]);
+	});
+});
+
+// ONE WRITE PATH AND ONE STEP FOR EVERY VIEW OF A BOARD. The window and the Scene layer each had a
+// copy of both, and the copies had drifted: the window waited for the writes in the air BEFORE it
+// flushed the other views, so a write one of their flushes started was still on its way when the step
+// peeked at the stack.
+describe("a board's one write path and one step, shared by every view", () => {
+	beforeEach(() => forgetAllHistory());
+	afterEach(() => forgetAllHistory());
+
+	/** A board whose writes land when the test says so. */
+	function board(uuid = "JournalEntry.m.JournalEntryPage.p") {
+		const flag = graph();
+		const doc = {
+			uuid,
+			updates: [],
+			getFlag: () => flag,
+			land: null,
+			update(patch) {
+				doc.updates.push(patch);
+				return new Promise(done => { doc.land = done; });
+			},
+		};
+		return doc;
+	}
+
+	it("waits for a write another view's flush starts, after every view has flushed", async () => {
+		const doc = board();
+		const order = [];
+		// A view whose flush only STARTS its write, as a bar's caption does on its blur.
+		const off = holdEditsBack({
+			board: () => doc,
+			flush: () => {
+				writeToBoard(doc, nodePatch("elena", { subtitle: "Iron Knight" })).then(() => order.push("landed"));
+				order.push("other view flushed");
+			},
+		});
+		vi.spyOn(historyFor(doc), "walk").mockImplementation(async () => {
+			order.push("walk");
+			return { outcome: "nothing", entry: null };
+		});
+		try {
+			const step = stepBoard(doc, "back", { flush: async () => { order.push("own flushed"); }, write: async () => true });
+			await new Promise(done => setTimeout(done, 0));
+			expect(order).toEqual(["own flushed", "other view flushed"]);
+			doc.land(doc);
+			await step;
+			expect(order).toEqual(["own flushed", "other view flushed", "landed", "walk"]);
+		} finally {
+			off();
+		}
+	});
+
+	it("takes the step through the view's own write, remembering nothing, and commits it", async () => {
+		const doc = board();
+		doc.update = patch => { doc.updates.push(patch); return Promise.resolve(doc); };
+		await writeToBoard(doc, nodePatch("elena", { x: 50 }), { label: "moving Elena" });
+		const history = historyFor(doc);
+		expect(history.undoLabel).toBe("moving Elena");
+		const write = vi.fn(patch => writeToBoard(doc, patch, { remember: false }));
+		expect(await stepBoard(doc, "back", { write })).toBe(true);
+		expect(write).toHaveBeenCalledTimes(1);
+		expect(doc.updates).toHaveLength(2);
+		expect(history.canUndo).toBe(false);
+		expect(history.canRedo).toBe(true);
+	});
+
+	it("keeps every write until it lands, from the moment it is asked for", async () => {
+		const doc = board();
+		const written = writeToBoard(doc, nodePatch("elena", { x: 50 }));
+		expect(historyFor(doc).writing).toBe(1);
+		doc.land(doc);
+		expect(await written).toBe(true);
+		expect(historyFor(doc).writing).toBe(0);
+		expect(historyFor(doc).depth).toBe(1);
+	});
+
+	// ⚠ A leaf written onto somebody another reader has taken off stands them up again, nameless.
+	it("refuses a write onto somebody who has gone, and says so to the view", async () => {
+		const doc = board();
+		const onGone = vi.fn();
+		const onSend = vi.fn();
+		expect(await writeToBoard(doc, nodePatch("ghost", { x: 50 }), { onto: { kind: "nodes", id: "ghost" }, onGone, onSend })).toBe(false);
+		expect(onGone).toHaveBeenCalledTimes(1);
+		expect(onSend).not.toHaveBeenCalled();
+		expect(doc.updates).toEqual([]);
+		expect(ontoGone(graph(), { kind: "nodes", ids: ["elena", "ghost"] })).toBe(true);
+		expect(ontoGone(graph(), { kind: "nodes", ids: ["elena", "stefan"] })).toBe(false);
+		expect(ontoGone(graph(), null)).toBe(false);
+	});
+
+	it("hands a refused write to the view's own words, or throws it where the view has none", async () => {
+		const doc = board();
+		const refused = new Error("refused");
+		doc.update = () => Promise.reject(refused);
+		const onFail = vi.fn();
+		expect(await writeToBoard(doc, nodePatch("elena", { x: 50 }), { onFail })).toBe(false);
+		expect(onFail).toHaveBeenCalledWith(refused);
+		await expect(writeToBoard(doc, nodePatch("elena", { x: 50 }))).rejects.toBe(refused);
+		expect(historyFor(doc).canUndo).toBe(false);
+	});
+
+	it("writes nothing, and keeps nothing, with no board or no patch", async () => {
+		expect(await writeToBoard(null, nodePatch("elena", { x: 50 }))).toBe(false);
+		const doc = board();
+		expect(await writeToBoard(doc, null)).toBe(false);
+		expect(historyFor(doc).writing).toBe(0);
 	});
 });

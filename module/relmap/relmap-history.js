@@ -708,6 +708,71 @@ export async function applyRemembered(doc, patch, { graph = readGraph(doc), labe
 	return true;
 }
 
+/**
+ * Has what a write is about gone from the board since? `onto` names the person, line or group (`id`), or
+ * the several (`ids`, a group moved together), in a graph's `kind` (`nodes`, `edges`, `groups`).
+ *
+ * ⚠ A WRITE ABOUT SOMEBODY WHO IS NO LONGER THERE MAKES THEM AGAIN out of the one field it writes:
+ * `normalizeGraph` keeps a node that has nothing but coordinates. Every view refuses such a write
+ * (`writeToBoard`).
+ */
+export function ontoGone(graph, onto) {
+	return !!onto && !(onto.ids ?? [onto.id]).every(id => graph?.[onto.kind]?.[id]);
+}
+
+/**
+ * ONE EDIT TO A BOARD, as every view of it makes one: the window's `_write` and the Scene layer's
+ * `writeEdit` are this, each with its own way of telling the reader how it went.
+ *
+ * ⚠ KEPT BY THE BOARD'S HISTORY UNTIL IT LANDS (`track`), taken in the same breath as the call, before
+ * anything is awaited, so a step from ANY view of the board waits for it (`stepBoard`). An undo that
+ * peeked at the stack while a caption was still on its way took back the change BEFORE the caption,
+ * and the caption then landed and emptied the redo stack.
+ *
+ * ⚠ REFUSED WHERE WHAT IT IS ABOUT HAS GONE (`onto`, see `ontoGone`), asked of the board the write is
+ * about to land on, in the same breath.
+ *
+ * @param {object|null} doc  the board's document.
+ * @param {object|null} patch  a patch from relmap-store.js.
+ * @param {object} [opts]
+ * @param {object} [opts.graph]  the board as the caller has JUST read it (nothing awaited since), so it
+ *        is not normalized a second time. Read here otherwise, where it is needed.
+ * @param {{kind: string, id?: string, ids?: string[]}} [opts.onto]
+ * @param {string} [opts.label]  the history's words for the change.
+ * @param {string} [opts.coalesce]  a key naming the gesture, where several writes are one (`RELMAP_COALESCE_MS`).
+ * @param {boolean} [opts.remember]  false for an undo or redo itself, which must not become a step.
+ * @param {Function} [opts.onGone]  told when the write is refused because `onto` has gone.
+ * @param {Function} [opts.onSend]  told just before the write is sent (the window announces it there,
+ *        before the repaint the write causes replaces the live region's neighbours).
+ * @param {(err: Error) => void} [opts.onFail]  told what `applyPatch` threw; without it, it is thrown.
+ * @returns {Promise<boolean>}  whether the write landed.
+ */
+export function writeToBoard(doc, patch, {
+	graph = null, onto = null, label = "", coalesce = "", remember = true, onGone = null, onSend = null, onFail = null,
+} = {}) {
+	if (!doc || !patch) return Promise.resolve(false);
+	return historyFor(doc).track((async () => {
+		// ⚠ READ BEFORE THE WRITE: what would put the change back can only be worked out from the board as
+		// it stands now (`applyRemembered`).
+		const read = remember || onto ? graph ?? readGraph(doc) : null;
+		if (ontoGone(read, onto)) {
+			onGone?.();
+			return false;
+		}
+		onSend?.();
+		try {
+			if (!remember) return !!await applyPatch(doc, patch);
+			return await applyRemembered(doc, patch, {
+				graph: read, label: label || localize("stonetop.relmap.history.change"), coalesce,
+			});
+		} catch (err) {
+			if (!onFail) throw err;
+			onFail(err);
+			return false;
+		}
+	})());
+}
+
 /** Every open view of a board that holds edits back before writing them. See `holdEditsBack`. */
 const VIEWS = new Set();
 
@@ -732,6 +797,39 @@ export async function flushHeldEdits(doc, { skip = null } = {}) {
 		const board = view.board();
 		if (board && (board === doc || (board.uuid && board.uuid === doc?.uuid))) await view.flush();
 	}
+}
+
+/**
+ * ONE STEP BACK OR FORWARD ALONG A BOARD'S HISTORY, as every view takes one: the window's Undo and the
+ * Scene's Ctrl+Z are this, each handing over its own held edits (`flush`) and its own way of writing.
+ *
+ * ⚠ IN THIS ORDER, AND THE ORDER IS THE POINT. The calling view's held edits, then every other view's
+ * (`flushHeldEdits`), and only THEN every write still in the air (`landed`). A view's flush may only
+ * START a write (a bar's caption on its blur), so waiting for the writes before flushing the other views
+ * missed the ones their flushes started: the step peeked at the change before them, took that back, and
+ * the late write then landed, recorded itself and emptied the redo stack under the undo. The window
+ * used to wait first. Pinned by "waits for a write another view's flush starts" in
+ * tests/relmap/relmap-history.test.js.
+ *
+ * @param {object} doc  the board.
+ * @param {"back"|"forward"} way
+ * @param {object} opts
+ * @param {Function} [opts.flush]  writes what the calling view holds back.
+ * @param {object} [opts.skip]  the calling view as `holdEditsBack` knows it, so it is not flushed twice.
+ * @param {(patch: object, entry: object) => Promise<boolean>} opts.write  writes the step REMEMBERING
+ *        NOTHING (`writeToBoard` with `remember: false`).
+ * @returns {Promise<boolean>}  whether a step was taken; false, without one, while another is under way.
+ */
+export function stepBoard(doc, way, { flush = null, skip = null, write }) {
+	const history = historyFor(doc);
+	return history.step(async () => {
+		await flush?.();
+		await flushHeldEdits(doc, { skip });
+		await history.landed();
+		const result = await history.walk(way, readGraph(doc), write);
+		sayStep(way, result);
+		return result.outcome === "done";
+	});
 }
 
 /** The words a step tells the reader, the same from every view of the board. See `RelmapHistory#walk`. */

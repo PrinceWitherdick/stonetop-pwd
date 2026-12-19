@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
 	RELMAP_PULL_BASE, RELMAP_PULL_MAX, RELMAP_PULL_MIN, RELMAP_PULL_SETTING, ForcesSession, RelmapForces, getPull, readPull,
-	rememberPull,
+	rememberPull, stepPull,
 } from "../../module/relmap/relmap-forces.js";
+import { pullNowWords } from "../../module/relmap/relmap-bar-words.js";
 import { RELMAP_REACH_MAX, boardMetrics } from "../../module/utils/relmap-geometry.js";
 
 // Arrange: the board laid out by its lines, on one reader's screen until they keep it. What this suite
@@ -42,6 +43,14 @@ describe("readPull", () => {
 	});
 });
 
+describe("the Pull dial's words", () => {
+	// One builder for the readout a render lays down, the readout a press repaints, and what is announced.
+	// Ahead of "the reader's Pull", which stands a `game` with no i18n in for the rest of this file.
+	it("says the Pull in one set of words, on the readout and out loud", () => {
+		expect(pullNowWords(125)).toBe("Pull: 125%");
+	});
+});
+
 describe("the reader's Pull", () => {
 	let stored;
 	let sets;
@@ -68,6 +77,18 @@ describe("the reader's Pull", () => {
 		rememberPull(150);
 		expect(sets).toHaveLength(1);
 		expect(rememberPull(999)).toBe(RELMAP_PULL_MAX);
+	});
+
+	// Read off the pressed button by one reader for every view (the window's Arrange bar and the Scene's),
+	// as the weight dials' `stepWeight` reads theirs.
+	it("steps by the button pressed: an arrow one step, the readout back to the base", () => {
+		const press = step => stepPull({ dataset: { relmapStep: String(step) } });
+		expect(press(1)).toEqual({ was: RELMAP_PULL_BASE, next: RELMAP_PULL_BASE + 25 });
+		expect(press(-1)).toEqual({ was: RELMAP_PULL_BASE + 25, next: RELMAP_PULL_BASE });
+		press(1);
+		expect(press(0)).toEqual({ was: RELMAP_PULL_BASE + 25, next: RELMAP_PULL_BASE });
+		// A press that is not on the dial is the readout's: back to the base, and no further.
+		expect(stepPull(null)).toEqual({ was: RELMAP_PULL_BASE, next: RELMAP_PULL_BASE });
 	});
 });
 

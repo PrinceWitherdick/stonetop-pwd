@@ -21,7 +21,9 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { localize } from "../utils/i18n.js";
 import { historyFor } from "../relmap/relmap-history.js";
-import { paintHistoryButton, paintWeightDials, stepWeight, weightNowWords, weightRuns } from "../relmap/relmap-footer.js";
+import {
+	announce, paintHistoryPair, paintWeightDials, stepWeight, watchHistory, weightNowWords, weightRuns,
+} from "../relmap/relmap-footer.js";
 
 // A plain literal, so a search for the path finds every place it is used.
 const TEMPLATE = "systems/stonetop-pwd/templates/dialogs/scene-tools.hbs";
@@ -177,8 +179,7 @@ export class SceneToolsWindow extends StonetopDialog {
 	}
 
 	_announce(message) {
-		const live = this._root?.querySelector(".stonetop-relmap-live");
-		if (live) live.textContent = message;
+		announce(this._root, message);
 	}
 
 	/**
@@ -212,27 +213,16 @@ export class SceneToolsWindow extends StonetopDialog {
 		this._paintHistory(state);
 	}
 
-	/** Undo and Redo, as the window's pair says them (`paintHistoryButton`), standing down for Arrange. */
+	/** Undo and Redo, as the window's pair says them (`paintHistoryPair`), standing down for Arrange. */
 	_paintHistory(state = this._sceneState()) {
-		const root = this._root;
-		if (!root || !state.doc) return;
-		const history = historyFor(state.doc);
-		const forced = state.forcesOn ? localize("stonetop.relmap.forces.noUndo") : "";
-		paintHistoryButton(root.querySelector("[data-relmap-action='undo']"), {
-			can: !forced && history.canUndo, what: history.undoLabel, way: "back", said: forced, tip: false,
-		});
-		paintHistoryButton(root.querySelector("[data-relmap-action='redo']"), {
-			can: !forced && history.canRedo, what: history.redoLabel, way: "forward", said: forced, tip: false,
-		});
+		if (!state.doc) return;
+		// No hover tooltip here, only the spoken name: this window shows none.
+		paintHistoryPair(this._root, historyFor(state.doc), { forced: !!state.forcesOn, tip: false });
 	}
 
 	/** The board's history, listened to, so an edit made anywhere relights Undo here. */
 	_watchHistory(state = this._sceneState()) {
-		const doc = state.doc;
-		const history = doc ? historyFor(doc) : null;
-		if (this._watching?.history === history) return;
-		this._watching?.stop();
-		this._watching = history ? { history, stop: history.subscribe(() => this._paintHistory()) } : null;
+		this._watching = watchHistory(this._watching, state.doc ? historyFor(state.doc) : null, () => this._paintHistory());
 	}
 
 	async close(options = {}) {

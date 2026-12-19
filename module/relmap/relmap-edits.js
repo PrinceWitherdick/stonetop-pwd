@@ -5,11 +5,11 @@
 // what a new line is drawn in, which colour a new group wears, what the line bar is told about the
 // line it floats over -- is the same question on both, and it is answered here so the two cannot come
 // to answer it differently. Each view keeps what is its own: where things are on its screen, how it
-// paints a change before it is written, and how its writes are tracked (the window's `_write`, the
-// layer's own), both of which go through the board's one history.
+// paints a change before it is written, and how it tells the reader how a write went: both views write
+// through the board's one history (relmap-history.js `writeToBoard`).
 
 import { format, localize } from "../utils/i18n.js";
-import { nameOnBoard } from "../utils/portrait.js";
+import { nameOnBoard, peopleOnBoard } from "../utils/portrait.js";
 import { notifyNear } from "../utils/detached-window.js";
 import { browseChipImage, confirmDialog, mayBrowseFiles } from "../utils/reader-asks.js";
 import { DRAFT_CHIP_ID } from "../utils/relmap-person-bar.js";
@@ -38,17 +38,6 @@ const CHIP_IMAGE_SAID = Object.freeze({
 	opaque: "stonetop.relmap.chips.imageOpaque",
 	browse: "stonetop.relmap.chips.browseGone",
 });
-
-/**
- * Has what a write is about gone from the board since? `onto` names the person, line or group (`id`), or
- * the several (`ids`, a group moved together), in a graph's `kind` (`nodes`, `edges`, `groups`).
- *
- * ⚠ A WRITE ABOUT SOMEBODY WHO IS NO LONGER THERE MAKES THEM AGAIN out of the one field it writes:
- * `normalizeGraph` keeps a node that has nothing but coordinates. Every view refuses such a write.
- */
-export function ontoGone(graph, onto) {
-	return !!onto && !(onto.ids ?? [onto.id]).every(id => graph?.[onto.kind]?.[id]);
-}
 
 /**
  * PICK UP THE PEN A READER JUST DREW WITH, so the next line on this map starts in it.
@@ -468,13 +457,49 @@ export function onBoard(graph, uuid) {
 }
 
 /**
+ * Who a line from a person's link handle goes to, asked of the reader in the chooser every view uses:
+ * everybody else on the board. The window's handle and the Scene's both ask this way.
+ *
+ * THE HEADING GOES THROUGH THE SAME READER AS THE ROWS (`nameOnBoard`, `peopleOnBoard`). Built off the
+ * stored name instead, it called somebody by the name the map remembers while every row beneath it used
+ * the name on their sheet: two names for one person in one small window.
+ *
+ * @param {object} graph  the board as it stands.
+ * @param {string} id  who the line starts from.
+ * @param {object} view
+ * @param {(asked: {from: string, options: object[]}) => Promise<string|null>} view.pick  the chooser
+ *        (RelationshipLinkDialog.js `pickPersonToLink`), as the view loads it.
+ * @param {(kind: string, message: string) => void} view.notify  a word to the reader, near the view.
+ * @returns {Promise<string|null>}  who was picked; null for nobody: they are not on the board, nobody
+ *          else is (and the reader is told), or the chooser was put away.
+ */
+export async function askLinkTarget(graph, id, { pick, notify }) {
+	if (!graph?.nodes?.[id]) return null;
+	const options = peopleOnBoard(graph).filter(person => person.id !== id);
+	if (!options.length) {
+		notify("info", localize("stonetop.relmap.nobodyToLink"));
+		return null;
+	}
+	return (await pick({ from: nameOnBoard(graph, id), options })) || null;
+}
+
+/**
  * Somebody put on the board at a spot (board percentages): seated as a dropped actor is in the window,
  * a dead actor arriving wearing the Dead chip in the same write (relmap/relmap-dead.js).
  *
- * @returns {{patch: object, label: string}|null}  null where nobody could be seated.
+ * ⚠ NOBODY TWICE: a board has each actor on it once (`onBoard`), so an actor already here is not seated
+ * again, and the reader is told so where the view hands over a way to tell them. Asked here, of the
+ * graph the seat is worked out on, so every view's drop and "Add someone" refuse it alike.
+ *
+ * @param {{notify?: (kind: string, message: string) => void}} [opts]  a word to the reader, near the view.
+ * @returns {{patch: object, label: string}|null}  null where nobody could be seated, or they are already here.
  */
-export function personFor(graph, actor, spot) {
+export function personFor(graph, actor, spot, { notify = null } = {}) {
 	if (!actor?.uuid) return null;
+	if (onBoard(graph, actor.uuid)) {
+		notify?.("info", format("stonetop.relmap.alreadyHere", { name: actor.name }));
+		return null;
+	}
 	const id = foundry.utils.randomID();
 	const patch = seatPatch(graph, {
 		[id]: { uuid: actor.uuid, name: actor.name, img: actor.img ?? "", x: spot.left, y: spot.top },
