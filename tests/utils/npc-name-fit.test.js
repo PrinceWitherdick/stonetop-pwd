@@ -57,19 +57,18 @@ describe("NPC header name fit", () => {
 		expect(block(".stonetop-name-field")).toMatch(/font-size\s*:[^;]*!important/);
 	});
 
-	it("fits against the column the pronouns are pinned to, and that column has a height to fit", () => {
+	it("fits against the column the pronouns sit in, and that column has a height to fit", () => {
 		// The fit's whole stopping condition is "the column is no longer overflowing", read off
 		// that column's own min-height. Point it at a box with no min-height and `columnFits`
-		// answers false forever, so every long name shrinks to the floor instead of stopping at
-		// the size that actually fixed the header (37px vs 28px for a two-line name).
+		// answers true forever (nothing to keep to), so a long name never shrinks and pushes the
+		// pronouns/traits down past the portrait.
 		expect(SHEET).toContain(`column:  ".stonetop-npc-header-text"`);
 		const column = block(".stonetop-npc-header-text");
 		expect(column, ".stonetop-npc-header-text rule").toBeTruthy();
 		expect(column).toMatch(/min-height\s*:\s*var\(--st-npc-portrait-size\)/);
-		// And the pin itself: pronouns/traits sit on the column's bottom edge, level with the
-		// bottom of the portrait. Without it the fit is shrinking a name to protect an alignment
-		// that no longer exists.
-		expect(column).toMatch(/justify-content\s*:\s*space-between/);
+		// Pronouns/traits read straight under the name (the user's call, 12-19), not pinned to
+		// the column's foot, where a short name left them stranded at the bottom of the header.
+		expect(column).toMatch(/justify-content\s*:\s*flex-start/);
 	});
 
 	it("releases the resize observer when the sheet closes", () => {
@@ -77,5 +76,48 @@ describe("NPC header name fit", () => {
 		// paths, and close() is the one that has to be spelled out.
 		expect(CHROME).toContain("sheet._stonetopNameFit?.disconnect()");
 		expect(SHEET).toMatch(/async close\(options\)\s*\{[\s\S]*_stonetopNameFit\?\.disconnect\(\)/);
+	});
+});
+
+// The monster header fits its name the same way (the user's call, 12-19: the two headers behave
+// alike). It used to clamp a long name at two lines with an ellipsis instead.
+describe("monster header name fit", () => {
+	const MONSTER = readRepo("module/actors/monster/StonetopMonsterSheet.js");
+	const TEMPLATE = readRepo("templates/actor/monster.hbs");
+
+	it("asks for the custom properties the stylesheet declares and consumes", () => {
+		expect(MONSTER).toContain(`sizeVar: "--st-monster-name-size"`);
+		expect(MONSTER).toContain(`minVar:  "--st-monster-name-min-size"`);
+		expect(block(".stonetop-monster-header")).toMatch(/--st-monster-name-min-size\s*:\s*\d/);
+		const decl = block(".stonetop-monster-header .stonetop-name-field").match(/font-size\s*:\s*([^;]+);/)?.[1] ?? "";
+		expect(decl).toMatch(/var\(--st-monster-name-size\s*,\s*var\(--font-size-display\)\s*\)/);
+		expect(decl).toContain("!important");
+	});
+
+	it("wraps the name text in the element the fit counts lines of", () => {
+		expect(MONSTER).toContain(`text:    ".stonetop-monster-name-text"`);
+		expect(TEMPLATE).toContain(`<span class="stonetop-monster-name-text">{{actor.name}}</span>`);
+	});
+
+	it("fits against a column with the portrait's height", () => {
+		expect(MONSTER).toContain(`column:  ".stonetop-monster-header .sheet-header__fields"`);
+		const column = block(".stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .sheet-header__fields");
+		expect(column).toMatch(/min-height\s*:\s*var\(--st-monster-portrait-size\)/);
+	});
+
+	// With the portrait hidden the column has no min-height. That must read as "fits", or every
+	// long name shrank to the 28px floor where it only needed to wrap (the NPC column is floored
+	// in every case, so it never meets this).
+	it("lets a name wrap at full size when there is no portrait height to keep to", () => {
+		expect(block(".stonetop-monster-header .sheet-header__fields") ?? "").not.toMatch(/min-height/);
+		expect(CHROME).toMatch(/if \(!\(limit > 0\)\) return true;/);
+	});
+
+	it("no longer clamps the name, which would hide what the fit is measuring", () => {
+		expect(block(".stonetop-monster-namewrap .stonetop-name-field")).not.toMatch(/line-clamp/);
+	});
+
+	it("releases the resize observer when the sheet closes", () => {
+		expect(MONSTER).toMatch(/async close\(options\)\s*\{[\s\S]*?_stonetopNameFit\?\.disconnect\(\)/);
 	});
 });

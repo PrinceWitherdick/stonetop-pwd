@@ -57,8 +57,9 @@ function fontLoaded(textStyle, size) {
  * So the name is shrunk to the largest size at which the column fits again, NOT to the largest
  * size that avoids wrapping. Those are far apart: a two-line name that needs 24px to fit on one
  * line usually needs only ~37px to fit the height, and the second answer is the one worth having.
- * `column` names the box with the height to keep to (its own `min-height` is the limit); leave it
- * out and the fit targets a single line instead.
+ * `column` names the box with the height to keep to (its own `min-height` is the limit; with none,
+ * any wrap fits and the name keeps its size); leave it out and the fit targets a single line
+ * instead.
  *
  * Writes the fitted size to `sizeVar` on the header element, which the stylesheet consumes with
  * the unfitted size as its fallback — so a name that already fits leaves no inline style behind
@@ -109,8 +110,11 @@ export function fitDisplayName(sheet, { header, text, column: columnSelector, si
 	const columnFits = () => {
 		if (!column) return false;
 		const limit = parseFloat(getComputedStyle(column).minHeight);
+		// No min-height: no portrait to keep to (a monster header with its portrait hidden), so a
+		// wrapped name already fits. Answering false here shrank every such name to the floor.
+		if (!(limit > 0)) return true;
 		// Sub-pixel: the column's height is a sum of line boxes and can land a hair over.
-		return limit > 0 && column.getBoundingClientRect().height <= limit + 0.5;
+		return column.getBoundingClientRect().height <= limit + 0.5;
 	};
 
 	// Small enough. EITHER answer is a stopping point, and which one arrives first is the whole

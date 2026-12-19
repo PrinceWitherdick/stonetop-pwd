@@ -114,8 +114,8 @@ export function createStonetopNpcSheetClass(Base) {
 			stampLayoutClass(this, "npc");
 			hideBrokenPortrait(this, "stonetop-npc-header");
 			// Shrink a long name until its column fits the portrait's height again, so the
-			// pronouns and traits pinned to that column's bottom edge stay level with the bottom
-			// of the portrait instead of being pushed out under it. Floors at
+			// pronouns and traits under it are not pushed out below the portrait, taking the
+			// header's height with them. Floors at
 			// --st-npc-name-min-size. See fitDisplayName.
 			fitDisplayName(this, {
 				header:  ".stonetop-npc-header",

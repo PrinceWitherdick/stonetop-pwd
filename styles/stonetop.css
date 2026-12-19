@@ -33262,12 +33262,17 @@ li.question-bullet::before {
 }
 
 .stonetop-monster-header {
+	/* The same numbers as the NPC header's (--st-npc-portrait-size, --st-npc-name-min-size): the
+	   two headers are laid out alike and should read alike. */
+	--st-monster-portrait-size: 150px;
+	/* How far fitDisplayName may shrink a long name before it lets the header grow instead. */
+	--st-monster-name-min-size: 28px;
 	margin-bottom: 12px;
 }
 
 .stonetop-monster-header .stonetop-portrait {
-	width: 150px;
-	height: 150px;
+	width: var(--st-monster-portrait-size);
+	height: var(--st-monster-portrait-size);
 }
 
 /* No avatar (locked, missing/broken image): name sits flush with the header edge. */
@@ -33275,29 +33280,36 @@ li.question-bullet::before {
 	padding-left: 0;
 }
 
-/* Two rows: the name shares the top row with the HP/Armor boxes (pinned right),
-   and the concept + traits sit on their own row below, spanning the full width so
-   they stretch underneath the stat boxes. */
+/* The HP/Armor boxes (pinned right) span both rows, so the concept + traits read straight
+   under the name, as on the NPC header. When the details spanned the full width they had to
+   start below the boxes, which stand taller than a one-line name, leaving a gap under it.
+   The trade: the details no longer run on underneath the boxes. */
 .stonetop-monster-header .sheet-header__fields {
 	display: grid;
 	/* Floor the name column so it can't collapse under the (fixed-width) stat
 	   boxes; when the window narrows the column holds this width instead of
 	   squeezing the name down to three lines. */
 	grid-template-columns: minmax(220px, 1fr) auto;
+	/* The first row is only as tall as the name; the second takes the rest of whatever height
+	   the boxes need, so the details start right under the name. */
+	grid-template-rows: auto 1fr;
 	grid-template-areas:
 		"name    stats"
-		"details details";
+		"details stats";
 	/* Top-align the name and the HP/Armor boxes so their top edges line up. */
 	align-items: start;
-	gap: 10px 10px;
+	/* 8px rows between edit mode's fields. Locked, see the row gap just below. */
+	gap: 8px 10px;
 }
 
 .stonetop-monster-namewrap {
 	grid-area: name;
 	min-width: 0;
-	/* Clip rather than overflow: when the row gets tight the name wraps/truncates
-	   inside its own column instead of sliding under the (fixed-width) stat boxes. */
-	overflow: hidden;
+	/* Clip sideways only: when the row gets tight the name stays in its own column instead of
+	   sliding under the (fixed-width) stat boxes. Not `hidden`: the locked name ends on its
+	   baseline (text-box trim, below), so its descenders hang out of this box and would be cut.
+	   As a grid item it is its own formatting context either way. (npc-name-fit.test.js) */
+	overflow: clip visible;
 }
 
 .stonetop-monster-header-details {
@@ -33307,10 +33319,37 @@ li.question-bullet::before {
 	flex-direction: column;
 	gap: 0px;
 }
+/* The organization/size/tags line sits on the portrait's bottom edge. The header stretches this
+   grid to the portrait's height (.stonetop-sheet-header is `align-items: stretch`) and the
+   details row is the `1fr` that takes the slack, so stretching the details over that row and
+   pushing the line to its foot lands it there. A description too long to fit simply grows the
+   header and the line follows it down. With no portrait there is nothing to line up with, and
+   it would land level with the foot of the HP/Armor boxes instead, so it stays under the
+   description. */
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .stonetop-monster-header-details {
+	align-self: stretch;
+}
+/* Locked, with the name and concept trimmed to their ink (further down), the row gap is the gap
+   seen between them, plus ~2px of the faces' own side bearings: ~16px, as on the NPC header. */
+.stonetop-monster-header:has(.stonetop-header-locked) .sheet-header__fields {
+	row-gap: 14px;
+}
+/* The height the name fit keeps to (fitDisplayName reads this min-height): the portrait's. The
+   header's stretch already makes the grid this tall; the fit needs it spelled out to measure
+   against. */
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .sheet-header__fields {
+	min-height: var(--st-monster-portrait-size);
+}
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .stonetop-monster-header-traits {
+	margin-top: auto;
+}
 
 .stonetop-monster-header .stonetop-name-field {
 	font-family: var(--font-avara);
 	font-weight: bold;
+	/* The fitted size, when the name needed one (fitDisplayName writes --st-monster-name-size on
+	   the header). `!important` to outrank the shared .stonetop-name-field rule, as on the NPC. */
+	font-size: var(--st-monster-name-size, var(--font-size-display)) !important;
 	/* The shared locked-name style centers the text in a tall 2em box; for the
 	   stat block we want it flush with the top of the avatar instead. */
 	min-height: 0;
@@ -33324,8 +33363,8 @@ li.question-bullet::before {
 	padding: 0 6px 2px;
 }
 
-/* Concept stretches the full width of its row (under the name and stat boxes);
-   the traits line sits just below it via the details-row gap. */
+/* Concept fills the name column under the name; the traits line sits just below it via the
+   details-row gap. */
 .stonetop-monster-subtitle {
 	width: 100%;
 }
@@ -33439,14 +33478,20 @@ li.question-bullet::before {
 	white-space: normal;
 	/* Wrap between words; only break inside a word if a single word can't fit. */
 	overflow-wrap: break-word;
-	/* Cap the name at two lines; anything longer is truncated with an ellipsis.
-	   This two-class selector outranks the shared .stonetop-header-locked
-	   `display: flex` on specificity, so the clamp wins without !important. */
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	overflow: hidden;
+	/* A plain block, outranking the shared .stonetop-header-locked `display: flex` on specificity.
+	   A long name is shrunk to fit (fitDisplayName), not clipped: this was a two-line clamp with
+	   an ellipsis, where the NPC header shrinks, and the two should behave alike. */
+	display: block;
+}
+
+/* Locked, the gap under the name is ink to ink, as on the NPC header: the name ends on its
+   baseline and the concept starts at its capitals, so the header's row gap is the gap seen.
+   Untrimmed, the display face's descent and the concept's leading made it ~31px. */
+.stonetop-monster-namewrap .stonetop-header-locked.stonetop-name-field {
+	text-box: trim-end text alphabetic;
+}
+.stonetop-monster-subtitle > .stonetop-monster-prose {
+	text-box: trim-start cap alphabetic;
 }
 
 .stonetop-monster-header-statbar {
@@ -35549,10 +35594,9 @@ th:has(> .stonetop-roll-table-btn) {
 }
 
 @media (max-width: 720px) {
-	.stonetop-monster-header .stonetop-portrait {
-		width: 120px;
-		height: 120px;
-	}
+	.stonetop-monster-header { --st-monster-portrait-size: 120px; }
+	/* Two classes: the 150px default is declared further down the file. */
+	.stonetop-sheet-header.stonetop-npc-header { --st-npc-portrait-size: 120px; }
 
 	.stonetop-monster-statbar .cell--attributes-top,
 	.stonetop-npc-statbar .cell--attributes-top {
@@ -43965,7 +44009,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* — Header — */
 .stonetop-npc-header {
 	/* Also the floor for the name/traits column beside it — see .stonetop-npc-header-text. */
-	--st-npc-portrait-size: 120px;
+	--st-npc-portrait-size: 150px;
 	/* How small the display name may be shrunk before it is left to overflow instead. The name is
 	   set at --font-size-display (42px), and the column it sits in is only about 234px wide at
 	   the sheet's default width, so anything past roughly ten characters wraps — and a wrapped
@@ -43975,11 +44019,12 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	   most long names keep most of their size (a two-line name lands around 37px rather than at
 	   this floor).
 
-	   28px is where a two-line name plus BOTH the pronouns and traits rows still comes to the
-	   120px the column stands at. Below that the rows would be riding on the name rather than on
-	   the portrait's edge, which is the thing being preserved; past it — a name long enough to
-	   need three lines even at this size — the name stops shrinking and the header grows, on the
-	   grounds that a name is worth more than the alignment. */
+	   28px is where a two-line name plus BOTH the pronouns and traits rows still came to the
+	   column's height when the portrait was 120px (150px now, as on the monster header). Below
+	   that the rows would be riding on the name rather than on the portrait's edge, which is the
+	   thing being preserved; past it — a name long enough to need three lines even at this
+	   size — the name stops shrinking and the header grows, on the grounds that a name is worth
+	   more than the alignment. */
 	--st-npc-name-min-size: 28px;
 	margin-bottom: 12px;
 }
@@ -44061,19 +44106,20 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	min-width: 200px;
 	display: flex;
 	flex-direction: column;
-	/* Pronouns and traits sit on the column's bottom edge, level with the bottom of the portrait
-	   beside them.
-	   This pin only holds while the text fits the column: the column GROWS past its min-height
-	   when it has to, and once it does there is no slack left to distribute, so the pair lands
-	   wherever the name leaves it — which used to be 35.7px below the portrait once a long name
-	   wrapped. Keeping it inside that height is the name fit's job, not this rule's: fitDisplayName
-	   shrinks the name until this column stops overflowing (see --st-npc-name-min-size). */
-	justify-content: space-between;
+	/* Pronouns and traits read straight under the name, not pinned to the column's foot: pinned,
+	   a short name left them stranded at the bottom of an empty header.
+	   The column still GROWS past its min-height when the text needs it, which pushes the header
+	   (and the body under it) down past the portrait. Keeping it inside that height is the name
+	   fit's job: fitDisplayName shrinks the name until this column stops overflowing (see
+	   --st-npc-name-min-size). */
+	justify-content: flex-start;
 	gap: 8px;
 }
 .stonetop-npc-namewrap {
 	min-width: 0;
-	overflow: hidden;
+	/* Sideways only, as on the monster header: the locked name ends on its baseline, so a
+	   vertical clip would cut its descenders. (npc-name-fit.test.js) */
+	overflow: clip visible;
 }
 .stonetop-npc-header-details {
 	min-width: 0;
@@ -44081,10 +44127,22 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex-direction: column;
 	gap: 2px;
 }
+/* With two lines under the name (edit mode's pronouns, then description), the last one sits on
+   the portrait's bottom edge, as on the monster header; a lone description stays under the name
+   (crew chips are pinned even alone, below). The
+   column is floored to the portrait's height, so the details take the slack below the name and
+   the last line is pushed to its foot. Text too tall to fit grows the column and the line
+   follows it down. No portrait, nothing to line up with. */
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details:has(> :nth-child(2)) {
+	flex: 1 1 auto;
+}
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details > :nth-child(2):last-child {
+	margin-top: auto;
+}
 /* Shrinkable, and its cells wrap when it shrinks, so a narrow window stacks Armor UNDER Hit
-   Points instead of cutting it off at the window edge. The header wants portrait (120) + gap +
+   Points instead of cutting it off at the window edge. The header wants portrait (150) + gap +
    name column (200 floor) + gap + both cells side by side (132 + 6 + 92 = 230), which is about
-   570px of content — more than the sheet's own 520px minimum, so at the narrow end the last
+   600px of content — more than the sheet's own 520px minimum, so at the narrow end the last
    thing in the row was simply clipped by .window-content's `overflow-x: hidden`.
 
    `flex: 0 0 auto` here meant it could not give any of that back. Only the basis changes: NO
@@ -44136,6 +44194,35 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	font-size: calc(0.9rem * var(--stonetop-font-scale, 1));
 	font-weight: normal;
 	color: var(--color-text-dark-secondary);
+	/* Runs on after the name; wraps as a unit, never as "he/" + "him". */
+	white-space: nowrap;
+}
+/* The locked name is a plain block, not the shared header flex box, so the pronouns after it are
+   inline text on the name's baseline. As a flex box each span became its own item, and a wrapped
+   name put the pronouns in a column beside it. */
+.stonetop-npc-header .stonetop-header-locked.stonetop-name-field {
+	display: block;
+	/* Ends on the name's baseline. The display face's line box hangs ~15px of descent and leading
+	   below it, which read as a gulf above the description. */
+	text-box: trim-end text alphabetic;
+}
+/* Locked, the gap under the name is ink to ink: the name ends on its baseline (above) and the
+   description starts at its capitals, so this is the gap seen, plus ~1px of the faces' own side
+   bearings: ~16px, matched by the monster header's row gap. Edit mode keeps the 8px between its
+   input boxes. */
+.stonetop-npc-header-text:has(.stonetop-header-locked) {
+	gap: 15px;
+}
+.stonetop-npc-header-details > .stonetop-npc-traits-display:first-child {
+	text-box: trim-start cap alphabetic;
+}
+/* Crew chips are the NPC's run of pills, the monster header's organization/size/tags line: like
+   that line they sit on the portrait's bottom edge, even as the only line under the name. */
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details:has(> .stonetop-npc-crew-tags) {
+	flex: 1 1 auto;
+}
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details > .stonetop-npc-crew-tags {
+	margin-top: auto;
 }
 
 /* ── NPC lifecycle status + "Following" ──────────────────────────────────────
@@ -44256,16 +44343,17 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* A follower's Loyalty and Readiness beside their leader, read off the card, then the Order window. */
 .stonetop-npc-follower-stat { color: var(--st-text-muted); }
 /* A crew member's chips under their name, standing in for the traits line (the crew card's own
-   .stonetop-follower-tags row and chips); the line it replaces sat 2px under the pronouns. */
+   .stonetop-follower-tags row and chips); 2px under the line above, the gap the details column
+   keeps between its lines. */
 .stonetop-npc-crew-tags { margin-top: 2px; }
 /* "(the crew's)" after an instinct a crew member takes from their crew: muted, never smaller
    (the type floor, tests/styles/font-floor.test.js). */
 .stonetop-npc-crew-note { color: var(--color-text-dark-secondary); }
 .stonetop-npc-following-list .stonetop-npc-order { padding: 0 8px; line-height: 1.6; }
-/* Pronouns / traits inputs. Each is sized to match the span it replaces in play
-   mode (.stonetop-npc-pronouns-display / .stonetop-npc-traits-display) so toggling
-   edit mode doesn't resize the line — pronouns used to shrink from 0.9rem to
-   0.75rem on the way in, which shifted everything below it. */
+/* Pronouns / traits inputs, set at the size of the text they edit (.stonetop-npc-pronouns-display
+   after the name, .stonetop-npc-traits-display under it), so what is typed reads at the size it
+   will show. Play mode puts the pronouns on the name's line, so edit mode's pronouns line is its
+   own and toggling does move the lines below it. */
 .stonetop-npc-pronouns,
 .stonetop-npc-traits {
 	width: 100%;

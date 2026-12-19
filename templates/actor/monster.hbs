@@ -38,7 +38,7 @@
 					<input class="input--title stonetop-name-field" name="name" type="text"
 					       value="{{actor.name}}" placeholder='{{localize "stonetop.monster.namePlaceholder"}}'>
 					{{else}}
-					<span class="input--title stonetop-header-locked stonetop-name-field">{{actor.name}}</span>
+					<span class="input--title stonetop-header-locked stonetop-name-field"><span class="stonetop-monster-name-text">{{actor.name}}</span></span>
 					{{/if}}
 					{{!-- A Judge's Condemn brand. In both modes: nothing on this sheet can lift it
 					      (only the Judge's own roster can), so it never makes way for an edit
@@ -46,8 +46,8 @@
 					{{#if stonetop.condemned.condemned}}{{> "stonetop.condemned-tag" byLabel=stonetop.condemned.byLabel}}{{/if}}
 				</div>{{!-- /name wrapper --}}
 
-				{{!-- Concept + traits on their own row, stretching full width beneath
-				      the name and HP/Armor. --}}
+				{{!-- Concept + traits straight under the name, beside HP/Armor (which span
+				      both header rows). --}}
 				<div class="stonetop-monster-header-details">
 					<div class="stonetop-monster-subtitle">
 						{{#if stonetop.editMode}}
