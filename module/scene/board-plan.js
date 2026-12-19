@@ -14,7 +14,7 @@
 
 import {
 	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_PX, RELMAP_HEAD_PX,
-	boardMetrics, captionRoomPx, captionSize, edgeLabelAnchor, gapRuns, groupShapes, pxOf,
+	boardMetricsOf, captionRoomPx, captionSize, edgeLabelAnchor, gapRuns, groupShapes, pxOf,
 } from "../utils/relmap-geometry.js";
 import {
 	RELMAP_DASH_DEFAULT, RELMAP_SIDE_DEFAULT, fanIndexes, isChipImage, readChipIcon,
@@ -86,7 +86,7 @@ export function outlineGeometry(outline, board) {
 export function boardPlan(graph, {
 	scales = weightScales(), measure = null, basePx = null, grounds = null, person = null, unnamed = "",
 } = {}) {
-	const board = boardMetrics(Object.keys(graph?.nodes ?? {}).length);
+	const board = boardMetricsOf(graph);
 	const paint = { grounds };
 	const { headPx, plainPx } = planPx(scales, basePx);
 	const shapes = edgeShapes(graph, {

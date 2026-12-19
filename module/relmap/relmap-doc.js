@@ -268,7 +268,7 @@ export function listMapPages(entry) {
 /** Core's ownership numbers, with the literals behind them. Read through a function rather than
  * held at module scope because this module is loaded by suites where `CONST` is not up yet, and a
  * bare reference there throws a ReferenceError rather than answering. */
-export function ownershipLevels() {
+function ownershipLevels() {
 	return globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS
 		?? { INHERIT: -1, NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 };
 }

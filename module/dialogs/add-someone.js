@@ -8,7 +8,7 @@
 // things that differ (`AddView`) and the rest lives here.
 
 import { localize, format } from "../utils/i18n.js";
-import { boardMetrics, freeSpot } from "../utils/relmap-geometry.js";
+import { boardMetricsOf, freeSpot } from "../utils/relmap-geometry.js";
 import { takenSpots } from "../relmap/relmap-store.js";
 import { readGraph } from "../relmap/relmap-doc.js";
 import { pickPersonToAdd } from "./RelationshipLinkDialog.js";
@@ -49,7 +49,7 @@ function mayCreateActors() {
 
 /** Where one newcomer goes on a board: the first free spot, for portraits the size this board draws. */
 export function spotForOne(graph) {
-	return freeSpot(takenSpots(graph), { r: boardMetrics(Object.keys(graph?.nodes ?? {}).length).r });
+	return freeSpot(takenSpots(graph), { r: boardMetricsOf(graph).r });
 }
 
 /**

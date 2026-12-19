@@ -174,7 +174,7 @@ describe("the bars over a Scene's canvas", () => {
 
 	it("are a layer wearing the window's classes, just over the canvas, with the window's own bars in it", async () => {
 		const host = {
-			plan: () => null, frame: () => null, canEdit: () => true, grounds: () => null,
+			plan: () => null, frame: () => null, canEdit: () => true,
 			doc: () => null, entry: () => null, graph: () => null, stored: () => null,
 		};
 		const canvasEl = document.createElement("canvas");
@@ -287,7 +287,7 @@ describe("the boards' strip over a Scene", () => {
 		document.body.append(canvasEl);
 		const goToBoard = vi.fn();
 		const bars = new SceneBars({
-			plan: () => null, frame: () => null, canEdit: () => true, grounds: () => null, goToBoard,
+			plan: () => null, frame: () => null, canEdit: () => true, goToBoard,
 			doc: () => null, entry: () => null, graph: () => null, stored: () => null,
 		});
 		try {

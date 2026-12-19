@@ -75,17 +75,14 @@ export function paintPull(bar, pull = getPull()) {
  *
  * The palette's swatches show each colour as it is: a colour nobody named is deepened when it is
  * CHOSEN (relmap-ink.js `deepenInk`), not when it is drawn, so there is no second tone to show.
- *
- * @param {object} [opts]
- * @param {number} [opts.pull]  Arrange's Pull dial (`getPull`).
  */
-export function barWords({ pull = getPull() } = {}) {
+export function barWords() {
 	return {
 		forceBar: {
 			label: localize("stonetop.relmap.forces.bar"),
 			pullName: localize("stonetop.relmap.forces.pull"),
 			pullHint: localize("stonetop.relmap.forces.pullHint"),
-			...pullDial(pull),
+			...pullDial(getPull()),
 			keep: localize("stonetop.relmap.forces.keep"),
 			keepHint: localize("stonetop.relmap.forces.keepHint"),
 			back: localize("stonetop.relmap.forces.back"),

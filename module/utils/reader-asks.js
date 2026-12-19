@@ -6,6 +6,7 @@ import { localize } from "./i18n.js";
 import { escHtml } from "./strings.js";
 import { confirmOutcome } from "./ask-with-buttons.js";
 import { hereRenderOptions, notifyNear } from "./detached-window.js";
+import { filePicker } from "./foundry-compat.js";
 
 /** May this reader open core's file browser? Asked afresh each time: the right can change under an open board. */
 export function mayBrowseFiles() {
@@ -52,7 +53,7 @@ export async function confirmDialog({ title, body, confirm, cancel, danger = fal
  * @param {*} [opts.near]  where to say a right taken away (`notifyNear`).
  */
 export async function browseChipImage(current, pick, { near = null } = {}) {
-	const FilePicker = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+	const FilePicker = filePicker();
 	if (!FilePicker) return;
 	// The bar asks first and hides its button; said here too, for a right taken away in between.
 	if (!mayBrowseFiles()) {

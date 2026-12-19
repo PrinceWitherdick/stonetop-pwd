@@ -19,9 +19,9 @@
 // table goes to, and this window must not hold on to one.
 
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
-import { format, localize } from "../utils/i18n.js";
+import { localize } from "../utils/i18n.js";
 import { historyFor } from "../relmap/relmap-history.js";
-import { paintHistoryButton, paintWeightDials, stepWeight, weightRuns } from "../dialogs/RelationshipMapWindow.js";
+import { paintHistoryButton, paintWeightDials, stepWeight, weightNowWords, weightRuns } from "../relmap/relmap-footer.js";
 
 // A plain literal, so a search for the path finds every place it is used.
 const TEMPLATE = "systems/stonetop-pwd/templates/dialogs/scene-tools.hbs";
@@ -171,7 +171,7 @@ export class SceneToolsWindow extends StonetopDialog {
 		if (!stepped) return;
 		const { key, was, next } = stepped;
 		if (next[key] === was[key]) return;
-		this._announce(format("stonetop.relmap.weightNow", { name: localize(`stonetop.relmap.weights.${key}.name`), pct: next[key] }));
+		this._announce(weightNowWords(key, next[key]));
 		const root = this._root;
 		if (root) paintWeightDials(root, next);
 	}

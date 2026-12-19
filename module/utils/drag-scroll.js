@@ -147,7 +147,7 @@ export function wireDragScroll(el, { controls = DRAG_SCROLL_CONTROLS, gutter: gu
 		const wantTop = el.scrollTop - dy / scale;
 		el.scrollLeft = wantLeft;
 		el.scrollTop = wantTop;
-		// An axis the box could not go any further on is done (see ZoomPanSurface#_glideFrame).
+		// An axis the box could not go any further on is done (see ZoomPanSurface#_glideStep).
 		if (Math.abs(el.scrollLeft - wantLeft) >= 1) glide.velocity.x = 0;
 		if (Math.abs(el.scrollTop - wantTop) >= 1) glide.velocity.y = 0;
 		if (worthGliding(glide.velocity)) askFrame();

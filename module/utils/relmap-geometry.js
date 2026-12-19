@@ -102,6 +102,11 @@ export function boardMetrics(people) {
 	return sheetFor(RELMAP_BOARD_WIDTH * Math.sqrt(n / RELMAP_BOARD_HOLDS));
 }
 
+/** The sheet a board's graph gets: `boardMetrics` for the people on it. */
+export function boardMetricsOf(graph) {
+	return boardMetrics(Object.keys(graph?.nodes ?? {}).length);
+}
+
 /**
  * A portrait's diameter, in board pixels at 1:1.
  *

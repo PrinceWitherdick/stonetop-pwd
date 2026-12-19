@@ -75,8 +75,8 @@ vi.mock("../../module/utils/board-picture.js", async importOriginal => ({
 	savePictureFile: (doc, blob, name) => { pictureSteps.saved.push({ blob, name }); },
 }));
 
-const { RelationshipMapWindow, openRelationshipMap, weightDials, weightRuns } =
-	await import("../../module/dialogs/RelationshipMapWindow.js");
+const { RelationshipMapWindow, openRelationshipMap } = await import("../../module/dialogs/RelationshipMapWindow.js");
+const { weightDials, weightRuns } = await import("../../module/relmap/relmap-footer.js");
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
 const { rememberLinePen } = await import("../../module/relmap/relmap-edits.js");

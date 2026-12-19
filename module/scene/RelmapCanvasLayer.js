@@ -20,7 +20,7 @@ import { openLinkedActorSheet } from "../utils/actor-link.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import { onPaletteChange } from "../utils/palette.js";
 import { FEATURE_SWITCH_HOOK, isRelationshipMapShown } from "../settings.js";
-import { boardMetrics, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
+import { boardMetricsOf, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
 import { applyPatch, canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
@@ -41,7 +41,7 @@ import { BoardGraphics } from "./board-graphics.js";
 import { boardPlan, edgeGeometry, litLines, outlineGeometry, planExtent, sayOnPlan } from "./board-plan.js";
 import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-style.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
-import { deletionTarget } from "../utils/foundry-compat.js";
+import { coreGeneration, deletionTarget } from "../utils/foundry-compat.js";
 import {
 	SCENE_BOARD_FLAG, boardForScene, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame, showBoardOnScene,
 	syncScenes, toBoard,
@@ -54,6 +54,9 @@ import { coalesceFrame } from "../utils/coalesce.js";
  * Not `relmap`, which the standalone Relationship Map module registers: a table may run both.
  */
 export const RELMAP_LAYER = "stonetopRelmap";
+
+/** What a group nobody has named is called on the board. */
+const unnamedGroup = () => localize("stonetop.relmap.groups.unnamed");
 
 /** Where the drawing sits in the primary group: above the Scene's own background, under tiles. */
 const SORT_LAYER = 100;
@@ -233,7 +236,6 @@ export function createRelmapCanvasLayer() {
 				stored: () => this._shown?.stored ?? (this.board ? this._stored() : null),
 				plan: () => this.plan,
 				frame: () => this.frame,
-				grounds: () => this.boardStyle?.grounds ?? null,
 				canEdit: () => this.canEdit,
 				write: (patch, opts) => this.writeEdit(patch, opts),
 				repaint: () => this.queueRefresh(),
@@ -409,11 +411,6 @@ export function createRelmapCanvasLayer() {
 			this.bars?.follow();
 		}
 
-		/** Arrange's measure of the board, by how many people are on it. */
-		_metrics(graph) {
-			return boardMetrics(Object.keys(graph?.nodes ?? {}).length);
-		}
-
 		/** Draw the board again from the document, for this reader. Nothing while a drag is in the air. */
 		refresh() {
 			// ⚠ NOT `canvas.ready`, which is still false while the layers are being drawn -- the one
@@ -448,7 +445,7 @@ export function createRelmapCanvasLayer() {
 			// `_feedForces`).
 			const stored = this._stored();
 			if (this._forces) {
-				this._forces.feed(stored, this._metrics(stored));
+				this._forces.feed(stored, boardMetricsOf(stored));
 				// Worked out again on the next frame: a line drawn or taken off since changes how the lines
 				// between the same two people fan out.
 				this._forcesFans = null;
@@ -467,7 +464,7 @@ export function createRelmapCanvasLayer() {
 				basePx: style.caption.fontSize,
 				grounds: style.grounds,
 				person: (id, node) => this._person(id, node),
-				unnamed: localize("stonetop.relmap.groups.unnamed"),
+				unnamed: unnamedGroup(),
 			});
 			graphics.clear();
 			graphics.captionsHidden = captionsHidden;
@@ -680,7 +677,6 @@ export function createRelmapCanvasLayer() {
 				}),
 				confirm: localize("stonetop.relmap.scene.growGo"),
 				cancel: localize("stonetop.relmap.scene.growKeep"),
-				icon: "fas fa-maximize",
 			});
 			// Somebody may have gone to another Scene, or resized this one, while the question was up.
 			if (!go || canvas.scene !== scene || scene.width !== was.width || scene.height !== was.height) return;
@@ -944,7 +940,8 @@ export function createRelmapCanvasLayer() {
 				ui.notifications?.info?.(localize("stonetop.relmap.nobodyToLink"));
 				return false;
 			}
-			// Loaded when asked: the chooser is a window class, built against core's applications.
+			// Imported here and not at the top only so a test can stand a chooser in for it (`vi.doMock`
+			// in tests/scene/board-layer.test.js): the layer loads the module anyway, through add-someone.js.
 			const { pickPersonToLink } = await import("../dialogs/RelationshipLinkDialog.js");
 			const to = await pickPersonToLink({ from: nameOnBoard(graph, id), options: others });
 			if (!to) return false;
@@ -1029,9 +1026,7 @@ export function createRelmapCanvasLayer() {
 			// ⚠ NOT WITH ARRANGE ON: everybody is moving then, and every line and outline is redrawn each
 			// frame (`_paintForces`). Narrowed to this one person's, the rest came loose from their faces.
 			if (this._forces) {
-				this.graphics.beginMoving({
-					edges: this.plan.edges.map(edge => edge.id), groups: this.plan.groups.map(group => group.id),
-				});
+				this._moveEverything();
 			} else {
 				this.graphics.beginMoving({ edges: litLines(this.plan, node.id), groups: this._drag.groups });
 			}
@@ -1130,7 +1125,7 @@ export function createRelmapCanvasLayer() {
 			this._placeEdges(shapes);
 			if (drag.groups.size) {
 				this._placeOutlines(groupShapes(graph, board, {
-					only: drag.groups, wordScale: plan.scales.word, unnamed: localize("stonetop.relmap.groups.unnamed"),
+					only: drag.groups, wordScale: plan.scales.word, unnamed: unnamedGroup(),
 				}));
 			}
 			graphics.redrawMoving();
@@ -1251,7 +1246,7 @@ export function createRelmapCanvasLayer() {
 			const id = corner ? this.bars.group.id : null;
 			if (!id) return false;
 			const state = groupResizeState(this._stored(), this.plan.board, {
-				scales: this.plan.scales, unnamed: localize("stonetop.relmap.groups.unnamed"),
+				scales: this.plan.scales, unnamed: unnamedGroup(),
 			});
 			if (!state.shapes.has(id)) return false;
 			// The people's own size (their labels) as painted, read ONCE: the move runs every frame of the drag.
@@ -1310,7 +1305,7 @@ export function createRelmapCanvasLayer() {
 		_startForces() {
 			if (this._forces || !this.board?.doc || !this.plan || !this.canEdit) return;
 			const stored = this._stored();
-			this._forces = new ForcesSession(stored, this._metrics(stored), {
+			this._forces = new ForcesSession(stored, boardMetricsOf(stored), {
 				pull: getPull(),
 				still: prefersReducedMotion(),
 				host: () => globalThis,
@@ -1375,7 +1370,7 @@ export function createRelmapCanvasLayer() {
 			// The board as the document has it NOW, so somebody another reader moved meanwhile is pinned where
 			// they were put and not written over.
 			const stored = this._stored();
-			forces.feed(stored, this._metrics(stored));
+			forces.feed(stored, boardMetricsOf(stored));
 			const moved = movesPatch(stored, forces.moved());
 			if (!moved) {
 				this._stopForces();
@@ -1413,6 +1408,12 @@ export function createRelmapCanvasLayer() {
 			return false;
 		}
 
+		/** Every line and outline redrawn as the board moves: Arrange is moving everybody. */
+		_moveEverything() {
+			const { plan } = this;
+			this.graphics.beginMoving({ edges: plan.edges.map(edge => edge.id), groups: plan.groups.map(group => group.id) });
+		}
+
 		/**
 		 * One frame of Arrange: every face where the forces have them, and every line and outline worked out
 		 * again round them, without a repaint (the drag preview's way, for everybody at once). The words are
@@ -1423,7 +1424,7 @@ export function createRelmapCanvasLayer() {
 			const forces = this._forces;
 			if (!forces || !plan || !graphics || graphics.destroyed) return;
 			if (!graphics.moving) {
-				graphics.beginMoving({ edges: plan.edges.map(edge => edge.id), groups: plan.groups.map(group => group.id) });
+				this._moveEverything();
 			}
 			// The board as stored is the last paint's (`_shown`), fed to the forces there: only where they have
 			// everybody now is new this frame, so the document is not read and normalized again per frame.
@@ -1452,7 +1453,7 @@ export function createRelmapCanvasLayer() {
 				shape.paintedPx = plan.shapes.get(shape.id)?.paintedPx ?? null;
 				plan.shapes.set(shape.id, shape);
 			}
-			this._placeOutlines(groupShapes(graph, board, { wordScale: plan.scales.word, unnamed: localize("stonetop.relmap.groups.unnamed") }));
+			this._placeOutlines(groupShapes(graph, board, { wordScale: plan.scales.word, unnamed: unnamedGroup() }));
 			graphics.redrawMoving();
 			this.bars?.follow();
 		}
@@ -1750,7 +1751,7 @@ export function outlineAsCore(canvas) {
 	const { rect, sceneRect } = canvas?.dimensions ?? {};
 	if (!(outline instanceof PIXI.Graphics) || !outline.relmapTrimmed || !rect || !sceneRect) return;
 	const edge = canvas.scene?.padding !== 0;
-	const inner = (globalThis.game?.release?.generation ?? 13) >= 14 || !canvas.scene?.background?.src;
+	const inner = coreGeneration() >= 14 || !canvas.scene?.background?.src;
 	outline.clear();
 	if (edge) outline.lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
 	if (inner) outline.lineStyle(outlineStyle(canvas, edge ? 0.25 : 0.75)).drawShape(sceneRect).endFill();

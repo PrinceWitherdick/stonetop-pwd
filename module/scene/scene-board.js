@@ -13,12 +13,14 @@
 // and no Scene update (which would redraw every client's canvas) is ever written for an edit.
 
 import { SYSTEM_ID } from "../system-id.js";
-import { boardMetrics } from "../utils/relmap-geometry.js";
+import { boardMetricsOf } from "../utils/relmap-geometry.js";
 import { notifyNear } from "../utils/detached-window.js";
 import { localize } from "../utils/i18n.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
+import { createOnce } from "../utils/create-once.js";
+import { ownershipLevels } from "../utils/foundry-compat.js";
 import {
-	getMapPage, getRelationshipMap, hasLegacyBoard, listMapPages, ownershipLevels, readGraph, relationshipMapName,
+	getMapPage, getRelationshipMap, hasLegacyBoard, listMapPages, readGraph, relationshipMapName,
 } from "../relmap/relmap-doc.js";
 
 /** The Scene flag naming the board a Scene shows: `{entry, page}`. */
@@ -452,7 +454,7 @@ export function sceneOwnershipUpdate(scene, doc, users = undefined) {
  */
 export function sceneDataFor(entry, page = null) {
 	const graph = readGraph(page ?? entry);
-	const board = boardMetrics(Object.keys(graph?.nodes ?? {}).length);
+	const board = boardMetricsOf(graph);
 	const name = sceneNameFor(entry, page);
 	// THE TABLE MAY GO TO IT AS THEY MAY OPEN THE BOARD it shows (`boardSceneOwnership`): a Scene for a
 	// shared board that only the GM could reach would be a Show on a Scene button that does nothing for
@@ -538,19 +540,12 @@ export async function syncScenes({ entryId = null } = {}) {
 	const user = globalThis.game?.user;
 	if (!user) return 0;
 	const owner = isActingPrimaryGM();
-	const writes = [];
-	for (const scene of globalThis.game?.scenes?.contents ?? []) {
+	return writeScenes(scene => {
 		const said = sceneBoardOf(scene);
-		if (!said || (entryId && said.entry !== entryId)) continue;
-		if (!scene.canUserModify?.(user, "update") || !actsForDocument(scene)) continue;
-		const update = sceneSync(scene, { owner });
-		if (!update) continue;
-		writes.push(Promise.resolve()
-			.then(() => scene.update(update))
-			.catch(err => console.warn("Stonetop | relationship map: a Scene could not follow its map", err)));
-	}
-	await Promise.all(writes);
-	return writes.length;
+		if (!said || (entryId && said.entry !== entryId)) return null;
+		if (!scene.canUserModify?.(user, "update") || !actsForDocument(scene)) return null;
+		return sceneSync(scene, { owner });
+	}, "a Scene could not follow its map");
 }
 
 /**
@@ -566,13 +561,27 @@ export async function syncScenes({ entryId = null } = {}) {
 export async function pinScenesToPage(entry, page) {
 	const user = globalThis.game?.user;
 	if (!entry?.id || !page?.id || !user) return 0;
+	return writeScenes(scene => {
+		const said = sceneBoardOf(scene);
+		if (said?.entry !== entry.id || said.page || !scene.canUserModify?.(user, "update")) return null;
+		return { [`flags.${SYSTEM_ID}.${SCENE_BOARD_FLAG}.page`]: page.id };
+	}, "a Scene could not be pointed at its board's page");
+}
+
+/**
+ * Write `updateFor(scene)` to every Scene it answers an update for, all at once, each on its own: a
+ * Scene that cannot be written is warned about and leaves the rest standing.
+ *
+ * @returns {Promise<number>}  how many Scenes were written to.
+ */
+async function writeScenes(updateFor, failed) {
 	const writes = [];
 	for (const scene of globalThis.game?.scenes?.contents ?? []) {
-		const said = sceneBoardOf(scene);
-		if (said?.entry !== entry.id || said.page || !scene.canUserModify?.(user, "update")) continue;
+		const update = updateFor(scene);
+		if (!update) continue;
 		writes.push(Promise.resolve()
-			.then(() => scene.update({ [`flags.${SYSTEM_ID}.${SCENE_BOARD_FLAG}.page`]: page.id }))
-			.catch(err => console.warn("Stonetop | relationship map: a Scene could not be pointed at its board's page", err)));
+			.then(() => scene.update(update))
+			.catch(err => console.warn(`Stonetop | relationship map: ${failed}`, err)));
 	}
 	await Promise.all(writes);
 	return writes.length;
@@ -633,12 +642,10 @@ export async function showBoardOnScene(entry, page = null) {
 		say("info", "stonetop.relmap.scene.noCanvas");
 		return null;
 	}
-	const key = `${entry.id}.${page?.id ?? ""}`;
 	// ⚠ ONE SCENE PER BOARD, HOWEVER FAST THE PRESSES. A double-click, or a second press while the
 	// server is still making the first Scene, found no Scene yet and made another: the same press is
 	// handed the same answer instead.
-	if (MAKING.has(key)) return MAKING.get(key);
-	const run = (async () => {
+	return createOnce(`relmap-scene.${entry.id}.${page?.id ?? ""}`, async () => {
 		const shown = scenesForBoard(entry.id, page?.id ?? null);
 		let scene = sceneToShow(shown);
 		// A Scene this reader may not go to (a GM made it private) is not viewed: core would draw it
@@ -670,14 +677,5 @@ export async function showBoardOnScene(entry, page = null) {
 			return null;
 		}
 		return scene;
-	})();
-	MAKING.set(key, run);
-	try {
-		return await run;
-	} finally {
-		MAKING.delete(key);
-	}
+	});
 }
-
-/** Shows of a board on a Scene still under way on this client, by board. See `showBoardOnScene`. */
-const MAKING = new Map();

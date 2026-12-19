@@ -18,6 +18,7 @@ import { format, localize } from "../utils/i18n.js";
 import { escHtml } from "../utils/strings.js";
 import { hereRenderOptions, readerWindow } from "../utils/detached-window.js";
 import { themedDialogClasses } from "../utils/window-theme.js";
+import { drawnScale } from "../utils/drawn-scale.js";
 
 /** The box's handles, clockwise from the top edge: which edges each one moves. */
 export const CROP_HANDLES = Object.freeze(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
@@ -213,8 +214,7 @@ function wireCrop(stage, root, { get, set, shown, scale, picture }) {
 		event.stopPropagation();
 		// ⚠ IN THE DIALOG'S PIXELS, NOT THE SCREEN'S: a window can be scaled as a whole, and a pointer's
 		// travel is measured after that.
-		const rect = stage.getBoundingClientRect();
-		const zoom = stage.offsetWidth > 0 && rect.width > 0 ? rect.width / stage.offsetWidth : 1;
+		const zoom = drawnScale(stage);
 		drag = { handle, x: event.clientX, y: event.clientY, from: get(), zoom, id: event.pointerId };
 		stage.setPointerCapture?.(event.pointerId);
 		stage.classList.add("is-cropping");

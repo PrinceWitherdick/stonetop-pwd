@@ -24,6 +24,7 @@ import {
 import { GLIDE_WINDOW_MS, glideStep, throwVelocity, worthGliding } from "./pan-glide.js";
 import { prefersReducedMotion } from "./reduced-motion.js";
 import { hostWindow } from "./detached-window.js";
+import { HostFrame } from "./host-frame.js";
 
 export class ZoomPanSurface {
 	/**
@@ -94,15 +95,17 @@ export class ZoomPanSurface {
 		this._viewH = 0;
 
 		this._pan = null;
-		// The frame a pending pan is waiting on, so many pointer moves collapse into one paint.
-		this._frameId = 0;
+		// The frame a pending pan is waiting on, so many pointer moves collapse into one paint. A
+		// HostFrame because the map can be popped out and back in while one is pending, and a frame
+		// has to be cancelled in the window it was asked of (utils/host-frame.js).
+		this._paintFrame = new HostFrame(() => this._host());
 		// The tail of the pointer's journey, for reading the speed off a release. Trimmed to the
 		// window utils/pan-glide.js reads, so a minute-long drag keeps a dozen samples and not
 		// several thousand.
 		this._marks = [];
 		// The throw still being paid out, `{ velocity, at }`, and the frame it is waiting on.
 		this._glide = null;
-		this._glideId = 0;
+		this._glideFrame = new HostFrame(() => this._host());
 		// Whether the press now under way was made to CATCH a sliding board. See `_onCaughtClick`.
 		this._caught = false;
 		// The same question with the button forgotten, for a caller with a gesture of its own on
@@ -153,10 +156,7 @@ export class ZoomPanSurface {
 	destroy() {
 		this._observer?.disconnect();
 		this._observer = null;
-		if (this._frameId) {
-			this._host().cancelAnimationFrame?.(this._frameId);
-			this._frameId = 0;
-		}
+		this._paintFrame.cancel();
 		this._stopGlide();
 		if (this._view && this._bound) {
 			// ⚠ THE OPTIONS GO BACK TOO. `removeEventListener` matches on the CAPTURE flag as well
@@ -567,17 +567,11 @@ export class ZoomPanSurface {
 	 * paints synchronously rather than not at all.
 	 */
 	_schedule() {
-		if (this._frameId) return;
-		const host = this._host();
-		if (typeof host.requestAnimationFrame !== "function") {
-			this.apply();
-			return;
-		}
-		this._frameId = host.requestAnimationFrame(() => {
-			this._frameId = 0;
+		const coming = this._paintFrame.ask(() => {
 			// The surface may have been torn down between the request and the frame.
 			if (this._bound) this.apply();
 		});
+		if (!coming) this.apply();
 	}
 
 	/**
@@ -667,9 +661,8 @@ export class ZoomPanSurface {
 
 	/** Drop any pending frame and paint immediately. */
 	_paintNow() {
-		if (!this._frameId) return;
-		this._host().cancelAnimationFrame?.(this._frameId);
-		this._frameId = 0;
+		if (!this._paintFrame.pending) return;
+		this._paintFrame.cancel();
 		this.apply();
 	}
 
@@ -696,22 +689,16 @@ export class ZoomPanSurface {
 
 	/** Book the next frame of the slide. */
 	_askGlideFrame() {
-		const host = this._host();
-		if (typeof host.requestAnimationFrame !== "function") {
+		if (!this._glideFrame.ask(() => this._glideStep())) {
 			// A host with no frames to hang an animation on gets no animation. `_schedule` paints
 			// synchronously in the same spot because a pan MUST land where the pointer left it; a
 			// glide is the opposite, a thing that only exists as motion, so there is nothing to
 			// paint in one go and the board simply stops where it was let go.
 			this._stopGlide();
-			return;
 		}
-		this._glideId = host.requestAnimationFrame(() => {
-			this._glideId = 0;
-			this._glideFrame();
-		});
 	}
 
-	_glideFrame() {
+	_glideStep() {
 		// Torn down, or caught, between the request and the frame.
 		if (!this._bound || !this._glide) return;
 		const now = this._now();
@@ -746,10 +733,7 @@ export class ZoomPanSurface {
 	 */
 	_stopGlide() {
 		const running = this._glide !== null;
-		if (this._glideId) {
-			this._host().cancelAnimationFrame?.(this._glideId);
-			this._glideId = 0;
-		}
+		this._glideFrame.cancel();
 		this._glide = null;
 		return running;
 	}

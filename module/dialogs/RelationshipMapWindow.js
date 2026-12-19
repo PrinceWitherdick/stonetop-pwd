@@ -18,7 +18,6 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { confirmDialog } from "../utils/reader-asks.js";
 import { escHtml } from "../utils/strings.js";
-import { setTooltip } from "../utils/set-tooltip.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { finitePlace } from "../utils/window-restore.js";
 import { openingSize } from "../utils/opening-size.js";
@@ -32,7 +31,7 @@ import { ZoomPanSurface } from "../utils/zoom-pan-surface.js";
 import { groupPressed, pressStartsBox, pressStartsDraw, wireRelmapDrag } from "../utils/relmap-drag.js";
 import {
 	RELMAP_BOARD_ASPECT, RELMAP_CAPTION_FLOOR_PX, RELMAP_CAPTION_PX, RELMAP_HEAD_PX, ROUTE_HEAD_PATH,
-	ROUTE_HEAD_VIEWBOX, bandPath, boardBounds, boardMetrics, captionRoomPx, captionSize, clampReach,
+	ROUTE_HEAD_VIEWBOX, bandPath, boardBounds, boardMetricsOf, captionRoomPx, captionSize, clampReach,
 	edgeLabelAnchor, groupCorners, groupShapes, groupsInside, nodeRadiusPct, pxOf, seatAlong,
 } from "../utils/relmap-geometry.js";
 import {
@@ -43,14 +42,14 @@ import {
 import { inkPaint } from "../relmap/relmap-ink.js";
 import { rememberBoard } from "../relmap/relmap-last.js";
 import {
-	RELMAP_WEIGHTS, RELMAP_WEIGHT_BASE, RELMAP_WEIGHT_MAX, RELMAP_WEIGHT_MIN, RELMAP_WEIGHT_SPLIT, RELMAP_WEIGHT_STEP,
-	boardRootStyle, getWeights, setWeights, weightScales,
+	RELMAP_WEIGHTS, boardRootStyle, getWeights, weightScales,
 } from "../relmap/relmap-weights.js";
+import { paintHistoryButton, paintWeightDials, stepWeight, weightNowWords, weightRuns } from "../relmap/relmap-footer.js";
 import {
 	applyRemembered, flushHeldEdits, forgetHistory, historyFor, holdEditsBack, sayStep, stepDoneWords,
 } from "../relmap/relmap-history.js";
 import { RelmapTieBar } from "../utils/relmap-tie-bar.js";
-import { barWords, paintDial, paintPull } from "../relmap/relmap-bar-words.js";
+import { barWords, paintPull } from "../relmap/relmap-bar-words.js";
 import {
 	PersonDraft, barHandlers, groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized,
 	linkFor, movesPatch, onBoard, ontoGone, peopleFor, personFor, personInfo, tieInfo,
@@ -219,32 +218,6 @@ const BOARD_CONTROLS =
  */
 const BOARD_MENUS = ".stonetop-relmap-tiebar, .stonetop-relmap-groupbar, .stonetop-relmap-personbar, .stonetop-relmap-forcebar";
 
-/**
- * ONE GLYPH APIECE FOR THE CORNER OVER THE BOARD, and each is a picture of the thing it resizes
- * rather than of the act of resizing it: a solid triangle, a plain rule, a letter.
- *
- * ⚠ SIMPLE SHAPES ON PURPOSE. These are painted at about fourteen pixels in a strip that fades
- * under the pointer, and a busy glyph at that size reads as a smudge -- which is the one thing the
- * corner exists to fix. Each of the three has to be recognisable at a glance and, more to the
- * point, apart from the other two.
- *
- * Here rather than in `languages/en.json` for the reason every other icon in this window is: an
- * icon is not a translation.
- */
-const WEIGHT_ICONS = Object.freeze({
-	head: "fas fa-play",
-	// ⚠ A DIAGONAL AND NOT A RULE, which was the first answer and was wrong for a reason no
-	// amount of staring at the code would have shown: the button immediately to its right is the
-	// one that makes this weight SMALLER, and it wears a minus. A horizontal rule beside a minus
-	// sign is the same shape twice, a few pixels apart, in a strip the size of a postage stamp. A
-	// slash is unmistakably not an operator, and it is also what a line on this board actually
-	// looks like -- the strokes run corner to corner between faces, never flat.
-	line: "fas fa-slash",
-	word: "fas fa-font",
-	// A PERSON AND A TAG, because what this dial moves is the writing under a face -- the name and
-	// the label under it -- and not the writing along a line, which the `fa-font` beside it has.
-	name: "fas fa-user-tag",
-});
 
 /**
  * WHAT EACH BUTTON ON THE BAR DOES, AND WHETHER IT IS AN EDIT.
@@ -326,102 +299,6 @@ const TOOLS = Object.freeze({
 	pagerename: { needsEdit: true, run: app => app._renamePage() },
 	pagedelete: { needsEdit: true, run: app => app._removePage() },
 });
-
-/**
- * Undo or Redo, told what a press would do: the window's pair and the Scene's Map tools' pair.
- *
- * @param {HTMLButtonElement|null} button
- * @param {{can: boolean, what: string, way: "back"|"forward", said?: string}} state  `said`: a reason it
- *        stands down that is not an empty history (Arrange, for one). `tip: false`: no hover tooltip,
- *        only the spoken name (the Map tools window shows none).
- */
-export function paintHistoryButton(button, { can, what, way, said: why = "", tip = true }) {
-	if (!button) return;
-	button.disabled = !can;
-	const said = why || (can
-		? format(`stonetop.relmap.history.${way}Hint`, { what })
-		: localize(`stonetop.relmap.history.${way}Nothing`));
-	// AS TEXT: `what` is the reader's own change, and it carries names anybody at the table can type
-	// ("taking Ordga off"). Core draws a plain `data-tooltip` as HTML.
-	setTooltip(button, tip ? said : "", { text: true });
-	button.setAttribute("aria-label", said);
-}
-
-/**
- * The dials, as the footer and the Scene's Map tools both draw them (`relmapDial` in either template).
- *
- * ONE BUILDER, because there are two writers: this, for the markup a render lays down, and the window's
- * `_paintWeights`, for the same readouts after a press. They agree about the words by both asking
- * `stonetop.relmap.weights.<key>.name` and about the numbers by both asking `getWeights`.
- *
- * THE ORDER IS `RELMAP_WEIGHTS`' OWN, which runs from the smallest mark on the board to the largest --
- * a speck at the end of one line, a hair the length of the board, then words. See there; it is the
- * order a reader who has just found they cannot see something reaches in.
- */
-export function weightDials(weights = getWeights()) {
-	return RELMAP_WEIGHTS.map(key => {
-		const pct = weights[key];
-		const name = localize(`stonetop.relmap.weights.${key}.name`);
-		return {
-			key,
-			pct,
-			name,
-			icon: WEIGHT_ICONS[key],
-			// ⚠ ONE HINT PER DIAL AND A NAME PER BUTTON. Three tooltips each explaining that this is the
-			// reader's own and touches nobody else's board would be the same paragraph three times over on
-			// one line of a footer; what each dial needs to say for itself is which of the three it is.
-			hint: localize(`stonetop.relmap.weights.${key}.hint`),
-			up: format("stonetop.relmap.weightUp", { name }),
-			down: format("stonetop.relmap.weightDown", { name }),
-			// THE READOUT IS THE WAY BACK, and it says so rather than being a number that mysteriously
-			// responds to a click. Dead at the base, where there is nowhere to go.
-			reset: format("stonetop.relmap.weightReset", { name, pct: RELMAP_WEIGHT_BASE }),
-			now: format("stonetop.relmap.weightNow", { name, pct }),
-			atBase: pct === RELMAP_WEIGHT_BASE,
-			atMax: pct === RELMAP_WEIGHT_MAX,
-			atMin: pct === RELMAP_WEIGHT_MIN,
-		};
-	});
-}
-
-/**
- * The dials split where the footer draws its rule: up to and including `RELMAP_WEIGHT_SPLIT`, then the
- * rest. The template puts the rule and the captions box between the two.
- */
-export function weightRuns(weights = getWeights()) {
-	const dials = weightDials(weights);
-	const cut = dials.findIndex(dial => dial.key === RELMAP_WEIGHT_SPLIT) + 1;
-	return { weightsBefore: dials.slice(0, cut), weightsAfter: dials.slice(cut) };
-}
-
-/**
- * A press on one dial, from any view: one step lighter or heavier, or (a step of 0, the readout) back
- * to the base. Answers the record before and after, or null for a press that is not on a dial.
- *
- * Writing the setting is all a view has to do to be redrawn: every open window and the Scene follow it
- * (`followWeights`, and the Scene's `LOOK_SETTINGS`).
- */
-export function stepWeight(button) {
-	const key = button?.dataset?.relmapWeight;
-	if (!RELMAP_WEIGHTS.includes(key)) return null;
-	const step = Number(button.dataset.relmapStep) || 0;
-	const was = getWeights();
-	// A STEP OF ZERO IS THE READOUT, and the readout is the way back to the base. Written as a step
-	// rather than as a third action because it is the same question about the same one of the three.
-	const want = step === 0 ? RELMAP_WEIGHT_BASE : was[key] + step * RELMAP_WEIGHT_STEP;
-	return { key, was, next: setWeights({ [key]: want }) };
-}
-
-/** One dial's readout and its two arrows, told where the record now stands (`paintDial`). */
-export function paintWeightDials(root, weights = getWeights()) {
-	for (const key of RELMAP_WEIGHTS) {
-		const pct = weights[key];
-		paintDial(root, `[data-relmap-weight="${key}"]`, {
-			pct, min: RELMAP_WEIGHT_MIN, max: RELMAP_WEIGHT_MAX, base: RELMAP_WEIGHT_BASE,
-			now: format("stonetop.relmap.weightNow", { name: localize(`stonetop.relmap.weights.${key}.name`), pct }),
-		});
-	}
-}
 
 /**
  * The footer's tools that ARM the board rather than act at once: the button's action, the flag that
@@ -888,7 +765,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			forcesLabel: localize("stonetop.relmap.forces.tool"),
 			forcesHint: localize("stonetop.relmap.forces.toolHint"),
 			// EVERY WORD ON THE FOUR BARS OVER THE BOARD, shared with the Scene's (relmap/relmap-bar-words.js).
-			...barWords({ pull: getPull() }),
+			...barWords(),
 			// ⚠ THE VISIBLE NAMES ONLY. What each of these two can actually do, and what it would
 			// take back, is written onto the elements by `_paintHistory` — the history is this
 			// reader's own and is not part of the document a render was built from. They come up
@@ -953,7 +830,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			stored,
 			// THE SHEET GROWS WITH THE CAST, so a portrait's radius is not a constant: it is
 			// smaller, as a share of the board, on a board carrying more people.
-			board: boardMetrics(Object.keys(whole.nodes).length),
+			board: boardMetricsOf(whole),
 			// ⚠ HOW HEAVILY THIS READER WANTS THE BOARD DRAWN, and it belongs in the plan for
 			// exactly the reason everything else here does: the stylesheet paints the strokes, the
 			// heads and the writing at these weights, and the arithmetic has to arrive at the same
@@ -4547,7 +4424,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._writeNudge();
 		const graph = this._forcesSource(doc);
 		// The simulation and its frames are the session's (relmap/relmap-forces.js); this window paints.
-		this._forces = new ForcesSession(graph, boardMetrics(Object.keys(graph.nodes).length), {
+		this._forces = new ForcesSession(graph, boardMetricsOf(graph), {
 			pull: getPull(),
 			// Asked once as the forces start, not every frame.
 			still: prefersReducedMotion(),
@@ -4732,7 +4609,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (!forces || !doc) return;
 		// Read as the start read it (`_forcesSource` says why it must be the same).
 		const graph = this._forcesSource(doc);
-		forces.feed(graph, boardMetrics(Object.keys(graph.nodes).length));
+		forces.feed(graph, boardMetricsOf(graph));
 	}
 
 	/** The Pull dial in the Arrange bar, moved one step, or put back to 100% by its readout. */
@@ -5236,10 +5113,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		if (!stepped) return;
 		const { key, was, next } = stepped;
 		if (next[key] === was[key]) return;
-		this._announce(format("stonetop.relmap.weightNow", {
-			name: localize(`stonetop.relmap.weights.${key}.name`),
-			pct: next[key],
-		}));
+		this._announce(weightNowWords(key, next[key]));
 		this._paintWeights(next);
 		await this._repaintBoard();
 	}

@@ -33,7 +33,7 @@ beforeAll(async () => {
 	({ SceneToolsWindow, toggleSceneTools } = await import("../../module/scene/SceneToolsWindow.js"));
 	({ createRelmapCanvasLayer } = await import("../../module/scene/RelmapCanvasLayer.js"));
 	({ addSomeone } = await import("../../module/dialogs/add-someone.js"));
-	({ weightRuns } = await import("../../module/dialogs/RelationshipMapWindow.js"));
+	({ weightRuns } = await import("../../module/relmap/relmap-footer.js"));
 });
 
 afterAll(() => {

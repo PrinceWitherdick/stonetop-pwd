@@ -186,7 +186,7 @@ export class SceneBars {
 
 	async _mount() {
 		const scales = weightScales();
-		const html = await renderTemplate(TEMPLATE, { ...barWords({ grounds: this.host.grounds?.() ?? null }), canEdit: true });
+		const html = await renderTemplate(TEMPLATE, { ...barWords(), canEdit: true });
 		if (this._gone) return false;
 		const made = document.createElement("template");
 		made.innerHTML = String(html ?? "");

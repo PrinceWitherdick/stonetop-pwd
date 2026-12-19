@@ -35,6 +35,8 @@
  * last step (`toBlob`) is refused there; the window reports that as a failure like any other.
  */
 
+import { drawnScale } from "./drawn-scale.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 
@@ -404,7 +406,7 @@ export function isWholePicture(crop, picture) {
  */
 function boardMarks(board) {
 	const origin = board.getBoundingClientRect();
-	const scale = board.offsetWidth > 0 && origin.width > 0 ? origin.width / board.offsetWidth : 1;
+	const scale = drawnScale(board, origin);
 	const out = [];
 	for (const el of board.querySelectorAll(PICTURE_MARKS.join(","))) {
 		if (!shown(el)) continue;
