@@ -75,7 +75,7 @@
 		       value="{{system.instinct}}" placeholder='{{#if stonetop.crewMember.instinct}}{{stonetop.crewMember.instinct}}{{else}}{{localize "stonetop.npc.instinctPlaceholder"}}{{/if}}'>
 		{{else}}
 		{{!-- A crew member with no instinct of their own acts on the crew's (read off the card). --}}
-		<span class="stonetop-npc-prose">{{#if system.instinct}}{{system.instinct}}{{else}}{{#if stonetop.instinctFromCrew}}{{stonetop.crewMember.instinct}} <em class="stonetop-npc-crew-note">{{localize "stonetop.npc.crewInstinctNote"}}</em>{{else}}<em class="stonetop-npc-empty">{{localize "stonetop.npc.instinctEmpty"}}</em>{{/if}}{{/if}}</span>
+		<span class="stonetop-npc-prose">{{#if system.instinct}}{{stonetop.instinctDisplay}}{{else}}{{#if stonetop.instinctFromCrew}}{{stonetop.crewMember.instinctDisplay}} <em class="stonetop-npc-crew-note">{{localize "stonetop.npc.crewInstinctNote"}}</em>{{else}}<em class="stonetop-npc-empty">{{localize "stonetop.npc.instinctEmpty"}}</em>{{/if}}{{/if}}</span>
 		{{/if}}
 	</section>
 

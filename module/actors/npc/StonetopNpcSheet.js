@@ -10,7 +10,7 @@ import { rollDamageAt, crewBlow } from "../../combat/attack-flow.js";
 import { settleFollowerTokenReadinessOnAttack } from "../../combat/readiness-loss.js";
 import { printedBlow } from "../../utils/damage.js";
 import { hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle, fitDisplayName } from "../../utils/sheet-chrome.js";
-import { isDefaultImg } from "../../utils/strings.js";
+import { capitalizeFirst, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
 	updateRichTextField, updateMoveField, itemFromRow, confirmDeleteMove, wireStatBlockInlineEdits,
@@ -206,6 +206,10 @@ export function createStonetopNpcSheetClass(Base) {
 			const st = context.stonetop;
 
 			st.editMode = this._editMode;
+			// Instinct as it reads, a sentence ("To covet"), however it was typed: the book and the
+			// compendiums write it lowercase ("to covet") to run on after "Instinct:". Display only;
+			// the field keeps what was typed. tests/actors/instinct-display.test.js.
+			st.instinctDisplay = capitalizeFirst(String(system?.instinct ?? "").trim());
 			// Which layout this user reads this sheet in — see isClassicLayout in
 			// module/settings.js. Read live on every getData rather than cached in the
 			// constructor the way `_editMode` is: flipping the setting re-renders every open
@@ -416,6 +420,7 @@ export function createStonetopNpcSheetClass(Base) {
 				crewChips: crew.tags.filter(({ label }) => !own.has(label.toLowerCase()) && !(crew.exceptional && label.toLowerCase() === "exceptional")),
 				ownChips,
 				instinct: crew.instinct,
+				instinctDisplay: capitalizeFirst(String(crew.instinct ?? "").trim()),
 				cost:     crew.cost,
 				order:    member,
 			};

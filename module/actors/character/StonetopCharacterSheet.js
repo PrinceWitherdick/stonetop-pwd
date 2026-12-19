@@ -3820,6 +3820,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				card.orderMoves    = moves;
 				card.orderMovesCsv = orderCsv(moves);
 				card.orderName    = card.name || card.label || card.namePlaceholder || card.typeLabel || "Follower";
+				// The instinct as the card reads it, a sentence ("To covet"), however it was written; the
+				// book's lists are lowercase. Display only. tests/actors/instinct-display.test.js.
+				card.instinctDisplay = capitalizeFirst(String(card.instinct ?? "").trim());
 				// Worded by the shared labeller, so the card and the roster row cannot end up
 				// describing the same act two ways (see portraitActionLabel).
 				card.portraitLabel = portraitActionLabel(card.orderName,

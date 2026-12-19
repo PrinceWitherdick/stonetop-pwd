@@ -363,6 +363,9 @@ export function createStonetopMonsterSheetClass(Base) {
 			const st = context.stonetop;
 
 			st.editMode    = this._editMode;
+			// Instinct as a sentence ("To covet"); the book writes it lowercase. Display only, as on
+			// the NPC sheet. tests/actors/instinct-display.test.js.
+			st.instinctDisplay = capitalizeFirst(String(system?.attributes?.instinct?.value ?? "").trim());
 			// Started now, awaited below: the lookup walks a compendium, and need not wait for the
 			// rich-text enrichment in between.
 			const writeUp  = this._resolveWriteUp();

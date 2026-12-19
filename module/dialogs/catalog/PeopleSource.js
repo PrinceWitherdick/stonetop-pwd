@@ -2,7 +2,7 @@ import { CatalogSource, searchIndex } from "./CatalogSource.js";
 import { facetChipsFromRows } from "../../utils/catalog-filters.js";
 import { NPC_STATUSES, npcStatusMeta } from "../../data-models/npc-status.js";
 import { PERSON_DEFAULT_IMG } from "../../utils/person-portrait.js";
-import { isDefaultImg } from "../../utils/strings.js";
+import { capitalizeFirst, isDefaultImg } from "../../utils/strings.js";
 // The village-is-the-default rule belongs to the module that writes the field, not to a reader.
 import { HOME_STONETOP, npcHome } from "../../actors/steading/steading-people.js";
 
@@ -108,7 +108,8 @@ export class PeopleSource extends CatalogSource {
 		// Their instinct is the anchor field the book tells a GM to look at when they don't
 		// know what an NPC would do (p.457), so it leads; relations answer "who is this to
 		// anyone?", which is the other thing you scan a list of people for.
-		const summary = [sys.instinct, sys.relations].map(s => (s ?? "").trim()).filter(Boolean).join(" · ");
+		// The instinct sentence-capitalized, as the sheet shows it ("To covet"); search keeps the raw text.
+		const summary = [capitalizeFirst((sys.instinct ?? "").trim()), (sys.relations ?? "").trim()].filter(Boolean).join(" · ");
 
 		return {
 			key:   doc.uuid,
