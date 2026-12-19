@@ -46,6 +46,9 @@ const BAR_SELECTORS = [".stonetop-relmap-tiebar", ".stonetop-relmap-groupbar", "
 /** The class the Scene's layer of bars carries, beside the window's own classes. */
 const SCENE_BARS_CLASS = "stonetop-relmap-scene-bars";
 
+/** The room the bars are laid in, over the part of the screen core's interface leaves clear (`fit`). */
+const SCENE_ROOM_CLASS = "stonetop-relmap-scene-room";
+
 /** The gap kept between a bar's room and core's interface round it, in CSS pixels. */
 const CLEAR_GAP_PX = 8;
 
@@ -154,10 +157,10 @@ export class SceneBars {
 	 */
 	fit() {
 		this._room = clearArea();
-		const view = this.root?.querySelector?.(".stonetop-relmap-view");
-		if (!view) return;
+		const room = this.root?.querySelector?.(`.${SCENE_ROOM_CLASS}`);
+		if (!room) return;
 		const { left, top, width, height } = this._room;
-		Object.assign(view.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+		Object.assign(room.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
 	}
 
 	get bars() {
@@ -196,14 +199,18 @@ export class SceneBars {
 		// canvas, in a world whose interface is dark, the fields would otherwise take core's dark ones.
 		root.className = [...boardLookClasses(), "themed", "theme-light", SCENE_BARS_CLASS].join(" ");
 		root.dataset.relmapScene = SYSTEM_ID;
+		// The window template's root, so every `.stonetop-relmap …` rule that dresses its bars reaches these.
 		const map = document.createElement("div");
-		map.className = "relmap labels-all";
+		map.className = "stonetop-relmap labels-all";
 		map.setAttribute("style", boardRootStyle(scales));
-		const view = document.createElement("div");
-		view.className = "stonetop-relmap-view";
+		// ⚠ A ROOM OF ITS OWN, NOT THE WINDOW'S VIEWPORT. `.stonetop-relmap-view` is the board's page,
+		// clipped and grabbed to pan; nothing of that is wanted over the canvas. The bars are handed
+		// this as the box they are kept in (`view`, in `_build`).
+		const room = document.createElement("div");
+		room.className = SCENE_ROOM_CLASS;
 		for (const sel of BAR_SELECTORS) {
 			const bar = made.content.querySelector(sel);
-			if (bar) view.append(bar);
+			if (bar) room.append(bar);
 		}
 		// WHICH BOARD OF THE MAP THIS SCENE SHOWS, and the others to go to: the window's tabs, over the
 		// top of the canvas. Filled by `paintBoards`.
@@ -214,8 +221,8 @@ export class SceneBars {
 		const strip = document.createElement("div");
 		strip.className = "stonetop-relmap-pages-strip";
 		boards.append(strip);
-		view.append(boards);
-		map.append(view);
+		room.append(boards);
+		map.append(room);
 		root.append(map);
 		// Just over the canvas and under core's interface, as its token HUD is: a sibling of the board.
 		const board = document.getElementById("board");
@@ -236,11 +243,13 @@ export class SceneBars {
 		this._wireBoards(root.querySelector(".stonetop-relmap-scene-boards"));
 		const canEdit = () => host.canEdit();
 		const surface = () => this._surface;
+		const view = root.querySelector(`.${SCENE_ROOM_CLASS}`);
 		// What every view's bars are told alike (relmap-edits.js), said in core's notifications here.
 		const shared = barHandlers({ doc: host.doc, entry: host.entry, write: host.write });
 		this.tie = new RelmapTieBar(root, {
 			...shared.tie,
 			surface,
+			view,
 			tieAt: id => tieInfo(host.graph(), host.plan()?.shapes?.get(id), id),
 			// The words typed, on the line at once, while the write waits out its breath. Kept for the
 			// overlay too, so a repaint meanwhile (somebody else's write) still shows them.
@@ -258,6 +267,7 @@ export class SceneBars {
 		this.group = new RelmapGroupBar(root, {
 			...shared.group,
 			surface,
+			view,
 			groupAt: id => this._groupAt(id),
 			// Nobody is selected on a Scene, so there is nobody to put in or take out.
 			onMembers: () => {},
@@ -269,6 +279,7 @@ export class SceneBars {
 		this.person = new RelmapPersonBar(root, {
 			...shared.person,
 			surface,
+			view,
 			personAt: id => this._personAt(id),
 			onPreview: (id, change) => this.personDraft.preview(id, change),
 			// One write and one step, held on the board until it lands, as the window's.

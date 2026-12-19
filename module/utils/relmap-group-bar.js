@@ -40,6 +40,7 @@ export class RelmapGroupBar extends RelmapBoardBar {
 	 * @param {HTMLElement} root  the window's root element.
 	 * @param {object} handlers
 	 * @param {Function} handlers.surface  `() => ZoomPanSurface|null`.
+	 * @param {HTMLElement} [handlers.view]  the element the bar is kept inside (RelmapBoardBar).
 	 * @param {Function} handlers.groupAt  `id => {group, members, at}|null`: the group as it stands
 	 *        now, who is in it, and where its name sits on the board in percentages. Null when it is
 	 *        gone, which closes the bar.
@@ -55,7 +56,7 @@ export class RelmapGroupBar extends RelmapBoardBar {
 	 * @param {Function} handlers.canEdit  `() => boolean`.
 	 */
 	constructor(root, {
-		surface, groupAt, onField, onMembers, onDrop, onPicked, selected, onNudged, canEdit = () => true,
+		surface, view, groupAt, onField, onMembers, onDrop, onPicked, selected, onNudged, canEdit = () => true,
 	} = {}) {
 		super(root, {
 			bar: ".stonetop-relmap-groupbar",
@@ -63,7 +64,7 @@ export class RelmapGroupBar extends RelmapBoardBar {
 			writing: { field: "name", key: "name" },
 			held: GROUP_HELD,
 			spacing: GROUP_BAR_SPACING,
-		}, { surface, onField, onPicked, canEdit });
+		}, { surface, view, onField, onPicked, canEdit });
 		this._groupAt = groupAt ?? (() => null);
 		this._onMembers = onMembers ?? (() => {});
 		this._onDrop = onDrop ?? (() => {});

@@ -22,6 +22,8 @@ import { ownRule, readCss, readRepo } from "../fakes/css.js";
 
 const CSS = readCss();
 const HBS = readRepo("templates/dialogs/relationship-map.hbs");
+/** One dial, shared by the footer and Map tools. */
+const DIAL = readRepo("templates/dialogs/partials/relationship-map-dial.hbs");
 
 /** One rule's own declarations, comments stripped, so a negative assertion cannot be fooled by a
  * grouped prelude or by the prose above it. See tests/fakes/css.js. */
@@ -190,11 +192,8 @@ describe("where the three dials stand", () => {
 	// any more -- but the click handler still dispatches on this attribute, and a button without it
 	// is a button whose press returns at the first line of the handler.
 	it("keeps the attribute the click handler dispatches on", () => {
-		const dial = HBS.slice(
-			HBS.indexOf('<div class="stonetop-relmap-heft-dial"'),
-			HBS.indexOf("{{/each}}", HBS.indexOf('<div class="stonetop-relmap-heft-dial"')),
-		);
-		expect(dial.match(/data-relmap-action="weight"/g)).toHaveLength(3);
+		expect(DIAL).toMatch(/^<div class="stonetop-relmap-heft-dial"/m);
+		expect(DIAL.match(/data-relmap-action="weight"/g)).toHaveLength(3);
 	});
 });
 
@@ -238,9 +237,10 @@ describe("the Arrange bar", () => {
 	// ⚠ A FLEX ROW CENTRES A LINE BOX, and Signika's sits high in it: the dial's word is trimmed to its
 	// capitals, with the height the trim took put back evenly, as `.stonetop-relmap-tool > span` is.
 	it("trims the dial's word to its capitals, and keeps it a block rather than a flex box", () => {
-		expect(CSS).toMatch(/@supports \(text-box: trim-both cap alphabetic\) \{\s*\.stonetop-relmap-forcebar-name \{\s*text-box: trim-both cap alphabetic;\s*padding-block: calc\(\(1lh - 1cap\) \/ 2\);\s*\}\s*\}/);
 		const block = rule(".stonetop-relmap-forcebar-name");
 		expect(block, "no rule for the dial's word").toBeTruthy();
+		// The shared trim pair, which a browser without `text-box` zeroes (see the --st-trim-top block).
+		expect(block).toMatch(/text-box:\s*trim-both cap alphabetic;\s*padding-top:\s*var\(--st-trim-top\);\s*padding-bottom:\s*var\(--st-trim-bottom\);/);
 		expect(block).not.toMatch(/display:\s*(?:inline-)?(?:flex|grid)/);
 		expect(block).toMatch(/line-height:\s*1\.35/);
 	});

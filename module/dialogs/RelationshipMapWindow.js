@@ -1253,6 +1253,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._tieBar = new RelmapTieBar(root, {
 			...this._edits.tie,
 			surface: () => this._surface,
+			view,
 			tieAt: id => this._tieAt(id),
 			// THE KEYSTROKES THEMSELVES, WHICH ARE NOT A WRITE. What the reader is typing goes on
 			// the line, here, at once -- while the write above still waits out its delay so the
@@ -1271,6 +1272,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._groupBar = new RelmapGroupBar(root, {
 			...this._edits.group,
 			surface: () => this._surface,
+			view,
 			groupAt: id => this._groupAt(id),
 			onMembers: (id, way) => this._regroup(id, way),
 			onDrop: id => this._dropGroup(id),
@@ -1284,6 +1286,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._personBar = new RelmapPersonBar(root, {
 			...this._edits.person,
 			surface: () => this._surface,
+			view,
 			personAt: id => this._personAt(id),
 			onPreview: (id, change) => this._previewPerson(id, change),
 			onSave: (id, change) => this._savePerson(id, change),

@@ -41,6 +41,7 @@ function setUp({ node = { name: "Simon", subtitle: "Squire" }, canEdit = () => t
 		surface: () => ({
 			painted: () => ({ width: 1000, height: 800 }), offset: { x: 0, y: 0 }, viewSize: { width: 1000, height: 800 },
 		}),
+		view: dom.view,
 		personAt: vi.fn(id => (id === "n1" && state.node ? { node: state.node, at: { left: 50, top: 50 } } : null)),
 		onSave: vi.fn(() => Promise.resolve(true)),
 		onPreview: vi.fn(),

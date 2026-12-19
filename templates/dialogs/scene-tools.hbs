@@ -21,28 +21,13 @@
 <div class="stonetop-relmap-scene-tools">
 
   {{!-- ONE DIAL: its name in words (this window has the width the footer did not, so the name is
-        spelled out where the footer shows a glyph), then lighter, the number, heavier. The buttons
-        are the footer's own, attribute for attribute, so the same painter (`paintWeightDials`) and
-        the same press (`stepWeight`) serve both. --}}
+        spelled out where the footer shows a glyph), then the footer's own dial
+        (partials/relationship-map-dial.hbs) without its glyph or its tooltips, so the same painter
+        (`paintWeightDials`) and the same press (`stepWeight`) serve both. --}}
   {{#*inline "relmapToolsDial"}}
     <div class="stonetop-relmap-scene-tools-dialrow">
       <span class="stonetop-relmap-scene-tools-name">{{this.name}}</span>
-      <div class="stonetop-relmap-heft-dial">
-        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="-1"
-                aria-label="{{this.down}}" {{#if atMin}}disabled{{/if}}>
-          <i class="fas fa-minus" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="stonetop-relmap-heft-now" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="0"
-                aria-label="{{this.now}}"
-                aria-disabled="{{#if atBase}}true{{else}}false{{/if}}">{{this.pct}}%</button>
-        <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
-                data-relmap-weight="{{this.key}}" data-relmap-step="1"
-                aria-label="{{this.up}}" {{#if atMax}}disabled{{/if}}>
-          <i class="fas fa-plus" aria-hidden="true"></i>
-        </button>
-      </div>
+      {{> "stonetop.relationship-map-dial"}}
     </div>
   {{/inline}}
 

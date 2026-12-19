@@ -338,6 +338,8 @@ const along = (from, to, control = null) => ({
 function make(dom, over = {}) {
 	const handlers = {
 		surface: () => ({ painted: () => ({ width: 1000, height: 600 }), offset: { x: 0, y: 0 } }),
+		// The window hands each bar its viewport, which it is kept inside when the surface is unmeasured.
+		view: dom.view,
 		tieAt: vi.fn(() => structuredClone(TIE)),
 		onField: vi.fn(),
 		onSaying: vi.fn(),
