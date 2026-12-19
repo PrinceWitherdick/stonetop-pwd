@@ -33386,38 +33386,33 @@ li.question-bullet::before {
 	width: 92px;
 }
 
-/* Armor source, shown under the value as a parenthetical ("Armor 1 (reflexes)").
-   Shared by the NPC sheet's optional stat block. */
-.stonetop-monster-armor-source,
-.stonetop-npc-armor-source {
-	margin-top: 2px;
+/* Armor source, a parenthetical as in the book ("Armor 1 (reflexes)"), as a caption under the
+   row of boxes rather than a line inside Armor: inside, it made Armor taller and Hit Points
+   stretched to match with nothing in it. Centred under the pair.
+   `width: 0; min-width: 100%` keeps it out of the bar's width: a long source wraps within the
+   boxes' span instead of widening the bar and squeezing the name column. The input (edit mode)
+   and the play-mode line share every metric, so toggling the lock does not move the text.
+   tests/styles/vitals-armor-caption.test.js. */
+.sheet-attributes-top .stonetop-vitals-armor-caption {
+	box-sizing: border-box;
+	width: 0;
+	min-width: 100%;
+	margin: 3px 0 0;
 	font-size: var(--st-fs-floor-sm);
-	font-style: italic;
-	line-height: 1.1;
+	line-height: 1.2;
 	text-align: center;
 	color: var(--color-text-dark-secondary);
 }
-
-/* The edit-mode source field. Selector shape matters: the Armor cell's NUMERIC
-   input is skinned by `.sheet-attributes-top .cell--Number .stonetop-vital-inner >
-   input` below (a boxed #aaa field, centred, 1rem), and the source input is a
-   sibling under that same wrapper — so a plain `input.stonetop-*-armor-source`
-   rule LOSES the specificity fight (0,1,1 vs 0,3,1) and the quiet underline never
-   painted. The source wore the number box instead, at 1rem in a 92px cell, which
-   clipped anything longer than a word ("thick hide coat" → "thick hi"). Match the
-   number rule's shape so this wins, and keep the play-mode span's size/centring so
-   the line doesn't resize when the sheet is toggled out of edit mode. */
-.sheet-attributes-top .cell--Number .stonetop-vital-inner > input.stonetop-monster-armor-source,
-.sheet-attributes-top .cell--Number .stonetop-vital-inner > input.stonetop-npc-armor-source {
-	width: 100%;
-	padding: 0 2px;
+/* Edit mode: a quiet underline, not the number boxes' frame. */
+.sheet-attributes-top input.stonetop-vitals-armor-caption {
+	height: auto;
+	padding: 1px 2px;
 	border: none;
 	border-bottom: 1px solid rgb(var(--st-ink-rgb) / 0.25);
 	border-radius: 0;
 	background: transparent;
-	font-size: var(--st-fs-floor-sm);
-	font-style: normal;
-	text-align: center;
+	font-family: inherit;
+	color: var(--color-text-dark-primary);
 }
 
 /* Armor boosted by a move (e.g. "Withdraw into its shell (Armor 5)"): the value
@@ -33428,10 +33423,10 @@ li.question-bullet::before {
 	font-weight: 700;
 }
 
-.stonetop-monster-armor-boost-note {
+/* Names the caption's wrapper so it outranks the caption's own grey. */
+.sheet-attributes-top .stonetop-monster-armor-boost-note {
 	color: var(--st-on-dark-ok, #1f7a3d);
 	font-weight: 600;
-	font-style: normal;
 	cursor: help;
 }
 

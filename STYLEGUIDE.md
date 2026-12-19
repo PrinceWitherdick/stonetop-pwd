@@ -370,6 +370,11 @@ Stats, vitals and the name plate are **octagons**: a 2px frame made by padding a
 (8px outer, 6px inner). Reuse `.stonetop-stat-box`, the vitals `.cell`, or
 `.stonetop-follower-hp-octagon` (`--oct-cut`) rather than drawing another.
 
+A box in a row of boxes holds a label and its number, nothing more. A note on a value (the
+armor source on the NPC and monster headers) is a caption under the whole row,
+`.stonetop-vitals-armor-caption`: inside one box it makes that box taller and the row stretches
+its neighbours to match, leaving them half empty (`tests/styles/vitals-armor-caption.test.js`).
+
 ### Lists
 
 - Every list the system renders uses a **spiral bullet**, not the browser's disc

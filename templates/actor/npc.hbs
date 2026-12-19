@@ -119,15 +119,18 @@
 								<label class="cell__title">{{localize "stonetop.npc.armor"}}</label>
 								<input class="attr-value" type="number" name="system.attributes.armor.value"
 								       value="{{system.attributes.armor.value}}" min="0">
-								{{#if stonetop.editMode}}
-								<input class="stonetop-npc-armor-source" type="text" name="system.attributes.armor.source"
-								       value="{{system.attributes.armor.source}}" placeholder="reflexes">
-								{{else}}{{#if system.attributes.armor.source}}
-								<span class="stonetop-npc-armor-source">({{system.attributes.armor.source}})</span>
-								{{/if}}{{/if}}
 							</div>
 						</div>
 					</div>
+					{{!-- The armor source is a caption under BOTH boxes, not a line inside Armor: inside,
+					      it made Armor taller and Hit Points stretched to match with nothing in it. --}}
+					{{#if stonetop.editMode}}
+					<input class="stonetop-npc-armor-source stonetop-vitals-armor-caption" type="text" name="system.attributes.armor.source"
+					       value="{{system.attributes.armor.source}}" placeholder='{{localize "stonetop.npc.armorSourcePlaceholder"}}'
+					       aria-label='{{localize "stonetop.npc.armorSourceLabel"}}'>
+					{{else}}{{#if system.attributes.armor.source}}
+					<p class="stonetop-npc-armor-source stonetop-vitals-armor-caption">({{system.attributes.armor.source}})</p>
+					{{/if}}{{/if}}
 				</div>
 				{{/if}}
 				{{/if}}
