@@ -141,8 +141,8 @@ export function boardPlan(graph, {
 		});
 	}
 
-	const groups = groupShapes(graph ?? {}, board, { wordScale: scales.word, unnamed }).map(
-		({ id, group, members, outline, words }) => {
+	const groups = groupShapes(graph ?? {}, board, { wordScale: scales.word }).map(
+		({ id, group, members, outline }) => {
 			const { nameAt, ...box } = outlineGeometry(outline, board);
 			return {
 				id,
@@ -150,7 +150,9 @@ export function boardPlan(graph, {
 				...inkPaint(group.ink, paint),
 				dashed: group.dash === "dashed",
 				...box,
-				name: { text: words, unnamed: !group.name, align: outline.name.align, ...nameAt },
+				// ⚠ THE GROUP'S OWN NAME, or `unnamed`: `groupShapes` hands back an outline and no words, and
+				// a name read off it left every group's chip on the Scene empty (tests/scene/scene-board.test.js).
+				name: { text: group.name || unnamed, unnamed: !group.name, align: outline.name.align, ...nameAt },
 			};
 		},
 	);
@@ -252,6 +254,47 @@ export function planExtent(plan, { r = 0 } = {}) {
 	// An oval's box too is the one round the ellipse (relmap-geometry.js `groupOutline`).
 	for (const group of plan?.groups ?? []) take(group.left, group.top, group.right, group.bottom);
 	return box;
+}
+
+/**
+ * HOW A NEW PLAN OF A BOARD DIFFERS FROM THE ONE DRAWN, as far as drawing it goes: null where it is not
+ * the same board (somebody, a line or a group come, gone or reordered, or the sheet another size); else
+ * who looks different (`people`, by id: their name, picture, label, side or chips) and whether any
+ * caption or group's name chip says or wears something else (`words`). Where anything stands is not
+ * counted: the canvas layer moves what is drawn to the new plan's places (board-graphics.js `relayout`)
+ * and builds only those people again, and draws the whole board only where the words changed.
+ *
+ * @param {object|null} was  the plan drawn.
+ * @param {object} now  the plan to draw.
+ * @returns {{people: string[], words: boolean}|null}
+ */
+export function planChange(was, now) {
+	if (!was || !now || was.board?.width !== now.board?.width || was.board?.height !== now.board?.height) return null;
+	if (!sameIds(was.nodes, now.nodes) || !sameIds(was.edges, now.edges) || !sameIds(was.groups, now.groups)) return null;
+	const people = now.nodes.filter((node, i) => personLook(node) !== personLook(was.nodes[i])).map(node => node.id);
+	const words = now.edges.some((edge, i) => captionWords(edge) !== captionWords(was.edges[i]))
+		|| now.groups.some((group, i) => nameChip(group) !== nameChip(was.groups[i]));
+	return { people, words };
+}
+
+/** Do two lists of a plan hold the same ids, in the same order (the order they are drawn in)? */
+function sameIds(a, b) {
+	return a?.length === b?.length && (a ?? []).every((item, i) => item.id === b[i].id);
+}
+
+/** Everything one person is drawn from but where they stand. */
+function personLook({ x: _x, y: _y, ...look }) {
+	return JSON.stringify(look);
+}
+
+/** What one line's caption says and is set in, or nothing. Its stroke and its spot are drawn again anyway. */
+function captionWords(edge) {
+	return JSON.stringify([edge.caption?.text ?? null, edge.caption?.px ?? null]);
+}
+
+/** What one group's name chip says and the colour of its tab. Its outline and its spot are drawn again anyway. */
+function nameChip(group) {
+	return JSON.stringify([group.name?.text ?? null, !!group.name?.unnamed, group.inkKey ?? null, group.inkHex ?? null]);
 }
 
 /**

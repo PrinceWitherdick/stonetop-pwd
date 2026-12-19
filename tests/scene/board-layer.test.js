@@ -50,6 +50,23 @@ for (const name of [
 }
 class FakeSmoothGraphics extends FakeGraphics {}
 
+/** Every PIXI.Text made, so a test can count what a paint set again. */
+const madeTexts = [];
+class FakeText extends FakeDisplay {
+	constructor(text, style) {
+		super();
+		this.text = text;
+		this.style = style;
+		this.angle = 0;
+		this.resolution = 1;
+		madeTexts.push(this);
+	}
+}
+class FakeTextStyle {
+	constructor(look) { Object.assign(this, look); }
+	toFontString() { return `${this.fontSize}px ${this.fontFamily}`; }
+}
+
 const madeTextures = [];
 function fakeTexture(source = null, { width = 64, height = 64 } = {}) {
 	return {
@@ -65,6 +82,12 @@ const PIXI_FAKE = {
 	smooth: { SmoothGraphics: FakeSmoothGraphics },
 	Sprite: class extends FakeDisplay { constructor(texture) { super(); this.texture = texture; } },
 	Texture: { from: source => { const t = fakeTexture(source, source); madeTextures.push(t); return t; } },
+	Text: FakeText,
+	TextStyle: FakeTextStyle,
+	TextMetrics: {
+		measureText: text => ({ width: String(text).length * 6 }),
+		measureFont: () => ({ ascent: 10, descent: 3, fontSize: 13 }),
+	},
 	LINE_CAP: { ROUND: "round" },
 	LINE_JOIN: { ROUND: "round", BEVEL: "bevel" },
 };
@@ -118,6 +141,7 @@ afterEach(() => {
 	delete globalThis.HTMLVideoElement;
 	delete globalThis.game.video;
 	madeTextures.length = 0;
+	madeTexts.length = 0;
 	vi.useRealTimers();
 });
 
@@ -240,6 +264,7 @@ function fakeCanvasDocument() {
 	const ctx = {
 		drawImage: (...args) => drawn.push(["drawImage", ...args.slice(1)]),
 		fillRect: (...args) => drawn.push(["fillRect", ctx.globalCompositeOperation, ctx.fillStyle, ...args]),
+		measureText: text => ({ width: String(text).length * 6 }),
 	};
 	globalThis.document = {
 		createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
@@ -248,8 +273,12 @@ function fakeCanvasDocument() {
 }
 
 describe("a chip's own picture", () => {
-	it("is rastered for the closest anybody can zoom in, within bounds", () => {
-		expect(chipRasterPx(11, 4)).toBe(44);
+	// ⚠ STEPPED: the zoom follows the sheet's scale, which moves with every person stood a little further out.
+	it("is rastered for the closest anybody can zoom in, a power of two up, within bounds", () => {
+		expect(chipRasterPx(11, 4)).toBe(64);
+		expect(chipRasterPx(11, 3)).toBe(64);
+		expect(chipRasterPx(8, 4)).toBe(32);
+		expect(chipRasterPx(11, 2.9)).toBe(32);
 		expect(chipRasterPx(11, 0.5)).toBe(32);
 		expect(chipRasterPx(11, 100)).toBe(256);
 	});
@@ -365,7 +394,187 @@ describe("the link handle on a face", () => {
 		expect(board.handleMark.position).toMatchObject({ x: 133, y: 67 });
 		board.clear();
 		expect(board.handle).toBeNull();
-		expect(board.handleMark.children).toEqual([]);
+		expect(board.handleMark.visible).toBe(false);
+	});
+
+	// ⚠ ITS LOOK IS THE STYLE'S ALONE: the pointer passing over a row of faces made it again for each.
+	it("is made once for its look, and moved and shown from face to face after that", () => {
+		const board = handled();
+		const other = new FakeContainer();
+		other.position.set(100, 100);
+		board._nodes.set("b", other);
+		board.setHandle("a");
+		const [disc] = board.handleMark.children;
+		board.setHandle(null);
+		expect(board.handleMark.visible).toBe(false);
+		board.setHandle("b");
+		expect(board.handleMark.visible).toBe(true);
+		expect(board.handleMark.children[0]).toBe(disc);
+		expect(disc.destroyed).toBe(false);
+		expect(board.handleMark.position).toMatchObject({ x: 133, y: 67 });
+		// Another look: made again in it.
+		board.style = { handle: { ...board.style.handle, size: 40 } };
+		board.setHandle("a");
+		expect(board.handleMark.children[0]).not.toBe(disc);
+		expect(disc.destroyed).toBe(true);
+	});
+});
+
+// ── A repaint that keeps what it can ────────────────────────────────────────────────────────────
+
+/** A board's look, as board-style.js reads it, with only the numbers the drawing asks for. */
+function fakeStyle() {
+	const ink = { color: 0x333333, alpha: 1 };
+	const face = { fontFamily: "Serif", fontSize: 13, fontWeight: "400", fontStyle: "normal", fontVariant: "normal", letterSpacing: 0 };
+	return {
+		scales: { head: 1, line: 1, word: 1, name: 1 },
+		grounds: null,
+		page: { color: 0xffffff, alpha: 1 },
+		text: ink,
+		quiet: ink,
+		panel: { color: 0xffffff },
+		ruleStrong: ink,
+		captionsDimmed: 0.4,
+		captionLitWeight: 700,
+		caption: { ...face, fontSize: 12, fill: ink, halo: { color: 0xffffff }, haloPx: 3 },
+		face: { size: 60, rimPx: 3, ground: { color: 0xeeeeee, alpha: 1 }, rim: ink },
+		faceGlyph: { ...face, char: "?", size: 28, colour: ink },
+		missing: { dashed: true, opacity: 0.5 },
+		name: { ...face, maxW: 160, padX: 4, lineHeight: 18, ground: { color: 0xffffff, alpha: 1 }, radius: 3, gap: 2 },
+		subtitle: { ...face, fontStyle: "italic", uprightStyle: "normal", maxW: 160, padX: 4, lineHeight: 16, ground: null, radius: 3 },
+		underGap: 1,
+		chip: { ...face, fontSize: 11, height: 14, maxW: 120, padX: 4, borderPx: 1 },
+		chipGap: 3,
+		chipIconGap: 2,
+		chipMore: { ground: ink, border: ink, text: ink },
+		chipInk: () => ({ ground: ink, border: ink, text: ink }),
+		glyph: () => null,
+		groupName: { ...face, maxW: 160, padX: 4, padY: 2, tab: 8, gap: 4, lineHeight: 16, radius: 4, tabRadius: 2, ground: ink, unnamed: { color: ink } },
+		groupTab: () => ink,
+		group: () => ({ fill: { color: 0, alpha: 0.1 }, width: 2, colour: ink, dashes: null }),
+		line: () => ({ width: 3, colour: ink, opacity: 1, dashes: null }),
+		head: () => ({ size: 8, colour: ink, opacity: 1 }),
+		handle: { size: 30, dx: 33, dy: -33, reach: 20, borderPx: 1, border: ink, ground: ink, glyph: { char: "" } },
+	};
+}
+
+/** Two people and a line with words on it, planned as the layer plans them, `a` moved by `dx` board px. */
+async function plannedBoard({ dx = 0, label = "owes", subtitle = "", chips = null } = {}) {
+	const { normalizeGraph } = await import("../../module/relmap/relmap-store.js");
+	const { boardPlan } = await import("../../module/scene/board-plan.js");
+	const { graphOf } = await import("../fakes/relmap-graph.js");
+	const graph = normalizeGraph(graphOf(
+		[["a", { name: "Ann", x: 20 + dx, y: 30, subtitle }], ["b", { name: "Bo", x: 80, y: 30 }]],
+		[["a", "b", { label }]],
+	));
+	const plan = boardPlan(graph, { scales: { head: 1, line: 1, word: 1, name: 1 }, measure: text => text.length * 6, basePx: 12 });
+	if (chips) plan.nodes[0].chipRows = chips;
+	return plan;
+}
+
+describe("a repaint that keeps what it can", () => {
+	it("takes up every word the last paint set, rather than setting it again", async () => {
+		const board = new BoardGraphics();
+		const style = fakeStyle();
+		const plan = await plannedBoard();
+		board.draw(plan, style);
+		const set = madeTexts.length;
+		expect(set).toBeGreaterThan(0);
+		const caption = board._captionTexts.values().next().value;
+		board.clear();
+		board.draw(await plannedBoard(), style);
+		expect(madeTexts.length).toBe(set);
+		expect(board._captionTexts.values().next().value).toBe(caption);
+		expect(caption.destroyed).toBe(false);
+		// A word no longer said is set anew, and the one it replaces destroyed with the paint.
+		board.clear();
+		board.draw(await plannedBoard({ label: "fears" }), style);
+		expect(madeTexts.length).toBe(set + 1);
+		expect(caption.destroyed).toBe(true);
+	});
+
+	// ⚠ A PIXI.Text is rastered in whatever face the browser had then, and never again by itself.
+	it("sets every word again once the faces arrive, rather than keep the stand-in's", async () => {
+		const board = new BoardGraphics();
+		const style = fakeStyle();
+		board.draw(await plannedBoard(), style);
+		const set = madeTexts.length;
+		board.forgetMeasures();
+		expect(board.facesArrived).toBe(true);
+		board.clear();
+		board.draw(await plannedBoard(), style);
+		expect(madeTexts.length).toBe(2 * set);
+		expect(board.facesArrived).toBe(false);
+	});
+
+	it("moves what is drawn for the same board in new places, and builds only the people who changed", async () => {
+		const board = new BoardGraphics();
+		const style = fakeStyle();
+		board.draw(await plannedBoard(), style);
+		const set = madeTexts.length;
+		const [ann, bo] = ["a", "b"].map(id => board._nodes.get(id));
+		const caption = board._captionTexts.values().next().value;
+		const moved = await plannedBoard({ dx: 10 });
+		board.relayout(moved);
+		expect(madeTexts.length).toBe(set);
+		expect(board._nodes.get("a")).toBe(ann);
+		expect(ann.position.x).toBe(moved.nodes[0].x);
+		expect(caption.position.x).toBe(moved.edges[0].caption.x);
+		expect(board.lines.calls.some(call => call[0] === "quadraticCurveTo")).toBe(true);
+
+		// Ann's label changed: Ann alone built again, in her old place, her name taken up again.
+		const labelled = await plannedBoard({ dx: 10, subtitle: "Squire" });
+		board.relayout(labelled, { people: ["a"] });
+		const fresh = board._nodes.get("a");
+		expect(fresh).not.toBe(ann);
+		expect(ann.destroyed).toBe(true);
+		expect(board.people.children).toEqual([fresh, bo]);
+		expect(madeTexts.length).toBe(set + 1);
+		expect(madeTexts.at(-1).text).toBe("Squire");
+		expect(board.plateBox("a").bottom).toBeGreaterThan(0);
+	});
+
+	it("keeps the lit person's captions until the next paint, however often they are lit again", async () => {
+		const board = new BoardGraphics();
+		board.draw(await plannedBoard(), fakeStyle());
+		const set = madeTexts.length;
+		board.setLit("a");
+		const lit = board.litCaptions.children[0];
+		expect(madeTexts.length).toBe(set + 1);
+		board.setLit(null);
+		expect(board.litCaptions.children).toEqual([]);
+		board.setLit("b");
+		expect(board.litCaptions.children).toEqual([lit]);
+		expect(madeTexts.length).toBe(set + 1);
+	});
+
+	it("frees a chip's picture baked at a size the next whole draw no longer asks for, and only then", async () => {
+		fakeCanvasDocument();
+		const images = [];
+		globalThis.Image = class { set src(value) { this._src = value; images.push(this); } };
+		const board = new BoardGraphics();
+		const style = fakeStyle();
+		const chips = [[{ name: "Ally", glyph: "", image: "sigil.svg", inkKey: "red", inkHex: "" }]];
+		const loaded = async () => {
+			for (const image of images) if (image.onload) Object.assign(image, { naturalWidth: 16, naturalHeight: 16 }).onload();
+			await new Promise(resolve => setTimeout(resolve, 0));
+		};
+		board.imageZoom = 4;
+		board.draw(await plannedBoard({ chips }), style);
+		await loaded();
+		const [close] = madeTextures;
+		expect(close.width).toBe(64);
+		// A relayout keeps every other chip's sprite standing: nothing is freed.
+		board.imageZoom = 1.5;
+		board.relayout(await plannedBoard({ chips }), { people: ["a"] });
+		await loaded();
+		expect(close.baseTexture.destroy).not.toHaveBeenCalled();
+		board.clear();
+		board.draw(await plannedBoard({ chips }), style);
+		await loaded();
+		expect(madeTextures.at(-1).width).toBe(32);
+		expect(close.baseTexture.destroy).toHaveBeenCalled();
+		expect(board._owned.has(close)).toBe(false);
 	});
 });
 
@@ -444,6 +653,64 @@ describe("the layer", () => {
 			expect(graphics.setZoom.mock.invocationCallOrder[0]).toBeLessThan(graphics.draw.mock.invocationCallOrder[0]);
 			expect(layer.frame).toBe(zooms[1].frame);
 			expect(graphics.scale.x).toBe(layer.frame.scale);
+		} finally {
+			delete globalThis.game.journal;
+			delete globalThis.game.user;
+		}
+	});
+
+	// ⚠ A REMOTE MOVE, A DROP, KEEP, ARRANGE AT REST: the same words in new places, moved rather than set again.
+	it("moves what is drawn where only places and people changed, and draws it all again for other words", () => {
+		const scene = { id: "S", flags: { "stonetop-pwd": { board: { entry: "E1", page: "P1" } } }, background: {} };
+		fakeCanvas({ scene });
+		const map = { nodes: { a: { name: "A", x: 30, y: 50 }, b: { name: "B", x: 70, y: 50 } }, edges: { e: { a: "a", b: "b", label: "owes" } } };
+		const page = {
+			id: "P1", ownership: { default: 2 }, sort: 0,
+			flags: { "stonetop-pwd": { relationshipMap: map } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			testUserPermission: () => true,
+		};
+		const entry = {
+			id: "E1", name: "Vale", flags: { "stonetop-pwd": { relationshipMap: { version: 2 } } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			pages: { contents: [page], get: id => (id === "P1" ? page : null) },
+		};
+		globalThis.game.journal = { get: id => (id === "E1" ? entry : null) };
+		globalThis.game.user = { id: "u", isGM: false };
+		try {
+			const Layer = createRelmapCanvasLayer();
+			const layer = new Layer();
+			const style = { scales: { head: 1, line: 1, word: 1, name: 1 }, caption: { fontSize: 12 }, grounds: null, face: { size: 60 } };
+			layer._style = () => style;
+			const graphics = {
+				destroyed: false, lit: null, plan: null, style: null, captionsHidden: false, position: point(), scale: point(),
+				clear: vi.fn(), measure: () => 10, setGripsShown: vi.fn(), setZoom: vi.fn(),
+				draw: vi.fn((plan, look) => Object.assign(graphics, { plan, style: look, facesArrived: false })),
+				relayout: vi.fn(plan => { graphics.plan = plan; }),
+				extent: () => ({ left: 0, top: 0, right: 1200, bottom: 960 }),
+			};
+			layer.graphics = graphics;
+			layer.refresh();
+			expect(graphics.draw).toHaveBeenCalledTimes(1);
+
+			map.nodes.a = { ...map.nodes.a, x: 40 };
+			layer.refresh();
+			expect(graphics.draw).toHaveBeenCalledTimes(1);
+			expect(graphics.relayout).toHaveBeenLastCalledWith(layer.plan, { people: [] });
+
+			map.nodes.b = { ...map.nodes.b, name: "Bo" };
+			layer.refresh();
+			expect(graphics.relayout).toHaveBeenLastCalledWith(layer.plan, { people: ["b"] });
+
+			map.edges.e = { ...map.edges.e, label: "fears" };
+			layer.refresh();
+			expect(graphics.draw).toHaveBeenCalledTimes(2);
+			expect(graphics.clear).toHaveBeenCalledTimes(2);
+
+			// The faces arrived: every word set again in them, though nothing on the board changed.
+			graphics.facesArrived = true;
+			layer.refresh();
+			expect(graphics.draw).toHaveBeenCalledTimes(3);
 		} finally {
 			delete globalThis.game.journal;
 			delete globalThis.game.user;
@@ -625,6 +892,8 @@ describe("editing a board from its Scene", () => {
 			setLit: vi.fn(),
 			showBand: vi.fn(),
 			showBox: vi.fn(),
+			setHandle: vi.fn(),
+			handleAt: () => null,
 		};
 		layer.bars = {
 			openTie: vi.fn(), openGroup: vi.fn(), openPerson: vi.fn(), closeAll: vi.fn(), takeWhenDrawn: vi.fn(),
@@ -967,6 +1236,46 @@ describe("editing a board from its Scene", () => {
 		expect(queued).toHaveBeenCalledTimes(1);
 	});
 
+	// ⚠ A PAUSE IN THE TYPING ON THE PERSON BAR: that person built again, and nothing else set again.
+	it("shows the person bar's change on that person alone, and the whole board where more changes", async () => {
+		const { layer } = editingLayer();
+		const { normalizeGraph } = await import("../../module/relmap/relmap-store.js");
+		const { graphOf } = await import("../fakes/relmap-graph.js");
+		const stored = normalizeGraph(graphOf([["a", { name: "Ann", x: 20, y: 30 }], ["b", { name: "Bo", x: 80, y: 30 }]], [["a", "b", { label: "owes" }]]));
+		const style = { scales: { head: 1, line: 1, word: 1, name: 1 }, caption: { fontSize: 12 }, grounds: null, face: { size: 60 } };
+		layer.boardStyle = style;
+		const graphics = Object.assign(layer.graphics, {
+			destroyed: false, style, captionsHidden: false, measure: (_font, text) => text.length * 10,
+			position: point(), scale: point(), setZoom: vi.fn(),
+			relayout: vi.fn(plan => { graphics.plan = plan; }),
+			extent: () => ({ left: 0, top: 0, right: 1000, bottom: 800 }),
+		});
+		let draft = graph => graph;
+		layer.bars.overlay = graph => draft(graph);
+		layer.bars.follow = vi.fn();
+		layer._shown = { stored, graph: stored };
+		graphics.plan = layer._planOf(stored, style, graphics);
+		layer.plan = graphics.plan;
+		const queued = vi.spyOn(layer, "queueRefresh").mockImplementation(() => {});
+		const labelled = id => graph => ({ ...graph, nodes: { ...graph.nodes, [id]: { ...graph.nodes[id], subtitle: "Squire" } } });
+
+		draft = labelled("a");
+		layer.sayPerson("a");
+		expect(graphics.relayout).toHaveBeenCalledWith(layer.plan, { people: ["a"] });
+		expect(layer.plan.nodes.find(node => node.id === "a").subtitle).toBe("Squire");
+		expect(layer.bars.follow).toHaveBeenCalled();
+		expect(queued).not.toHaveBeenCalled();
+
+		// Somebody else changed too, or a drag in the air: the whole board, soon.
+		draft = graph => labelled("b")(labelled("a")(graph));
+		layer.sayPerson("a");
+		expect(queued).toHaveBeenCalledTimes(1);
+		layer._drag = { kind: "move" };
+		layer.sayPerson("a");
+		expect(queued).toHaveBeenCalledTimes(2);
+		expect(graphics.relayout).toHaveBeenCalledTimes(1);
+	});
+
 	it("refuses an edit to something another reader has taken off the board since", async () => {
 		const { layer } = editingLayer();
 		const doc = { uuid: "JournalEntry.E.JournalEntryPage.P" };
@@ -1017,7 +1326,7 @@ describe("a drag on the Scene let go", () => {
 			layer.frame = { x: 0, y: 0, scale: 1 };
 			layer.boardStyle = { face: { size: 60 } };
 			layer.plan = { board: { width: 1000, height: 800 }, nodes: [{ id: "a", x: 100, y: 100 }, { id: "b", x: 500, y: 100 }], edges: [], groups: [] };
-			layer.graphics = { plateBox: () => null, setLit: vi.fn(), showBand: vi.fn(), showBox: vi.fn() };
+			layer.graphics = { plateBox: () => null, setLit: vi.fn(), showBand: vi.fn(), showBox: vi.fn(), setHandle: vi.fn() };
 			layer._link = vi.fn(async () => true);
 			layer._onDragLeftStart({ interactionData: { origin: { x: 100, y: 100 } } });
 			layer._onDragLeftMove({ interactionData: { destination: { x: 300, y: 100 } } });
@@ -1137,7 +1446,8 @@ describe("Arrange on a board's Scene", () => {
 		}
 	});
 
-	it("is put back without a word when the Scene goes, not told as if the reader turned it off", () => {
+	// ⚠ LEFT TO THE LAYER: core deactivates it before `canvasTearDown`, and `_deactivate` puts Arrange back.
+	it("is not put back by the hook when the Scene goes, which moves the controls off the map", () => {
 		const handlers = new Map();
 		const hooksWas = globalThis.Hooks;
 		globalThis.Hooks = {
@@ -1153,7 +1463,7 @@ describe("Arrange on a board's Scene", () => {
 		try {
 			installSceneBoardHooks();
 			handlers.get("canvasTearDown")();
-			expect(order).toEqual([["setForces", false, { quiet: true }], ["activate"]]);
+			expect(order).toEqual([["activate"]]);
 		} finally {
 			globalThis.Hooks = hooksWas;
 			delete globalThis.ui;

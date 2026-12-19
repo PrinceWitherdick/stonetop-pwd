@@ -116,8 +116,8 @@ export function canvasSurface(sheet, room = () => ({ left: 0, top: 0, width: glo
  * The layer hands in what only it knows: `host.doc()` and `host.entry()` (the board's page and its map),
  * `host.graph()` (the board as stored, with anything this reader has in the air laid on it), `host.plan()`
  * and `host.frame()` (what is drawn and where), `host.canEdit()`, `host.write(patch, opts)` (a write
- * through the board's history), `host.repaint()` (draw again soon), `host.sayLine(id, said)` (words typed
- * on one line, shown on it at once), and `host.picked({edge, group, person})`
+ * through the board's history), `host.repaint()` (draw again soon), `host.sayLine(id, said)` and
+ * `host.sayPerson(id)` (a line's words or a person's label, shown at once), and `host.picked({edge, group, person})`
  * (mark what a bar is holding).
  */
 export class SceneBars {
@@ -130,7 +130,7 @@ export class SceneBars {
 		/** The words being typed on a line, shown on it before they are written: `{id, said}`. */
 		this._saying = null;
 		/** The person bar's change, shown and not written, and one saved, on its way. */
-		this.personDraft = new PersonDraft(() => host.repaint());
+		this.personDraft = new PersonDraft(() => host.sayPerson(this.person?.id));
 		/** A line or group just made, to take hold of once a paint has it in. */
 		this._pending = null;
 		this._mounting = null;
