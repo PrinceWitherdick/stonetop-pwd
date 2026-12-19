@@ -39,7 +39,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { localize } from "../utils/i18n.js";
 import { clipText } from "../utils/strings.js";
-import { deletionEntry } from "../utils/foundry-compat.js";
+import { deletionEntry, ownershipLevels } from "../utils/foundry-compat.js";
 import { moveWithin, insertionIndexIn } from "../utils/list-reorder.js";
 // A cycle, and a safe one: scene-board.js reads this file only inside its functions, never as it loads.
 import { pinScenesToPage } from "../scene/scene-board.js";
@@ -264,14 +264,6 @@ export function listMapPages(entry) {
 // every world JournalEntry to every client in full, pages and all, and gates only what is DRAWN, so
 // a determined player at a console can read a hidden board. That is true of every hidden thing in
 // Foundry and is not something a system can fix from this side. It is a screen, not a vault.
-
-/** Core's ownership numbers, with the literals behind them. Read through a function rather than
- * held at module scope because this module is loaded by suites where `CONST` is not up yet, and a
- * bare reference there throws a ReferenceError rather than answering. */
-function ownershipLevels() {
-	return globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS
-		?? { INHERIT: -1, NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 };
-}
 
 /**
  * Is this board hidden from the players?

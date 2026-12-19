@@ -44,6 +44,11 @@ export function paintDial(root, sel, { pct, min, max, base, now }) {
 	if (up) up.disabled = pct >= max;
 }
 
+/** What the Pull dial's readout says, and what is announced when it moves: "Pull: 120%". */
+export function pullNowWords(pct) {
+	return format("stonetop.relmap.forces.pullNow", { pct });
+}
+
 /**
  * Arrange's Pull dial at one setting: the number, which ends it is at, and its buttons' words.
  *
@@ -57,7 +62,7 @@ function pullDial(pull = getPull()) {
 		atBase: pull === RELMAP_PULL_BASE,
 		down: localize("stonetop.relmap.forces.pullDown"),
 		up: localize("stonetop.relmap.forces.pullUp"),
-		now: format("stonetop.relmap.forces.pullNow", { pct: pull }),
+		now: pullNowWords(pull),
 		reset: localize("stonetop.relmap.forces.pullReset"),
 	};
 }
@@ -66,7 +71,7 @@ function pullDial(pull = getPull()) {
 export function paintPull(bar, pull = getPull()) {
 	paintDial(bar, "[data-relmap-action='pull']", {
 		pct: pull, min: RELMAP_PULL_MIN, max: RELMAP_PULL_MAX, base: RELMAP_PULL_BASE,
-		now: format("stonetop.relmap.forces.pullNow", { pct: pull }),
+		now: pullNowWords(pull),
 	});
 }
 

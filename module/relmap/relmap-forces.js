@@ -70,12 +70,15 @@ export function rememberPull(value) {
 }
 
 /**
- * The Pull dial pressed: one step down (-1) or up (1), or back to the base by its readout (0). The new
+ * A press on the Pull dial, from any view: the button's `data-relmap-step`, one step down (-1) or up (1),
+ * or back to the base by its readout (0), as the weight dials' `stepWeight` reads its button. The new
  * Pull is remembered; `was` says whether it moved.
  *
+ * @param {HTMLElement|null} button
  * @returns {{was: number, next: number}}
  */
-export function stepPull(step) {
+export function stepPull(button) {
+	const step = Number(button?.dataset?.relmapStep) || 0;
 	const was = getPull();
 	const next = rememberPull(step === 0 ? RELMAP_PULL_BASE : was + step * RELMAP_PULL_STEP);
 	return { was, next };

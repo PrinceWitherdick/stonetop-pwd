@@ -16,6 +16,7 @@
 import { resolveSync } from "../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { clipText } from "../utils/strings.js";
+import { touchesFlag } from "../utils/touches-flag.js";
 import { applyPatch, boardCarries, hasLegacyBoard, listMapPages, listRelationshipMaps, readGraph } from "./relmap-doc.js";
 import { RELMAP_NAME_MAX, nodePatch } from "./relmap-store.js";
 import { changedDeath, deadChipPatch, isDeadActor } from "./relmap-dead.js";
@@ -23,6 +24,20 @@ import { changedDeath, deadChipPatch, isDeadActor } from "./relmap-dead.js";
 /** Whether an actor update changed what the saved copy holds: the name or the picture. */
 export function changedSavedFace(changed) {
 	return !!changed && typeof changed === "object" && ("name" in changed || "img" in changed);
+}
+
+/**
+ * Whether an actor update touched anything a face on a board SHOWS: the name, the picture, or the crop
+ * the GM framed it with (`portraitFrame`, see utils/portrait-frame.js), set or rubbed out. Every view
+ * that draws faces asks this before it repaints: the window and a Scene showing the board.
+ *
+ * ⚠ THE CROP COUNTS, though it is never saved on the node: every view crops the face by it, live. Asked
+ * as "name or img" alone, a Scene went on drawing a portrait in the old crop after the GM re-framed it.
+ * Pinned in tests/relmap/relmap-faces.test.js and tests/scene/board-layer.test.js.
+ */
+export function changedFace(changed) {
+	// `touchesFlag` counts the system's whole flag scope rubbed out, which takes the crop with it.
+	return changedSavedFace(changed) || touchesFlag(changed, "portraitFrame");
 }
 
 /**

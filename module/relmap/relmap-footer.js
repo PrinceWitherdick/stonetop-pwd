@@ -1,5 +1,5 @@
 // The map window's footer controls that a Scene's Map tools (scene/SceneToolsWindow.js) draws too:
-// the weight dials and the Undo and Redo pair. Here rather than in the window's module so Map tools
+// the weight dials, the Undo and Redo pair, and the live region either speaks through. Here rather than in the window's module so Map tools
 // takes these and not the whole window with them.
 
 import { format, localize } from "../utils/i18n.js";
@@ -55,6 +55,55 @@ export function paintHistoryButton(button, { can, what, way, said: why = "", tip
 	// ("taking Ordga off"). Core draws a plain `data-tooltip` as HTML.
 	setTooltip(button, tip ? said : "", { text: true });
 	button.setAttribute("aria-label", said);
+}
+
+/**
+ * Both of a view's Undo and Redo buttons, told what a press would do along `history`: the window's
+ * footer and the Scene's Map tools paint the same pair this one way.
+ *
+ * REPAINTED RATHER THAN RENDERED, and DISABLED rather than hidden. What they can do changes on every
+ * edit the reader makes, and a pair of buttons that appeared and vanished as the reader worked would
+ * shuffle every other tool on the bar sideways under the pointer.
+ *
+ * @param {HTMLElement|null} root  holds the two buttons (`data-relmap-action` undo and redo).
+ * @param {object} history  the board's history (relmap-history.js `RelmapHistory`).
+ * @param {{forced?: boolean, tip?: boolean}} [opts]  `forced`: Arrange is on, so both stand down and say
+ *        why (nothing the forces do is in the history until Keep); `tip`: see `paintHistoryButton`.
+ */
+export function paintHistoryPair(root, history, { forced = false, tip = true } = {}) {
+	if (!root || !history) return;
+	const said = forced ? localize("stonetop.relmap.forces.noUndo") : "";
+	paintHistoryButton(root.querySelector("[data-relmap-action='undo']"), {
+		can: !said && history.canUndo, what: history.undoLabel, way: "back", said, tip,
+	});
+	paintHistoryButton(root.querySelector("[data-relmap-action='redo']"), {
+		can: !said && history.canRedo, what: history.redoLabel, way: "forward", said, tip,
+	});
+}
+
+/**
+ * Listen to `history`, so a view's Undo pair follows every change to it, from this view or any other of
+ * the same board; moved over when the view is showing another board's history. Hands back what the view
+ * keeps until next time (`{history, stop}`, or null for no history), and `listener` is not subscribed
+ * twice to one history.
+ *
+ * @param {{history: object, stop: Function}|null} watching  what the last call handed back.
+ * @param {object|null} history
+ * @param {Function} listener
+ */
+export function watchHistory(watching, history, listener) {
+	if (watching?.history === history) return watching;
+	watching?.stop();
+	return history ? { history, stop: history.subscribe(listener) } : null;
+}
+
+/**
+ * Say `message` in the view's live region (`.stonetop-relmap-live`), for a reader who cannot see the
+ * board or the dial change. The window's and the Map tools' one way of speaking.
+ */
+export function announce(root, message) {
+	const live = root?.querySelector?.(".stonetop-relmap-live");
+	if (live) live.textContent = message;
 }
 
 /** What a dial's readout says, and what is announced when it moves: "Names at 120%". */

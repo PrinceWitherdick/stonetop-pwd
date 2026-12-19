@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { edgeNear, facesIn, outlineDistance, outlineNear, runDistance } from "../../module/scene/board-hits.js";
-import { groupFor, inksInUse, linkFor, personSave, tieInfo } from "../../module/relmap/relmap-edits.js";
+import { askLinkTarget, groupFor, inksInUse, linkFor, personFor, personSave, tieInfo } from "../../module/relmap/relmap-edits.js";
 import { SceneBars, canvasSurface } from "../../module/scene/scene-bars.js";
 
 const MODULE = "stonetop-pwd";
@@ -103,6 +103,43 @@ describe("the edits a window and a Scene make the same way", () => {
 		const leaf = name => Object.entries(link.patch).find(([key]) => key.endsWith(`edges.${link.id}.${name}`))?.[1];
 		expect(leaf("a")).toBe("a");
 		expect(leaf("b")).toBe("b");
+	});
+
+	// The window's handle and the Scene's asked this in two copies; one question now, each view speaking
+	// in its own way (`notify`).
+	it("asks who to draw a line to out of everybody else, and says so when there is nobody", async () => {
+		const graph = { nodes: { a: { name: "Ann" }, b: { name: "Bo" }, c: { name: "Cy" } }, edges: {} };
+		const notify = vi.fn();
+		const pick = vi.fn(async () => "b");
+		expect(await askLinkTarget(graph, "a", { pick, notify })).toBe("b");
+		expect(pick).toHaveBeenCalledWith({
+			from: "Ann", options: [expect.objectContaining({ id: "b", name: "Bo" }), expect.objectContaining({ id: "c", name: "Cy" })],
+		});
+		// The chooser put away is nobody.
+		pick.mockResolvedValueOnce(null);
+		expect(await askLinkTarget(graph, "a", { pick, notify })).toBeNull();
+		expect(notify).not.toHaveBeenCalled();
+		pick.mockClear();
+		expect(await askLinkTarget({ nodes: { a: { name: "Ann" } } }, "a", { pick, notify })).toBeNull();
+		expect(notify).toHaveBeenCalledWith("info", game.i18n.localize("stonetop.relmap.nobodyToLink"));
+		// From somebody no longer on the board: nothing asked, nothing said.
+		expect(await askLinkTarget(graph, "gone", { pick, notify })).toBeNull();
+		expect(pick).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledTimes(1);
+	});
+
+	// A board has each actor on it once, whichever view the actor is dropped on.
+	it("seats an actor dropped on the board, and refuses one already on it, saying so", () => {
+		const graph = { nodes: { a: { uuid: "Actor.ann", name: "Ann", x: 10, y: 10 } }, edges: {} };
+		const notify = vi.fn();
+		const seated = personFor(graph, { uuid: "Actor.bo", name: "Bo", img: "" }, { left: 40, top: 50 }, { notify });
+		const leaf = name => Object.entries(seated.patch).find(([key]) => key.endsWith(`.${name}`))?.[1];
+		expect([leaf("uuid"), leaf("x"), leaf("y")]).toEqual(["Actor.bo", 40, 50]);
+		expect(notify).not.toHaveBeenCalled();
+		expect(personFor(graph, { uuid: "Actor.ann", name: "Ann" }, { left: 40, top: 50 }, { notify })).toBeNull();
+		expect(notify).toHaveBeenCalledWith("info", expect.stringContaining("Ann"));
+		// Refused without a word where the view hands over no way to say it.
+		expect(personFor(graph, { uuid: "Actor.ann", name: "Ann" }, { left: 40, top: 50 })).toBeNull();
 	});
 
 	it("puts a new group in the first colour no other group on the board wears", () => {

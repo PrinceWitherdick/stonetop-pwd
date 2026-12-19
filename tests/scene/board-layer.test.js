@@ -1137,6 +1137,36 @@ describe("Arrange on a board's Scene", () => {
 		}
 	});
 
+	// ⚠ THE CROP COUNTS. A face on the Scene is cut by the portrait frame the GM set, and the Scene went on
+	// drawing the old crop after a re-frame, because it asked only about the name and the picture. The
+	// window's own question (`changedFace`, relmap/relmap-faces.js) is asked on both now.
+	it("redraws a face whose actor is renamed, given new art, re-framed or restored, and for nothing else", () => {
+		const handlers = new Map();
+		const hooksWas = globalThis.Hooks;
+		globalThis.Hooks = { on: (name, fn) => handlers.set(name, fn), once: (name, fn) => handlers.set(name, fn) };
+		const canvas = fakeCanvas();
+		const actor = { uuid: "Actor.a" };
+		canvas.stonetopRelmap = { shows: who => who === actor, queueRefresh: vi.fn() };
+		try {
+			installSceneBoardHooks();
+			const update = handlers.get("updateActor");
+			update(actor, { system: { hp: { value: 3 } } });
+			update({ uuid: "Actor.z" }, { name: "Somebody else" });
+			expect(canvas.stonetopRelmap.queueRefresh).not.toHaveBeenCalled();
+			update(actor, { name: "Ann" });
+			update(actor, { img: "ann.webp" });
+			update(actor, { flags: { "stonetop-pwd": { portraitFrame: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } } } });
+			update(actor, { flags: { "stonetop-pwd": { "-=portraitFrame": null } } });
+			expect(canvas.stonetopRelmap.queueRefresh).toHaveBeenCalledTimes(4);
+			// Deleted, and back again by an undo of the deletion.
+			handlers.get("deleteActor")(actor);
+			handlers.get("createActor")(actor);
+			expect(canvas.stonetopRelmap.queueRefresh).toHaveBeenCalledTimes(6);
+		} finally {
+			globalThis.Hooks = hooksWas;
+		}
+	});
+
 	it("is put back without a word when the Scene goes, not told as if the reader turned it off", () => {
 		const handlers = new Map();
 		const hooksWas = globalThis.Hooks;

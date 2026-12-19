@@ -14,7 +14,7 @@
 
 import { SYSTEM_ID } from "../system-id.js";
 import { format, localize } from "../utils/i18n.js";
-import { nameOnBoard, peopleOnBoard, personOnBoard } from "../utils/portrait.js";
+import { personOnBoard } from "../utils/portrait.js";
 import { normalizeRect } from "../utils/portrait-frame.js";
 import { openLinkedActorSheet } from "../utils/actor-link.js";
 import { touchesFlag } from "../utils/touches-flag.js";
@@ -23,10 +23,12 @@ import { FEATURE_SWITCH_HOOK, isRelationshipMapShown } from "../settings.js";
 import { boardMetricsOf, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
-import { applyPatch, canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
-import { applyRemembered, flushHeldEdits, historyFor, holdEditsBack, sayStep } from "../relmap/relmap-history.js";
+import { canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
+import { holdEditsBack, stepBoard, writeToBoard } from "../relmap/relmap-history.js";
+import { changedFace } from "../relmap/relmap-faces.js";
+import { RELMAP_SYNC_DEBOUNCE_MS } from "../relmap/relmap-sync.js";
 import {
-	groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized, linkFor, movesPatch, onBoard, ontoGone, peopleFor, personFor,
+	askLinkTarget, groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized, linkFor, movesPatch, peopleFor, personFor,
 } from "../relmap/relmap-edits.js";
 import { ForcesSession, getPull, stepPull } from "../relmap/relmap-forces.js";
 import { listVisibleMapPages } from "../relmap/relmap-doc.js";
@@ -60,9 +62,6 @@ const unnamedGroup = () => localize("stonetop.relmap.groups.unnamed");
 
 /** Where the drawing sits in the primary group: above the Scene's own background, under tiles. */
 const SORT_LAYER = 100;
-
-/** How long a burst of remote writes coalesces before the board is drawn again (the window's own). */
-const SYNC_DEBOUNCE_MS = 50;
 
 /**
  * The tools, by name. ⚠ NEVER "select" OR "target": core's canvas takes a left drag for its own selection
@@ -205,7 +204,7 @@ export function createRelmapCanvasLayer() {
 			/** A repaint asked for while a drag was in the air, and owed once it ends (`_dragEnded`). */
 			this._owedRepaint = false;
 			this._landing = new Map();
-			this._repaint = foundry.utils.debounce(() => this.refresh(), SYNC_DEBOUNCE_MS);
+			this._repaint = foundry.utils.debounce(() => this.refresh(), RELMAP_SYNC_DEBOUNCE_MS);
 			/** A pan or zoom, drawn once a frame however many arrive in it (`onPan`). */
 			this._panFrame = coalesceFrame(() => {
 				this.graphics?.setZoom(this._zoom());
@@ -932,18 +931,13 @@ export function createRelmapCanvasLayer() {
 		async _linkFrom(id) {
 			const doc = this.board?.doc;
 			if (!doc || !this.canEdit) return false;
-			const graph = readGraph(doc);
-			const nodes = graph?.nodes ?? {};
-			if (!nodes[id]) return false;
-			const others = peopleOnBoard(graph).filter(other => other.id !== id);
-			if (!others.length) {
-				ui.notifications?.info?.(localize("stonetop.relmap.nobodyToLink"));
-				return false;
-			}
-			// Imported here and not at the top only so a test can stand a chooser in for it (`vi.doMock`
-			// in tests/scene/board-layer.test.js): the layer loads the module anyway, through add-someone.js.
-			const { pickPersonToLink } = await import("../dialogs/RelationshipLinkDialog.js");
-			const to = await pickPersonToLink({ from: nameOnBoard(graph, id), options: others });
+			// Asked as the window asks it (`askLinkTarget`); what is this layer's own is where it speaks.
+			const to = await askLinkTarget(readGraph(doc), id, {
+				// Imported here and not at the top only so a test can stand a chooser in for it (`vi.doMock`
+				// in tests/scene/board-layer.test.js): the layer loads the module anyway, through add-someone.js.
+				pick: async asked => (await import("../dialogs/RelationshipLinkDialog.js")).pickPersonToLink(asked),
+				notify: (kind, message) => ui.notifications?.[kind]?.(message),
+			});
 			if (!to) return false;
 			if (this.board?.doc !== doc) {
 				ui.notifications?.info?.(localize("stonetop.relmap.boardMoved"));
@@ -1355,7 +1349,7 @@ export function createRelmapCanvasLayer() {
 			if (action === "forcesback") { this.setForces(false); return; }
 			if (action === "forceskeep") { this._keepForces(); return; }
 			if (action !== "pull") return;
-			const { was, next } = stepPull(Number(button?.dataset?.relmapStep) || 0);
+			const { was, next } = stepPull(button);
 			this.bars?.paintPull(next);
 			if (next !== was) this._forces?.setPull(next);
 		}
@@ -1482,11 +1476,8 @@ export function createRelmapCanvasLayer() {
 			const doc = this.board?.doc;
 			if (!actor || !doc) return false;
 			const graph = readGraph(doc);
-			if (onBoard(graph, actor.uuid)) {
-				ui.notifications?.info?.(format("stonetop.relmap.alreadyHere", { name: actor.name }));
-				return false;
-			}
-			const seated = personFor(graph, actor, spot);
+			// Somebody already on the board is refused, and the reader told, as on the window's board.
+			const seated = personFor(graph, actor, spot, { notify: (kind, message) => ui.notifications?.[kind]?.(message) });
 			if (!seated) return false;
 			return this.writeEdit(seated.patch, { label: seated.label, graph });
 		}
@@ -1503,9 +1494,10 @@ export function createRelmapCanvasLayer() {
 		}
 
 		/**
-		 * One edit to the board, as the window's `_write` makes it: kept by the board's history until it
-		 * lands (so an undo from any view waits for it), refused where what it is about has gone since
-		 * (`onto`: a person, a line or a group another reader has taken off), and remembered as one step.
+		 * One edit to the board, through `writeToBoard` as the window's `_write` makes it: kept by the
+		 * board's history until it lands (so an undo from any view waits for it), refused where what it is
+		 * about has gone since (`onto`: a person, a line or a group another reader has taken off), and
+		 * remembered as one step. What is this layer's own is how a failure is told.
 		 *
 		 * @param {object} patch
 		 * @param {object} [opts]
@@ -1515,22 +1507,14 @@ export function createRelmapCanvasLayer() {
 		 * @param {object} [opts.graph]  the board as read just before, where the caller has it.
 		 * @param {string} [opts.failed]  the key of what to say if it cannot be written.
 		 */
-		async writeEdit(patch, { label = "", coalesce = "", onto = null, graph: read = null, failed = "stonetop.relmap.scene.changeFailed" } = {}) {
-			const doc = this.board?.doc;
-			if (!doc || !patch) return false;
-			return historyFor(doc).track((async () => {
-				const graph = read ?? readGraph(doc);
-				if (ontoGone(graph, onto)) return false;
-				try {
-					return await applyRemembered(doc, patch, {
-						graph, label: label || localize("stonetop.relmap.history.change"), coalesce,
-					});
-				} catch (err) {
+		writeEdit(patch, { label = "", coalesce = "", onto = null, graph = null, failed = "stonetop.relmap.scene.changeFailed" } = {}) {
+			return writeToBoard(this.board?.doc, patch, {
+				graph, onto, label, coalesce,
+				onFail: err => {
 					console.warn("Stonetop | relationship map: an edit on the Scene could not be written", err);
 					ui.notifications?.error?.(localize(failed));
-					return false;
-				}
-			})());
+				},
+			});
 		}
 
 		// ── Taking a change back ─────────────────────────────────────
@@ -1551,8 +1535,8 @@ export function createRelmapCanvasLayer() {
 
 		/**
 		 * One step back or forward along the board's history: the window's `_stepHistory`, through the
-		 * same `walk` and guard (one step at a time across every view of the board, after every write
-		 * still in the air), and with the same words.
+		 * same `stepBoard` (one step at a time across every view of the board, after every held edit and
+		 * every write still in the air), and with the same words.
 		 */
 		async stepHistory(way) {
 			const doc = this.board?.doc;
@@ -1563,23 +1547,16 @@ export function createRelmapCanvasLayer() {
 				ui.notifications?.info?.(localize("stonetop.relmap.forces.noUndo"));
 				return false;
 			}
-			const history = historyFor(doc);
-			return history.step(async () => {
-				// Whatever an open window on this board is holding back goes down first, as the window's
-				// own Undo writes it first (`flushHeldEdits`).
-				await flushHeldEdits(doc);
-				await history.landed();
-				const result = await history.walk(way, readGraph(doc), async patch => {
-					try {
-						return await history.track(applyPatch(doc, patch));
-					} catch (err) {
+			// Whatever any view of this board is holding back goes down first, this layer's bars among them
+			// (they are a held view: see the constructor), and every write that starts is waited for.
+			return stepBoard(doc, way, {
+				write: patch => writeToBoard(doc, patch, {
+					remember: false,
+					onFail: err => {
 						console.warn("Stonetop | relationship map: an undo on the Scene could not be written", err);
 						ui.notifications?.error?.(localize("stonetop.relmap.scene.changeFailed"));
-						return false;
-					}
-				});
-				sayStep(way, result);
-				return result.outcome === "done";
+					},
+				}),
 			});
 		}
 
@@ -1652,13 +1629,15 @@ export function installSceneBoardHooks() {
 	Hooks.on("createJournalEntryPage", doc => onDoc(doc, null));
 	Hooks.on("deleteJournalEntryPage", doc => onDoc(doc, null));
 	Hooks.on("deleteJournalEntry", doc => onDoc(doc, null));
-	// A portrait follows its actor: a new name or picture, or the actor gone. Only an actor on this
-	// board: any other in the world changing is nothing this Scene draws.
+	// A portrait follows its actor: a new name, picture or crop (`changedFace`, the window's own question),
+	// or the actor gone, or back again (an undo of the deletion). Only an actor on this board: any other in
+	// the world changing is nothing this Scene draws.
 	Hooks.on("updateActor", (actor, changed) => {
-		if (changed?.name === undefined && changed?.img === undefined) return;
+		if (!changedFace(changed)) return;
 		if (layer()?.shows(actor)) layer().queueRefresh();
 	});
 	Hooks.on("deleteActor", actor => { if (layer()?.shows(actor)) layer().queueRefresh(); });
+	Hooks.on("createActor", actor => { if (layer()?.shows(actor)) layer().queueRefresh(); });
 	// This reader's palette and weights: the look is read again and the board drawn in it. Only those:
 	// the map's other settings (the Pull dial, the windows it reopens) change nothing drawn.
 	Hooks.on("clientSettingChanged", key => {

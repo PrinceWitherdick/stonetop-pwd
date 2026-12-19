@@ -49,6 +49,8 @@ vi.mock("../../module/utils/foundry-compat.js", () => ({
 		if (value !== null || !leaf.startsWith("-=")) return null;
 		return `${keyPath.slice(0, i + 1)}${leaf.slice(2)}`;
 	},
+	// The real one: relmap-doc.js reads a board's hidden state and its default ownership through it.
+	ownershipLevels: () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS ?? { INHERIT: -1, NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 },
 	// The real one, so a test's own `fromUuidSync` is who somebody on the board is (`personOnBoard`).
 	resolveSync: uuid => {
 		try { return globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null; } catch { return null; }
@@ -216,8 +218,6 @@ function windowFor(graph = TWO_PEOPLE, {
 	// constructor stands up beside that one. Its own map for the reason the class gives: the two
 	// flush into different halves of the graph.
 	app._pendingSeat = new Map();
-	// And the writes sent and not back yet, which an undo waits on. See `_inflight` on the class.
-	app._inflight = new Set();
 	// Who this reader has selected to move together, which the constructor stands up empty. See
 	// `_selected` on the class.
 	app._selected = [];
@@ -1831,16 +1831,23 @@ describe("lighting one person's web", () => {
 				remove(c) { this._set.delete(c); },
 				contains(c) { return this._set.has(c); },
 			},
+			style: {},
+			getAttribute(name) { return self.attrs[name] ?? null; },
+			hasAttribute(name) { return name in self.attrs; },
+			setAttribute(name, value) { self.attrs[name] = String(value); },
 			removeAttribute(name) { delete self.attrs[name]; },
 			appendChild(child) { self.kids.push(child); child.parent = self; return child; },
 			replaceChildren(...next) { self.kids = next; },
 			remove() { self.parent?.replaceChildren(...self.parent.kids.filter(k => k !== self)); },
-			// Deep enough for the copy: every descendant, or the ones wearing one class.
+			// Deep enough for the copy: every descendant, the ones wearing one class, or one attribute.
 			querySelectorAll(sel) {
 				const walk = el => el.kids.flatMap(k => [k, ...walk(k)]);
 				const every = walk(self);
-				return sel === "*" ? every : every.filter(k => k.classList.contains(sel.slice(1)));
+				if (sel === "*") return every;
+				if (sel.startsWith("[")) return every.filter(k => sel.slice(1, -1) in k.attrs);
+				return every.filter(k => k.classList.contains(sel.slice(1)));
 			},
+			querySelector(sel) { return self.querySelectorAll(sel)[0] ?? null; },
 			cloneNode() {
 				const copy = node(tag, {
 					classes: [...self.classList._set],
@@ -1931,6 +1938,38 @@ describe("lighting one person's web", () => {
 		expect(words.attrs.x).toBe("10");
 		expect(words.attrs.y).toBe("20");
 		expect(words.attrs.transform).toBe("rotate(15 10 20)");
+	});
+
+	// ⚠ ARRANGE MOVES THE WEB SIXTY TIMES A SECOND under a pointer resting on somebody. Emptying the layer
+	// and cloning every lit caption again on each frame is the work the copy layer exists to save: a frame
+	// moves the copies it already has, and only a new person lit, or a repaint, makes them again.
+	it("moves the copies it has on a frame of Arrange, and makes them again only for a new person or paint", () => {
+		const { app, root, lift, captions } = boardWithCaptions();
+		app._lit = "elena";
+		app._paintLitCaptions(root);
+		const made = [...lift.kids];
+		const [words] = captions[0].querySelectorAll(".stonetop-relmap-label-text");
+		words.setAttribute("x", "90");
+		words.setAttribute("transform", "rotate(30 90 20)");
+		captions[1].style.display = "none";
+		app._paintLitCaptions(root, { moved: true });
+		expect(lift.kids).toEqual(made);
+		const [copied] = made[0].querySelectorAll(".stonetop-relmap-label-text");
+		expect(copied.attrs.x).toBe("90");
+		expect(copied.attrs.transform).toBe("rotate(30 90 20)");
+		expect(made[1].style.display).toBe("none");
+		// Still no target, frame after frame.
+		expect(copied.attrs["data-relmap-words"]).toBeUndefined();
+		// A repaint is a new `_drawn`: the copies are made afresh, off the new captions.
+		app._drawn = { ...app._drawn };
+		app._paintLitCaptions(root, { moved: true });
+		expect(lift.kids).toHaveLength(2);
+		expect(lift.kids[0]).not.toBe(made[0]);
+		// And somebody else lit, the same.
+		const remade = [...lift.kids];
+		app._lit = "stefan";
+		app._paintLitCaptions(root, { moved: true });
+		expect(lift.kids[0]).not.toBe(remade[0]);
 	});
 
 	it("empties the layer the moment nobody is being rested on", () => {
@@ -3276,7 +3315,7 @@ describe("the arrow keys, the server and the undo", () => {
 	it("writes the arrow keys' last moves before it takes anything back", async () => {
 		const { app, entry } = windowFor(structuredClone(TWO_PEOPLE));
 		app._pendingNudge.set("elena", { x: 44, y: 30 });
-		await app._stepHistoryNow("back");
+		await app._stepHistory("back");
 		// The nudge is written first, and is then the step the undo takes back: Elena goes home.
 		expect(entry.updates).toHaveLength(2);
 		expect(Object.entries(entry.updates[0]).find(([key]) => key.endsWith(".elena.x"))?.[1]).toBe(44);
@@ -4547,15 +4586,17 @@ describe("Ctrl+Z on the relationship map", () => {
 		const { app } = ready();
 		delete app._stepHistory;
 		let release;
-		app._stepHistoryNow = vi.fn(() => new Promise(done => { release = done; }));
+		// The first step held in its flush, which is the first thing a step does (`stepBoard`).
+		app._flushHeld = vi.fn(() => new Promise(done => { release = done; }));
 		const first = app._stepHistory("back");
 		expect(await app._stepHistory("back")).toBe(false);
-		expect(app._stepHistoryNow).toHaveBeenCalledTimes(1);
-		release(true);
-		expect(await first).toBe(true);
+		expect(app._flushHeld).toHaveBeenCalledTimes(1);
+		release();
+		await first;
 		// And the next press, once the first has landed, is a step like any other.
-		app._stepHistoryNow = vi.fn(async () => true);
-		expect(await app._stepHistory("back")).toBe(true);
+		app._flushHeld = vi.fn(async () => {});
+		await app._stepHistory("back");
+		expect(app._flushHeld).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -5978,20 +6019,25 @@ describe("an undo pressed while a bar is still writing", () => {
 		const { app } = windowFor(structuredClone(TWO_PEOPLE));
 		const order = [];
 		let land;
-		// The blur's write, already sent through the window's one write path when the undo starts.
-		app._writeNow = () => new Promise(done => { land = done; }).then(() => { order.push("label landed"); return true; });
-		app._write(nodePatch("elena", { subtitle: "Iron Knight" }));
+		// The blur's write, already on its way and kept by the board's history when the undo starts, as
+		// the window's one write path keeps every write (`writeToBoard`).
+		app._history.track(new Promise(done => { land = done; }).then(() => { order.push("label landed"); return true; }));
 		app._personBar = { flush: vi.fn(() => undefined) };
 		app._writeNudge = async () => { order.push("nudges"); };
 		app._writeSeats = async () => {};
-		const step = app._stepHistoryNow("back");
+		vi.spyOn(app._history, "walk").mockImplementation(async () => {
+			order.push("walk");
+			return { outcome: "nothing", entry: null };
+		});
+		const step = app._stepHistory("back");
 		await Promise.resolve();
-		expect(order).toEqual([]);
+		expect(order).not.toContain("walk");
 		land();
 		await step;
-		expect(order).toEqual(["label landed", "nudges"]);
+		// Every held edit written, THEN every write in the air landed, and only then the stack looked at.
+		expect(order).toEqual(["nudges", "label landed", "walk"]);
 		// Let go of once it has landed, so the next undo has nothing to wait for.
-		expect(app._inflight.size).toBe(0);
+		expect(app._history.writing).toBe(0);
 	});
 });
 

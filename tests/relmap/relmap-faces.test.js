@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
-	changedSavedFace, everyBoard, freshFacePatch, keepDeadChipsCurrent, keepSavedFacesCurrent, sweepStaleFaces,
+	changedFace, changedSavedFace, everyBoard, freshFacePatch, keepDeadChipsCurrent, keepSavedFacesCurrent, sweepStaleFaces,
 	writeBoards,
 } from "../../module/relmap/relmap-faces.js";
 import { readGraph } from "../../module/relmap/relmap-doc.js";
@@ -93,6 +93,20 @@ describe("which actor changes reach the saved copy", () => {
 		// The crop is read live off the actor and never saved on the node.
 		expect(changedSavedFace({ flags: { "stonetop-pwd": { portraitFrame: {} } } })).toBe(false);
 		expect(changedSavedFace(null)).toBe(false);
+	});
+
+	// What a face SHOWS is more than what is saved: every view crops it by the portrait frame, live, and
+	// a view asking only `changedSavedFace` went on drawing the old crop (the Scene did).
+	it("redraws a face for the crop as well, set or rubbed out, but never for anything else", () => {
+		expect(changedFace({ name: "x" })).toBe(true);
+		expect(changedFace({ img: "x.webp" })).toBe(true);
+		expect(changedFace({ flags: { "stonetop-pwd": { portraitFrame: { x: 0, y: 0, w: 1, h: 1 } } } })).toBe(true);
+		expect(changedFace({ flags: { "stonetop-pwd": { "-=portraitFrame": null } } })).toBe(true);
+		// The system's whole flag scope rubbed out takes the crop with it.
+		expect(changedFace({ flags: { "-=stonetop-pwd": null } })).toBe(true);
+		expect(changedFace({ flags: { "stonetop-pwd": { somethingElse: 1 } } })).toBe(false);
+		expect(changedFace({ system: { hp: { value: 3 } } })).toBe(false);
+		expect(changedFace(null)).toBe(false);
 	});
 });
 
