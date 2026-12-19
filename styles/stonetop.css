@@ -1107,9 +1107,17 @@ body {
 	overflow: visible;
 }
 
-/* Fix Pause Spinner Shadow */
+/* The Game Paused overlay. A HUD over the map, so like the table moment it keeps one fixed look,
+   bone on umber, through every palette (STYLEGUIDE "HUD"). Core's band is a cool blue-grey that
+   sat oddly on the parchment maps, but with no band at all core's pale lavender caption all but
+   vanished on them. An umber strip that fades out at both ends, as core's does, puts the white
+   spiral and the bone caption on a ground of their own over any map. The tokens live here, off
+   :root, because the palette tests measure every :root ink against the sheet's page;
+   tests/styles/pause-overlay.test.js measures the caption against the band. */
 #pause {
-	background: none;
+	--stonetop-pause-ground: rgb(27 16 9 / 0.72);
+	--stonetop-pause-lettering: #f4ecd8;
+	background: linear-gradient(to right, transparent 0%, var(--stonetop-pause-ground) 30%, var(--stonetop-pause-ground) 70%, transparent 100%);
 }
 
 #pause img {
@@ -1120,7 +1128,8 @@ body {
 }
 
 #pause figcaption {
-	text-shadow: 3px 3px 4px var(--color-shadow-dark);
+	color: var(--stonetop-pause-lettering);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
 /* Actor sidebar thumbnails, cropped top-anchored like every other portrait surface — see the

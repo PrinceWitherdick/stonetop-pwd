@@ -605,11 +605,12 @@ New steps in those flows reuse those classes.
   book art gets the warm `--st-art-frame`, which deliberately stays paper-coloured on the dark
   pages.
 - **HUD** (the season banner under the top edge, the fight ring round a token, the letter notice,
-  the table moment band): drawn over the map rather than on paper, so they keep fixed colours
-  through every palette and have their own tokens (`--stonetop-banner-*`, `--stonetop-fight-ring-*`).
-  Name such tokens on `:root` `-lettering` / `-paper`, not `-ink`: the palette tests measure every
-  `:root` `-ink` against the sheet's page. The letter notice and the moment declare theirs on the
-  element itself, out of those tests' reach, and measure their own contrast in their own tests.
+  the table moment band, the Game Paused band): drawn over the map rather than on paper, so they
+  keep fixed colours through every palette and have their own tokens (`--stonetop-banner-*`,
+  `--stonetop-fight-ring-*`). Name such tokens on `:root` `-lettering` / `-paper`, not `-ink`: the
+  palette tests measure every `:root` `-ink` against the sheet's page. The letter notice, the
+  moment and the paused band (`--stonetop-pause-*` on `#pause`) declare theirs on the element
+  itself, out of those tests' reach, and measure their own contrast in their own tests.
 - **Pop-overs and tooltips** on the paper use `var(--st-on-dark-raised, #fffdf7)` with a
   `--st-radius-lg` corner.
 - **Hover help is Foundry's tooltip, never a native `title`.** A `title` is drawn by the operating
