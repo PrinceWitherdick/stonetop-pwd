@@ -2,6 +2,7 @@ import { FrontOnOpen } from "./front-on-open.js";
 import { mayClose, notePristineWork } from "./close-guard.js";
 import { attrValue } from "./strings.js";
 import { onePress } from "./one-press.js";
+import { DetachableWindow, notifyNear } from "./detached-window.js";
 
 // Minimum gap between progress re-renders. A long job reports once per document — a seeded
 // world has several hundred — and each render is a full getData + template + setPosition;
@@ -48,11 +49,14 @@ function topIn(el, column) {
  * under its reader, the scroll and the keyboard kept through the redraw (see
  * _keptScrollSelector).
  *
+ * Built on `DetachableWindow` (utils/detached-window.js), which is how any of them stands in a
+ * detached browser window (Foundry v14: a relationship map popped out, and the dialogs it opens there).
+ *
  * Subclasses set their own fields AFTER `super(options)`. When a subclass overrides
  * activateListeners / close / _render to add its own behaviour, it MUST call the matching
  * `super.…` so the FrontOnOpen lifecycle still runs.
  */
-export class StonetopDialog extends Application {
+export class StonetopDialog extends DetachableWindow(Application) {
 	constructor(options = {}) {
 		super(options);
 		this._frontOnOpen = new FrontOnOpen(this);
@@ -343,6 +347,7 @@ export class StonetopDialog extends Application {
 		// The last page's held places, too, so a redraw of the new one while hidden cannot hand them back.
 		if (!samePage) this._heldOffsets?.clear();
 		const place = samePage ? this._readPlace() : null;
+		// Put into the reader's detached window, if it follows them there, by `DetachableWindow`.
 		await super._render(force, options);
 		this._drawnPlaceKey = page;
 		// What the window opened with, for the close-guard (utils/close-guard.js); a no-op after the first.
@@ -363,12 +368,16 @@ export class StonetopDialog extends Application {
 	}
 
 	async close(options = {}) {
+		// First, before the close-guard asks about the work: an Escape pressed in the main window does
+		// not close a window standing in a detached one (`isEscapeFromElsewhere`, utils/detached-window.js).
+		if (this._isEscapeFromElsewhere(options)) return;
 		// Ask before throwing away what was written, for a window that keeps its work (close-guard.js).
 		if (!(await mayClose(this, options))) return;
 		this._frontOnOpen.stop();
 		this._cancelThrottledRender();
 		this._stopOffsetsWaiters();
 		try {
+			// Shut at once, and out of its detached window, by `DetachableWindow` where it is in one.
 			return await super.close(options);
 		} finally {
 			// A close without finishing (Cancel, Escape, X) resolves an open promise() to null.
@@ -407,7 +416,7 @@ export class StonetopDialog extends Application {
 	 */
 	reportWriteFailure(noun, err) {
 		console.error(`Stonetop | Could not apply this ${noun}.`, err);
-		ui.notifications?.error(`That ${noun} could not be recorded. Try it again, or ask your GM to check your permissions.`);
+		notifyNear(this, "error", `That ${noun} could not be recorded. Try it again, or ask your GM to check your permissions.`);
 		this.renderIfOpen();
 	}
 

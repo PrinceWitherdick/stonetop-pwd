@@ -1,0 +1,38 @@
+{{!-- ONE OF THE MAP'S WEIGHT DIALS: lighter, the number, heavier. Drawn by the map window's footer
+      (relationship-map.hbs) and by Map tools beside a board's Scene (scene-tools.hbs), over one dial
+      of `weightDials` (module/relmap/relmap-footer.js).
+
+      ⚠ ONE COPY, BECAUSE THE SCRIPT READS IT. `paintWeightDials` finds each button by its
+      `data-relmap-weight` and `data-relmap-step` and `stepWeight` reads both off the press, in either
+      view; two hand-kept copies of these attributes were two places for them to drift.
+
+      Parameters:
+        mark  the dial's glyph before it (the footer, where the glyph is the dial's only name; Map tools
+              spells the name out beside the dial instead).
+        tips  hover help: the dial's hint, and the readout's way back. Map tools has no tooltips, by
+              the user's wish; every button keeps its `aria-label` either way. --}}
+<div class="stonetop-relmap-heft-dial"{{#if tips}} data-tooltip="{{this.hint}}"{{/if}}>
+  {{#if mark}}<i class="stonetop-relmap-heft-mark {{this.icon}}" aria-hidden="true"></i>{{/if}}
+  {{!-- LIGHTER ON THE LEFT AND HEAVIER ON THE RIGHT, with the number between them, because that is
+        the order the value itself runs in and the order every stepper a reader has met is in. Dead
+        at the ends rather than pressing to no effect. --}}
+  <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
+          data-relmap-weight="{{this.key}}" data-relmap-step="-1"
+          aria-label="{{this.down}}" {{#if this.atMin}}disabled{{/if}}>
+    <i class="fas fa-minus" aria-hidden="true"></i>
+  </button>
+  {{!-- THE READOUT IS ALSO THE WAY BACK to a hundred per cent, which is what its own label says: a
+        third button per dial would be twelve controls on a line that has room for nine, and "put
+        this one back" is the same question about the same one of the three. `aria-disabled` and not
+        `disabled` at the base, so a screen reader still meets the number -- some skip a disabled
+        button entirely, and the number is the point. --}}
+  <button type="button" class="stonetop-relmap-heft-now" data-relmap-action="weight"
+          data-relmap-weight="{{this.key}}" data-relmap-step="0"
+          {{#if tips}}data-tooltip="{{this.reset}}" {{/if}}aria-label="{{this.now}}"
+          aria-disabled="{{#if this.atBase}}true{{else}}false{{/if}}">{{this.pct}}%</button>
+  <button type="button" class="stonetop-relmap-heft-step" data-relmap-action="weight"
+          data-relmap-weight="{{this.key}}" data-relmap-step="1"
+          aria-label="{{this.up}}" {{#if this.atMax}}disabled{{/if}}>
+    <i class="fas fa-plus" aria-hidden="true"></i>
+  </button>
+</div>

@@ -102,6 +102,11 @@ export function boardMetrics(people) {
 	return sheetFor(RELMAP_BOARD_WIDTH * Math.sqrt(n / RELMAP_BOARD_HOLDS));
 }
 
+/** The sheet a board's graph gets: `boardMetrics` for the people on it. */
+export function boardMetricsOf(graph) {
+	return boardMetrics(Object.keys(graph?.nodes ?? {}).length);
+}
+
 /**
  * A portrait's diameter, in board pixels at 1:1.
  *
@@ -210,8 +215,12 @@ const TRIM_REFINE = 8;
 // a shared import would tie two of them together for four characters.)
 export const ratioOf = aspect => (Number(aspect) > 0 ? Number(aspect) : 1);
 
-/** A quadratic Bezier on one axis. Spelled out once, for the same reason route-path.js does. */
-const quadAt = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+/**
+ * A quadratic Bezier on one axis. Spelled out once, for the same reason route-path.js does, and
+ * exported for the Scene's board, whose hit tests and dashes walk the same curves in board pixels
+ * (module/scene/board-hits.js `runAt`).
+ */
+export const quadAt = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
 
 /** Its slope at `t`, unnormalized. */
 const quadSlope = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
@@ -820,6 +829,27 @@ export const RELMAP_GROUP_CORNERS = Object.freeze({
 	sw: Object.freeze({ x: "left", y: "bottom" }),
 });
 
+/** A point in the sheet's percentages (`{left, top}`), in its pixels. */
+export function pxOf({ left = 0, top = 0 } = {}, board) {
+	return { x: (Number(left) * board.width) / 100, y: (Number(top) * board.height) / 100 };
+}
+
+/** A point in the sheet's pixels (`{x, y}`), in its percentages: `pxOf` the other way. */
+export function pctOf({ x = 0, y = 0 } = {}, board) {
+	return { left: (x / board.width) * 100, top: (y / board.height) * 100 };
+}
+
+/** A rectangle's four resize corners (`RELMAP_GROUP_CORNERS`), as `{corner, x, y}`. */
+export function groupCorners(rect) {
+	if (!rect) return [];
+	return Object.entries(RELMAP_GROUP_CORNERS).map(([corner, sides]) => ({ corner, x: rect[sides.x], y: rect[sides.y] }));
+}
+
+/** The resize cursor a corner wears. */
+export function cornerCursor(corner) {
+	return corner === "nw" || corner === "se" ? "nwse-resize" : "nesw-resize";
+}
+
 /**
  * The rectangle an outline is drawn on once one of its corners is dragged to `point` (board PIXELS).
  * The OPPOSITE corner stays where it is, and the dragged one goes under the pointer, never closer to
@@ -873,15 +903,6 @@ export function growFor(snug, rect) {
 		left: outward(snug.left - rect.left), top: outward(snug.top - rect.top),
 		right: outward(rect.right - snug.right), bottom: outward(rect.bottom - snug.bottom),
 	});
-}
-
-/** The rectangle offsets `grow` put an outline on whose snug rectangle is `snug`: `growFor` undone. */
-export function grownRect(snug, grow) {
-	const room = readGroupGrow(grow);
-	return {
-		left: snug.left - room.left, top: snug.top - room.top,
-		right: snug.right + room.right, bottom: snug.bottom + room.bottom,
-	};
 }
 
 /**
@@ -1591,14 +1612,26 @@ function subPath(curve, a, b) {
  * @returns {string}  a `d` of one run or two. Unbroken whenever breaking it would leave less line
  *          than caption.
  */
-export function curveWithGap(curve, {
+export function curveWithGap(curve, spec = {}) {
+	return gapPath(curve, gapCuts(curve, spec));
+}
+
+/**
+ * The same line as `curveWithGap`, as the stretches of the curve's parameter it is painted along: one
+ * `[from, to]` pair or two, or null for the curve whole and untouched (no head, no caption). Kept apart
+ * from the `d` so a renderer that draws curves itself (the Scene's canvas) takes the pieces as numbers
+ * rather than parsing them back out of a path string. Read with `gapPath` or `gapRuns`.
+ *
+ * @returns {Array<[number, number]>|null}  empty where there is no curve at all.
+ */
+export function gapCuts(curve, {
 	t, span = 0, boardWidthPx = RELMAP_BOARD_WIDTH, aspect = RELMAP_BOARD_ASPECT, dir = "none",
 	headPx = RELMAP_HEAD_PX,
 } = {}) {
-	if (!curve) return "";
+	if (!curve) return [];
 	const along = alongT(t);
 	const wide = Number(span);
-	if (!(curve.length > 0)) return curve.d;
+	if (!(curve.length > 0)) return null;
 	const ratio = ratioOf(aspect);
 	// MEASURED ALONG THE CURVE, not across its chord. The words are written on the curve itself
 	// so the hole cut for them has to be the same length of the same line: a gap
@@ -1606,15 +1639,15 @@ export function curveWithGap(curve, {
 	// travelled, and leaves a stub of stroke inside the caption at each end. The same is true of
 	// the room left for a head, which is a fixed length of line and not a fixed share of it.
 	const arc = arcOf(curve, ratio);
-	if (!(arc.total > 0)) return curve.d;
+	if (!(arc.total > 0)) return null;
 	const trim = headStrokeTrim(dir, { boardWidthPx, total: arc.total, headPx });
 	const head = trim.from;
 	const tail = arc.total - trim.to;
-	// The whole painted run, or a stretch of it, as its own `M ... Q`. A line with no head at
-	// either end and nothing written on it comes back as the curve's own `d` untouched, which is
-	// the ordinary case and the one worth not re-emitting.
-	const run = (from, to) => subPath(curve, arc.tAt(from), arc.tAt(to));
-	const unbroken = () => (trim.from || trim.to ? run(head, tail) : curve.d);
+	// The whole painted run, or a stretch of it. A line with no head at either end and nothing
+	// written on it comes back as the curve whole (null), which is the ordinary case and the one
+	// worth not re-emitting.
+	const run = (from, to) => [arc.tAt(from), arc.tAt(to)];
+	const unbroken = () => (trim.from || trim.to ? [run(head, tail)] : null);
 	if (!(wide > 0)) return unbroken();
 	const air = boardWidthPx > 0 ? (100 * GAP_AIR_PX) / boardWidthPx : 0;
 	const half = (wide + air) / 2;
@@ -1624,7 +1657,26 @@ export function curveWithGap(curve, {
 	// heads have already taken most of.
 	if (middle - half < head + GAP_MIN_STUB * arc.total) return unbroken();
 	if (middle + half > tail - GAP_MIN_STUB * arc.total) return unbroken();
-	return `${run(head, middle - half)} ${run(middle + half, tail)}`;
+	return [run(head, middle - half), run(middle + half, tail)];
+}
+
+/** `gapCuts` as the `d` the board's SVG paints: the curve's own where it is whole. */
+export function gapPath(curve, cuts) {
+	if (!curve) return "";
+	return cuts ? cuts.map(([a, b]) => subPath(curve, a, b)).join(" ") : curve.d;
+}
+
+/**
+ * `gapCuts` as quadratic pieces, `{from, control, to}`, each point `{left, top}` in the percentages the
+ * curve is stored in, and not rounded: what a canvas strokes.
+ */
+export function gapRuns(curve, cuts) {
+	if (!curve) return [];
+	if (!cuts) return [{ from: curve.from, control: curve.control, to: curve.to }];
+	return cuts.map(([a, b]) => {
+		const { q0, q1, q2 } = subQuad(curve.from, curve.control, curve.to, a, b);
+		return { from: q0, control: q1, to: q2 };
+	});
 }
 
 // -- Measuring along a curve -----------------------------------------------------------------

@@ -60,6 +60,7 @@ function setUp({ inks = 3, across } = {}) {
 	const surface = { painted: () => ({ width: 1000, height: 800 }), offset: { x: 0, y: 0 }, viewSize: { width: 1000, height: 800 } };
 	const handlers = {
 		surface: () => surface,
+		view,
 		onField: vi.fn(() => Promise.resolve(true)),
 		onPicked: vi.fn(),
 	};

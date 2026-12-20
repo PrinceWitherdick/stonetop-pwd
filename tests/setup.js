@@ -81,6 +81,8 @@ for (const [name, file] of [
 	["stonetop.expedition-home-reset", "templates/dialogs/partials/expedition-home-reset.hbs"],
 	// Running the journey's road panel (ExpeditionDialog#_roadContext).
 	["stonetop.expedition-trail", "templates/dialogs/partials/expedition-trail.hbs"],
+	// The relationship map's weight dials, in its footer and in Map tools beside a Scene.
+	["stonetop.relationship-map-dial", "templates/dialogs/partials/relationship-map-dial.hbs"],
 ]) {
 	Handlebars.registerPartial(name, fs.readFileSync(path.join(_systemRoot, file), "utf8"));
 }

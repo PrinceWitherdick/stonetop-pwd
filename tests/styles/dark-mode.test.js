@@ -451,8 +451,9 @@ describe("the colours written for white paper", () => {
 	// Surfaces that are light ON PURPOSE, or always dark, so the scan cannot read them: art drawn for
 	// white, a switch's thumb, the journey's chips standing on its map, and the death dialogs and
 	// drips, whose pale ink sits on their own dark wash. And the timeline's layout strip, white and
-	// slate in every palette with its own fixed slate ink.
-	const KEPT = /stonetop-gm-diagram-img|stonetop-image-zoom-view|stonetop-toggle-thumb|stonetop-journey|deathsdoor-dialog|death-drip|stonetop-timeline-orient/;
+	// slate in every palette with its own fixed slate ink. And the relationship map's picture crop
+	// handles, white squares drawn over a picture whose ground is the palette it was taken in.
+	const KEPT = /stonetop-gm-diagram-img|stonetop-image-zoom-view|stonetop-toggle-thumb|stonetop-journey|deathsdoor-dialog|death-drip|stonetop-timeline-orient|stonetop-relmap-crop-handle/;
 	const stripVars = v => v.replace(/var\([^()]*(\([^()]*\))?[^()]*\)/g, "");
 	// hsl() too: the first pass read hex and rgba only, and some thirty pale hsl() hovers, chips and
 	// selections sat out of its sight with bone ink on them, the Followers tab's among them.

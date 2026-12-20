@@ -22,6 +22,8 @@ import { ownRule, readCss, readRepo } from "../fakes/css.js";
 
 const CSS = readCss();
 const HBS = readRepo("templates/dialogs/relationship-map.hbs");
+/** One dial, shared by the footer and Map tools. */
+const DIAL = readRepo("templates/dialogs/partials/relationship-map-dial.hbs");
 
 /** One rule's own declarations, comments stripped, so a negative assertion cannot be fooled by a
  * grouped prelude or by the prose above it. See tests/fakes/css.js. */
@@ -190,11 +192,8 @@ describe("where the three dials stand", () => {
 	// any more -- but the click handler still dispatches on this attribute, and a button without it
 	// is a button whose press returns at the first line of the handler.
 	it("keeps the attribute the click handler dispatches on", () => {
-		const dial = HBS.slice(
-			HBS.indexOf('<div class="stonetop-relmap-heft-dial"'),
-			HBS.indexOf("{{/each}}", HBS.indexOf('<div class="stonetop-relmap-heft-dial"')),
-		);
-		expect(dial.match(/data-relmap-action="weight"/g)).toHaveLength(3);
+		expect(DIAL).toMatch(/^<div class="stonetop-relmap-heft-dial"/m);
+		expect(DIAL.match(/data-relmap-action="weight"/g)).toHaveLength(3);
 	});
 });
 
@@ -211,5 +210,47 @@ describe("the rule after the names dial", () => {
 		expect(block).toMatch(/flex:\s*none/);
 		expect(block).toMatch(/width:\s*1px/);
 		expect(block).toMatch(/align-self:\s*stretch/);
+	});
+});
+
+// ARRANGE'S BAR, up in the view's corner while Arrange runs: the Pull dial, with a word of its own, and
+// Put back and Keep. Its parts are the footer's (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`), so they are
+// centred by the footer's measured rules; what is guarded here is what the bar adds.
+describe("the Arrange bar", () => {
+	const bar = () => HBS.slice(HBS.indexOf('<div class="stonetop-relmap-forcebar"'), HBS.indexOf("</div>\n\n  </div>", HBS.indexOf('<div class="stonetop-relmap-forcebar"')));
+
+	it("spaces its entries with a gap, and takes core's button margin off them", () => {
+		const block = rule(".stonetop-relmap-forcebar");
+		expect(block, "no rule for the bar").toBeTruthy();
+		expect(block).toMatch(/display:\s*flex/);
+		expect(block).toMatch(/align-items:\s*center/);
+		expect(block).toMatch(/gap:\s*0\.4em/);
+		expect(rule(".stonetop-relmap-forcebar > button")).toMatch(/margin:\s*0;/);
+	});
+
+	// The dial stands as tall as Put back and Keep, and centres what is in it on that height.
+	it("stretches the Pull dial to the buttons' height", () => {
+		expect(rule(".stonetop-relmap-forcebar-pull")).toMatch(/align-self:\s*stretch/);
+		expect(rule(".stonetop-relmap-heft-dial")).toMatch(/align-items:\s*center/);
+	});
+
+	// ⚠ A FLEX ROW CENTRES A LINE BOX, and Signika's sits high in it: the dial's word is trimmed to its
+	// capitals, with the height the trim took put back evenly, as `.stonetop-relmap-tool > span` is.
+	it("trims the dial's word to its capitals, and keeps it a block rather than a flex box", () => {
+		const block = rule(".stonetop-relmap-forcebar-name");
+		expect(block, "no rule for the dial's word").toBeTruthy();
+		// The shared trim pair, which a browser without `text-box` zeroes (see the --st-trim-top block).
+		expect(block).toMatch(/text-box:\s*trim-both cap alphabetic;\s*padding-top:\s*var\(--st-trim-top\);\s*padding-bottom:\s*var\(--st-trim-bottom\);/);
+		expect(block).not.toMatch(/display:\s*(?:inline-)?(?:flex|grid)/);
+		expect(block).toMatch(/line-height:\s*1\.35/);
+	});
+
+	it("is built of the footer's own dial and tools, each label in a span of its own", () => {
+		const html = bar();
+		expect(html).toMatch(/<div class="stonetop-relmap-heft-dial stonetop-relmap-forcebar-pull"/);
+		expect(html).toMatch(/<span class="stonetop-relmap-forcebar-name">\{\{forceBar\.pullName\}\}<\/span>/);
+		expect(html.match(/<button type="button" class="stonetop-relmap-tool[^"]*" data-relmap-action="forces(?:back|keep)"/g)).toHaveLength(2);
+		expect(html).toMatch(/<span>\{\{forceBar\.back\}\}<\/span>/);
+		expect(html).toMatch(/<span>\{\{forceBar\.keep\}\}<\/span>/);
 	});
 });

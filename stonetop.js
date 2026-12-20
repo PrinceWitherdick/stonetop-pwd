@@ -32,6 +32,8 @@ import { TimelinePageModel } from "./module/journal/TimelinePageModel.js";
 import { createStonetopTimelinePageSheetClass } from "./module/journal/StonetopTimelinePageSheet.js";
 import { createRelationshipMapEntrySheetClass } from "./module/journal/RelationshipMapEntrySheet.js";
 import { RELMAP_SHEET_CLASS } from "./module/relmap/relmap-doc.js";
+import { RELMAP_LAYER, createRelmapCanvasLayer, installSceneBoardHooks } from "./module/scene/RelmapCanvasLayer.js";
+import { RELMAP_WEIGHT_SETTING } from "./module/relmap/relmap-weights.js";
 import { ThreatBoard } from "./module/threats/threat-board.js";
 import { onReady, _reconcileSharedCharacterSheets } from "./module/hooks/Ready.js";
 import { CHARACTER_SHEETS_SHARED_HOOK } from "./module/actors/character/shared-sheets.js";
@@ -147,6 +149,7 @@ import { wireSeasonsReminderResets } from "./module/seasons/seasons-change-remin
 import { onSteadingPeopleUpdate, repaintOpenSteadingRosters } from "./module/actors/steading/steading-people.js";
 import { makeDialogsResizable, enableAutoHeightVerticalResize } from "./module/utils/resizable-dialogs.js";
 import { registerStonetopWindowTheme, registerStonetopLightTheme } from "./module/utils/window-theme.js";
+import { guardDialogClose, trackReaderWindow } from "./module/utils/detached-window.js";
 import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.js";
 import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
 import { createStonetopJournalEntryClass } from "./module/journal/section-anchors.js";
@@ -358,6 +361,12 @@ Hooks.once("init", () => {
 	// light theme even in a dark-mode world. Core already does this for AppV1; this
 	// covers our ApplicationV2 windows. Native Foundry windows are left alone.
 	registerStonetopLightTheme();
+
+	// Which browser window the reader is working in, so a dialog opened from a relationship map popped
+	// out into a window of its own (v14) opens there; and an Escape pressed in the main window leaves
+	// the questions asked there alone. module/utils/detached-window.js.
+	trackReaderWindow();
+	guardDialogClose();
 
 	// A window that re-renders under a still pointer takes the tooltipped element out of the page,
 	// and Foundry's tooltip, which goes by the pointer, would hang over where it was.
@@ -681,6 +690,30 @@ Hooks.once("init", () => {
 		console.error("Stonetop | relationship map sheet id does not match RELMAP_SHEET_CLASS");
 	}
 
+	// A MAP'S BOARD ON A SCENE: the canvas layer that draws it there and takes the map's tools, and the
+	// hooks that keep it live (module/scene/). Registered with core's own layers, in the interface group
+	// beside the tokens; the drawing itself goes under the tokens, in the primary group. Wrapped like the
+	// boot steps: a canvas that refuses the layer must not stop the rest of init.
+	bootStep("registerRelationshipMapScenes", () => {
+		CONFIG.Canvas.layers[RELMAP_LAYER] = { layerClass: createRelmapCanvasLayer(), group: "interface" };
+		installSceneBoardHooks();
+		// REDO ON THE SCENE. Core sends Ctrl+Z to the active layer and binds nothing for redo, and it
+		// matches modifiers exactly, so Ctrl+Shift+Z reaches only this. The window keeps its own pair.
+		game.keybindings.register(SYSTEM_ID, "relmapSceneRedo", {
+			name: "stonetop.relmap.scene.redoKey",
+			hint: "stonetop.relmap.scene.redoKeyHint",
+			editable: [{ key: "KeyZ", modifiers: ["Control", "Shift"] }],
+			onDown: () => canvas?.[RELMAP_LAYER]?.redoKey?.() ?? false,
+		});
+	});
+	// THE DIALS ARE ONE RECORD IN THIS BROWSER, pressed from any map window, the steading's tab or a
+	// Scene's Map tools: every open map follows the last press, wherever it was made (the Scene follows
+	// on its own). Popped-out maps are still in `ui.windows`.
+	Hooks.on("clientSettingChanged", key => {
+		if (key !== `${SYSTEM_ID}.${RELMAP_WEIGHT_SETTING}`) return;
+		for (const app of Object.values(globalThis.ui?.windows ?? {})) app?.followWeights?.();
+	});
+
 	const StonetopArcanumSheet = createStonetopArcanumSheetClass(ItemSheet);
 	Items.registerSheet(SYSTEM_ID, StonetopArcanumSheet, {
 		types:       ["move"],
@@ -729,9 +762,12 @@ Hooks.once("init", () => {
 		"stonetop.level-up-other-card":  "systems/stonetop-pwd/templates/dialogs/partials/level-up-other-card.hbs",
 		"stonetop.relationship-map":       "systems/stonetop-pwd/templates/dialogs/relationship-map.hbs",
 		"stonetop.relationship-map-board": "systems/stonetop-pwd/templates/dialogs/partials/relationship-map-board.hbs",
+		"stonetop.relationship-map-dial":  "systems/stonetop-pwd/templates/dialogs/partials/relationship-map-dial.hbs",
 		"stonetop.intro-match":            "systems/stonetop-pwd/templates/dialogs/intro-match.hbs",
 		"stonetop.intro-questions":        "systems/stonetop-pwd/templates/dialogs/intro-questions.hbs",
 		"stonetop.person-picker":          "systems/stonetop-pwd/templates/dialogs/person-picker.hbs",
+		// The relationship map's Map tools, beside a board's Scene (module/scene/SceneToolsWindow.js).
+		"stonetop.scene-tools":            "systems/stonetop-pwd/templates/dialogs/scene-tools.hbs",
 		// Rendered by BOTH Death's Door's last step and the standalone Post-Death chooser.
 		"stonetop.post-death-choices":   "systems/stonetop-pwd/templates/dialogs/partials/post-death-choices.hbs",
 		"stonetop.move-mark-level":      "systems/stonetop-pwd/templates/actor/partials/move-mark-level.hbs",

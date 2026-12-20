@@ -161,6 +161,19 @@ describe("the board template", () => {
 			expect(chipPillHtml(dead)).toContain('<i class="fas fa-skull" aria-hidden="true"></i>');
 		});
 
+		// A CHIP'S OWN IMAGE: a mask on the element's own style, so a relative path is found from the
+		// page and not from this system's stylesheet, and the chip's colour is what shows through it.
+		it("draws a chip's own image as a mask in its colour, and a path that is not one as no icon", () => {
+			const oak = chipPaint({ name: "Oak Clan", icon: "worlds/w/oak.webp", ink: "rose" });
+			expect(chipPillHtml(oak)).toContain(
+				'<i class="stonetop-relmap-chip-img" style="-webkit-mask-image:url(&quot;worlds/w/oak.webp&quot;);'
+				+ 'mask-image:url(&quot;worlds/w/oak.webp&quot;)" aria-hidden="true"></i>',
+			);
+			expect(chipPillHtml(oak)).not.toContain("fas");
+			const bad = chipPaint({ name: "Bad", icon: 'x");background:url("y.png', ink: "rose" });
+			expect(chipPillHtml(bad)).not.toContain("<i");
+		});
+
 		it("takes no press for a reader", () => {
 			const html = render(withChips(false));
 			expect(html).toContain('class="stonetop-relmap-chips"');
@@ -846,7 +859,9 @@ describe("the window template", () => {
 	// sideways under the pointer.
 	it("never renders an editing tool disabled, but the two history buttons", () => {
 		const off = (render(context()).match(/<button[^>]*>/g) ?? [])
-			.filter(tag => tag.includes("disabled"))
+			// The `disabled` ATTRIBUTE, not the word: a dial's readout carries `aria-disabled` at its base
+			// value (the Arrange bar's Pull), and is still a button that may be pressed.
+			.filter(tag => /\sdisabled(?=[\s>=])/.test(tag))
 			.map(tag => tag.match(/data-relmap-action="([^"]+)"/)?.[1]);
 		expect(off.sort()).toEqual(["redo", "undo"]);
 	});
@@ -876,23 +891,10 @@ describe("the window template", () => {
 			.toMatch(/class="stonetop-relmap-tool stonetop-relmap-add"/);
 	});
 
-	// NEW PERSON: whoever may create actors, and only where the board may be written to.
-	it("offers New person only to a reader who may create actors and edit the board", () => {
-		expect(render(context())).not.toContain('data-relmap-action="create"');
-		expect(bar(render(context({ canCreatePerson: true })))).toContain('data-relmap-action="create"');
-		expect(render(context({ canCreatePerson: true, canEdit: false })))
-			.not.toContain('data-relmap-action="create"');
-	});
-
-	// Before "Add someone", which keeps the end of the row and the one fill.
-	it("puts New person before Add someone, unfilled", () => {
-		const row = bar(render(context({ canCreatePerson: true, createLabel: "New person" })));
-		expect(row.indexOf('data-relmap-action="create"'))
-			.toBeLessThan(row.indexOf('data-relmap-action="add"'));
-		expect(row.indexOf('data-relmap-action="create"'))
-			.toBeGreaterThan(row.indexOf('data-relmap-action="redo"'));
-		expect(row).toMatch(/class="stonetop-relmap-tool"\s+data-relmap-action="create"/);
-		expect(row).toContain("New person");
+	// NEW PERSON IS INSIDE ADD SOMEONE now (the chooser's footer), not a button of its own: the row
+	// ran out of room. Pinned so it does not creep back.
+	it("has no New person button of its own on the footer", () => {
+		expect(render(context({ canCreatePerson: true }))).not.toContain('data-relmap-action="create"');
 	});
 
 	// OPENING THE BOARD IN A WINDOW OF ITS OWN, which only a surface that HAS somewhere to pop
@@ -1456,16 +1458,16 @@ describe("the groups on a board", () => {
 		expect(html).toContain(">Unnamed group<");
 	});
 
-	it("offers the group tool to an editor, before New person and Add someone", () => {
+	it("offers the group tool to an editor, before Add someone", () => {
 		const context = {
-			canEdit: true, canCreatePerson: true, groupLabel: "Group", groupHint: "Draw a group",
+			canEdit: true, groupLabel: "Group", groupHint: "Draw a group",
 			inks: [{ key: "rose", name: "Rose" }],
 		};
 		const html = renderWindow(context);
 		const row = html.match(/<div class="stonetop-relmap-foot-tools">[\s\S]*?<\/div>\s*<\/div>/)[0];
 		expect(row).toContain('data-relmap-action="group"');
 		expect(row.indexOf('data-relmap-action="group"')).toBeGreaterThan(row.indexOf('data-relmap-action="redo"'));
-		expect(row.indexOf('data-relmap-action="group"')).toBeLessThan(row.indexOf('data-relmap-action="create"'));
+		expect(row.indexOf('data-relmap-action="group"')).toBeLessThan(row.indexOf('data-relmap-action="add"'));
 		expect(renderWindow({ ...context, canEdit: false })).not.toContain('data-relmap-action="group"');
 	});
 
@@ -1508,5 +1510,48 @@ describe("the floating bars, which the pan surface must leave alone", () => {
 			expect(list("BOARD_CONTROLS"), bar).toContain(`.${bar}`);
 			expect(list("BOARD_MENUS"), bar).toContain(`.${bar}`);
 		}
+	});
+});
+
+// ARRANGE: a button among the board's tools, and a bar over the board while it is on. The bar is the
+// reader's own until Keep, so its Pull dial and Put back are ungated; Keep is an edit like the button.
+describe("Arrange", () => {
+	const render = compile(WINDOW);
+	const context = (over = {}) => ({
+		canEdit: true, forcesLabel: "Arrange", forcesHint: "Lay it out",
+		forceBar: {
+			label: "Arrange", pullName: "Pull", pullHint: "How hard", pct: 100, atMin: false, atMax: false, atBase: true,
+			down: "Weaker", up: "Stronger", now: "Pull: 100%", reset: "Back to 100%",
+			keep: "Keep", keepHint: "Keep it", back: "Put back", backHint: "Put it back",
+		},
+		...over,
+	});
+
+	it("puts the button among the tools, unpressed, and only for somebody who may edit", () => {
+		const html = render(context());
+		const tools = html.slice(html.indexOf('class="stonetop-relmap-foot-tools"'));
+		expect(tools).toMatch(/data-relmap-action="forces"\s+aria-pressed="false"/);
+		expect(render(context({ canEdit: false }))).not.toContain('data-relmap-action="forces"');
+	});
+
+	it("prints the bar hidden, over the board, with the dial, Put back and Keep last", () => {
+		const html = render(context());
+		const at = html.indexOf('class="stonetop-relmap-forcebar"');
+		expect(at).toBeGreaterThan(html.indexOf('class="stonetop-relmap-view"'));
+		expect(at).toBeLessThan(html.indexOf('class="stonetop-relmap-foot"'));
+		const bar = html.slice(at, html.indexOf('class="stonetop-relmap-foot"'));
+		expect(bar).toMatch(/^class="stonetop-relmap-forcebar" role="group" aria-label="Arrange" hidden>/);
+		expect(bar).toContain(">100%</button>");
+		const back = bar.indexOf('data-relmap-action="forcesback"');
+		const keep = bar.indexOf('data-relmap-action="forceskeep"');
+		expect(back).toBeGreaterThan(bar.indexOf('data-relmap-action="pull"'));
+		expect(keep).toBeGreaterThan(back);
+	});
+
+	it("disables the dial's ends, and only its ends", () => {
+		const low = render(context({ forceBar: { ...context().forceBar, pct: 0, atMin: true, atBase: false } }));
+		expect(low).toMatch(/data-relmap-step="-1"\s+aria-label="Weaker" disabled/);
+		expect(low).not.toMatch(/data-relmap-step="1"\s+aria-label="Stronger" disabled/);
+		expect(low).toContain('aria-disabled="false">0%</button>');
 	});
 });

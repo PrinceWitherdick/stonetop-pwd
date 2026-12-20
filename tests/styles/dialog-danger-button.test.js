@@ -68,10 +68,12 @@ describe("the destructive confirm in a Stonetop dialog", () => {
 
 describe("the relationship map's page delete", () => {
 	const SRC = stripComments(readRepo("module/dialogs/RelationshipMapWindow.js"));
-	// The window asks its "are you sure"s through one shell (`_confirm`), so the red is decided in
-	// one place and asked for by name. Both halves are still checked, just where they now live: the
-	// shell, and the caller that passes `danger`.
-	const SHELL = SRC.slice(SRC.indexOf("async _confirm("), SRC.indexOf("async _renamePage("));
+	// The window asks its "are you sure"s through one shell, the map's own question shared with its
+	// Scene (utils/reader-asks.js `confirmDialog`, which the window's `_confirm` hands on to), so the
+	// red is decided in one place and asked for by name. Both halves are still checked, just where they
+	// now live: the shell, and the caller that passes `danger`.
+	const ASKS = stripComments(readRepo("module/utils/reader-asks.js"));
+	const SHELL = ASKS.slice(ASKS.indexOf("async function confirmDialog("), ASKS.indexOf("export async function browseChipImage("));
 
 	it("wears the danger class on the button that commits it", () => {
 		// confirmOutcome hands a `className` on its yes button to DialogV2 as that button's `class`
