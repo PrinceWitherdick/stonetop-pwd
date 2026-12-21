@@ -77,7 +77,7 @@ vi.mock("../../module/utils/board-picture.js", async importOriginal => ({
 	savePictureFile: (doc, blob, name) => { pictureSteps.saved.push({ blob, name }); },
 }));
 
-const { RelationshipMapWindow, openRelationshipMap } = await import("../../module/dialogs/RelationshipMapWindow.js");
+const { RelationshipMapWindow, decodedMarkup, openRelationshipMap } = await import("../../module/dialogs/RelationshipMapWindow.js");
 const { weightDials, weightRuns } = await import("../../module/relmap/relmap-footer.js");
 const { listVisibleMapPages, mapBoardRole, readGraph } = await import("../../module/relmap/relmap-doc.js");
 const { labelItalicFor } = await import("../../module/relmap/relmap-pen.js");
@@ -6583,5 +6583,61 @@ describe("saving a picture of the map", () => {
 			expect(open.bringToFront).toHaveBeenCalledTimes(1);
 			expect(cropper.asked).toHaveLength(0);
 		});
+	});
+});
+
+// 2026-12-20: every repaint replaced each portrait with a new image, which paints nothing until it is
+// decoded: the whole board flashed white for a frame, plainest as Arrange came to rest. The new markup is
+// now built off the page and its portraits decoded before it goes in.
+describe("RelationshipMapWindow: a repaint's portraits decoded before it goes in", () => {
+	/** A stand-in document whose built markup holds `images`, and whose timer is run by hand. */
+	function documentWith(images) {
+		const timers = [];
+		const holder = { innerHTML: "", childNodes: [], querySelectorAll: () => images };
+		const doc = { createElement: () => holder, defaultView: { setTimeout: fn => timers.push(fn) } };
+		return { board: { ownerDocument: doc }, holder, timers };
+	}
+
+	it("waits for every portrait to decode, then hands back the markup", async () => {
+		let decoded;
+		const img = { decode: () => new Promise(resolve => { decoded = resolve; }) };
+		const { board, holder } = documentWith([img]);
+		let done = false;
+		const ready = decodedMarkup(board, "<img>").then(out => { done = true; return out; });
+		await Promise.resolve();
+		expect(done).toBe(false);
+		decoded();
+		expect(await ready).toBe(holder);
+		expect(holder.innerHTML).toBe("<img>");
+	});
+
+	it("waits no longer than its limit for a portrait that never arrives, and one that fails costs nothing", async () => {
+		const never = { decode: () => new Promise(() => {}) };
+		const broken = { decode: () => Promise.reject(new Error("gone")) };
+		const { board, holder, timers } = documentWith([never, broken]);
+		const ready = decodedMarkup(board, "<img><img>");
+		await Promise.resolve();
+		timers.forEach(fn => fn());
+		expect(await ready).toBe(holder);
+	});
+
+	it("builds nothing where there is no document to build it in", async () => {
+		expect(await decodedMarkup({}, "<img>")).toBeNull();
+	});
+
+	it("drops a repaint overtaken by a newer one, so an older board is never put back", async () => {
+		const { app, board } = windowFor(TWO_PEOPLE);
+		app._groupBar = { refresh: vi.fn(), selectionChanged: vi.fn(), close: vi.fn() };
+		app._tieBar = { refresh: vi.fn(), close: vi.fn() };
+		const renders = [];
+		app._renderBoard = () => new Promise(resolve => renders.push(resolve));
+		const older = app._repaintBoard();
+		const newer = app._repaintBoard();
+		await Promise.resolve();
+		renders[1]("NEW");
+		await newer;
+		renders[0]("OLD");
+		await older;
+		expect(board.innerHTML).toBe("NEW");
 	});
 });

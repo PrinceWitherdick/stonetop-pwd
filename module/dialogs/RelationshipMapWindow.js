@@ -157,6 +157,9 @@ const NO_CHIPS = Object.freeze({ rows: [], hidden: [] });
  */
 const NUDGE_COMMIT_MS = 250;
 
+/** How long a repaint waits for its portraits to decode before it goes in anyway. See `decodedMarkup`. */
+const DECODE_WAIT_MS = 250;
+
 /**
  * How many colours of the table's own the palette keeps a slot for.
  *
@@ -1690,11 +1693,18 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// Whatever changed is told to the forces first, so the plan below draws the web they now have.
 		this._feedForces();
 		const plan = this._plan();
+		// ⚠ THE NEWEST REPAINT WINS. The portraits are decoded before the markup goes in (below), and that
+		// can take one repaint longer than the next: the older one, landing last, would put back a board
+		// the newer one had already moved past. So each is numbered, and one overtaken is dropped.
+		const turn = (this._repaintTurn = (this._repaintTurn ?? 0) + 1);
 		const html = await this._renderBoard(plan);
+		const ready = await decodedMarkup(board, html);
+		if (turn !== this._repaintTurn || board.isConnected === false) return;
 		// ⚠ WHAT HAD THE FOCUS, taken down AFTER the await and just before the markup goes: the focus can
 		// move while the template renders. See `_focusKeyIn`.
 		const focused = this._focusKeyIn(board);
-		board.innerHTML = html;
+		if (ready) board.replaceChildren(...ready.childNodes);
+		else board.innerHTML = html;
 		this._refocus(board, focused);
 		// The captions exist now, so the gaps cut for them can stop being guesses.
 		this._fitGapsToPaint();
@@ -6000,6 +6010,33 @@ function captionMeasurer(parts) {
 			return ctx.measureText(typeof text === "string" ? text : "").width;
 		},
 	};
+}
+
+/**
+ * The board's new markup, built off the page with its portraits decoded, ready to go in; null where
+ * there is no document to build it in (a unit test's stand-in board), and the caller sets it as text.
+ *
+ * ⚠ WHY THE WAIT. A repaint replaces every portrait with a NEW image, and a new image paints nothing
+ * until the browser has decoded it, cached or not: for a frame or two every face showed its pale ground,
+ * a white flash across the whole board, most plainly as Arrange came to rest and repainted. Built here
+ * first, the images load and decode while the old board is still showing, and go in whole.
+ *
+ * Waited on for `DECODE_WAIT_MS` at most: one portrait slow to arrive, or never arriving, holds the
+ * repaint no longer than that, and paints as it loads like before. Exported for the tests.
+ */
+export async function decodedMarkup(board, html) {
+	const doc = board?.ownerDocument;
+	const holder = doc?.createElement?.("div");
+	if (!holder?.querySelectorAll) return null;
+	holder.innerHTML = html;
+	const images = [...holder.querySelectorAll("img")].filter(img => typeof img.decode === "function");
+	if (!images.length) return holder;
+	const view = doc.defaultView ?? globalThis;
+	await Promise.race([
+		Promise.all(images.map(img => img.decode().catch(() => null))),
+		new Promise(resolve => view.setTimeout(resolve, DECODE_WAIT_MS)),
+	]);
+	return holder;
 }
 
 /**
