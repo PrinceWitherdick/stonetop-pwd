@@ -20,7 +20,8 @@ import { PICKED_ASIDE } from "./PersonPickerDialog.js";
  * @typedef {object} AddView
  * @property {object} doc  the board's page, as it was when the press was made.
  * @property {(doc: object) => boolean} stillOn  is this view still on that board? Says why not, if not.
- * @property {(actor: object, spot: {left: number, top: number}) => Promise<any>} seatOne
+ * @property {(graph: object, actor: object, spot: {left: number, top: number}) => Promise<any>} seatOne
+ *   against `graph`, the board read the spot was picked on, so the spot and the write agree.
  * @property {(graph: object, actors: object[]) => Promise<any>} seatMany  in ONE write.
  * @property {(kind: string, message: string) => void} notify  a word to the reader, near the view.
  */
@@ -109,7 +110,7 @@ export async function addSomeone(view, { pick = pickPersonToAdd, create = create
 	const picked = chosen.map(uuid => byUuid.get(uuid)).filter(actor => actor && !onBoard.has(actor.uuid));
 	if (!picked.length) return;
 	if (picked.length === 1) {
-		await view.seatOne(picked[0], spotForOne(now));
+		await view.seatOne(now, picked[0], spotForOne(now));
 		return;
 	}
 	await view.seatMany(now, picked);
@@ -134,10 +135,14 @@ export async function makeSomeone(view, { create = createRelmapPerson } = {}) {
 	// Asked not to open the new sheet: the reader is putting somebody on a board, and is looking at it.
 	const actor = await create({ openSheet: false });
 	if (!actor) return;
-	if ((view.current?.() ?? doc) !== doc) {
+	// Not `?? doc`: a board that has gone (current() null) is a change, and must say so. Guarded in
+	// tests/dialogs/relationship-map-window.test.js ("the board vanished under the dialog").
+	const current = view.current ? view.current() : doc;
+	if (current !== doc) {
 		view.notify("info", format("stonetop.relmap.createdNotSeated", { name: actor.name }));
 		return;
 	}
 	// Read again now the dialog is done, for the reason `addSomeone` gives.
-	await view.seatOne(actor, spotForOne(readGraph(doc)));
+	const now = readGraph(doc);
+	await view.seatOne(now, actor, spotForOne(now));
 }

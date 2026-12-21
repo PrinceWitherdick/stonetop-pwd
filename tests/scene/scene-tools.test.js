@@ -394,7 +394,8 @@ describe("Add someone, for any view of a board", () => {
 		const view = viewOver();
 		const made = { uuid: "Actor.made", name: "Made" };
 		await addSomeone(view, { pick: async () => PICKED_ASIDE, create: async () => made });
-		expect(view.seatOne).toHaveBeenCalledWith(made, expect.objectContaining({ left: expect.any(Number) }));
+		expect(view.seatOne).toHaveBeenCalledWith(
+			expect.objectContaining({ nodes: expect.any(Object) }), made, expect.objectContaining({ left: expect.any(Number) }));
 		globalThis.game.user = { isGM: false };
 		globalThis.game.actors = { contents: [] };
 		const other = viewOver();

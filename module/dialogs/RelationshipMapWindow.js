@@ -5019,7 +5019,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			doc: this.boardDoc,
 			current: () => this.boardDoc,
 			stillOn: doc => this._stillOn(doc),
-			seatOne: (actor, spot) => this._addNodeFor(actor, spot),
+			seatOne: (graph, actor, spot) => this._addNodeFor(actor, spot, graph),
 			seatMany: (graph, actors) => this._addNodesFor(graph, actors),
 			notify: (kind, message) => notifyNear(this, kind, message),
 		};

@@ -2741,6 +2741,18 @@ describe("making a new person from the board", () => {
 		expect(entry.pages.contents.every(page => page.updates.length === 0)).toBe(true);
 		expect(globalThis.ui.notifications.info).toHaveBeenCalledWith(expect.stringContaining("Newt"));
 	});
+
+	// 2026-12-21: `current() ?? doc` read a board that had GONE as one unchanged, and the actor was made
+	// with no word that they were not put on.
+	it("says the person was made but not seated when the board vanished under the dialog", async () => {
+		asGM();
+		const doc = {};
+		const notify = vi.fn();
+		const seatOne = vi.fn();
+		await makeSomeone({ doc, current: () => null, notify, seatOne }, { create: async () => NEWCOMER });
+		expect(seatOne).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith("info", expect.stringContaining("Newt"));
+	});
 });
 
 describe("rubbing a line out from the bar", () => {

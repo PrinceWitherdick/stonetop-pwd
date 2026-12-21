@@ -714,9 +714,9 @@ export function createRelmapCanvasLayer() {
 					tell("info", localize("stonetop.relmap.boardMoved"));
 					return false;
 				},
-				seatOne: (actor, spot) => {
-					const seated = personFor(readGraph(doc), actor, spot);
-					return seated ? this.writeEdit(seated.patch, { label: seated.label }) : false;
+				seatOne: (graph, actor, spot) => {
+					const seated = personFor(graph, actor, spot);
+					return seated ? this.writeEdit(seated.patch, { label: seated.label, graph }) : false;
 				},
 				// ONE WRITE for several (`peopleFor`): one broadcast, one step of the undo.
 				seatMany: (graph, actors) => {
