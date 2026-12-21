@@ -8,9 +8,14 @@ import { confirmOutcome } from "./ask-with-buttons.js";
 import { hereRenderOptions, notifyNear } from "./detached-window.js";
 import { filePicker } from "./foundry-compat.js";
 
-/** May this reader open core's file browser? Asked afresh each time: the right can change under an open board. */
+/**
+ * May this reader open core's file browser? THE ONE RULE for every Browse button (the relationship map's
+ * chip images, the people gallery's portraits, a new item's picture, a rulebook already on the server).
+ * Asked afresh each time: the right can change under an open window.
+ */
 export function mayBrowseFiles() {
-	return globalThis.game?.user?.can?.("FILES_BROWSE") !== false;
+	const user = globalThis.game?.user;
+	return !!(user?.isGM || user?.can?.("FILES_BROWSE"));
 }
 
 /**

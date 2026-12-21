@@ -23,6 +23,7 @@
 import { ensureDataDir, uploadFile } from "../utils/foundry-compat.js";
 import { rulebook, bookTitle, saveRulebookPath } from "./rulebooks.js";
 import { format } from "../utils/i18n.js";
+import { mayBrowseFiles } from "../utils/reader-asks.js";
 
 /**
  * Where a copied book lands: a TOP-LEVEL data folder, outside `systems/`.
@@ -49,9 +50,9 @@ export function canStoreRulebook() {
 	return !!(game.user?.can?.("FILES_UPLOAD") && game.user?.can?.("SETTINGS_MODIFY"));
 }
 
-/** May this user browse the server for a book already there? */
+/** May this user browse the server for a book already there? Any Browse button's rule (`mayBrowseFiles`). */
 export function canBrowseRulebooks() {
-	return !!(game.user?.isGM || game.user?.can?.("FILES_BROWSE"));
+	return mayBrowseFiles();
 }
 
 /**
