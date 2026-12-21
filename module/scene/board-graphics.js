@@ -656,14 +656,18 @@ export class BoardGraphics extends PIXI.Container {
 	 * the zoom it is baked for moved on (`chipRasterPx`), and the old bake would otherwise stay in the
 	 * board's memory until the Scene goes. Only after a full `draw`, which `clear` came before: nothing
 	 * on the board shows the old one then, where a `relayout` keeps every other chip's sprite standing.
+	 * And a chip that draw did not draw at all (taken off everybody, or worn in another colour now) is
+	 * freed at every size: walked from the drawn ones alone, it stayed baked until the Scene went.
 	 */
 	_dropTints() {
 		const drawn = this._tintsDrawn;
 		this._tintsDrawn = null;
-		for (const [chip, wanted] of drawn ?? []) {
-			const sizes = this._tints.get(chip);
-			for (const [px, baking] of sizes ?? []) {
-				if (wanted.has(px)) continue;
+		if (!drawn) return;
+		for (const [chip, sizes] of this._tints) {
+			const wanted = drawn.get(chip);
+			if (!wanted) this._tints.delete(chip);
+			for (const [px, baking] of sizes) {
+				if (wanted?.has(px)) continue;
 				sizes.delete(px);
 				baking.then(texture => {
 					if (!texture) return;

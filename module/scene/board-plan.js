@@ -288,10 +288,22 @@ function sameIds(a, b) {
 	return a?.length === b?.length && (a ?? []).every((item, i) => item.id === b[i].id);
 }
 
-/** Everything one person is drawn from but where they stand. */
-function personLook({ x: _x, y: _y, ...look }) {
-	return JSON.stringify(look);
+/**
+ * Everything one person is drawn from but where they stand. Kept per node: a plan's nodes are never
+ * changed but for where they stand, which this leaves out.
+ */
+function personLook(node) {
+	let look = looks.get(node);
+	if (look === undefined) {
+		const { x: _x, y: _y, ...rest } = node;
+		look = JSON.stringify(rest);
+		looks.set(node, look);
+	}
+	return look;
 }
+
+/** `personLook`'s answer for each plan node already asked about: the plan drawn is asked again at every repaint. */
+const looks = new WeakMap();
 
 /** What one line's caption says and is set in, or nothing. Its stroke and its spot are drawn again anyway. */
 function captionWords(edge) {

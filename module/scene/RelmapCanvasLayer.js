@@ -44,7 +44,7 @@ import { BoardGraphics } from "./board-graphics.js";
 import { boardPlan, edgeGeometry, litLines, outlineGeometry, planChange, planExtent, sayOnPlan } from "./board-plan.js";
 import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-style.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
-import { coreGeneration, deletionTarget } from "../utils/foundry-compat.js";
+import { deletionTarget } from "../utils/foundry-compat.js";
 import {
 	SCENE_BOARD_FLAG, boardForScene, canChangeScene, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame,
 	showBoardOnScene, syncScenes, toBoard,
@@ -747,8 +747,11 @@ export function createRelmapCanvasLayer() {
 				return;
 			}
 			const was = { width: scene.width, height: scene.height };
+			// ONE COPY OF THE SCENE for every size tried: a clone copies every wall, token and tile on it,
+			// only for core's dimensions at another size to be read off it.
+			let copy = null;
 			const dimensionsOf = (width, height) => {
-				const copy = scene.clone();
+				copy ??= scene.clone();
 				copy.updateSource({ width, height });
 				return copy.getDimensions();
 			};
@@ -769,6 +772,8 @@ export function createRelmapCanvasLayer() {
 			if (!go || canvas.scene !== scene || scene.width !== was.width || scene.height !== was.height) return;
 			// Measured again now: the board may have been changed while the question was up.
 			const from = sheetFrame(canvas.dimensions, this.plan.board, this.graphics.extent());
+			// Copied again too: the Scene's grid or padding may have been changed while the question was up.
+			copy = null;
 			const to = sheetFrame(dimensionsOf(size.width, size.height), this.plan.board, this.graphics.extent());
 			try {
 				await scene.update({ ...size, ...followTheBoard(scene, from, to) });
@@ -1807,37 +1812,49 @@ export function installSceneBoardHooks() {
  * go there as freely as anywhere. So the faint square round the middle was a border round nothing. The
  * edge of the canvas is a real one, and keeps its line.
  *
+ * CORE'S OUTLINE HIDDEN, NOT REDRAWN, and the canvas's edge drawn beside it in a line of the system's
+ * own (`CANVAS_EDGE`): putting core's back is then only showing it again (`outlineAsCore`), with nothing
+ * of how core draws it copied here to follow from one core to the next. Guarded in
+ * tests/scene/board-layer.test.js ("outlined at the canvas's edge alone").
+ *
  * ⚠ FOUND BY ITS PLACE: the outline is the first child core gives the group on every draw (its
  * `_tearDown` empties the group first), and is not kept anywhere it could be named. Anything else there,
  * or a Scene with no padding (whose rectangle IS the canvas's edge), is left as core drew it.
  */
 export function outlineCanvasOnly(canvas) {
-	const outline = canvas?.interface?.children?.[0];
+	const group = canvas?.interface;
+	const outline = group?.children?.[0];
 	const rect = canvas?.dimensions?.rect;
 	if (!canvas?.scene?.padding || !rect || !(outline instanceof PIXI.Graphics) || outline.children?.length) return;
-	outline.clear().lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
-	outline.relmapTrimmed = true;
+	if (outline.name === CANVAS_EDGE) return;
+	outline.visible = false;
+	let edge = group.children.find(child => child?.name === CANVAS_EDGE);
+	if (!edge) {
+		edge = new PIXI.Graphics();
+		edge.name = CANVAS_EDGE;
+		// Where core's stands, so it is drawn over and under what core's was.
+		group.addChildAt(edge, 1);
+	}
+	edge.clear().lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
 }
 
 /**
- * Core's own outline drawn back, on a Scene that stopped showing a board while it was up: without a
- * redraw, the faint line `outlineCanvasOnly` took away would stay gone from an ordinary Scene.
- *
- * As core's `#drawOutline` draws it: the canvas's edge where there is padding, and the Scene's
- * rectangle inside, fainter beside an edge. v13 draws that inner line only on a Scene with no
- * background picture; v14 on every Scene. Only an outline this module trimmed is touched.
+ * Core's own outline back, on a Scene that stopped showing a board while it was up: without it, the
+ * faint line `outlineCanvasOnly` took away would stay gone from an ordinary Scene. Only a Scene this
+ * system trimmed is touched.
  */
 export function outlineAsCore(canvas) {
-	const outline = canvas?.interface?.children?.[0];
-	const { rect, sceneRect } = canvas?.dimensions ?? {};
-	if (!(outline instanceof PIXI.Graphics) || !outline.relmapTrimmed || !rect || !sceneRect) return;
-	const edge = canvas.scene?.padding !== 0;
-	const inner = coreGeneration() >= 14 || !canvas.scene?.background?.src;
-	outline.clear();
-	if (edge) outline.lineStyle(outlineStyle(canvas, 0.75)).drawShape(rect);
-	if (inner) outline.lineStyle(outlineStyle(canvas, edge ? 0.25 : 0.75)).drawShape(sceneRect).endFill();
-	delete outline.relmapTrimmed;
+	const group = canvas?.interface;
+	const edge = group?.children?.find?.(child => child?.name === CANVAS_EDGE);
+	if (!edge) return;
+	group.removeChild(edge);
+	edge.destroy();
+	const outline = group.children[0];
+	if (outline instanceof PIXI.Graphics) outline.visible = true;
 }
+
+/** The name of the line this system draws at the canvas's edge, in place of core's outline. */
+const CANVAS_EDGE = "stonetopRelmapCanvasEdge";
 
 /** The line core outlines a Scene with, at the given strength. */
 function outlineStyle(canvas, alpha) {
