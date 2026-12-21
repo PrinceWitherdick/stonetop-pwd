@@ -140,6 +140,9 @@ const RELMAP_ZOOM_STEP = FINE_ZOOM_STEP;
  */
 const CAPTION_READ_PX = 13;
 
+/** How many whole-caption widths Arrange keeps before starting again. See `_captionWidth`. */
+const CAPTION_WIDTHS_MAX = 2000;
+
 /** How wide a held group's resize corners are ON SCREEN, at any zoom. See `_paintGrips`. */
 const GROUP_GRIP_PX = 16;
 
@@ -156,6 +159,10 @@ const NO_CHIPS = Object.freeze({ rows: [], hidden: [] });
  * document learns about it once the reader stops.
  */
 const NUDGE_COMMIT_MS = 250;
+
+/** The strip at the top of the board the Arrange bar floats over, in window pixels, where it has not
+ * been laid out yet to measure. See `_forcesView`. */
+const FORCES_BAR_CLEAR_PX = 52;
 
 /** How long a repaint waits for its portraits to decode before it goes in anyway. See `decodedMarkup`. */
 const DECODE_WAIT_MS = 250;
@@ -1209,10 +1216,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// board (utils/relmap-board-bar.js says why), so nothing moves it unless it is told to --
 			// and a bar left behind while the board slid out from under it is a bar pointing at
 			// somebody else's line.
-			onChange: surface => {
-				this._paintCaptionZoom(surface);
-				for (const bar of this._bars) bar.place();
-			},
+			onChange: surface => this._viewMoved(surface),
 		}).attach();
 		this._paintCaptionZoom(this._surface);
 
@@ -1880,6 +1884,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// one off a real caption. Thrown away with the rest of `_drawn` on the next paint, so it
 		// cannot outlive the face it was built from.
 		drawn.measure = measure;
+		// The face that measure is set in, which keys the widths Arrange keeps (`_captionWidth`).
+		drawn.captionFont = font;
 		this._paintCaptionZoom(this._surface);
 		const painted = new Map();
 		for (const [id, shape] of drawn.shapes) {
@@ -4339,6 +4345,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// The simulation and its frames are the session's (relmap/relmap-forces.js); this window paints.
 		this._forces = new ForcesSession(graph, boardMetricsOf(graph), {
 			pull: getPull(),
+			// So two people are never drawn closer than the words on their line need.
+			captionPx: edge => this._captionWidth(edge),
+			// Laid out in what the window shows: the people and lines Arrange moves stay on screen.
+			view: this._forcesView(),
 			// Asked once as the forces start, not every frame.
 			still: prefersReducedMotion(),
 			host: () => hostWindow(this._root),
@@ -4364,6 +4374,78 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	_forcesSource(doc) {
 		return withSpots(readGraph(doc), [...(this._landingNudge ?? [])]);
+	}
+
+	/**
+	 * What the window shows of the board, `{left, top, right, bottom}` in the board's own pixels at 1:1,
+	 * for Arrange to lay the web out in (relmap-forces.js `setView`); null with no surface measured yet.
+	 * The surface's offset is the board's corner in the window, so a window pixel is a board pixel
+	 * `(at - offset) / scale`.
+	 *
+	 * ⚠ LESS THE STRIP UNDER THE ARRANGE BAR, which floats over the top of the board: a face settled
+	 * there would sit behind the Pull dial and Keep. Read off the bar where it is laid out; where it is
+	 * not yet (asked as Arrange starts, before the bar is shown), the strip it will take.
+	 */
+	_forcesView() {
+		const surface = this._surface;
+		const scale = Number(surface?.scale);
+		const { width, height } = surface?.viewSize ?? {};
+		if (!(scale > 0) || !(width > 0) || !(height > 0)) return null;
+		const { x, y } = surface.offset;
+		const bar = this._root?.querySelector?.(".stonetop-relmap-forcebar");
+		const below = Number(bar?.offsetTop) + Number(bar?.offsetHeight);
+		const top = Math.min(height / 2, below > 0 ? below : FORCES_BAR_CLEAR_PX);
+		return {
+			left: (0 - x) / scale,
+			top: (top - y) / scale,
+			right: (width - x) / scale,
+			bottom: (height - y) / scale,
+		};
+	}
+
+	/**
+	 * The board panned, zoomed or resized under the window (the surface's `onChange`): the held caption
+	 * sized to the scale, and the bars carried with the board.
+	 *
+	 * ⚠ AND ARRANGE IS NOT TOLD. Its web is laid out in the view the window showed when it was pressed
+	 * (`_startForces`), and that view stays its own until it stops. Told every pan once the board came to
+	 * rest, the whole web set off for the new view: a reader dragging the board to look at the far side of
+	 * it watched everybody rearrange instead (user, 2026-12-20).
+	 */
+	_viewMoved(surface) {
+		this._paintCaptionZoom(surface);
+		for (const bar of this._bars) bar.place();
+	}
+
+	/**
+	 * How wide one line's WHOLE caption paints, in board pixels, for Arrange to keep its two people far
+	 * enough apart to show it. Measured with the board's own caption measurer, at the size that line is
+	 * set in (as `edgeShapes` works out `capPx`: zero is the sheet's plain size); null where nothing has
+	 * been measured yet, and the forces estimate it instead.
+	 *
+	 * KEPT, BY FACE, SIZE AND WORDS. The forces ask this of every captioned line each time the board is
+	 * repainted under them, and a caption's width only changes when its words, its size or the face do:
+	 * so each is measured once, and asked again only once one of those has changed. Not while the face
+	 * is still on its way (`_awaitingFonts`): a width measured in the stand-in face would outlive it.
+	 */
+	_captionWidth(edge) {
+		const drawn = this._drawn;
+		const said = edge?.label;
+		if (!drawn?.measure || typeof said !== "string" || !said) return null;
+		const word = Number(drawn.scales?.word) > 0 ? drawn.scales.word : 1;
+		const px = Number(edge.size) > 0 ? edge.size * word : 0;
+		const key = `${drawn.captionFont ?? ""}|${px}|${said}`;
+		const widths = (this._captionWidths ??= new Map());
+		const known = widths.get(key);
+		if (known !== undefined) return known;
+		const wide = Number(drawn.measure(said, px));
+		if (!(wide > 0)) return null;
+		if (!this._awaitingFonts) {
+			// Bounded, for a board left open all evening while its captions are rewritten.
+			if (widths.size >= CAPTION_WIDTHS_MAX) widths.clear();
+			widths.set(key, wide);
+		}
+		return wide;
 	}
 
 	/**
@@ -4531,6 +4613,11 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._paintPull(next);
 		if (next === was) return;
 		this._announce(pullNowWords(next));
+		// AND INTO WHAT THE WINDOW SHOWS NOW. A pan leaves the web alone (`_viewMoved`), so a Pull pressed
+		// is the reader's way to lay it out again where they have since panned to (user, 2026-12-20).
+		// Nothing measured yet keeps the view it has: null would tell the forces to keep to no view.
+		const view = this._forces ? this._forcesView() : null;
+		if (view) this._forces.setView(view);
 		this._forces?.setPull(next);
 	}
 
