@@ -116,8 +116,12 @@ export function cropOfPicture(box, scale, picture) {
  * @param {number} p.width  its width in pixels.
  * @param {number} p.height  its height.
  * @param {(dialog: object) => void} [p.onOpen]  told the dialog once it is on screen.
- * @returns {Promise<{x: number, y: number, width: number, height: number}|null>}  the crop in the
- *   picture's pixels, or null for nothing to be saved (Cancel, or the dialog closed).
+ * @returns {Promise<{x: number, y: number, width: number, height: number, image: HTMLImageElement|null}|null>}
+ *   the crop in the picture's pixels, or null for nothing to be saved (Cancel, or the dialog closed).
+ *   `image` is the picture loaded while the dialog was up, for the crop to be cut from
+ *   (board-picture.js `cropPictureBlob`) rather than the PNG loaded and decoded a second time. It is
+ *   `content`'s own image, which core never puts on screen (it copies the markup), so it is the MAIN
+ *   window's, wherever the dialog opened.
  */
 export async function askPictureCrop({ blob, width, height, onOpen = null }) {
 	const picture = { width, height };
@@ -176,7 +180,8 @@ export async function askPictureCrop({ blob, width, height, onOpen = null }) {
 				{ action: "cancel", label: localize("stonetop.relmap.window.pictureCropCancel") },
 			],
 		});
-		return answer && typeof answer === "object" ? answer : null;
+		if (!answer || typeof answer !== "object") return null;
+		return { ...answer, image: content.querySelector?.(".stonetop-relmap-crop-img") ?? null };
 	}
 	finally {
 		globalThis.URL.revokeObjectURL(address);

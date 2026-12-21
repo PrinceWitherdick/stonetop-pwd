@@ -2,8 +2,47 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
 	FETCH_TIMEOUT_MS, PICTURE_DROPS, PICTURE_HIDES, PICTURE_MARKS, PICTURE_PAD, PICTURE_RATIO, PictureError,
-	cleanForXml, familiesInUse, fontFaceCss, orGiveUp, pictureFileName, pictureFrame, pictureRatio, xmlSafe,
+	cleanForXml, cropPictureBlob, familiesInUse, fontFaceCss, orGiveUp, pictureFileName, pictureFrame, pictureRatio, xmlSafe,
 } from "../../module/utils/board-picture.js";
+
+// 2026-12-21: the crop dialog already loaded the picture, and the crop loaded and decoded the PNG again.
+// It is cut from the dialog's image now, where that image is the whole picture and has loaded.
+describe("a crop cut from the picture the crop dialog loaded", () => {
+	function canvasDocument() {
+		const drawn = [];
+		const doc = {
+			createElement: () => ({
+				getContext: () => ({ drawImage: (...args) => drawn.push(args) }),
+				toBlob: resolve => resolve("cut png"),
+			}),
+			defaultView: { URL: { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() } },
+		};
+		return { doc, drawn };
+	}
+	const PICTURE = { width: 400, height: 300 };
+	const CROP = { x: 10, y: 20, width: 100, height: 50 };
+
+	it("draws from the image it is handed, and loads nothing again", async () => {
+		const { doc, drawn } = canvasDocument();
+		const image = { complete: true, naturalWidth: 400, naturalHeight: 300 };
+		expect(await cropPictureBlob("png", { ...CROP, image }, PICTURE, doc)).toBe("cut png");
+		expect(drawn).toEqual([[image, 10, 20, 100, 50, 0, 0, 100, 50]]);
+		expect(doc.defaultView.URL.createObjectURL).not.toHaveBeenCalled();
+	});
+
+	it("loads the PNG itself where that image is not the whole picture, or has not loaded", async () => {
+		for (const image of [
+			{ complete: false, naturalWidth: 400, naturalHeight: 300 },
+			{ complete: true, naturalWidth: 200, naturalHeight: 150 },
+		]) {
+			const { doc } = canvasDocument();
+			const made = { decode: () => Promise.resolve() };
+			doc.createElement = tag => (tag === "img" ? made : { getContext: () => ({ drawImage: () => {} }), toBlob: r => r("png again") });
+			expect(await cropPictureBlob("png", { ...CROP, image }, PICTURE, doc)).toBe("png again");
+			expect(doc.defaultView.URL.createObjectURL).toHaveBeenCalled();
+		}
+	});
+});
 
 describe("the frame a picture of the board is cropped to", () => {
 	it("is the box round every mark, with paper round it", () => {

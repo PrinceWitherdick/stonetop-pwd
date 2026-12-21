@@ -154,7 +154,7 @@ describe("asking where to crop", () => {
 
 	it("answers the crop chosen, and nothing for Cancel or a closed dialog", async () => {
 		answer = { x: 1, y: 2, width: 3, height: 4 };
-		await expect(ask()).resolves.toEqual(answer);
+		await expect(ask()).resolves.toMatchObject(answer);
 		answer = "cancel";
 		await expect(ask()).resolves.toBeNull();
 		answer = null;
