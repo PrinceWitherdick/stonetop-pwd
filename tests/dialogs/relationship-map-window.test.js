@@ -88,8 +88,10 @@ const { PICKED_ASIDE } = await import("../../module/dialogs/PersonPickerDialog.j
 const { dropNodePatch, edgePatch, nodePatch } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_SEAT_MIN } = await import("../../module/relmap/relmap-store.js");
 const { RELMAP_REACH_MAX, RELMAP_REACH_MIN } = await import("../../module/utils/relmap-geometry.js");
-const { RELMAP_BOARD_ASPECT, RELMAP_HEAD_PX, curveWithGap, edgeLabelAnchor } =
+const { RELMAP_BOARD_ASPECT, RELMAP_HEAD_PX, edgeLabelAnchor, gapCuts, gapPath } =
 	await import("../../module/utils/relmap-geometry.js");
+/** A line as the board's SVG paints it: its gap cut (`gapCuts`) and written as a `d` (`gapPath`). */
+const curveWithGap = (curve, spec) => gapPath(curve, gapCuts(curve, spec));
 const { SEAT_STEP } = await import("../../module/utils/relmap-drag.js");
 const { makeSomeone } = await import("../../module/dialogs/add-someone.js");
 
@@ -5241,6 +5243,7 @@ describe("how heavily this reader wants the board drawn", () => {
 		made.root.style = {
 			props: {},
 			setProperty(name, value) { this.props[name] = value; },
+			getPropertyValue(name) { return this.props[name] ?? ""; },
 			removeProperty(name) { delete this.props[name]; },
 		};
 		return made;
@@ -5349,6 +5352,33 @@ describe("how heavily this reader wants the board drawn", () => {
 		stored[RELMAP_WEIGHT_SETTING] = { ...stored[RELMAP_WEIGHT_SETTING], head: RELMAP_WEIGHT_BASE };
 		await app.followWeights();
 		expect(repaint).toHaveBeenCalledTimes(2);
+	});
+
+	// ⚠ AND THE PRESS IS DONE ONLY ONCE THAT REDRAW IS. The hook's redraw is the one that runs, so the
+	// press's own ask finds the root already at the new weights; returning there at once left
+	// `await _stepWeight` resolved on a board still drawn at the old ones.
+	it("waits for the hook's redraw before a press is done", async () => {
+		const { app } = dialled();
+		const set = globalThis.game.settings.set;
+		globalThis.game.settings.set = (ns, key, value) => {
+			const written = set(ns, key, value);
+			app.followWeights();
+			return written;
+		};
+		let finish;
+		let drawn = false;
+		vi.spyOn(app, "_repaintBoard").mockImplementation(() => new Promise(resolve => {
+			finish = () => { drawn = true; resolve(); };
+		}));
+		const pressed = press(app, "head", 1);
+		let done = false;
+		pressed.then(() => { done = true; });
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(done).toBe(false);
+		finish();
+		await pressed;
+		expect(drawn).toBe(true);
 	});
 
 	// ⚠ THE SIZE A CAPTION IS MEASURED AT IS THE SIZE IT IS PAINTED IN, and those are two different

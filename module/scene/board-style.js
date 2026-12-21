@@ -13,7 +13,7 @@
 import { RELMAP_HEAD_PX } from "../utils/relmap-geometry.js";
 import { RELMAP_INKS } from "../relmap/relmap-store.js";
 import { boardGrounds, parseColourAlpha } from "../relmap/relmap-ink.js";
-import { RELMAP_WEIGHTS, boardRootStyle, weightScales } from "../relmap/relmap-weights.js";
+import { RELMAP_WEIGHTS, boardRootStyle } from "../relmap/relmap-weights.js";
 import { PALETTE_CLASSES } from "../utils/palette.js";
 
 /**
@@ -119,14 +119,14 @@ export function boardLookClasses(root = globalThis.document?.documentElement ?? 
  * Read the board's look off the stylesheet, for one reader.
  *
  * @param {Document} doc  the document whose stylesheet the module's CSS is in.
- * @param {object} [opts]
- * @param {object} [opts.scales]  the reader's weights (`weightScales`).
- * @param {string[]} [opts.classes]  the window's root classes, palette included (`boardLookClasses`).
+ * @param {object} opts
+ * @param {object} opts.scales  the reader's weights (`weightScales`).
+ * @param {string[]} opts.classes  the window's root classes, palette included (`boardLookClasses`), as
+ *        `styleKey` was given them, so the look read is the one cached under that key.
  * @returns {object|null}  null where there is no document to ask.
  */
-export function readBoardStyle(doc = globalThis.document, {
-	scales = weightScales(), classes = boardLookClasses(doc?.documentElement),
-} = {}) {
+export function readBoardStyle(doc, { scales, classes } = {}) {
+	// The `= {}` is for the null below: with no document there is nothing to read, options or not.
 	if (!doc?.createElement || !doc.defaultView?.getComputedStyle) return null;
 	const view = doc.defaultView;
 	const root = doc.createElement("div");
@@ -416,6 +416,6 @@ function glyphOf(view, el) {
 }
 
 /** A cache key for everything that changes what `readBoardStyle` would read. */
-export function styleKey(classes = boardLookClasses(), scales = weightScales()) {
+export function styleKey(classes, scales) {
 	return `${classes.join(" ")}|${RELMAP_WEIGHTS.map(key => scales[key]).join(",")}`;
 }

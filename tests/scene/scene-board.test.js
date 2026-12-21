@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeGraph } from "../../module/relmap/relmap-store.js";
-import { boardMetrics, curveWithGap, edgeCurve, gapCuts, gapPath, gapRuns } from "../../module/utils/relmap-geometry.js";
+import { boardMetrics, edgeCurve, gapCuts, gapPath, gapRuns } from "../../module/utils/relmap-geometry.js";
 import { boardPlan, litLines, planChange, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
 import { cssColour, cssDashes, cssPx } from "../../module/scene/board-style.js";
 import {
@@ -32,7 +32,6 @@ describe("a line's painted pieces, as numbers and as a path", () => {
 		const inRuns = gapRuns(curve, cuts).flatMap(run => [run.from, run.control, run.to]).flatMap(p => [p.left, p.top]);
 		expect(inRuns).toHaveLength(inPath.length);
 		inRuns.forEach((value, i) => expect(value).toBeCloseTo(inPath[i], 1));
-		expect(curveWithGap(curve, { t: 0.5, span: 10, boardWidthPx: 1200 })).toBe(gapPath(curve, cuts));
 	});
 
 	it("is nothing where there is no curve", () => {

@@ -1838,7 +1838,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 *
 	 * WHY THERE IS A SECOND PASS OVER MARKUP THAT WAS JUST BUILT. Three things about a caption are
 	 * its own width and nothing else: the words it can hold at all, how far along its line the words
-	 * reach, and the hole cut in the stroke for them to sit in (`curveWithGap`). Until this window
+	 * reach, and the hole cut in the stroke for them to sit in (`gapCuts`). Until this window
 	 * opened, that width was a character count times a
 	 * constant. The estimate errs large on purpose -- it is what keeps the spreader from packing
 	 * two captions that turn out to touch -- and on this face at this size it errs large by about
@@ -5104,41 +5104,46 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 *
 	 * SAID BEFORE THE BOARD CHANGES UNDER IT, as every other announcement in this window is: a
 	 * message posted after a repaint can land on markup that has already been thrown away.
+	 *
+	 * ONE PAINT PATH, `followWeights`, for this window's own press and everybody else's. Core fires
+	 * `clientSettingChanged` synchronously inside the write, so in a live game this window has already
+	 * begun its redraw when `stepWeight` returns (its markup goes in only after the redraw's awaits, so
+	 * the announcement still comes first), and the call below finds it drawn at the new weights and
+	 * waits on that redraw (`_weightRepaint`), so a press is done only once its board is. It draws
+	 * the board itself for a host that does not fire the hook.
 	 */
 	async _stepWeight(button) {
-		// ⚠ THE WRITE CALLS `followWeights` ON THIS WINDOW BEFORE IT RETURNS: core fires
-		// `clientSettingChanged` synchronously inside `settings.set`. This window paints and redraws
-		// itself just below, so it sits that call out rather than redraw the board twice.
-		let stepped;
-		this._steppingWeight = true;
-		try {
-			stepped = stepWeight(button);
-		} finally {
-			this._steppingWeight = false;
-		}
+		const stepped = stepWeight(button);
 		if (!stepped) return;
 		const { key, was, next } = stepped;
 		if (next[key] === was[key]) return;
 		this._announce(weightNowWords(key, next[key]));
-		this._paintWeights(next);
-		await this._repaintBoard();
+		await this.followWeights(next);
 	}
 
 	/**
-	 * The weights changed somewhere else in this browser: another map window, or the Scene's Map tools.
-	 * Painted and redrawn here only where this window is not already drawn at them. The window whose
-	 * own dial made the change is skipped: the hook fires inside its write, and `_stepWeight` paints
-	 * and redraws it once the write returns.
+	 * The weights changed in this browser: from this window's own dials (`_stepWeight`), another map
+	 * window's, or the Scene's Map tools. Painted and redrawn here only where this window is not
+	 * already drawn at them, so the hook and `_stepWeight` asking both redraw it once.
+	 *
+	 * ⚠ A SECOND ASK WHILE THE FIRST IS STILL DRAWING WAITS ON IT rather than returning at once: the
+	 * root already says the new weights before the board does, and a caller that awaited this would
+	 * otherwise go on to read a board still drawn at the old ones.
 	 */
 	async followWeights(weights = getWeights()) {
-		if (this._steppingWeight) return;
 		const root = this._root;
 		if (!root?.style) return;
 		const scales = weightScales(weights);
 		const current = RELMAP_WEIGHTS.every(key => root.style.getPropertyValue(`--relmap-${key}-scale`) === String(scales[key]));
-		if (current) return;
+		if (current) return this._weightRepaint;
 		this._paintWeights(weights);
-		await this._repaintBoard();
+		const repaint = this._repaintBoard();
+		this._weightRepaint = repaint;
+		try {
+			await repaint;
+		} finally {
+			if (this._weightRepaint === repaint) this._weightRepaint = null;
+		}
 	}
 
 	/**
@@ -5460,7 +5465,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * Heal the holes in the strokes when there is no caption to sit in them.
 	 *
 	 * Every line is drawn BROKEN, with a length of it cut out exactly where its caption goes
-	 * (`curveWithGap`), because the words sit in the line rather than over it. Take the words away —
+	 * (`gapCuts`), because the words sit in the line rather than over it. Take the words away —
 	 * which only the reader turning the captions off does — and what is left is a web of lines with
 	 * conspicuous breaks in them for nothing, which reads as a broken diagram rather than a quiet
 	 * one.
@@ -6026,7 +6031,7 @@ function captionMeasurer(parts) {
 	// It used to come off whichever caption the index happened to hold first, and that was wrong in
 	// three places at once now that a line can carry a size of its own: one line set in thirty-two
 	// made `measure(text, 0)` answer for thirty-two, so every ORDINARY caption on the board was cut
-	// to about half the words that fit it, `curveWithGap` opened a hole twice the width the words
+	// to about half the words that fit it, `gapCuts` opened a hole twice the width the words
 	// needed, and `captionPx` -- the size `_paintCaptionZoom` asks about -- said the board was
 	// showing writing twice as big as it is.
 	//

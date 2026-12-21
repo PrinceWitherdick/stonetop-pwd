@@ -23,7 +23,7 @@ import {
 import { readGraph } from "./relmap-doc.js";
 import { seatPatch } from "./relmap-dead.js";
 import { luminance, normalizeHex, parseColour } from "./relmap-ink.js";
-import { chipElsewhere, chipLibrary, chipWearPatch, spreadChip } from "./relmap-chips.js";
+import { chipElsewhere, chipLibrary, chipWearPatch, spreadChips } from "./relmap-chips.js";
 import { labelItalicFor, penFor, rememberPen } from "./relmap-pen.js";
 import { getLastSize, rememberSize } from "./relmap-size.js";
 
@@ -415,7 +415,7 @@ export function personSave(graph, id, change) {
 async function afterPersonSave(entry, doc, change, spread) {
 	// Not awaited, as the line pen is not: it rides alongside the write the reader is looking at.
 	if ("italic" in (change?.fields ?? {})) rememberPen(entry, { italic: change.fields.italic });
-	for (const [chipId, def] of spread ?? []) await spreadChip(chipId, def, { doc });
+	await spreadChips(spread, { doc });
 }
 
 /**

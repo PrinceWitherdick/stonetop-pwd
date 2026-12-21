@@ -19,6 +19,7 @@
 // table goes to, and this window must not hold on to one.
 
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
+import { openOrFocus } from "../utils/open-or-focus.js";
 import { localize } from "../utils/i18n.js";
 import { historyFor } from "../relmap/relmap-history.js";
 import {
@@ -30,6 +31,8 @@ const TEMPLATE = "systems/stonetop-pwd/templates/dialogs/scene-tools.hbs";
 
 /** The window, while one is open. There is only ever one: it is about the Scene that is up. */
 let open = null;
+
+const WINDOW_ID = "stonetop-relmap-scene-tools";
 
 export class SceneToolsWindow extends StonetopDialog {
 	/**
@@ -45,7 +48,7 @@ export class SceneToolsWindow extends StonetopDialog {
 
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {
-			id: "stonetop-relmap-scene-tools",
+			id: WINDOW_ID,
 			// This system's window, as the map's is (`stonetop`, `stonetop-relmap-app`), so the footer's
 			// dials and presses here wear the rules they wear there.
 			classes: ["stonetop", "stonetop-relmap-app", "stonetop-relmap-scene-tools-app"],
@@ -240,11 +243,12 @@ export class SceneToolsWindow extends StonetopDialog {
  */
 export function toggleSceneTools(layer) {
 	if (open?.rendered) { open.close(); return null; }
-	// Still opening from the last press: that one is the window, not a second one beside it.
-	const states = open?.constructor?.RENDER_STATES;
-	if (open && states && open._state === states.RENDERING) return open;
-	open = new SceneToolsWindow({ layer });
-	open.render(true);
+	// Still opening from the last press: that one is the window, not a second one beside it (`openOrFocus`).
+	open = openOrFocus(WINDOW_ID, () => {
+		const app = new SceneToolsWindow({ layer });
+		app.render(true);
+		return app;
+	});
 	return open;
 }
 

@@ -330,7 +330,7 @@ export function readSrc(src) {
  * OVERRULING it on one line: they dragged the words along the stroke, and there the words stay.
  *
  * A SHARE OF THE CURVE'S PARAMETER, which is what every placer in the geometry already takes
- * (`edgeLabelAnchor`, `curveWithGap`), so a stored seat goes straight in where the spreader's own
+ * (`edgeLabelAnchor`, `gapCuts`), so a stored seat goes straight in where the spreader's own
  * stop would have gone and nothing downstream learns a second vocabulary for the same number.
  *
  * ⚠ AND IT IS HELD OFF THE VERY ENDS. Both ends of a line run under the portraits it joins, and a

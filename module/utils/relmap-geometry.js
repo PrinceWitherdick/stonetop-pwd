@@ -235,7 +235,7 @@ export const round = n => Number(Number(n).toFixed(RELMAP_PRECISION));
  * SHARED BECAUSE THE `Number(null) === 0` TRAP HAS BITTEN FOUR TIMES IN THIS ONE FEATURE, and
  * every time it reads "nowhere in particular" as one particular END. `clampPct` above records the
  * first; the ratings import's own band reader the second, in a module since deleted;
- * `edgeLabelAnchor` parked a caption on a portrait's rim; and `curveWithGap` cut the gap for it in
+ * `edgeLabelAnchor` parked a caption on a portrait's rim; and `gapCuts` cut the gap for it in
  * the wrong place. Two callers spelling this out is two chances to spell it differently, so it is
  * spelt once.
  */
@@ -1352,7 +1352,7 @@ export function bandPath({ from, to, aspect = RELMAP_BOARD_ASPECT, r = nodeRadiu
  * else: on a busy board a chip is slid along its OWN line to find clear air, never off it, because
  * a label that has left its line is a label about some other line.
  *
- * IT SITS ON THE STROKE, not beside it, because the stroke gets out of its way: `curveWithGap`
+ * IT SITS ON THE STROKE, not beside it, because the stroke gets out of its way: `gapCuts`
  * below cuts a length out of the line exactly where the caption goes, so the words sit IN the line
  * rather than on top of it. That is why there is no perpendicular offset here to keep in step with
  * the stylesheet.
@@ -1374,7 +1374,7 @@ export function bandPath({ from, to, aspect = RELMAP_BOARD_ASPECT, r = nodeRadiu
  *
  * THE WINDOW SLIDES RATHER THAN SHRINKS where the words are longer than the line, so the chord
  * stays the length of the caption and the caption stays centred on the words it is. That case is
- * also the one `curveWithGap` refuses to cut a hole for (`GAP_MIN_STUB`), so a slid caption is
+ * also the one `gapCuts` refuses to cut a hole for (`GAP_MIN_STUB`), so a slid caption is
  * never a caption sitting away from a hole cut somewhere else.
  */
 export function edgeLabelAnchor(curve, aspect = RELMAP_BOARD_ASPECT, t = 0.5, span = 0) {
@@ -1468,7 +1468,7 @@ export function seatAlong(curve, point, aspect = RELMAP_BOARD_ASPECT) {
  * middle goes, and how far it is turned over. Both in FLAT space, which is the space an angle
  * means anything in.
  *
- * MEASURED ALONG THE CURVE and not across it, for the reason `curveWithGap` gives: the words are
+ * MEASURED ALONG THE CURVE and not across it, for the reason `gapCuts` gives: the words are
  * as long as they are, and the stretch of a bowed line they cover is longer than the straight run
  * between its ends. The same arc table serves both, so the chord and the hole cut for it are the
  * same stretch of the same line by construction.
@@ -1559,7 +1559,7 @@ const GAP_MIN_STUB = 0.1;
 /**
  * Which of a curve's two ends wear an arrowhead, given which way the link is meant to be read.
  *
- * ⚠ ONE ANSWER, TWO READERS. `edgeArrowheads` places the heads and `curveWithGap` cuts the stroke
+ * ⚠ ONE ANSWER, TWO READERS. `edgeArrowheads` places the heads and `gapCuts` cuts the stroke
  * back from underneath them, and the moment those two disagree about which end has a head on it,
  * one line on the board is drawn short of nothing at all and another pokes out of its own point.
  */
@@ -1590,7 +1590,11 @@ function subPath(curve, a, b) {
 
 /**
  * THE LINE AS IT IS PAINTED: a length taken out of the middle for its caption to sit in, and short
- * of either end that wears an arrowhead.
+ * of either end that wears an arrowhead. Answered as the stretches of the curve's parameter it is
+ * painted along: one `[from, to]` pair or two, or null for the curve whole and untouched (no head, no
+ * caption). Kept apart from the `d` so a renderer that draws curves itself (the Scene's canvas) takes
+ * the pieces as numbers rather than parsing them back out of a path string. Read with `gapPath` (the
+ * board's SVG) or `gapRuns`.
  *
  * ⚠ NOT WHAT A CLICK LANDS ON. The invisible target keeps `curve.d`, the whole run end to end: it
  * is not drawn, so it has no caption to make room for and no head to stop under, and giving it
@@ -1609,20 +1613,8 @@ function subPath(curve, a, b) {
  * @param {number} spec.headPx  how big those heads are drawn, which is how far back the stroke has
  *        to stop. `RELMAP_HEAD_PX` unless this reader has asked for heavier ones; see
  *        relmap/relmap-weights.js.
- * @returns {string}  a `d` of one run or two. Unbroken whenever breaking it would leave less line
- *          than caption.
- */
-export function curveWithGap(curve, spec = {}) {
-	return gapPath(curve, gapCuts(curve, spec));
-}
-
-/**
- * The same line as `curveWithGap`, as the stretches of the curve's parameter it is painted along: one
- * `[from, to]` pair or two, or null for the curve whole and untouched (no head, no caption). Kept apart
- * from the `d` so a renderer that draws curves itself (the Scene's canvas) takes the pieces as numbers
- * rather than parsing them back out of a path string. Read with `gapPath` or `gapRuns`.
- *
- * @returns {Array<[number, number]>|null}  empty where there is no curve at all.
+ * @returns {Array<[number, number]>|null}  empty where there is no curve at all. Unbroken whenever
+ *          breaking it would leave less line than caption.
  */
 export function gapCuts(curve, {
 	t, span = 0, boardWidthPx = RELMAP_BOARD_WIDTH, aspect = RELMAP_BOARD_ASPECT, dir = "none",
@@ -1701,7 +1693,7 @@ export function gapRuns(curve, cuts) {
 // a chord. See the board partial, which says the same thing from the markup's side.
 //
 // WHAT SURVIVED, and what the rest of this section is for: the caption still sits IN its stroke,
-// in a hole cut for exactly the width of the words (`curveWithGap`), and cutting that hole means
+// in a hole cut for exactly the width of the words (`gapCuts`), and cutting that hole means
 // measuring LENGTH along a quadratic -- which its parameter is not. That is what the arc table
 // below is. Nothing here bends any type.
 
@@ -1781,7 +1773,7 @@ function arcTable(a, b, c) {
 /**
  * That table for one curve, built at most once and kept ON the curve.
  *
- * KEPT ON THE CURVE because `curveWithGap` walks it on every repaint, and on every pointer frame
+ * KEPT ON THE CURVE because `gapCuts` walks it on every repaint, and on every pointer frame
  * of a live drag. `edgeCurve` builds each curve once and nothing mutates it afterwards, so the
  * table is as good as the curve is.
  *
@@ -1831,7 +1823,7 @@ export function edgeArrowheads(
 	// two ends, used as a place on the curve, is the right distance only on a straight line: on a bowed
 	// one the same share of the parameter is a longer stretch of line, so the head sat further back than
 	// its tip reaches and the point stopped a few pixels short of the face it was aimed at. Measured the
-	// way `curveWithGap` measures the room it leaves for the head, so the two agree about where it ends.
+	// way `gapCuts` measures the room it leaves for the head, so the two agree about where it ends.
 	const arc = arcOf(curve, ratio);
 	const total = arc.total > 0 ? arc.total : len;
 	const stepBack = Math.min(reach, total * HEAD_BACKOFF_SHARE);
