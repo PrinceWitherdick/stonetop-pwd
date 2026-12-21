@@ -127,8 +127,15 @@ export function chipsFrom(gearTags, reminders) {
 		const gloss = GEAR_TERMS[tag] ?? "";
 		return { ...chip, tooltip: gloss ? `${chipLine(chip)}: ${gloss}` : chipLine(chip) };
 	});
-	const notes = normalizeReminders(reminders).map(label => ({ kind: "note", label, tooltip: label }));
+	const notes = normalizeReminders(reminders).map(label => ({ kind: "note", label, tooltip: label, lowercase: isAllLowercase(label) }));
 	return [...gear, ...notes];
+}
+
+/** Words with letters, all lowercase and no figures ("hates the dark"): their middle is the x-height,
+ *  not the capitals, so the chip trims them to it (reminder-chips.hbs, .stonetop-reminder-chip--lowercase).
+ *  A gear tag never is: gearTagLabel capitalizes it. */
+function isAllLowercase(label) {
+	return /\p{Ll}/u.test(label) && !/\d/.test(label) && label === label.toLowerCase();
 }
 
 /** One chip as a line of text: "Cumbersome (Hauberk)", as the chip itself reads. The roll card, the

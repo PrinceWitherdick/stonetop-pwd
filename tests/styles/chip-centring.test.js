@@ -218,6 +218,14 @@ describe("lowercase chips trim to their x-height", () => {
 		expect(declared(body, "display")).toBe("inline-block");
 	});
 
+	it("a reminder chip typed all in lowercase trims its label to ex", () => {
+		const body = declarations(MAIN, ".stonetop-reminder-chip--lowercase > .stonetop-reminder-chip-text");
+		expect(body).toMatch(/text-box:\s*trim-both ex alphabetic/);
+		expect(declared(body, "padding-top")).toBe("var(--st-trim-ex-top)");
+		expect(declared(body, "padding-bottom")).toBe("var(--st-trim-ex-bottom)");
+		expect(readRepo("templates/actor/partials/reminder-chips.hbs")).toContain("{{#if c.lowercase}} stonetop-reminder-chip--lowercase{{/if}}");
+	});
+
 	it("the exceptional toggle's label trims to ex like the tags beside it", () => {
 		const body = declarations(MAIN, ".stonetop-follower-tag.stonetop-exceptional-toggle > .stonetop-chip-text");
 		expect(body).toMatch(/text-box:\s*trim-both ex alphabetic/);
@@ -354,6 +362,15 @@ describe("chips with an icon or a count trim their label element", () => {
 		expect(declared(row, "gap")).toBeTruthy();
 		expect(declared(declarations(MAIN, ".stonetop-reminder-chip"), "margin")).toBe("0");
 		expect(declared(declarations(MAIN, ".stonetop-reminder-chip-slot"), "margin")).toBe("0");
+	});
+
+	// A hand lift for the lowercase body's weight put the capitals 0.7-1.3px high; the trim alone keeps
+	// them within 0.7px. The label centres on its capitals and nothing else.
+	it("lifts no reminder chip label off the shared cap centring", () => {
+		const body = declarations(MAIN, ".stonetop-reminder-chip-text");
+		expect(declared(body, "top")).toBeNull();
+		expect(declared(body, "position")).toBeNull();
+		expect(declared(body, "transform")).toBeNull();
 	});
 
 	// The character header runs the chips on after the appearance line's last word (measured 10-20 with the

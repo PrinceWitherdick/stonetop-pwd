@@ -514,7 +514,9 @@ Centring is not optional and not done by eye (`tests/styles/chip-centring.test.j
   **`<span class="stonetop-chip-text">`** (which takes the trim), and its icon is sized
   `round(1em, 1px)`.
 - A chip whose words are **lowercase by convention** (follower tags) trims to `ex` and pads with
-  `--st-trim-ex-top` / `-bottom`.
+  `--st-trim-ex-top` / `-bottom`. A chip showing **typed** words decides in code: a reminder typed
+  all in lowercase gets `stonetop-reminder-chip--lowercase` (`gear-reminders.js#chipsFrom`), which
+  trims its label to `ex`.
 - A label whose box is **whole pixels from its edge to its words** (px border and padding, and a
   line height rounded with `round(…, 1px)`) pads with **`--st-trim-snap-top` / `-bottom`** instead.
   They round the baseline to a whole pixel below the label's top, so the words move with the box

@@ -14195,13 +14195,10 @@ button.stonetop-preparation-chip:focus-visible {
 
 .stonetop-reminder-chip i { font-size: 0.9em; font-size: round(0.9em, 1px); opacity: 0.8; }
 
-/* Lifted 0.05em off the shared cap centring. These labels are mixed case ("Owes Barrow a favour"),
-   so most of their ink is the lowercase body under the cap band's middle: centred on its capitals,
-   the label's weight sat 1-1.6px low in all three sheet faces (pixel scan, UI 16-20px). `top`, not
-   padding, so the ink moves and the chip does not. */
+/* Centred on its capitals by the shared trim alone, with no lift of its own. A 0.05em lift for the
+   lowercase body's weight put the capitals 0.7-1.3px high (UI 14-20px); without it they sit within
+   0.7px (text-centring probe, UI 13-22px). Guarded in chip-centring.test.js. */
 .stonetop-reminder-chip-text {
-	position: relative;
-	top: -0.05em;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -14790,6 +14787,17 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 	text-box: trim-both cap alphabetic;
 	padding-top: var(--st-trim-top);
 	padding-bottom: var(--st-trim-bottom);
+}
+
+/* Labels in lowercase words, which have no capitals to centre on, trim to ex instead, height kept:
+   the follower panel's Exceptional toggle, and a reminder typed all in lowercase ("hates the dark",
+   flagged by gear-reminders.js#chipsFrom), whose x-height sat 0.8-1.6px low cap-trimmed (UI 14-20px).
+   Guarded in chip-centring.test.js. */
+.stonetop-follower-tag.stonetop-exceptional-toggle > .stonetop-chip-text,
+.stonetop-reminder-chip--lowercase > .stonetop-reminder-chip-text {
+	text-box: trim-both ex alphabetic;
+	padding-top: var(--st-trim-ex-top);
+	padding-bottom: var(--st-trim-ex-bottom);
 }
 
 /* Chip icons at a WHOLE-PIXEL size. Font Awesome's ascent and descent are rounded to whole pixels
@@ -31481,12 +31489,8 @@ details.stonetop-follower-details-fold.stonetop-crew-collapsible {
 	padding: 1px 8px;
 	text-box: none;
 }
-/* Its label is lowercase like the tags beside it, so it trims to its x-height as they do. */
-.stonetop-follower-tag.stonetop-exceptional-toggle > .stonetop-chip-text {
-	text-box: trim-both ex alphabetic;
-	padding-top: var(--st-trim-ex-top);
-	padding-bottom: var(--st-trim-ex-bottom);
-}
+/* Its label is lowercase like the tags beside it, so it trims to its x-height as they do: the
+   shared ex trim, beside the cap trim (search "trim-both ex alphabetic"). */
 .stonetop-exceptional-toggle:hover { opacity: 1; }
 .stonetop-follower-tag.stonetop-exceptional-toggle.is-selected {
 	opacity: 1;

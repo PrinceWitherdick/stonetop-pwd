@@ -83,6 +83,11 @@ describe("reminder chips", () => {
 		expect(chips[1]).toMatchObject({ kind: "note", label: "Reeks of smoke" });
 	});
 
+	it("flags a reminder typed all in lowercase, so its chip centres on the x-height", () => {
+		const chips = chipsFrom([{ tag: "warm", items: ["Cloak"] }], ["hates the dark", "Owes Gwen", "owes 2 coin", "!!"]);
+		expect(chips.map(c => c.lowercase ?? false)).toEqual([false, true, false, false, false]);
+	});
+
 	it("a tag the glossary does not define gets the gear's names alone", () => {
 		expect(chipsFrom([{ tag: "clumsy", items: ["Robes"] }], [])[0].tooltip).toBe("Clumsy (Robes)");
 	});
