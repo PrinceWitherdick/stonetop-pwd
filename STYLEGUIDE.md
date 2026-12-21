@@ -439,6 +439,14 @@ Four skins. Pick one; do not restate its colours in a new rule.
   words say where it goes. A citation darkens on hover unless the partial is passed `quiet=true`
   (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put one in a flex
   row: the row's gap would split the sentence around it.
+- **A name in a running list that opens its own window of actions** (a wound's name on the sheet's
+  wounds line, `.stonetop-wound-open`) is a `<span role="button" tabindex="0">`, not a `<button>`: a
+  button is one box and never splits across lines, and the list is running text that a narrow sheet
+  breaks inside a name (user's call). It stays at the sentence's weight, not bold (user's call), keeps
+  the thing's own detail as its hover (a titled one, section 9), and the sheet's `wireKeyboardButtons`
+  gives it Enter and Space. An icon before such a name is written flush against it and made `inline`,
+  not Font Awesome's `inline-block`, so no line ends on the icon. Actions are never revealed beside the
+  name on hover: they reflow the line under the pointer.
 - **A book citation needs no markup of its own.** Write "Book I, p.240" (or "Book II p.370", "Book I,
   pp.75, 581") in plain text and `module/books/book-cite-links.js` makes it a `.stonetop-book-cite` as any
   window or chat card renders. A GM always gets the link (with no PDF set it opens the rulebook setup); a
@@ -564,7 +572,7 @@ The glyph is `fa-pencil`.
 |---|---|
 | AppV1 `Dialog` | `new Dialog({...}, { classes: ["dialog", "stonetop", "stonetop-<name>-dialog"] })` |
 | `DialogV2` | `classes: themedDialogClasses("stonetop-<name>")` from `module/utils/window-theme.js` |
-| A question with named answers | `askWithButtons()` / `confirmOutcome()` from `module/utils/ask-with-buttons.js` (the `.stonetop-ask` window: one full-width button per answer) |
+| A question with named answers | `askWithButtons()` / `confirmOutcome()` from `module/utils/ask-with-buttons.js` (the `.stonetop-ask` window: one full-width button per answer; to put short answers two to a row, as the wound window does Edit / Remove, pass `classes: ["stonetop-ask--pairs"]`, never `flex: 1 1 0` halves, which let the shrink-to-fit window wrap their labels) |
 | A custom `Application` | include `"stonetop"` in `defaultOptions.classes` |
 
 A dialog opened without these comes up in Foundry's own chrome. There is no global hook that
@@ -659,6 +667,11 @@ New steps in those flows reuse those classes.
   When there are no words, remove the attribute: an empty one is still an attribute. A tooltip
   that JS changes or clears goes through `setTooltip` (`module/utils/set-tooltip.js`), which
   picks the spelling and removes both on empty; `js-tooltip-conventions.test.js` holds this.
+- **A hover with a title** (a name, then a line or more about it: the steading's hold tray, a
+  wound on the character sheet) is `data-tooltip-class="stonetop-titled-tip"` with
+  `data-tooltip-html` holding a `.stonetop-titled-tip-name` span and a `.stonetop-titled-tip-text`
+  span per line, every word from data escaped. Core draws it on a dark ground whatever the
+  palette, so it takes core's light tooltip ink, never the page's.
 
 ---
 
@@ -879,9 +892,9 @@ delete an entry when it is done.
     Most print strings the system builds. Any that can carry text a player typed should be
     `data-tooltip-text`; they have not been sorted one from the other. Sorted so far: the
     Steading sheet's taken-asset line (an expedition's title or a character's name) is
-    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. A wound's tooltip
-    on the character sheet and Death's Door's skip-roll button are `data-tooltip-text` too, with
-    no test of their own.
+    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. Death's Door's skip-roll
+    button is `data-tooltip-text` too, with no test of its own; a wound's hover on the character
+    sheet is a titled one built in JS, its words escaped there.
 12. **Icon-only controls built in JS** are not checked for an `aria-label`, and `fa-solid` remains
     where a class string is handed to a Foundry API (header controls, context menus), which is
     core's own spelling.

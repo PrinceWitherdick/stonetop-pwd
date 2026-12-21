@@ -202,8 +202,8 @@ describe("how the tray is wired", () => {
 		// a hover that differed by who was looking at it is two things to keep in step.
 		expect(tips).toHaveLength(2);
 		expect(tips[0]).toBe(tips[1]);
-		expect(tips[0]).toContain("stonetop-hold-tip-name");
-		expect(tips[0]).toContain("stonetop-hold-tip-text");
+		expect(tips[0]).toContain("stonetop-titled-tip-name");
+		expect(tips[0]).toContain("stonetop-titled-tip-text");
 		expect(tips[0].indexOf("{{this.label}}")).toBeLessThan(tips[0].indexOf("{{this.tooltip}}"));
 	});
 
@@ -214,7 +214,7 @@ describe("how the tray is wired", () => {
 		const at = HBS.indexOf("steading-header-holds");
 		const block = HBS.slice(at, HBS.indexOf("{{/if}}", HBS.indexOf("{{/each}}", at)));
 		expect(block).not.toMatch(/data-tooltip="/);
-		expect((block.match(/data-tooltip-class="stonetop-hold-tip"/g) ?? [])).toHaveLength(2);
+		expect((block.match(/data-tooltip-class="stonetop-titled-tip"/g) ?? [])).toHaveLength(2);
 	});
 
 	// Core wipes #tooltip's class list on every activation and re-adds only `active themed
@@ -222,15 +222,16 @@ describe("how the tray is wired", () => {
 	// can reach inside. Reached off #tooltip, since the tooltip lives outside every sheet and
 	// no sheet-scoped selector in this file can see it.
 	it("styles both halves through the class the glyph declares", () => {
-		expect(CSS).toContain("#tooltip.stonetop-hold-tip .stonetop-hold-tip-name");
-		expect(CSS).toContain("#tooltip.stonetop-hold-tip .stonetop-hold-tip-text");
+		expect(CSS).toContain("#tooltip.stonetop-titled-tip .stonetop-titled-tip-name");
+		expect(CSS).toContain("#tooltip.stonetop-titled-tip .stonetop-titled-tip-text");
 	});
 
 	// The heading earns its rank on weight and a rule, NOT by dimming the line below it. The
 	// body carries the actual information, numbers included, and a reader on a magnifier is the
 	// one who most needs a hover to say what a picture means.
 	it("does not dim the description to make the name stand out", () => {
-		const at = CSS.indexOf("#tooltip.stonetop-hold-tip .stonetop-hold-tip-text");
+		const at = CSS.indexOf("#tooltip.stonetop-titled-tip .stonetop-titled-tip-text");
+		expect(at, "the rule this reads has moved or been renamed").toBeGreaterThan(-1);
 		const rule = CSS.slice(at, CSS.indexOf("}", at));
 		expect(rule).toContain("--color-light-1");
 		expect(rule).not.toMatch(/opacity|--st-text-secondary|--color-light-[2-9]/);
@@ -239,7 +240,8 @@ describe("how the tray is wired", () => {
 	// The tooltip is stamped `theme-dark` by core whatever the sheet or the world is set to, so
 	// the page's own ink tokens are exactly wrong here: --st-text-body is near-black.
 	it("paints the hover in core's light tooltip ink, never the page's", () => {
-		const at = CSS.indexOf("#tooltip.stonetop-hold-tip {");
+		const at = CSS.indexOf("#tooltip.stonetop-titled-tip {");
+		expect(at, "the rule this reads has moved or been renamed").toBeGreaterThan(-1);
 		const block = CSS.slice(at, CSS.indexOf("/* Two tones", at));
 		expect(block).not.toContain("--st-text-body");
 		expect(block).not.toContain("--stonetop-bg");

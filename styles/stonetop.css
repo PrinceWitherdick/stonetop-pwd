@@ -1813,6 +1813,19 @@ body :is(.app, .window-app).stonetop-height-resized {
 	height: auto;
 	min-height: var(--button-size);
 }
+/* `.stonetop-ask--pairs`: short answers two to a row, in equal halves; with an odd number the
+   first spans the row above them (the wound window: Tend over Edit / Remove). A grid, not halves
+   of a flex row: the window is shrink-to-fit, and `flex: 1 1 0` halves ask it for no width, so the
+   window took the question's width and "Remove the wound" broke onto two lines. Two equal columns
+   ask for twice the longer label, so the window opens wide enough for both. Measured at 16/20/24px,
+   Caslon and Signika, DPR 1-1.5 (z:/tmp/foundry-verify/wound-menu-pair-centre.mjs). */
+.application.dialog.stonetop-ask.stonetop-ask--pairs .form-footer {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.application.dialog.stonetop-ask.stonetop-ask--pairs .form-footer > button:first-child:nth-last-child(odd) {
+	grid-column: 1 / -1;
+}
 /* Core lays the question out as a flex column with a 16px gap AND keeps each <p>'s 0.5rem margins,
    which don't collapse in flex, so two paragraphs sat ~32px apart. The gap alone spaces them. */
 .application.dialog.stonetop-ask .dialog-content { gap: 0.6em; }
@@ -2654,74 +2667,26 @@ input.stonetop-name-field {
 	list-style: none;
 	margin: 4px 0 0;
 	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
 }
 
-.stonetop-wound {
-	display: flex;
-	align-items: flex-start;
-	gap: 6px;
-	font-size: var(--st-fs-floor);
-}
+.stonetop-wound-glyph { color: var(--color-text-dark-secondary); }
 
-.stonetop-wound-glyph {
-	flex: 0 0 auto;
-	width: 14px;
-	padding-top: 1px;
-	text-align: center;
-	color: var(--color-text-dark-secondary);
-}
+/* The same status colours on the sheet's line and in the wound's own window (_onWoundOpen). */
+.stonetop-wound--problematic .stonetop-wound-glyph,
+.stonetop-wound-menu-status--problematic .fas { color: var(--st-on-dark-danger, #a8544c); }
+.stonetop-wound--permanent .stonetop-wound-glyph,
+.stonetop-wound-menu-status--permanent .fas  { color: var(--st-on-dark-umber, #6a4a3a); }
 
-.stonetop-wound--problematic .stonetop-wound-glyph { color: var(--st-on-dark-danger, #a8544c); }
-.stonetop-wound--permanent .stonetop-wound-glyph  { color: var(--st-on-dark-umber, #6a4a3a); }
-
-.stonetop-wound-text {
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.stonetop-wound--stabilized .stonetop-wound-text,
-.stonetop-wound--scar .stonetop-wound-text {
+.stonetop-wound--stabilized,
+.stonetop-wound--scar {
 	color: var(--color-text-dark-secondary);
 }
 
 .stonetop-wound-dd { color: var(--st-on-dark-muted, #6b6b6b); }
 .stonetop-wound-empty { color: var(--color-text-dark-secondary); }
 
-.stonetop-wound-actions {
-	flex: 0 0 auto;
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	opacity: 0;
-	transition: opacity var(--st-duration-sm) ease;
-}
-
-.stonetop-wound:hover .stonetop-wound-actions,
-.stonetop-wound-actions:focus-within {
-	opacity: 1;
-}
-
-.stonetop-wound-actions button {
-	flex: 0 0 auto;
-	display: inline-flex !important;
-	align-items: center;
-	justify-content: center;
-	width: auto !important;
-	padding: 0 2px !important;
-	border: none !important;
-	background: transparent !important;
-	box-shadow: none !important;
-	line-height: 1;
-	font-size: var(--st-fs-floor-sm);
-	color: var(--color-text-dark-secondary);
-	cursor: pointer;
-}
-
-.stonetop-wound-actions button:hover { color: var(--st-on-dark-danger, #a8544c); }
+/* What a wound's window says above its buttons (_onWoundOpen): its state, then what it carries. */
+.stonetop-wound-menu-detail { color: var(--st-text-secondary); }
 
 .stonetop-wound-scars { margin-top: 5px; }
 
@@ -2737,69 +2702,50 @@ input.stonetop-name-field {
 	opacity: 0.85;
 }
 
-/* Inline (comma-separated) wound presentation under the vitals row. Each wound
-   is a chip of glyph + text; a comma is generated between adjacent wounds, and
-   the per-wound actions (tend / edit / remove) stay hidden until hover so the
-   default read is just "Problematic wounds: ⚠ Twisted ankle, Broken rib". */
-.stonetop-wounds-line {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 2px 6px;
-}
-
+/* Inline (comma-separated) wound presentation under the vitals row: running text, so the
+   line reads "Problematic wounds: ⚠ Twisted ankle, Broken rib" and a narrow sheet breaks it
+   between words, inside a wound's name too (user's call). As flex rows the label, the list or
+   each wound moved down whole. Nothing is revealed on hover (it reflowed the line under the
+   pointer): the wound's name opens a window of its actions (_onWoundOpen). */
 .stonetop-wounds-label {
-	flex: 0 0 auto;
 	font-size: var(--st-fs-floor);
-	font-style: italic;
+	font-weight: bold;
 	color: var(--color-text-dark-secondary);
 	white-space: nowrap;
 }
 
-.stonetop-wounds-line .stonetop-wound-list--inline {
-	margin-top: 0;
-}
-
-.stonetop-wound-list--inline {
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 2px 5px;
-	margin-top: 4px;
-}
-
-.stonetop-wound-list--inline .stonetop-wound {
-	align-items: baseline;
-	gap: 3px;
+/* Inline boxes in a block, spaced by the template's own spaces. The entries keep their list
+   role in the accessibility tree; core's margin under each is taken off as for any list. */
+.stonetop-wounds-line .stonetop-wound-list--inline { display: inline; }
+.stonetop-wound-list--inline > .stonetop-wound {
+	display: inline;
+	margin: 0;
 	font-size: var(--st-fs-floor);
 }
 
-.stonetop-wound-list--inline .stonetop-wound-glyph {
-	width: auto;
-	padding-top: 0;
-	font-size: var(--st-fs-floor-sm);
-}
+/* The template writes each glyph flush against its name, so no line ends on an icon; the
+   space between them is this margin, not a character a line could break at. The icons are
+   inline, not Font Awesome's inline-block: a line may break on either side of an atomic box,
+   and a lock ended one line with its Death's Door skull and name starting the next. */
+.stonetop-wound-list--inline .fas { display: inline; }
+.stonetop-wound-list--inline :is(.stonetop-wound-glyph, .stonetop-wound-dd) { margin-right: 0.25em; }
+.stonetop-wound-list--inline .stonetop-wound-glyph { font-size: var(--st-fs-floor-sm); }
 
-.stonetop-wound-list--inline .stonetop-wound-text {
-	white-space: normal;
-	overflow: visible;
-	text-overflow: clip;
-}
+/* A pressable name at the sentence's own weight (the user's call, over the guide's bold-at-rest:
+   section 7, "Words inside a sentence"). Its focus ring is the text link's. */
+.stonetop-wound-open { cursor: pointer; }
 
+/* The empty alt text keeps the comma out of the name a screen reader gives the wound ("Twisted
+   ankle", not "Twisted ankle,"): the list already says where one wound ends. */
 .stonetop-wound-list--inline .stonetop-wound:not(:last-child) > .stonetop-wound-text::after {
-	content: ",";
+	content: "," / "";
 	color: var(--color-text-dark-secondary);
 }
-
-.stonetop-wound-list--inline .stonetop-wound-actions {
-	display: none;
-	opacity: 1;
-}
-
-.stonetop-wound-list--inline .stonetop-wound:hover .stonetop-wound-actions,
-.stonetop-wound-list--inline .stonetop-wound-actions:focus-within {
-	display: inline-flex;
-}
+/* A wider gap after the comma than the template's one space, which left two wounds that each open
+   on glyphs reading as one run (user's call). A second space in the markup would collapse, so it is
+   a margin, on the entry rather than the name: it stays out of the name's pressable box and focus
+   ring, and the template's space after it is still where the line breaks. */
+.stonetop-wound-list--inline > .stonetop-wound:not(:last-child) { margin-right: 0.25em; }
 
 /* Recover / Convalesce dialog wound sections */
 .stonetop-wound-tend-target {
@@ -20979,8 +20925,9 @@ button.stonetop-mark-sign-btn.is-active:hover {
 .steading-header .steading-hold--harvest            { --st-hold-icon: url('/systems/stonetop-pwd/assets/icons/holds/harvest.svg'); }
 .steading-header .steading-hold--disaster-owed      { --st-hold-icon: url('/systems/stonetop-pwd/assets/icons/holds/disaster-owed.svg'); }
 
-/* ── The hold tray's hover ──────────────────────────────────────────────────────
-   Two lines: the row's NAME, then what it means. A glyph is a picture the reader has to learn,
+/* ── A hover with a title: `stonetop-titled-tip` ─────────────────────────────────
+   The steading's hold tray and the sheet's wound line (_buildWoundsView) both use it.
+   The hold tray's: two lines, the row's NAME, then what it means. A glyph is a picture the reader has to learn,
    and a hover that opened straight into "The herd eats 2 Surplus this winter" made them work
    out which of the nine they were on from the sentence. The heading is the answer.
 
@@ -20999,7 +20946,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
    The heading is distinguished by weight, letterspacing and a rule under it instead. The body
    line is the half carrying the actual information, some of it numbers, and a reader on a
    magnifier is the one who most needs a hover to say what a picture means. */
-#tooltip.stonetop-hold-tip {
+#tooltip.stonetop-titled-tip {
 	text-align: left;
 }
 
@@ -21007,7 +20954,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
    for a heading, but it stands its capitals on the full ascent (see `.steading-title`) and is
    drawn for a banner, not for 14px on a dark wash. The heading earns its rank on weight,
    letterspacing and the rule under it, in the same face as the line below it. */
-#tooltip.stonetop-hold-tip .stonetop-hold-tip-name {
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-name {
 	display: block;
 	font-weight: bold;
 	letter-spacing: 0.04em;
@@ -21019,11 +20966,14 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-#tooltip.stonetop-hold-tip .stonetop-hold-tip-text {
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-text {
 	display: block;
 	font-weight: normal;
 	color: var(--color-light-1, #f0f0e0);
 }
+
+/* A wound's hover has a line per detail (Needs / Plan / its lasting tag). */
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-text + .stonetop-titled-tip-text { margin-top: 2px; }
 
 /* Two tones, and only two: what the steading HAS versus what it OWES. A due reads warmer so an
    unpaid obligation is not mistaken for a gift at a glance. Both tie with the base rule on
@@ -48406,6 +48356,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 .stonetop .stonetop-book-cite:focus-visible,
 .stonetop .stonetop-text-link:focus-visible,
+.stonetop .stonetop-wound-open:focus-visible,
 .stonetop-fight-tracker .stonetop-book-cite:focus-visible,
 :is(.application, .window-app, .chat-message) .stonetop-book-cite:focus-visible {
 	outline: 2px solid var(--st-btn-primary-border);
