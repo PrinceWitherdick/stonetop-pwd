@@ -4,7 +4,7 @@ import { HP_MODIFIERS, ORGANIZATIONS, SIZES, rederiveMonsterHp } from "../../dat
 import { hasText } from "../bestiary/codex.js";
 import { rollDamageAt } from "../../combat/attack-flow.js";
 import { damageBlows } from "../../utils/damage.js";
-import { fitDisplayName, hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle } from "../../utils/sheet-chrome.js";
+import { fitDisplayName, releaseNameFit, hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle } from "../../utils/sheet-chrome.js";
 import { capitalizeFirst, escHtml, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
@@ -574,8 +574,7 @@ export function createStonetopMonsterSheetClass(Base) {
 
 		async close(options) {
 			// The name fitter's observer; see the NPC sheet's close().
-			this._stonetopNameFit?.disconnect();
-			this._stonetopNameFit = null;
+			releaseNameFit(this);
 			this._writeUpCache = null;
 			this._unwatchWriteUpSources();
 			return super.close(options);

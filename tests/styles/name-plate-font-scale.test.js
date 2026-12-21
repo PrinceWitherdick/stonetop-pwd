@@ -34,7 +34,9 @@ describe("the name does not take the font-scale setting", () => {
 	it("sizes the name at a flat 40px, with no scale variable in it", () => {
 		const rule = block(NAME);
 		expect(rule, `${NAME}'s rule is gone`).toBeTruthy();
-		expect(rule).toMatch(/font-size:\s*40px\s*!important\s*;/);
+		// Unfitted, it is 40px; name-plate-fit.js writes a smaller px size when the header is too
+		// tight (tests/actors/character/name-plate-fit.test.js). Either way, a flat pixel size.
+		expect(rule).toMatch(/font-size:\s*var\(--st-pc-name-size,\s*40px\)\s*!important\s*;/);
 		expect(rule, `${NAME} is reading --stonetop-font-scale again`)
 			.not.toMatch(/--stonetop-font-scale/);
 	});
@@ -76,6 +78,6 @@ describe("the label above it still does", () => {
 	// decision to make deliberately rather than to inherit from this file.
 	it("is the small half of the plate, which is why the two are treated differently", () => {
 		expect(block(LABEL)).toMatch(/font-size:\s*var\(--st-fs-floor-sm\)/);
-		expect(block(NAME)).toMatch(/font-size:\s*40px/);
+		expect(block(NAME)).toMatch(/font-size:\s*var\(--st-pc-name-size,\s*40px\)/);
 	});
 });

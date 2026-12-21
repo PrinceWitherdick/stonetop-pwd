@@ -295,47 +295,51 @@
 			{{> stonetopHeldGlyph held=stonetop.heldAdvantage stem="stonetop-held-advantage"}}
 			{{> stonetopHeldGlyph held=stonetop.heldDisadvantage stem="stonetop-held-disadvantage"}}
 		</div>
-		{{! Through the Last Door, with no insert. The three returns say what they are in the name
-		    at the top of the header (a Ghost reads "Ghost"), so only a plain death needs a word of
-		    its own — and it is the one state the header could otherwise not tell from an ordinary
-		    living character. It rides the end of the appearance line, which is the last thing said
-		    about who this person is.
-
-		    A BUTTON where the sheet can be edited: it opens "is this character being brought back?",
-		    which is otherwise reachable only by putting hit points on a dead sheet — and a table
-		    playing out a resurrection in the fiction first has no reason to have touched HP yet.
-		    A plain span for anyone who can only look, so nothing offers a click that would do
-		    nothing.
-
-		    The `or` is not optional: the line only renders when there IS an appearance summary, and
-		    a character who never filled one in would otherwise lose the tag entirely. The same is
-		    true of the Condemned brand beside it, which is why that is in the guard too — a PC can
-		    be Censured, and a branded one with no appearance written would have lost the mark.
-
-		    This line is where the sheet keeps its tags about WHO THIS PERSON IS, which is why the
-		    brand rides it rather than sitting by the name plate the way it does on the NPC and
-		    monster sheets: those have no such line, and this one already carries Dead.
-
-		    The word DEAD is wrapped in a span in BOTH copies, exactly as the brand wraps its own
-		    (templates/actor/partials/condemned-tag.hbs). The pill is a flex row whose two children
-		    need opposite vertical corrections — the caps ride high in their em box, the skull does
-		    not — so the label has to be something .stonetop-dead-tag-text can move on its own.
-		    Unwrap it and the word goes back to sitting high in the pill.
-
-		    The reminder chips share its row: they start after the line's last word and wrap chip by chip
-		    onto the lines below (.stonetop-appearance-row). }}
-		{{#if (or stonetop.playbook.appearance.summary stonetop.isDead stonetop.condemned.condemned stonetop.reminderChips.length editable)}}
-		<div class="stonetop-appearance-row">
-		{{#if (or stonetop.playbook.appearance.summary stonetop.isDead stonetop.condemned.condemned)}}
-		<p class="stonetop-appearance-summary">{{stonetop.playbook.appearance.summary}}{{#if stonetop.isDead}}{{#if editable}}<button type="button" class="stonetop-dead-tag" data-tooltip="{{localize "stonetop.postDeath.deadTooltipAction"}}" data-tooltip-direction="UP"><i class="fas fa-skull" aria-hidden="true"></i><span class="stonetop-dead-tag-text">{{localize "stonetop.postDeath.deadTag"}}</span></button>{{else}}<span class="stonetop-dead-tag" data-tooltip="{{localize "stonetop.postDeath.deadTooltip"}}" data-tooltip-direction="UP"><i class="fas fa-skull" aria-hidden="true"></i><span class="stonetop-dead-tag-text">{{localize "stonetop.postDeath.deadTag"}}</span></span>{{/if}}{{/if}}{{#if stonetop.condemned.condemned}}{{> "stonetop.condemned-tag" byLabel=stonetop.condemned.byLabel}}{{/if}}</p>
-		{{/if}}
-		{{! What the table should keep in mind about them: the wearer tags on the gear they carry and
-		    the reminders typed here, on the row's own "+" chip (gear-reminders.js). Under the appearance line, which
-		    says who they are; this says what they are carrying around with them right now. }}
-		{{#if (or stonetop.reminderChips.length editable)}}
-		{{> "stonetop.reminder-chips" chips=stonetop.reminderChips reminderEditable=editable}}
-		{{/if}}
-		</div>
-		{{/if}}
 	</div>
+	{{! Through the Last Door, with no insert. The three returns say what they are in the name
+	    at the top of the header (a Ghost reads "Ghost"), so only a plain death needs a word of
+	    its own — and it is the one state the header could otherwise not tell from an ordinary
+	    living character. It rides the end of the appearance line, which is the last thing said
+	    about who this person is.
+
+	    A BUTTON where the sheet can be edited: it opens "is this character being brought back?",
+	    which is otherwise reachable only by putting hit points on a dead sheet — and a table
+	    playing out a resurrection in the fiction first has no reason to have touched HP yet.
+	    A plain span for anyone who can only look, so nothing offers a click that would do
+	    nothing.
+
+	    The `or` is not optional: the line only renders when there IS an appearance summary, and
+	    a character who never filled one in would otherwise lose the tag entirely. The same is
+	    true of the Condemned brand beside it, which is why that is in the guard too — a PC can
+	    be Censured, and a branded one with no appearance written would have lost the mark.
+
+	    This line is where the sheet keeps its tags about WHO THIS PERSON IS, which is why the
+	    brand rides it rather than sitting by the name plate the way it does on the NPC and
+	    monster sheets: those have no such line, and this one already carries Dead.
+
+	    The word DEAD is wrapped in a span in BOTH copies, exactly as the brand wraps its own
+	    (templates/actor/partials/condemned-tag.hbs). The pill is a flex row whose two children
+	    need opposite vertical corrections — the caps ride high in their em box, the skull does
+	    not — so the label has to be something .stonetop-dead-tag-text can move on its own.
+	    Unwrap it and the word goes back to sitting high in the pill.
+
+	    The reminder chips share its row: they start after the line's last word and wrap chip by chip
+	    onto the lines below (.stonetop-appearance-row).
+
+	    A child of the header, not of the column beside the portrait: the header wraps it onto a
+	    line of its own under the portrait, at the page's own inset. Inside the column it hung
+	    below the name plate with an empty strip under the portrait. }}
+	{{#if (or stonetop.playbook.appearance.summary stonetop.isDead stonetop.condemned.condemned stonetop.reminderChips.length editable)}}
+	<div class="stonetop-appearance-row">
+	{{#if (or stonetop.playbook.appearance.summary stonetop.isDead stonetop.condemned.condemned)}}
+	<p class="stonetop-appearance-summary">{{stonetop.playbook.appearance.summary}}{{#if stonetop.isDead}}{{#if editable}}<button type="button" class="stonetop-dead-tag" data-tooltip="{{localize "stonetop.postDeath.deadTooltipAction"}}" data-tooltip-direction="UP"><i class="fas fa-skull" aria-hidden="true"></i><span class="stonetop-dead-tag-text">{{localize "stonetop.postDeath.deadTag"}}</span></button>{{else}}<span class="stonetop-dead-tag" data-tooltip="{{localize "stonetop.postDeath.deadTooltip"}}" data-tooltip-direction="UP"><i class="fas fa-skull" aria-hidden="true"></i><span class="stonetop-dead-tag-text">{{localize "stonetop.postDeath.deadTag"}}</span></span>{{/if}}{{/if}}{{#if stonetop.condemned.condemned}}{{> "stonetop.condemned-tag" byLabel=stonetop.condemned.byLabel}}{{/if}}</p>
+	{{/if}}
+	{{! What the table should keep in mind about them: the wearer tags on the gear they carry and
+	    the reminders typed here, on the row's own "+" chip (gear-reminders.js). Under the appearance line, which
+	    says who they are; this says what they are carrying around with them right now. }}
+	{{#if (or stonetop.reminderChips.length editable)}}
+	{{> "stonetop.reminder-chips" chips=stonetop.reminderChips reminderEditable=editable}}
+	{{/if}}
+	</div>
+	{{/if}}
 </div>

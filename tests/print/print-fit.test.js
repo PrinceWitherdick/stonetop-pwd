@@ -85,6 +85,19 @@ describe("largestFitting", () => {
 		}
 	});
 
+	// A caller that refits on every frame starts from its last answer: two probes when it holds.
+	it("confirms a starting step in two probes, and still finds the answer when it has moved", () => {
+		for (let at = 1; at < steps.length; at++) {
+			const { tried, fits } = probe(at);
+			expect(largestFitting(steps, fits, at)).toEqual({ step: steps[at], fits: true });
+			expect(tried).toEqual([steps[at], steps[at - 1]]);
+			for (let from = 0; from <= steps.length; from++) {
+				expect(largestFitting(steps, probe(at).fits, from), `answer ${at} from ${from}`).toEqual({ step: steps[at], fits: true });
+			}
+		}
+		expect(largestFitting(steps, probe(steps.length).fits, 3)).toEqual({ step: steps.at(-1), fits: false });
+	});
+
 	it("has nothing to say about no steps", () => {
 		expect(largestFitting([], () => true)).toEqual({ step: null, fits: false });
 	});

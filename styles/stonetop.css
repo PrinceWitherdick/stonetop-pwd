@@ -595,6 +595,14 @@
 	   so these are 0.98 and 0.96 of it. --stonetop-font-scale is set on <html>, so it reads the same here. */
 	--st-fs-floor:    calc(0.86rem * var(--stonetop-font-scale, 1));
 	--st-fs-floor-sm: calc(0.84rem * var(--stonetop-font-scale, 1));
+	/* The smallest a header's display name shrinks to before the header grows instead: the
+	   character, NPC and monster headers alike (fitDisplayName, name-plate-fit.js). Flat pixels,
+	   as the names themselves are. tests/utils/npc-name-fit.test.js. */
+	--st-fs-name-floor: 28px;
+	/* The character's name plate goes lower still once "I am called..." sits beside the name,
+	   since the plate has dropped the label's line by then (name-plate-fit.js).
+	   tests/actors/character/name-plate-fit.test.js. */
+	--st-fs-name-inline-floor: 24px;
 
 	/* ── Text greyscale ramp ──────────────────────────────────────────────
 	   The neutral text greys; replaces the #222/#333/#444/#555/#666/#777/#888/
@@ -2373,9 +2381,13 @@ input.stonetop-name-field {
    track the setting again through the back door. (Foundry's own Interface Scale still grows the
    whole window, name included, for a reader who wants everything bigger.) `!important` is still
    needed on top of that: it is beating the `var(--font-size-display) !important` on the shared
-   `.stonetop-name-field` rule, which the monster and NPC headers also use. */
+   `.stonetop-name-field` rule, which the monster and NPC headers also use.
+
+   40px is the unfitted size. --st-pc-name-size is written onto the header by name-plate-fit.js
+   when the text above the plate would push it past the portrait's foot; the floors it shrinks to
+   are on .stonetop-sheet-header. tests/actors/character/name-plate-fit.test.js. */
 .stonetop-name-called-box .stonetop-name-field {
-	font-size: 40px !important;
+	font-size: var(--st-pc-name-size, 40px) !important;
 	line-height: 1.1;
 	padding: 0;
 	min-height: unset;
@@ -2387,6 +2399,20 @@ input.stonetop-name-field {
 	field-sizing: content;
 	min-width: 1ch;
 	height: 1.1em;
+}
+
+/* The plate's last step down (name-plate-fit.js): when the name at its stacked floor still ends
+   below the portrait, "I am called..." moves onto the name's line, sitting on its baseline.
+
+   The padding is split evenly, where the stacked plate's is 4px over 7px: with no label above it,
+   the plate is one line, and the uneven split sat the name's capitals ~2.5px high in it. The sum
+   is unchanged, so the step down is the label's height alone. */
+.stonetop-sheet-header.is-name-inline .stonetop-name-called-inner {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4em;
+	padding-top: 5.5px;
+	padding-bottom: 5.5px;
 }
 
 .pbta.sheet .cell__counter>span {
@@ -2562,11 +2588,14 @@ input.stonetop-name-field {
 	align-self: stretch;
 }
 
+/* No bottom margin: the header column's 4px gap already parts it from the name plate, and the
+   two together were height the plate paid for in being pushed below the portrait
+   (name-plate-fit.js). */
 .stonetop-playbook-description {
 	font-size: var(--st-fs-floor);
 	font-style: italic;
 	color: var(--color-text-dark-secondary);
-	margin: 4px 0 4px;
+	margin: 4px 0 0;
 	line-height: 1.4;
 	max-width: 800px;
 }
@@ -13604,10 +13633,17 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 /* -- Character portrait ------------------------------------------- */
 
 .stonetop-sheet-header {
+	/* The name plate's floors (name-plate-fit.js): the name shrinks to the first with "I am
+	   called..." above it, then to the second with it beside. The first is every header's. */
+	--st-pc-name-min-size: var(--st-fs-name-floor);
+	--st-pc-name-inline-min-size: var(--st-fs-name-inline-floor);
 	display: flex;
 	flex-direction: row;
+	/* Wraps only for the appearance row, which takes a whole line under the portrait. The
+	   column beside the portrait is `flex: 1` (a zero basis), so it never wraps itself. */
+	flex-wrap: wrap;
 	align-items: stretch;
-	gap: 10px;
+	gap: 6px 10px;
 	margin-bottom: 12px;
 }
 
@@ -13661,7 +13697,6 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 	top: 4px;
 	display: inline-flex;
 	align-items: center;
-	min-height: 48px;
 	border-radius: var(--st-radius-sm);
 	padding: 0;
 	font-size: var(--font-size-display);
@@ -14222,7 +14257,7 @@ button.stonetop-preparation-chip:focus-visible {
 /* The character header: the chips start on the appearance line, after its last word, and wrap chip by
    chip onto the lines below. The list's box steps aside (display: contents) so its chips are items of
    this row beside the line itself; an appearance line too long for one line takes the row's whole
-   width and the chips start under it. The row takes the line's old place at the foot of the column.
+   width and the chips start under it.
    The list states role="list" (reminder-chips.hbs), so a browser that drops a display: contents box's
    semantics still announces the chips as the labelled reminders list. */
 .stonetop-appearance-row {
@@ -14235,6 +14270,17 @@ button.stonetop-preparation-chip:focus-visible {
 }
 .stonetop-appearance-row > .stonetop-appearance-summary { margin: 0; }
 .stonetop-appearance-row > .stonetop-reminder-chips { display: contents; }
+
+/* In the header the row is a line of its own under the portrait (actor-header.hbs), inset to
+   where the page below starts its text: the tabs' 12px side gutter in the modern layout. Classic
+   puts the stat block straight under the header with no gutter, so there the row runs flush with
+   the portrait, as the Stats heading does (the classic override further down). */
+.stonetop-sheet-header > .stonetop-appearance-row {
+	flex: 0 0 100%;
+	box-sizing: border-box;
+	padding: 0 12px;
+	margin: 0;
+}
 
 /* What a We Happy Few card gave, and the die a damage card took: a line of the card's own text.
    So is who a "Give advantage to..." card gave it to (give-advantage-flow.js), and the +1 a damage
@@ -15483,8 +15529,12 @@ button.stonetop-mark-sign-btn.is-active:hover {
    isn't cluttered with a confusing dashed box — the whole sheet still accepts a
    playbook drop. It surfaces only while something is being dragged over the
    sheet (see the .stonetop-dragging-playbook toggle in StonetopCharacterSheet). */
+/* The 48px minimum is the empty box's alone: a filled title is its 42px line and no taller, as the
+   header's height above the name plate is what pushes the plate past the portrait's foot
+   (name-plate-fit.js). */
 .stonetop-playbook-drop-zone.empty {
 	display: none;
+	min-height: 48px;
 	padding: 6px 10px;
 	font-style: italic;
 	color: var(--color-text-dark-secondary);
@@ -18571,6 +18621,13 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	background: rgba(255, 255, 255, 0.018);
 }
 
+/* That 12px already insets the header's contents to the page's gutter, so the appearance row
+   under the portrait takes no inset of its own, or it would start 12px right of the Stats
+   heading below. */
+.vtt .stonetop.character.stonetop-past-death.window-app .window-content .stonetop-sheet-header > .stonetop-appearance-row {
+	padding-inline: 0;
+}
+
 /* The relationships component, both of its views, for the same reason and by the same numbers.
    Every fill here is a literal translucent white written to sit on parchment — the board's lanes at
    35%, its cards at 72% — so on the inverted paper the whole board came up as a stack of lit panels
@@ -21531,6 +21588,12 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	.tab.stonetop-special-moves, .tab.preferences),
 .stonetop-layout-classic.pbta.sheet.actor.character .tab.notes .character-notes {
 	padding-top: 12px;
+}
+
+/* The appearance row under the portrait lines up with the Stats heading under it, which classic
+   pins above the tabs with no side gutter. */
+.stonetop-layout-classic.pbta.sheet.actor.character .stonetop-sheet-header > .stonetop-appearance-row {
+	padding-inline: 0;
 }
 
 /* The scroll seam already has a rule on it in classic: the tab strip's own 2px underline
@@ -33201,7 +33264,7 @@ li.question-bullet::before {
 	   two headers are laid out alike and should read alike. */
 	--st-monster-portrait-size: 150px;
 	/* How far fitDisplayName may shrink a long name before it lets the header grow instead. */
-	--st-monster-name-min-size: 28px;
+	--st-monster-name-min-size: var(--st-fs-name-floor);
 	margin-bottom: 12px;
 }
 
@@ -43957,8 +44020,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	   that the rows would be riding on the name rather than on the portrait's edge, which is the
 	   thing being preserved; past it — a name long enough to need three lines even at this
 	   size — the name stops shrinking and the header grows, on the grounds that a name is worth
-	   more than the alignment. */
-	--st-npc-name-min-size: 28px;
+	   more than the alignment. --st-fs-name-floor holds it, for all three headers. */
+	--st-npc-name-min-size: var(--st-fs-name-floor);
 	margin-bottom: 12px;
 }
 /* SQUARE, matching the character sheet's own avatar and the follower card. This was a 3/4 box

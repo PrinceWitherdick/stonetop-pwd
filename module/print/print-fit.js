@@ -65,27 +65,5 @@ export const CARD_STEPS = Object.freeze([
 /** The smallest body size a page is set in. */
 export const FIT_FLOOR = FIT_STEPS.at(-1).size;
 
-/**
- * The roomiest step the page holds.
- *
- * `fits(step)` lays the page out at that step and says whether everything is on it. A later step
- * never holds less, so the answer is found by halving: four layouts at most for FIT_STEPS' eight,
- * and one for a page that fits as it stands, which is nearly all of them.
- *
- * @param {object[]} steps  roomiest first (FIT_STEPS)
- * @param {(step: object) => boolean} fits
- * @returns {{step: object|null, fits: boolean}} the step to leave the page at, and whether it
- *   holds everything there. `fits: false` only at the last step: the caller continues on a new page.
- */
-export function largestFitting(steps, fits) {
-	if (!steps.length) return { step: null, fits: false };
-	if (fits(steps[0])) return { step: steps[0], fits: true };
-	// steps[lo] does not fit. steps[hi] does, or hi is past the end and nothing has yet.
-	let lo = 0;
-	let hi = steps.length;
-	while (hi - lo > 1) {
-		const mid = (lo + hi) >> 1;
-		if (fits(steps[mid])) hi = mid; else lo = mid;
-	}
-	return hi < steps.length ? { step: steps[hi], fits: true } : { step: steps.at(-1), fits: false };
-}
+// The roomiest step the page holds: one shared bisection with the sheets' name fitters.
+export { largestFitting } from "../utils/largest-fitting.js";

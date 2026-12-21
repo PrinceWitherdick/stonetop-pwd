@@ -370,6 +370,21 @@ Stats, vitals and the name plate are **octagons**: a 2px frame made by padding a
 (8px outer, 6px inner). Reuse `.stonetop-stat-box`, the vitals `.cell`, or
 `.stonetop-follower-hp-octagon` (`--oct-cut`) rather than drawing another.
 
+A header's name shrinks to fit beside its portrait rather than pushing the header taller. On the
+NPC and monster headers a long name shrinks until it stops wrapping past the portrait's height
+(`fitDisplayName`). On the character header the name plate shrinks until it ends on the
+portrait's bottom edge (`name-plate-fit.js`). The two measure different things but share the
+rest (`keepNameFitted` refits on resize and once the webfont is in, `largestFitting` finds the
+size), and one floor, `--st-fs-name-floor`. The plate's steps: first the name drops to
+`--st-pc-name-min-size`, then "I am called..." moves onto the name's line and the name drops to
+`--st-pc-name-inline-min-size`. Past the floors the plate overhangs. Each fitted size is a custom
+property whose fallback is the unfitted size, so the stylesheet still decides what unfitted means
+(`tests/actors/character/name-plate-fit.test.js`).
+
+Under the character header's portrait, the appearance line runs the header's full width, its
+text starting where the page below starts its own: the tabs' 12px gutter in the modern layout,
+flush with the portrait in classic, where the stat block has no gutter.
+
 A box in a row of boxes holds a label and its number, nothing more. A note on a value (the
 armor source on the NPC and monster headers) is a caption under the whole row,
 `.stonetop-vitals-armor-caption`: inside one box it makes that box taller and the row stretches

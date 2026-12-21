@@ -36,7 +36,9 @@ describe("NPC header name fit", () => {
 	it("declares the floor the fit reads back out of the CSS", () => {
 		const header = block(".stonetop-npc-header");
 		expect(header, ".stonetop-npc-header rule").toBeTruthy();
-		expect(header).toMatch(new RegExp(`${MIN_VAR}\\s*:\\s*\\d`));
+		expect(header).toMatch(new RegExp(`${MIN_VAR}\\s*:\\s*var\\(--st-fs-name-floor\\)`));
+		// One floor for every header's name, the character's included (name-plate-fit.js).
+		expect(block(":root")).toMatch(/--st-fs-name-floor:\s*28px/);
 	});
 
 	it("consumes the fitted size on the name field, with the unfitted size as its fallback", () => {
@@ -74,8 +76,8 @@ describe("NPC header name fit", () => {
 	it("releases the resize observer when the sheet closes", () => {
 		// It watches an element that is destroyed on every re-render; the sheet drops it on both
 		// paths, and close() is the one that has to be spelled out.
-		expect(CHROME).toContain("sheet._stonetopNameFit?.disconnect()");
-		expect(SHEET).toMatch(/async close\(options\)\s*\{[\s\S]*_stonetopNameFit\?\.disconnect\(\)/);
+		expect(CHROME).toContain("releaseNameFit(sheet);");
+		expect(SHEET).toMatch(/async close\(options\)\s*\{[\s\S]*releaseNameFit\(this\)/);
 	});
 });
 
@@ -88,7 +90,7 @@ describe("monster header name fit", () => {
 	it("asks for the custom properties the stylesheet declares and consumes", () => {
 		expect(MONSTER).toContain(`sizeVar: "--st-monster-name-size"`);
 		expect(MONSTER).toContain(`minVar:  "--st-monster-name-min-size"`);
-		expect(block(".stonetop-monster-header")).toMatch(/--st-monster-name-min-size\s*:\s*\d/);
+		expect(block(".stonetop-monster-header")).toMatch(/--st-monster-name-min-size\s*:\s*var\(--st-fs-name-floor\)/);
 		const decl = block(".stonetop-monster-header .stonetop-name-field").match(/font-size\s*:\s*([^;]+);/)?.[1] ?? "";
 		expect(decl).toMatch(/var\(--st-monster-name-size\s*,\s*var\(--font-size-display\)\s*\)/);
 		expect(decl).toContain("!important");
@@ -118,6 +120,6 @@ describe("monster header name fit", () => {
 	});
 
 	it("releases the resize observer when the sheet closes", () => {
-		expect(MONSTER).toMatch(/async close\(options\)\s*\{[\s\S]*?_stonetopNameFit\?\.disconnect\(\)/);
+		expect(MONSTER).toMatch(/async close\(options\)\s*\{[\s\S]*?releaseNameFit\(this\)/);
 	});
 });

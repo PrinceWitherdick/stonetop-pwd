@@ -9,7 +9,7 @@
 import { rollDamageAt, crewBlow } from "../../combat/attack-flow.js";
 import { settleFollowerTokenReadinessOnAttack } from "../../combat/readiness-loss.js";
 import { printedBlow } from "../../utils/damage.js";
-import { hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle, fitDisplayName } from "../../utils/sheet-chrome.js";
+import { hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle, fitDisplayName, releaseNameFit } from "../../utils/sheet-chrome.js";
 import { capitalizeFirst, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
@@ -131,8 +131,7 @@ export function createStonetopNpcSheetClass(Base) {
 		// The name fitter watches the header for width changes; nothing else does, so it is the
 		// one thing here holding a live observer once the window is gone.
 		async close(options) {
-			this._stonetopNameFit?.disconnect();
-			this._stonetopNameFit = null;
+			releaseNameFit(this);
 			return super.close(options);
 		}
 

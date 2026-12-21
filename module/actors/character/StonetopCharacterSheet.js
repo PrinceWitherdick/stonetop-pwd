@@ -256,6 +256,7 @@ import { wireKeyboardButtons } from "../../utils/keyboard-buttons.js";
 import { replaceKeepingTooltip, dropTooltipWithin, restoreTooltip } from "../../utils/tooltip-handoff.js";
 import { INSERT_TAB_PREFIX, INSERT_FORM_STEM, insertFormGlyph } from "./homebrew-inserts.js";
 import { personOptionDetail, personOptionLabel } from "../../utils/people-groups.js";
+import { fitNamePlate, releaseNamePlate } from "./name-plate-fit.js";
 
 const _STAT_KEYS = new Set(["str", "dex", "con", "int", "wis", "cha"]);
 const _STAT_CHOICES = [..._STAT_KEYS].map(k => [k, k.toUpperCase()]);
@@ -1585,6 +1586,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			this.element[0]?.classList.toggle("stonetop-edit-mode", this._editMode);
 			stampLayoutClass(this, "character");
 			this._stampPastDeath();
+			// After the classes above, which can restyle the header: the name plate shrinks until it
+			// ends on the portrait's bottom edge (name-plate-fit.js).
+			fitNamePlate(this);
 			// Deferred one-shot: switch to a named tab after the re-render that puts it there — a
 			// dropped card's Arcana tab (_onDropItemCreate), the Post-Death tab a fate is about to
 			// be chosen on (_onPostDeathTabOpen). Instance-scoped so a sibling sheet's render can't
@@ -1703,6 +1707,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			// the session, once for every character sheet anybody ever opened on that tab.
 			closeTimelineTab(this);
 			this._masonries?.forEach(m => m.disconnect());
+			// The name plate's fitter (name-plate-fit.js); a re-render drops it too.
+			releaseNamePlate(this);
 			// The basic-move panel and the move cross-reference tooltip both live on
 			// document.body. activateListeners replaces them per render, but a sheet that is
 			// closed rather than re-rendered never reaches that, so both go here.
