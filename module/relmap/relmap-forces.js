@@ -452,6 +452,8 @@ export class RelmapForces {
 			.map(([id, group]) => [id, new Set(Object.keys(group?.members ?? {}))]));
 		this._standIns = {};
 		for (const [id, person] of Object.entries(people)) if (this.nodes.has(id)) this._standIns[id] = Object.create(person);
+		/** How far each person's face and plate reach (`plateReach`), by id: where they stand changes nothing of it. */
+		this._plates = new Map();
 		// FAMILIES: groups joined by sharing anybody (a group inside another shares all its people), each
 		// family's groups together. People in one family are in no other's, so two families can always be
 		// drawn apart; within a family they are kept apart only where that cannot stretch it (`_keepOutOfGroups`).
@@ -823,7 +825,12 @@ export class RelmapForces {
 		// How much further each person may still be moved by this call (`GROUP_STEP_PX`).
 		const budget = new Float64Array(list.length).fill(GROUP_STEP_PX);
 		const fence = this._groupFence(list.length);
-		const plates = ids.map(id => plateReach(this._standIns[id] ?? {}, reach));
+		const known = (this._plates ??= new Map());
+		const plates = ids.map(id => {
+			let plate = known.get(id);
+			if (!plate) known.set(id, plate = plateReach(this._standIns[id] ?? {}, reach));
+			return plate;
+		});
 		const free = i => list[i].fx === null && !list[i].pinned;
 		// Two groups NEST when one holds every person of the other (`groupsInside`).
 		const nests = (a, b) => this._within.get(a)?.includes(b) || this._within.get(b)?.includes(a);
@@ -885,7 +892,7 @@ export class RelmapForces {
 				standIn.x = (list[i].x / width) * 100;
 				standIn.y = (list[i].y / height) * 100;
 			}
-			return groupShapes({ nodes: this._standIns, groups }, this.sheet, { within: this._within });
+			return groupShapes({ nodes: this._standIns, groups }, this.sheet, { within: this._within, path: false });
 		};
 		const depthIn = (outline, i) => {
 			const way = outOfOutline(outline, list[i], plates[i]);
@@ -1203,9 +1210,12 @@ export class ForcesSession {
 	}
 
 	/** A view to lay the web out in: it settles into it. The window gives one only as Arrange starts, never
-	 * on a pan or zoom (RelationshipMapWindow.js `_viewMoved` says why). */
+	 * on a pan or zoom (RelationshipMapWindow.js `_viewMoved` says why). Answers whether it ran the forces,
+	 * so a caller starting them does not run them a second time. */
 	setView(view) {
-		if (this.sim.setView(view)) this.run();
+		if (!this.sim.setView(view)) return false;
+		this.run();
+		return true;
 	}
 
 	/** Where one person is now (`RelmapForces#spotOf`). */

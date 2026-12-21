@@ -863,6 +863,20 @@ describe("ForcesSession", () => {
 		expect(session.sim.settled).toBe(true);
 	});
 
+	// The window starts Arrange with `setView` and runs the forces only where that did not: a new view
+	// that ran them and a run after it settled and repainted twice in a host with no frames.
+	it("answers whether a new view ran the forces, and runs them once for it", () => {
+		const calls = [];
+		const session = new ForcesSession(graph(), sheet(3), {
+			host: () => null, paint: () => calls.push("paint"), rest: () => calls.push("rest"),
+		});
+		const view = { left: 0, top: 0, right: 1300, bottom: 1100 };
+		expect(session.setView(view)).toBe(true);
+		expect(calls).toEqual(["paint", "rest"]);
+		expect(session.setView(view)).toBe(false);
+		expect(calls).toEqual(["paint", "rest"]);
+	});
+
 	it("paints a frame at a time until the web is still, and asks for one frame at a time", () => {
 		const host = frames();
 		let painted = 0;

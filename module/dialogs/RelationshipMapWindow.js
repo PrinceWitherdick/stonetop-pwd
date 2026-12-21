@@ -160,10 +160,6 @@ const NO_CHIPS = Object.freeze({ rows: [], hidden: [] });
  */
 const NUDGE_COMMIT_MS = 250;
 
-/** The strip at the top of the board the Arrange bar floats over, in window pixels, where it has not
- * been laid out yet to measure. See `_forcesView`. */
-const FORCES_BAR_CLEAR_PX = 52;
-
 /** How long a repaint waits for its portraits to decode before it goes in anyway. See `decodedMarkup`. */
 const DECODE_WAIT_MS = 250;
 
@@ -4358,8 +4354,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 			pull: getPull(),
 			// So two people are never drawn closer than the words on their line need.
 			captionPx: edge => this._captionWidth(edge),
-			// Laid out in what the window shows: the people and lines Arrange moves stay on screen.
-			view: this._forcesView(),
 			// Asked once as the forces start, not every frame.
 			still: prefersReducedMotion(),
 			host: () => hostWindow(this._root),
@@ -4370,7 +4364,11 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._paintTools();
 		// Undo and Redo stand down while it runs: see `_stepHistory`.
 		this._paintHistory();
-		this._forces.run();
+		// Laid out in what the window shows, so the people and lines Arrange moves stay on screen: told
+		// once the Arrange bar is up, so the strip it takes is measured off it (`_forcesView`).
+		// `setView` runs the forces itself for a new view: run here only where it did not, so a host with
+		// no frames does not settle and repaint twice.
+		if (!this._forces.setView(this._forcesView())) this._forces.run();
 	}
 
 	/**
@@ -4394,8 +4392,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 * `(at - offset) / scale`.
 	 *
 	 * ⚠ LESS THE STRIP UNDER THE ARRANGE BAR, which floats over the top of the board: a face settled
-	 * there would sit behind the Pull dial and Keep. Read off the bar where it is laid out; where it is
-	 * not yet (asked as Arrange starts, before the bar is shown), the strip it will take.
+	 * there would sit behind the Pull dial and Keep. Read off the bar, which Arrange shows before it asks.
 	 */
 	_forcesView() {
 		const surface = this._surface;
@@ -4405,7 +4402,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const { x, y } = surface.offset;
 		const bar = this._root?.querySelector?.(".stonetop-relmap-forcebar");
 		const below = Number(bar?.offsetTop) + Number(bar?.offsetHeight);
-		const top = Math.min(height / 2, below > 0 ? below : FORCES_BAR_CLEAR_PX);
+		const top = Math.min(height / 2, below > 0 ? below : 0);
 		return {
 			left: (0 - x) / scale,
 			top: (top - y) / scale,

@@ -6704,13 +6704,13 @@ describe("RelationshipMapWindow: what the window shows, for Arrange", () => {
 		return app;
 	}
 
-	it("turns the window's edges into board pixels, below the strip the Arrange bar will take", () => {
-		expect(viewing()._forcesView()).toEqual({ left: 200, top: (52 + 50) / 0.5, right: 1800, bottom: 1300 });
-	});
-
-	it("measures the Arrange bar once it is laid out", () => {
+	// 2026-12-21: asked before the bar was shown, the strip was a guess (52px). Arrange now shows its bar
+	// first and asks after, so the strip is always measured.
+	it("turns the window's edges into board pixels, below the strip the Arrange bar takes", () => {
 		const app = viewing({ bar: { offsetTop: 8, offsetHeight: 40 } });
-		expect(app._forcesView().top).toBe((48 + 50) / 0.5);
+		expect(app._forcesView()).toEqual({ left: 200, top: (48 + 50) / 0.5, right: 1800, bottom: 1300 });
+		// With no bar laid out, nothing is kept clear of it.
+		expect(viewing()._forcesView().top).toBe(50 / 0.5);
 	});
 
 	it("says nothing before the surface has been measured", () => {

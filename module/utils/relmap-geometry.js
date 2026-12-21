@@ -982,6 +982,8 @@ export function groupsInside(groups = {}) {
  * @param {number} [options.nestPx]  how far clear of them, from `groupNestPx`.
  * @param {object} [options.grow]  extra room past (or short of) the members' own outline, per side
  *        (`readGroupGrow`); `contain` still wins over it.
+ * @param {boolean} [options.path]  false to leave out `d`, the SVG path: for Arrange, which asks for every
+ *        outline many times a frame and never draws one.
  * @returns {{shape: string, left: number, top: number, right: number, bottom: number,
  *   cx: number, cy: number, w: number, h: number, rx: number, ry: number,
  *   rect: {left: number, top: number, right: number, bottom: number}, snug: object,
@@ -991,7 +993,7 @@ export function groupsInside(groups = {}) {
  *   before `grow` and before `contain`: what `grow` is measured from.
  */
 export function groupOutline(members = [], {
-	board, shape = "box", contain = [], nestPx = groupNestPx(), grow = null,
+	board, shape = "box", contain = [], nestPx = groupNestPx(), grow = null, path = true,
 } = {}) {
 	// At the base name size, never the reader's: see `personReach`.
 	const reach = personReach();
@@ -1060,7 +1062,7 @@ export function groupOutline(members = [], {
 			// The top of the ellipse, centred: the one point on it a name can sit level on.
 			name: { left: (cx / width) * 100, top: ((cy - ry) / height) * 100, align: "centre" },
 		};
-		return { ...oval, d: groupPathD(oval) };
+		return path ? { ...oval, d: groupPathD(oval) } : oval;
 	}
 	const w = right - left;
 	const h = bottom - top;
@@ -1073,7 +1075,7 @@ export function groupOutline(members = [], {
 			align: "start",
 		},
 	};
-	return { ...box, d: groupPathD(box) };
+	return path ? { ...box, d: groupPathD(box) } : box;
 }
 
 /**
@@ -1109,10 +1111,11 @@ export function groupPathD({ shape, left, top, right, bottom, cx, cy, rx, ry } =
  *   (membership cannot change under one).
  * @param {Set<string>} [opts.only]  the groups wanted; those and the groups inside them are laid out.
  * @param {number} [opts.wordScale]  the corner's word weight, which the names are set at: see `groupNestPx`.
+ * @param {boolean} [opts.path]  false to leave each outline's SVG path out (`groupOutline`).
  * @returns {Array<{id: string, group: object, members: string[], outline: object}>}  outermost first,
  *   so a nested outline paints over the one round it.
  */
-export function groupShapes(graph, board, { within, only, wordScale = 1 } = {}) {
+export function groupShapes(graph, board, { within, only, wordScale = 1, path = true } = {}) {
 	const groups = graph?.groups ?? {};
 	within ??= groupsInside(groups);
 	const needed = only ? new Set([...only].flatMap(id => [id, ...(within.get(id) ?? [])])) : null;
@@ -1128,7 +1131,7 @@ export function groupShapes(graph, board, { within, only, wordScale = 1 } = {}) 
 		const group = groups[id];
 		const members = Object.keys(group?.members ?? {}).filter(nodeId => graph.nodes?.[nodeId]).sort();
 		const outline = groupOutline(members.map(nodeId => graph.nodes[nodeId]), {
-			board, shape: group.shape, nestPx, grow: group.grow,
+			board, shape: group.shape, nestPx, grow: group.grow, path,
 			contain: within.get(id).map(inner => outlines.get(inner)).filter(Boolean),
 		});
 		if (!outline) continue;
