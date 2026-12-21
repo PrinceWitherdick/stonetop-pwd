@@ -86,12 +86,12 @@ describe("the reader's Pull", () => {
 	// as the weight dials' `stepWeight` reads theirs.
 	it("steps by the button pressed: an arrow one step, the readout back to the base", () => {
 		const press = step => stepPull({ dataset: { relmapStep: String(step) } });
-		expect(press(1)).toEqual({ was: RELMAP_PULL_BASE, next: RELMAP_PULL_BASE + 25 });
-		expect(press(-1)).toEqual({ was: RELMAP_PULL_BASE + 25, next: RELMAP_PULL_BASE });
+		expect(press(1)).toEqual({ next: RELMAP_PULL_BASE + 25, moved: true });
+		expect(press(-1)).toEqual({ next: RELMAP_PULL_BASE, moved: true });
 		press(1);
-		expect(press(0)).toEqual({ was: RELMAP_PULL_BASE + 25, next: RELMAP_PULL_BASE });
+		expect(press(0)).toEqual({ next: RELMAP_PULL_BASE, moved: true });
 		// A press that is not on the dial is the readout's: back to the base, and no further.
-		expect(stepPull(null)).toEqual({ was: RELMAP_PULL_BASE, next: RELMAP_PULL_BASE });
+		expect(stepPull(null)).toEqual({ next: RELMAP_PULL_BASE, moved: false });
 	});
 });
 

@@ -1379,7 +1379,7 @@ export class BoardGraphics extends PIXI.Container {
 			if (this.gripsShown) {
 				const size = GRIP_PX / (this.zoom || 1);
 				g.lineStyle({ width: 1.5 / (this.zoom || 1), color: look.colour.color, alpha: 1 });
-				for (const grip of groupCorners(group.rect ?? group)) {
+				for (const grip of groupCorners(group.rect)) {
 					g.beginFill(style.panel?.color ?? 0xffffff, 1, SMOOTH)
 						.drawRect(grip.x - size / 2, grip.y - size / 2, size, size).endFill();
 				}
@@ -1453,7 +1453,7 @@ export class BoardGraphics extends PIXI.Container {
 		const group = plan.groups.find(one => one.id === picked.group);
 		if (!group) return null;
 		const reach = GRIP_REACH_PX / (this.zoom || 1);
-		for (const grip of groupCorners(group.rect ?? group)) {
+		for (const grip of groupCorners(group.rect)) {
 			if (Math.abs(at.x - grip.x) <= reach && Math.abs(at.y - grip.y) <= reach) return grip.corner;
 		}
 		return null;

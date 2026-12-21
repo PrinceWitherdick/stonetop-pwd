@@ -1155,30 +1155,28 @@ describe("editing a board from its Scene", () => {
 			const info = vi.fn();
 			globalThis.ui = { notifications: { info } };
 			const pick = vi.fn(async () => "b");
-			vi.doMock("../../module/dialogs/RelationshipLinkDialog.js", () => ({ pickPersonToLink: pick }));
 			const relmapDoc = await import("../../module/relmap/relmap-doc.js");
 			const read = vi.spyOn(relmapDoc, "readGraph");
 			try {
 				read.mockReturnValue({ nodes: { a: { name: "Ann" }, b: { name: "Bo" } }, edges: {}, groups: {} });
-				await layer._linkFrom("a");
+				await layer._linkFrom("a", { pick });
 				expect(pick).toHaveBeenCalledWith({ from: "Ann", options: [expect.objectContaining({ id: "b", name: "Bo" })] });
 				expect(layer._link).toHaveBeenCalledWith("a", "b");
 
 				layer._link.mockClear();
 				pick.mockImplementationOnce(async () => { layer.board = { doc: { id: "Q" }, entry: {} }; return "b"; });
-				await layer._linkFrom("a");
+				await layer._linkFrom("a", { pick });
 				expect(layer._link).not.toHaveBeenCalled();
 				expect(info).toHaveBeenCalledTimes(1);
 
 				layer.board = { doc, entry: {} };
 				pick.mockClear();
 				read.mockReturnValue({ nodes: { a: { name: "Ann" } }, edges: {}, groups: {} });
-				await layer._linkFrom("a");
+				await layer._linkFrom("a", { pick });
 				expect(pick).not.toHaveBeenCalled();
 				expect(info).toHaveBeenCalledTimes(2);
 			} finally {
 				delete globalThis.ui;
-				vi.doUnmock("../../module/dialogs/RelationshipLinkDialog.js");
 				vi.restoreAllMocks();
 			}
 		});

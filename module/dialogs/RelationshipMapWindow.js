@@ -59,7 +59,7 @@ import {
 import { RelmapGroupBar } from "../utils/relmap-group-bar.js";
 import { RelmapPersonBar } from "../utils/relmap-person-bar.js";
 import { chipPaint } from "../utils/relmap-chip-pill.js";
-import { cutForCaption, edgeShapes, fitCaption } from "../utils/relmap-edges.js";
+import { captionPx, cutForCaption, edgeShapes, fitCaption } from "../utils/relmap-edges.js";
 import { hasOwnRingArt, partyCharacters } from "../utils/playbook-actors.js";
 import {
 	canEditRelationshipMap, canHideMapPages, createMapPage, deleteMapPage,
@@ -2970,7 +2970,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	async _savePicture() {
 		if (this._pictureCrop) {
-			(this._pictureCrop.bringToFront ?? this._pictureCrop.bringToTop)?.call(this._pictureCrop);
+			this._pictureCrop.bringToFront();
 			return;
 		}
 		if (this._picturing) {
@@ -4440,8 +4440,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const drawn = this._drawn;
 		const said = edge?.label;
 		if (!drawn?.measure || typeof said !== "string" || !said) return null;
-		const word = Number(drawn.scales?.word) > 0 ? drawn.scales.word : 1;
-		const px = Number(edge.size) > 0 ? edge.size * word : 0;
+		const px = captionPx(edge, drawn.scales?.word);
 		const key = `${drawn.captionFont ?? ""}|${px}|${said}`;
 		const widths = (this._captionWidths ??= new Map());
 		const known = widths.get(key);
@@ -4617,9 +4616,9 @@ export class RelationshipMapWindow extends StonetopDialog {
 
 	/** The Pull dial in the Arrange bar, moved one step, or put back to 100% by its readout. */
 	_stepPull(button) {
-		const { was, next } = stepPull(button);
+		const { next, moved } = stepPull(button);
 		this._paintPull(next);
-		if (next === was) return;
+		if (!moved) return;
 		this._announce(pullNowWords(next));
 		// AND INTO WHAT THE WINDOW SHOWS NOW. A pan leaves the web alone (`_viewMoved`), so a Pull pressed
 		// is the reader's way to lay it out again where they have since panned to (user, 2026-12-20).

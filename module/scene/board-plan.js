@@ -60,8 +60,7 @@ export function edgeGeometry(shape, board) {
  */
 export function outlineGeometry(outline, board) {
 	const { shape, left, top, right, bottom, cx, cy, rx, ry } = outline;
-	const rect = outline.rect ? { ...outline.rect } : { left, top, right, bottom };
-	return { shape, left, top, right, bottom, cx, cy, rx, ry, rect, nameAt: pxOf(outline.name, board) };
+	return { shape, left, top, right, bottom, cx, cy, rx, ry, rect: { ...outline.rect }, nameAt: pxOf(outline.name, board) };
 }
 
 /**

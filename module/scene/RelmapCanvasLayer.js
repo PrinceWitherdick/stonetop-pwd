@@ -38,8 +38,9 @@ import { edgeNear, facesIn, outlineNear } from "./board-hits.js";
 import { RELMAP_WEIGHT_SETTING, weightScales } from "../relmap/relmap-weights.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
 import { addSomeone } from "../dialogs/add-someone.js";
+import { pickPersonToLink } from "../dialogs/RelationshipLinkDialog.js";
 import { closeSceneTools, followSceneTools, toggleSceneTools } from "./SceneToolsWindow.js";
-import { edgeShapes } from "../utils/relmap-edges.js";
+import { captionPx, edgeShapes } from "../utils/relmap-edges.js";
 import { BoardGraphics } from "./board-graphics.js";
 import { boardPlan, edgeGeometry, litLines, outlineGeometry, planChange, planExtent, sayOnPlan } from "./board-plan.js";
 import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-style.js";
@@ -60,6 +61,9 @@ export const RELMAP_LAYER = "stonetopRelmap";
 
 /** What a group nobody has named is called on the board. */
 const unnamedGroup = () => localize("stonetop.relmap.groups.unnamed");
+
+/** Tell the reader something, in core's notifications: what this layer says has no window to say it near. */
+const tell = (kind, message) => globalThis.ui?.notifications?.[kind]?.(message);
 
 /** Where the drawing sits in the primary group: above the Scene's own background, under tiles. */
 const SORT_LAYER = 100;
@@ -84,6 +88,11 @@ const PICKS = Object.freeze([
 	{ name: TOOLS.group, icon: "fa-regular fa-object-group", hint: "stonetop.relmap.scene.group", label: "stonetop.relmap.groups.tool", editor: true },
 ]);
 
+/** The `PICKS` offered to a reader who may (`editor`) or may not change the board. */
+function picksFor(editor) {
+	return PICKS.filter(pick => editor || !pick.editor);
+}
+
 /** How far off a line's stroke or a group's outline a press may land and still take hold of it, in screen pixels. */
 const REACH_PX = 6;
 
@@ -100,7 +109,7 @@ let captionsHidden = false;
  * answer, asked of the board the layer shows (`canEdit`) and of the one the Scene controls are built for.
  */
 function canEditBoard(board) {
-	return !!board?.doc && canEditRelationshipMap(board.doc);
+	return canEditRelationshipMap(board?.doc);
 }
 
 /** Where each line's words were last painted (board px), by line id: the drag and Arrange keep them there. */
@@ -148,15 +157,13 @@ export function createRelmapCanvasLayer() {
 			} : {};
 			// THE HAND, DRAW LINES AND GROUP ON THE BAR, and in the Map tools window too: either picks them.
 			// Built from `PICKS`, the window's own list, so the two never name or draw them differently.
-			const picks = Object.fromEntries(PICKS.map((pick, i) => [pick, i])
-				.filter(([pick]) => editor || !pick.editor)
-				.map(([pick, i]) => [pick.name, {
-					name: pick.name,
-					order: i + 1,
-					title: pick.hint,
-					icon: pick.icon,
-					onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
-				}]));
+			const picks = Object.fromEntries(picksFor(editor).map(pick => [pick.name, {
+				name: pick.name,
+				order: PICKS.indexOf(pick) + 1,
+				title: pick.hint,
+				icon: pick.icon,
+				onChange: () => canvas[RELMAP_LAYER]?.toolChanged(),
+			}]));
 			const drawing = editor ? {
 				// ARRANGE, as the window's: a switch beside the tools rather than one of them, so the hand,
 				// "Draw lines" and "Group" all go on working while the web moves. Kept in step with the Map
@@ -433,8 +440,8 @@ export function createRelmapCanvasLayer() {
 			const style = this.boardStyle;
 			const said = edge?.label;
 			if (!graphics || graphics.destroyed || !style?.caption || typeof said !== "string" || !said) return null;
-			const word = Number(style.scales?.word) > 0 ? style.scales.word : 1;
-			const px = Number(edge.size) > 0 ? edge.size * word : style.caption.fontSize;
+			// No size of its own is the board's plain caption size: the canvas has no sheet to ask.
+			const px = captionPx(edge, style.scales?.word) || style.caption.fontSize;
 			const wide = Number(graphics.measure(style.caption, said, px));
 			return wide > 0 ? wide : null;
 		}
@@ -685,8 +692,7 @@ export function createRelmapCanvasLayer() {
 				doc: board?.doc ?? null,
 				captionsHidden,
 				forcesOn: !!this._forces,
-				tools: PICKS.filter(pick => canEdit || !pick.editor)
-					.map(pick => ({ ...pick, pressed: picked === pick.name })),
+				tools: picksFor(canEdit).map(pick => ({ ...pick, pressed: picked === pick.name })),
 			};
 		}
 
@@ -705,7 +711,6 @@ export function createRelmapCanvasLayer() {
 		addSomeone(seams = {}) {
 			const doc = this.board?.doc;
 			if (!doc || !this.canEdit) return null;
-			const tell = (kind, message) => globalThis.ui?.notifications?.[kind]?.(message);
 			return addSomeone({
 				doc,
 				current: () => this.board?.doc ?? null,
@@ -1020,17 +1025,15 @@ export function createRelmapCanvasLayer() {
 		 * A person's link handle clicked: ask who to draw a line to, out of everybody else on the board,
 		 * and draw it. The window's `_linkFrom`. An answer given after the Scene has moved on to another
 		 * board is dropped, and the reader told, rather than written onto a board nobody chose.
+		 *
+		 * @param {string} id
+		 * @param {{pick?: Function}} [seams]  what the tests stand in for, as `addSomeone`'s.
 		 */
-		async _linkFrom(id) {
+		async _linkFrom(id, { pick = pickPersonToLink } = {}) {
 			const doc = this.board?.doc;
 			if (!doc || !this.canEdit) return false;
 			// Asked as the window asks it (`askLinkTarget`); what is this layer's own is where it speaks.
-			const to = await askLinkTarget(readGraph(doc), id, {
-				// Imported here and not at the top only so a test can stand a chooser in for it (`vi.doMock`
-				// in tests/scene/board-layer.test.js): the layer loads the module anyway, through add-someone.js.
-				pick: async asked => (await import("../dialogs/RelationshipLinkDialog.js")).pickPersonToLink(asked),
-				notify: (kind, message) => ui.notifications?.[kind]?.(message),
-			});
+			const to = await askLinkTarget(readGraph(doc), id, { pick, notify: tell });
 			if (!to) return false;
 			if (this.board?.doc !== doc) {
 				ui.notifications?.info?.(localize("stonetop.relmap.boardMoved"));
@@ -1476,9 +1479,9 @@ export function createRelmapCanvasLayer() {
 			if (action === "forcesback") { this.setForces(false); return; }
 			if (action === "forceskeep") { this._keepForces(); return; }
 			if (action !== "pull") return;
-			const { was, next } = stepPull(button);
+			const { next, moved } = stepPull(button);
 			this.bars?.paintPull(next);
-			if (next !== was) this._forces?.setPull(next);
+			if (moved) this._forces?.setPull(next);
 		}
 
 		/**
@@ -1585,7 +1588,7 @@ export function createRelmapCanvasLayer() {
 			if (!actor || !doc) return false;
 			const graph = readGraph(doc);
 			// Somebody already on the board is refused, and the reader told, as on the window's board.
-			const seated = personFor(graph, actor, spot, { notify: (kind, message) => ui.notifications?.[kind]?.(message) });
+			const seated = personFor(graph, actor, spot, { notify: tell });
 			if (!seated) return false;
 			return this.writeEdit(seated.patch, { label: seated.label, graph });
 		}

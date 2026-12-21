@@ -81,16 +81,16 @@ export function rememberPull(value) {
 /**
  * A press on the Pull dial, from any view: the button's `data-relmap-step`, one step down (-1) or up (1),
  * or back to the base by its readout (0), as the weight dials' `stepWeight` reads its button. The new
- * Pull is remembered; `was` says whether it moved.
+ * Pull is remembered; `moved` says whether it changed.
  *
  * @param {HTMLElement|null} button
- * @returns {{was: number, next: number}}
+ * @returns {{next: number, moved: boolean}}
  */
 export function stepPull(button) {
 	const step = Number(button?.dataset?.relmapStep) || 0;
 	const was = getPull();
 	const next = rememberPull(step === 0 ? RELMAP_PULL_BASE : was + step * RELMAP_PULL_STEP);
-	return { was, next };
+	return { next, moved: next !== was };
 }
 
 // How far apart two people with a line between them settle at a Pull of 100%, in board pixels: a face

@@ -13,6 +13,16 @@ import { clipText } from "./strings.js";
 import { weightScales } from "../relmap/relmap-weights.js";
 
 /**
+ * The px one line's caption is set in: its own size times the words' weight, or 0 for a line with no
+ * size of its own, which is "whatever the sheet sets" (`edgeShapes` says why it stays 0). Every view
+ * that measures a caption asks this, so none sizes the words differently.
+ */
+export function captionPx(edge, wordScale = 1) {
+	const word = Number(wordScale) > 0 ? wordScale : 1;
+	return Number(edge?.size) > 0 ? edge.size * word : 0;
+}
+
+/**
  * Every link's geometry for one graph, each of them from ONE `edgeCurve` call.
  *
  * WHY IT IS SHARED. The three renderers of a line — the stroke, its label and its arrowheads — have
@@ -109,7 +119,7 @@ export function edgeShapes(graph, {
 		// only reading that survives an accessibility skin having an opinion about type. Filling it
 		// in here would replace a measurement with a guess on every ordinary line on the board. The
 		// ESTIMATE, which has no document to ask, is told the same thing a different way: `basePx`.
-		const capPx = edge.size > 0 ? edge.size * scales.word : 0;
+		const capPx = captionPx(edge, scales.word);
 		const size = curve && edge.label
 			? captionSize(edge.label, curve, {
 				boardWidthPx, paintedPx: painted?.get(id) ?? null, px: capPx, basePx,
