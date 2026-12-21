@@ -480,9 +480,10 @@ export function notifyNear(near, level, message, options) {
  * precisely so it stays open beside the table. Such a window is closed by its own Close, by an Escape
  * pressed in it (a guest's `hostGuest` listener, a DialogV2's own), or by its browser window closing.
  *
- * ONE QUESTION FOR BOTH KINDS, asked of where the element is rather than of our bookkeeping: our V1
- * windows ask it first thing in `close` (`StonetopDialog`, the map), and `guardDialogClose` asks it
- * for a DialogV2, whose class is core's. Tested in tests/utils/detached-window.test.js and
+ * ONE QUESTION FOR BOTH KINDS, asked of where the element is rather than of our bookkeeping, and asked
+ * the same way: ahead of the whole `close` chain, by a wrapper on the instance's own `close`, which
+ * `DetachableWindow` puts on our V1 windows as they are made and `guardDialogClose` on a DialogV2
+ * (whose class is core's) as it is drawn. Tested in tests/utils/detached-window.test.js and
  * tests/utils/stonetop-dialog-detached.test.js.
  */
 export function isEscapeFromElsewhere(app, options) {
@@ -500,8 +501,8 @@ const guarded = new WeakSet();
  * ⚠ CORE'S DISMISS CLOSES EVERY FRAMED ApplicationV2, wherever it is (client-keybindings.mjs, "close
  * open UI windows"), and core listens for it on the main window only. Escape on the canvas, to let go
  * of a token, would throw away the question the reader was answering on the other screen. Our V1
- * windows refuse the same close in their own `close` (`isEscapeFromElsewhere`); a DialogV2 is core's
- * class, so it is the instance's `close` that is wrapped, as each one is drawn. Escape pressed IN the dialog
+ * windows refuse the same close the same way (`DetachableWindow`); a DialogV2 is core's class, so its
+ * instance's `close` is wrapped as each one is drawn. Escape pressed IN the dialog
  * is the dialog's own (DialogV2 `_onKeyDown`), and still closes it.
  *
  * Only windows wearing this system's dialog class (`stonetop`, which `themedDialogClasses` gives every
@@ -525,8 +526,9 @@ export function guardDialogClose() {
  * in one; which of them follow the reader there is `_followsReader`. Everything here reads
  * `_detachedHost`, which only this file writes. Tested in tests/utils/stonetop-dialog-detached.test.js.
  *
- * A subclass whose `close` tears anything down asks `_isEscapeFromElsewhere` before it does, as
- * `StonetopDialog#close` and the map's do: a close refused here would leave it torn down and open.
+ * CORE'S ESCAPE FROM ANOTHER WINDOW (`isEscapeFromElsewhere`) IS REFUSED AHEAD OF EVERY `close` IN THE
+ * CHAIN, by a wrapper on the instance's own `close`, which runs before any class's: a subclass whose
+ * `close` tears something down is never torn down and left open, and none of them has to ask.
  */
 export function DetachableWindow(Base) {
 	return class extends Base {
@@ -534,6 +536,11 @@ export function DetachableWindow(Base) {
 			super(...args);
 			/** The detached browser window this one is in, while it is in one (`detachApp`, `hostGuest`). */
 			this._detachedHost = null;
+			const close = this.close;
+			this.close = function guardedClose(options = {}, ...rest) {
+				if (isEscapeFromElsewhere(this, options)) return Promise.resolve();
+				return close.call(this, options, ...rest);
+			};
 		}
 
 		/**
@@ -599,15 +606,6 @@ export function DetachableWindow(Base) {
 			this._detachedHost?.win.focus?.();
 			if (this._detachedHost?.primary) return undefined;
 			return super.bringToTop?.();
-		}
-
-		/**
-		 * `isEscapeFromElsewhere` for this window. A popped-out MAP is not put away by an Escape pressed
-		 * in it either, since the board takes Escape for its own (letting go of a drag, a bar, a
-		 * half-drawn line) and nothing there closes the map on it.
-		 */
-		_isEscapeFromElsewhere(options) {
-			return isEscapeFromElsewhere(this, options);
 		}
 
 		async close(options = {}) {

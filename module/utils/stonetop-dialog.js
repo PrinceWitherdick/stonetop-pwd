@@ -368,9 +368,8 @@ export class StonetopDialog extends DetachableWindow(Application) {
 	}
 
 	async close(options = {}) {
-		// First, before the close-guard asks about the work: an Escape pressed in the main window does
-		// not close a window standing in a detached one (`isEscapeFromElsewhere`, utils/detached-window.js).
-		if (this._isEscapeFromElsewhere(options)) return;
+		// An Escape pressed in the main window never gets here for a window standing in a detached one:
+		// `DetachableWindow` refuses it ahead of the whole chain, before the close-guard asks about the work.
 		// Ask before throwing away what was written, for a window that keeps its work (close-guard.js).
 		if (!(await mayClose(this, options))) return;
 		this._frontOnOpen.stop();

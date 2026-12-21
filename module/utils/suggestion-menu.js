@@ -89,7 +89,7 @@ export function openSuggestionMenu(anchor, { heading = "", blankLabel, items = [
 
 	// At least 360 wide, so a prompt's name is not cut for its hint ("Manifest or possess a body").
 	const place = () => placeFixedPopup(menu, anchor.getBoundingClientRect(),
-		{ maxHeight: MAX_HEIGHT, openUpBelow: 180, minHeight: 100, minWidth: 360, win });
+		{ maxHeight: MAX_HEIGHT, openUpBelow: 180, minHeight: 100, minWidth: 360 });
 
 	menu.addEventListener("click", ev => pick(ev.target.closest('[role="menuitem"]')));
 	menu.addEventListener("keydown", ev => {

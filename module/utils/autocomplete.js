@@ -15,6 +15,8 @@
  * a native datalist option would, so existing field handlers keep working unchanged.
  */
 
+import { hostDocument, hostWindow } from "./detached-window.js";
+
 const MAX_HEIGHT = 250; // Foundry-style cap so the list never fills the screen.
 
 /**
@@ -31,6 +33,8 @@ const asOption = o => (typeof o === "string"
 class StonetopAutocompleteController {
 	constructor() {
 		this._popup = null;
+		/** The browser window the popup is on, whose scrolls and resizes keep it pinned (`_ensurePopup`). */
+		this._win = null;
 		this._input = null;
 		this._index = -1;
 		// Set while we replay a pick's synthetic `input` event, so our own input
@@ -86,8 +90,31 @@ class StonetopAutocompleteController {
 		if (this._popup) this._popup.style.display = "none";
 	}
 
-	_ensurePopup() {
-		if (this._popup) return this._popup;
+	/**
+	 * The one popup, ON THE FIELD'S OWN PAGE: the main window's, or a browser window of its own once a
+	 * relationship map has been popped out, where a popup on the main page's body would open on the other
+	 * screen. Moved there when a field on another page opens it, and pinned by that page's scrolls and
+	 * resizes. See utils/detached-window.js.
+	 */
+	_ensurePopup(input) {
+		const popup = this._popup ?? this._makePopup();
+		const doc = hostDocument(input);
+		if (popup.ownerDocument !== doc || !popup.isConnected) doc.body.appendChild(popup);
+		const win = hostWindow(input);
+		if (win !== this._win) {
+			// A browser window that has closed may refuse to be asked anything at all.
+			try {
+				this._win?.removeEventListener?.("scroll", this._reflow, true);
+				this._win?.removeEventListener?.("resize", this._reflow);
+			} catch (_) { /* nothing to unhook in a window that is gone */ }
+			win?.addEventListener?.("scroll", this._reflow, true);
+			win?.addEventListener?.("resize", this._reflow);
+			this._win = win;
+		}
+		return popup;
+	}
+
+	_makePopup() {
 		const popup = document.createElement("ul");
 		popup.className = "stonetop-autocomplete";
 		popup.style.display = "none";
@@ -104,9 +131,6 @@ class StonetopAutocompleteController {
 			if (this._input?.isConnected && popup.style.display !== "none") this._position(this._input);
 			else this.close();
 		};
-		window.addEventListener("scroll", this._reflow, true);
-		window.addEventListener("resize", this._reflow);
-		document.body.appendChild(popup);
 		this._popup = popup;
 		return popup;
 	}
@@ -126,7 +150,7 @@ class StonetopAutocompleteController {
 			return;
 		}
 		const esc = foundry.utils.escapeHTML;
-		const popup = this._ensurePopup();
+		const popup = this._ensurePopup(input);
 		popup.innerHTML = matches
 			.map(o => `<li class="stonetop-autocomplete-option" data-value="${esc(o.value)}">`
 				+ `<span class="stonetop-autocomplete-value">${esc(o.value)}</span>`
@@ -197,10 +221,11 @@ class StonetopAutocompleteController {
  * height is capped at `maxHeight` and the room it opens into, but never below `minHeight`. With a
  * `minWidth` it is at least that wide and kept 8px inside the window; without, it matches `rect`.
  * Shared by this popup and the suggestion menu (utils/suggestion-menu.js), which differ only in numbers.
- * `win` is the browser window the popup is on: a menu in a popped-out relationship map measures that
- * window, not the main one (utils/detached-window.js).
+ * Measured against the browser window the popup is on (`hostWindow`): a popup in a popped-out
+ * relationship map measures that window, not the main one (utils/detached-window.js).
  */
-export function placeFixedPopup(popup, rect, { maxHeight, openUpBelow, minHeight, minWidth = null, win = window }) {
+export function placeFixedPopup(popup, rect, { maxHeight, openUpBelow, minHeight, minWidth = null }) {
+	const win = hostWindow(popup);
 	const gap = 2;
 	const below = win.innerHeight - rect.bottom - gap;
 	const above = rect.top - gap;

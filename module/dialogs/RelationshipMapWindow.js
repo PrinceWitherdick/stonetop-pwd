@@ -5820,9 +5820,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 	}
 
 	async close(options = {}) {
-		// FIRST, before anything below is torn down: a map popped out is not closed by an Escape pressed
-		// in the main window. See `StonetopDialog#_isEscapeFromElsewhere`.
-		if (this._isEscapeFromElsewhere(options)) return;
+		// A map popped out is never closed by an Escape pressed in the main window: `DetachableWindow`
+		// refuses that close before this runs, so nothing below is torn down for it.
 		// ⚠ READ BACK BY `_render`, and that is why it is a flag on the window rather than a local.
 		// A close can arrive while the FIRST render is still in the air, and AppV1 answers it by
 		// doing nothing at all — see there for what would otherwise be left running.
