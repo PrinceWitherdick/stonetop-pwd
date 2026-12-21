@@ -53021,6 +53021,16 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 	line-height: 1.35;
 	text-align: center;
 	transition: background var(--st-duration-sm) ease, border-color var(--st-duration-sm) ease;
+	/* ⚠ TRIMMED TO ITS CAPITALS (its figures are capital height), with the trim pair putting the height
+	   back, as the dial's word (`.stonetop-relmap-forcebar-name`) is: the same height as before, with the
+	   number on its middle. As core's flex button it centred its line box instead, and read up to 1.45px
+	   high (0.8px in a window), up to 1.6px above "Pull" beside it, measured at 1x, 1.25x and 1.5x in the
+	   footer, Map tools and a Scene's Arrange bar. Trimming only reaches a block, so it is an inline-block
+	   (a block, as a flex item), never a flex box. */
+	display: inline-block;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
 }
 
 /* Later than the base rule. Only where there is somewhere to go back to: at the base this is a

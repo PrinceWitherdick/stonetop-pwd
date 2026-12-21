@@ -59,6 +59,16 @@ describe("the readout, which is also the way back to 100%", () => {
 	it("takes core's button margin off", () => {
 		expect(rule(".stonetop-relmap-heft-now")).toMatch(/margin:\s*0;/);
 	});
+
+	// ⚠ CENTRED ON ITS FIGURES, NOT ITS LINE BOX. As core's flex button on a Scene's Arrange bar it centred
+	// its line box and read up to 1.45px high, 1.6px above the dial's trimmed word beside it (measured at
+	// 1x, 1.25x and 1.5x). Trimming only reaches a block, so it is one, and never a flex or grid box.
+	it("trims its number to its capitals with the trim pair, as a block rather than a flex box", () => {
+		const block = rule(".stonetop-relmap-heft-now");
+		expect(block).toMatch(/display:\s*inline-block/);
+		expect(block).not.toMatch(/display:\s*(?:inline-)?(?:flex|grid)/);
+		expect(block).toMatch(/text-box:\s*trim-both cap alphabetic;\s*padding-top:\s*var\(--st-trim-top\);\s*padding-bottom:\s*var\(--st-trim-bottom\);/);
+	});
 });
 
 describe("the two arrows", () => {
