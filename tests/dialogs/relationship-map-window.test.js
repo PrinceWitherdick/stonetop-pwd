@@ -1302,67 +1302,28 @@ describe("what a portrait says when it is rested on", () => {
 		return Object.fromEntries(context.nodes.map(node => [node.id, node.tooltip]));
 	};
 
-	// The gesture sentence is appended to all three of these on a board the reader may edit, so
-	// each is asserted as the START of what the face says rather than the whole of it. Its own
-	// cases are below.
-	it("names a deleted actor in words and stops offering a sheet", () => {
-		expect(tooltips().ghost)
-			.toContain("Tobin (deleted actor). Their sheet is no longer in this world.");
-		expect(tooltips().ghost).not.toContain("Double-click to open their sheet");
+	// WHO THEY ARE AND NOTHING ELSE (user, 2026-12-20: a paragraph of instructions on every face was
+	// too much on a hover). The gestures are the wiki's to teach.
+	it("names a deleted actor in words, briefly", () => {
+		expect(tooltips().ghost).toBe("Tobin (deleted actor)");
 	});
 
-	it("still offers the sheet where there is one", () => {
-		expect(tooltips().elena).toContain("Double-click to open their sheet");
+	it("is the bare name for somebody with a sheet, on a board the reader may edit or only look at", () => {
+		expect(tooltips().elena).toBe("Elena");
+		expect(tooltips({ isOwner: false }).elena).toBe("Elena");
 	});
 
 	// Somebody typed onto the board who never had an actor was not DELETED and must not be told
 	// they were. `missing` is uuid-AND-no-actor, and the tooltip reads that same flag rather than
 	// asking its own question — the two cannot drift apart.
 	it("says nothing of the kind about somebody who never had an actor", () => {
-		expect(tooltips().nobody).toMatch(/^The Miller\b/);
-		expect(tooltips().nobody).not.toContain("deleted actor");
+		expect(tooltips().nobody).toBe("The Miller");
 	});
 
-	// THE ONLY PLACE THE RIGHT PRESS IS TAUGHT. It is what puts the trash can on a portrait, and a
-	// gesture nothing on screen mentions is a gesture nobody finds — which is how a board came to
-	// be a thing that could be added to and never subtracted from.
-	it("names the right press on every face, for a reader who can act on it", () => {
-		const said = tooltips();
-		for (const id of ["elena", "ghost", "nobody"]) {
-			expect(said[id]).toContain("Right-click to see the delete button.");
+	it("teaches no gesture on any face", () => {
+		for (const said of Object.values(tooltips())) {
+			expect(said).not.toMatch(/click|drag/i);
 		}
-	});
-
-	// A bare name is not a sentence, and run straight into the instruction it reads as one broken
-	// one. The two tooltips that already end in a full stop must not collect a second.
-	it("puts a full stop between the two, and only where there is not one already", () => {
-		expect(tooltips().nobody).toBe(
-			"The Miller. Right-click to see the delete button. Shift-click to select several people and move them together. Alt-drag to draw a line from them.",
-		);
-		expect(tooltips().elena).not.toContain("..");
-	});
-
-	// SELECTING SEVERAL IS THE SAME KIND OF GESTURE, a modifier on a click with nothing on the board
-	// to suggest it, so it is named in the same breath -- and only to a reader who can move anybody.
-	it("names the Shift-click beside it, and only to a reader who can edit", () => {
-		expect(tooltips().elena).toContain("Shift-click");
-		expect(tooltips({ isOwner: false }).elena).not.toContain("Shift-click");
-	});
-
-	// AND THE ALT-DRAG THAT DRAWS A LINE OUT OF A FACE (user, 2026-10-07), the same kind of hidden
-	// gesture, named to the same readers.
-	it("names the Alt-drag beside it, and only to a reader who can edit", () => {
-		expect(tooltips().elena).toContain("Alt-drag");
-		expect(tooltips({ isOwner: false }).elena).not.toContain("Alt-drag");
-	});
-
-	// AND NOT ON A BOARD THIS READER MAY ONLY LOOK AT, where the press does nothing: the trash can
-	// is not printed for them at all, so the sentence would teach a gesture with no button behind
-	// it. Same question the handle is gated on.
-	it("says nothing of it to a reader who cannot edit the map", () => {
-		const said = tooltips({ isOwner: false });
-		expect(said.nobody).toBe("The Miller");
-		expect(said.elena).not.toContain("Right-click");
 	});
 
 	// THE LABEL UNDER THE NAME is this map's, never the actor's, and the face says it too: a reader on

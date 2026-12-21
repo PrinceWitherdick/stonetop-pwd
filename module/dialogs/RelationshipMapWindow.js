@@ -885,24 +885,6 @@ export class RelationshipMapWindow extends StonetopDialog {
 		const fans = fanIndexes(graph);
 		// `canEdit` is handed in by a render that has already resolved the board (`getData`), and asked of a
 		// fresh walk of the strip only by a repaint, which has resolved nothing.
-		// The right-press hint, added to whatever a face's tooltip already says -- and NOT added on
-		// a board this reader may only look at, where it would teach a gesture that does nothing.
-		// One sentence, appended rather than woven in, so the three tooltips below stay the three
-		// sentences they are.
-		// AND SELECTING SEVERAL, which is the same kind of gesture: a modifier on a click, with nothing
-		// on the board to suggest it until somebody says so.
-		const gesture = canEdit
-			? ` ${localize("stonetop.relmap.removeGesture")} ${localize("stonetop.relmap.selectGesture")} ${localize("stonetop.relmap.altGesture")}`
-			: "";
-		// ⚠ WITH A FULL STOP PUT IN WHERE THE SENTENCE BEFORE IT HAS NONE. Two of the three
-		// tooltips below end in one; the third is a bare name, and "The Miller Right-click for the
-		// button" is one broken sentence rather than two. Asked of the words rather than of which
-		// branch produced them, so a fourth tooltip cannot be added without it.
-		const withHint = said => {
-			if (!gesture) return said;
-			const base = String(said).trim();
-			return `${/[.!?]$/.test(base) ? base : `${base}.`}${gesture}`;
-		};
 
 		// WHO IS ON THE BOARD, and where: the graph's own people at the graph's own coordinates.
 		// Anybody this reader has put away is dropped from the RENDER rather than hidden by
@@ -916,9 +898,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 			// records what the split cost last time, which was one person under two different names
 			// in two lists on the same board.
 			// `gone` (`missing`) is READ TWICE below, and the two readings are a pair: it marks the face,
-			// and it is the difference between a tooltip that offers a sheet and one that says why there
-			// is not one.
-			const { name, actor, portrait, missing: gone } = this._personOnMap(graph, id);
+			// and it puts "(deleted actor)" in the face's tooltip.
+			const { name, portrait, missing: gone } = this._personOnMap(graph, id);
 			// THE LABEL UNDER THE NAME ("Iron Knight", "Deceased"), off THIS MAP'S node and never the
 			// actor's: it is what the person is on this board. Folded into the face's sentence too, so a
 			// reader who cannot see the chip under it still hears it.
@@ -963,25 +944,16 @@ export class RelationshipMapWindow extends StonetopDialog {
 				// A person whose actor has gone. Drawn differently rather than dropped: the links
 				// they are part of are still somebody's notes about the story.
 				missing: gone,
-				// A GONE PERSON SAYS SO IN WORDS. The dashed rim is the mark, but a mark has to be
-				// learned, and a reader meeting one of these for the first time has no way to tell
-				// a deleted actor from a decoration — so resting on the face spells it out. It also
-				// keeps the promise above: this face opens no sheet, and the tooltip stops offering
-				// one. Said HERE and not only in the rim so it reaches the reader on a magnifier and
-				// the reader on a screen reader by the same route, and so the notice on CLICKING it
-				// (`relmap.gone`) is no longer the first anybody hears of it.
-				// ⚠ AND THE THIRD GESTURE IS NAMED HERE TOO, on every one of the three sentences
-				// above and only for a reader who can act on it. Right-pressing a portrait is what
-				// puts the trash can on it, and a gesture with nothing on screen to suggest it is
-				// a gesture nobody finds: this tooltip already teaches the click and the drag, so
-				// the one route to taking somebody off belongs in the same breath rather than in a
-				// note somewhere the reader is not looking. It matters most on the deleted-actor
-				// sentence, which is exactly the face somebody is about to want gone.
-				tooltip: withHint(gone
-					? format("stonetop.relmap.deletedActor", { name: called })
-					: actor
-						? format("stonetop.relmap.openSheet", { name: called })
-						: called),
+				// WHO THEY ARE AND NOTHING ELSE: the name, the label under it and the chips, which is
+				// also all a screen reader hears of the face. The whole label, where the board cuts it
+				// short, and the chips behind "+N" are read nowhere else.
+				// ⚠ NO INSTRUCTIONS (user, 2026-12-20: too much on a hover). Double-click for the sheet,
+				// drag, right-click for the trash can, Shift-click and Alt-drag are taught by the wiki's
+				// Relationship Map page, and a paragraph of them on every face buried the name.
+				// A GONE PERSON IS STILL MARKED IN WORDS, briefly: the dashed rim is a mark that has to be
+				// learned, and this keeps it from being taken for a decoration. Said here and not only in
+				// the rim, so the reader on a magnifier and on a screen reader hear it by the same route.
+				tooltip: gone ? format("stonetop.relmap.deletedActor", { name: called }) : called,
 				linkLabel: format("stonetop.relmap.linkFrom", { name }),
 				removeLabel: format("stonetop.relmap.removeLabel", { name }),
 			};
