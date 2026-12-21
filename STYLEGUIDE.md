@@ -600,6 +600,15 @@ question it asks should come up where the reader is working, on that screen, and
 
 - **Buttons name the outcome they commit**: "Spend 1 Surplus, clear Malcontent", "Stand the muster
   down" — not "OK" / "Yes". Don't use `Dialog.confirm`, which hard-wires Yes/No.
+- **No extra close buttons.** Every window already closes from the × in its header (and Escape),
+  so a footer button that only closes the window is never added. That covers a "Close" under a
+  notice, a page to read, a picker whose rows act on their own, and a menu of actions (the wound
+  window: Tend / Edit / Remove, nothing else). Closing answers `null` from `askWithButtons()`, the
+  same as a Close button did. A V1 `Dialog` left with no footer button is built with
+  `createInlineActionsDialog()` and `buttons: {}`, so Enter and Tab don't reach for a missing one.
+  A dismissive button stays only where it is the other half of a choice: "Cancel" / "Keep it"
+  beside a button that commits something, or a button that does more than close ("Close for now"
+  saves first).
 - The affirmative sits on the **left**, the dismissive (`cancel` / `no` / `close`) on the right.
   The stylesheet orders them by `data-button`.
 - Footer buttons are slate, at least 32px tall, and wrap a long label with normal leading. A
@@ -818,6 +827,7 @@ What that means for a new component:
 | `field-invalid` | One look for a field marked `aria-invalid`, from one rule |
 | `cf-field-height` | A wizard's select and one-line fields grow with their text; no rule pins one at a fixed height |
 | `dialog-button-specificity`, `dialog-danger-button` | Footer overrides carry the shared scope; the red confirm reads `--st-red-*` |
+| `copy/no-extra-close-buttons` | No button labelled just "Close" (the header × closes a window); allowances by exact file |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
 | `hidden-hides` | One `[hidden]` rule for our classes; no per-class re-hides creep back; no `[hidden]` rule shows what it hides |

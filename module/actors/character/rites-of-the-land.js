@@ -189,7 +189,7 @@ export function openRitesOfTheLand({ character, steading, actorId = "", year = 1
 		applyLabelFor: c => c.label,
 		choicesLabel: "Sacrifice to make",
 		bodyClass: "stonetop-rites-dialog-body",
-		buttons: { cancel: { label: "Close" } },
+		buttons: { cancel: { label: "Make no sacrifice" } },
 		dialogOptions: DIALOG_OPTIONS,
 		onRender: (root, dialog) => {
 			root.querySelectorAll("[data-rites]").forEach(el => {

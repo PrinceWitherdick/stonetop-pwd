@@ -25,14 +25,12 @@
 		{{/each}}
 	</ul>
 
+	{{#unless this.complete}}
 	<div class="stonetop-world-setup-actions">
 		<button type="button" data-action="hide">
-			{{#if complete}}
-				<i class="fas fa-check" aria-hidden="true"></i> <span>Close</span>
-			{{else}}
-				<i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i> <span>Continue in the background</span>
-			{{/if}}
+			<i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i> <span>Continue in the background</span>
 		</button>
 	</div>
+	{{/unless}}
 
 </div>

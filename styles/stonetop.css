@@ -9693,27 +9693,6 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	font-style: italic;
 	margin: -2px 0 4px;
 }
-.stonetop-special-picker-actions { margin-top: 12px; }
-/* Lone footer button → full width, centered label, matching the other pickers'
-   slate primary buttons (the close button carried no styling of its own). */
-.stonetop-special-picker-close {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	padding: 4px 12px;
-	cursor: pointer;
-	font-weight: bold;
-	background: var(--st-btn-primary-bg);
-	border: 1px solid var(--st-btn-primary-border);
-	border-radius: var(--st-radius-sm);
-	color: var(--st-btn-primary-text);
-	transition: background var(--st-duration);
-}
-.stonetop-special-picker-close:hover {
-	background: var(--st-btn-primary-bg-hover);
-	border-color: var(--st-btn-primary-border-hover);
-}
 
 /* Requisition picker (player-side: steading assets + Fortunes roll) */
 /* Cap the auto-height window to the viewport so a steading with many assets
@@ -9751,8 +9730,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    is a `.stonetop` Application, not a `.dialog`, so it styles its own buttons rather
    than picking up the shared `.stonetop.dialog .dialog-buttons` rule.) */
 .stonetop-requisition-roll-btn,
-.stonetop-requisition-take,
-.stonetop-requisition-close {
+.stonetop-requisition-take {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -9767,8 +9745,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	transition: background var(--st-duration);
 }
 .stonetop-requisition-roll-btn:hover,
-.stonetop-requisition-take:hover,
-.stonetop-requisition-close:hover {
+.stonetop-requisition-take:hover {
 	background: var(--st-btn-primary-bg-hover);
 	border-color: var(--st-btn-primary-border-hover);
 }
@@ -9824,10 +9801,6 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-requisition-item.is-taken { opacity: 0.55; }
 .stonetop-requisition-taken-by { flex: 0 0 auto; font-size: var(--st-fs-sm); font-style: italic; color: var(--color-text-dark-secondary); }
 .stonetop-requisition-empty { font-style: italic; color: var(--color-text-dark-secondary); margin: 6px 0; }
-.stonetop-requisition-actions { margin-top: 12px; }
-/* Lone footer button → full width, centered label (overrides the shared
-   roll/take/close rule above; the per-row Take buttons stay content-width). */
-.stonetop-requisition-close { width: 100%; justify-content: center; }
 
 /* -- Custom move authoring dialog ----------------------------- */
 /* A left-rail stepped sheet (shared .stonetop-guide-* chrome), like the Welcome guide
@@ -40226,11 +40199,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 
 /* Pin each footer row to the bottom of its (filling) flex-column wrapper. */
-.stonetop-requisition .stonetop-requisition-actions,
 .stonetop-arcana-inspire-dialog .stonetop-inspire-footer,
 .stonetop-charintro-dialog .stonetop-charintro-actions,
 .stonetop-possession-choices-dialog .stonetop-pc-footer,
-.stonetop-special-item-picker .stonetop-special-picker-actions,
 .stonetop-add-member-dialog .asm-footer,
 .stonetop-weather-dialog .stonetop-weather-roll-wrap {
 	margin-top: auto;

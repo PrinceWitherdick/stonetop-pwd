@@ -121,9 +121,7 @@
 	{{/if}}
 
 	<footer class="stonetop-migration-actions">
-		{{#if isPrepared}}
-			<button type="button" data-action="dismiss">Close</button>
-		{{else if isConfirming}}
+		{{#if isConfirming}}
 			<button type="button" data-action="confirm">Yes, migrate now</button>
 			<button type="button" data-action="cancel">Cancel</button>
 		{{else if isReady}}
