@@ -26,7 +26,7 @@ import { loadChipImage } from "../utils/chip-image.js";
 import { fitCaption } from "../utils/relmap-edges.js";
 import { measuringContext } from "../utils/measuring-canvas.js";
 import { fontString } from "./board-style.js";
-import { litLines, planExtent } from "./board-plan.js";
+import { growBox, litLines, planExtent } from "./board-plan.js";
 import { runAt } from "./board-hits.js";
 
 /** How finely a dashed curve or outline is cut, in board pixels per piece. */
@@ -1213,13 +1213,7 @@ export class BoardGraphics extends PIXI.Container {
 		const { plan, style } = this;
 		if (!plan || !style) return null;
 		const box = planExtent(plan, { r: style.face.size / 2 });
-		const take = (left, top, right, bottom) => {
-			if (![left, top, right, bottom].every(Number.isFinite)) return;
-			box.left = Math.min(box.left, left);
-			box.top = Math.min(box.top, top);
-			box.right = Math.max(box.right, right);
-			box.bottom = Math.max(box.bottom, bottom);
-		};
+		const take = (left, top, right, bottom) => growBox(box, left, top, right, bottom);
 		for (const node of plan.nodes) {
 			const plate = this.plateBox(node.id);
 			if (plate) take(node.x + plate.left, node.y + plate.top, node.x + plate.right, node.y + plate.bottom);

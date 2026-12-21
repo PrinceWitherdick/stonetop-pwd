@@ -827,7 +827,14 @@ export class RelmapForces {
 		const free = i => list[i].fx === null && !list[i].pinned;
 		// Two groups NEST when one holds every person of the other (`groupsInside`).
 		const nests = (a, b) => this._within.get(a)?.includes(b) || this._within.get(b)?.includes(a);
-		const groupsOf = new Map(ids.map(id => [id, [...this._memberOf].filter(([, inside]) => inside.has(id)).map(([groupId]) => groupId)]));
+		// Each person's own groups, in one walk of the groups rather than one walk per person.
+		const groupsOf = new Map();
+		for (const [groupId, inside] of this._memberOf) {
+			for (const id of inside) {
+				if (!groupsOf.has(id)) groupsOf.set(id, []);
+				groupsOf.get(id).push(groupId);
+			}
+		}
 		const familyOfPerson = id => this._familyOfPerson.get(id) ?? null;
 		/**
 		 * WHETHER THIS PERSON IS KEPT OUT OF THIS GROUP, and how: "alone" (stepped out one at a time), "whole"
@@ -844,7 +851,7 @@ export class RelmapForces {
 			const family = familyOfPerson(id);
 			if (family === null) return "alone";
 			if (family !== this._familyOfGroup.get(groupId)) return "whole";
-			return groupsOf.get(id).every(own => nests(own, groupId)) ? "alone" : null;
+			return (groupsOf.get(id) ?? []).every(own => nests(own, groupId)) ? "alone" : null;
 		};
 		// Each family's people, as indexes into `list`.
 		const families = new Map();
@@ -889,6 +896,8 @@ export class RelmapForces {
 			for (const i of members) { x += list[i].x; y += list[i].y; }
 			return { x: x / members.length, y: y / members.length };
 		};
+		// The last round's outlines, kept when it moved nobody: they are then where everybody still stands.
+		let settled = null;
 		for (let round = 0; round < GROUP_ROUNDS; round++) {
 			const shapes = place();
 			if (!shapes.length) return false;
@@ -941,12 +950,15 @@ export class RelmapForces {
 				}
 			}
 			// Nobody moved: all clear, or everybody still in has used up their step (asked below).
-			if (!moved) break;
+			if (!moved) {
+				settled = shapes;
+				break;
+			}
 		}
 		// ⚠ STILL IN ONE, AND NOT MERELY MOVED. Answered with "anybody moved", the room grew on nearly every
 		// tick of a board whose groups were still settling, reached its ceiling within a second, and the web
 		// sprawled four times wider than the view for a breach a step from being gone.
-		for (const { id: groupId, outline } of place()) {
+		for (const { id: groupId, outline } of settled ?? place()) {
 			for (let i = 0; i < list.length; i++) {
 				// Somebody held, or put there by another reader, is not one more room would help.
 				if (!free(i) || keptOut(ids[i], groupId) === null) continue;

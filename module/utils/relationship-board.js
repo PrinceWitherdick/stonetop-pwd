@@ -14,6 +14,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { readStoredColumnState, writeStoredColumnState } from "./steading-column-util.js";
 import { scrollParent } from "./scroll-parent.js";
 import { fitGrowableField } from "./growable-fields.js";
+import { hostWindow } from "./detached-window.js";
 
 // Which layout a section is showing. Per user, per browser, per table — the same key
 // space that already owns these tables' column widths and sort order, so a character
@@ -706,17 +707,8 @@ function ensureEscapeWatcher(win) {
 export function beginCancellableDrag(cancel, { owns = null, node = null } = {}) {
 	endCancellableDrag(cancel);
 	cancellables.push({ cancel, owns });
-	ensureEscapeWatcher(keysWindow(node));
-}
-
-/**
- * The window whose keys an Escape for a gesture on `node` arrives in: the one it has been popped out
- * into, or the main one.
- */
-function keysWindow(node) {
-	const doc = node?.ownerDocument;
-	if (doc && doc !== globalThis.document && doc.defaultView) return doc.defaultView;
-	return typeof window === "undefined" ? null : window;
+	// The window an Escape for a gesture on `node` arrives in: the one it is popped out into, or the main one.
+	ensureEscapeWatcher(hostWindow(node));
 }
 
 /**

@@ -3,7 +3,7 @@
 // bar on the page does not pull in the PIXI drawing to ask it.
 
 /** How long a chip's picture is waited for, unless the caller says otherwise. */
-export const CHIP_IMAGE_WAIT_MS = 15000;
+const CHIP_IMAGE_WAIT_MS = 15000;
 
 /**
  * A chip's own picture as an image element, or null for one that will not load: never a promise that

@@ -701,7 +701,7 @@ export function historyFor(doc) {
  *
  * @returns {Promise<boolean>}  whether the write landed.
  */
-export async function applyRemembered(doc, patch, { graph = readGraph(doc), label = "", coalesce = "" } = {}) {
+async function applyRemembered(doc, patch, { graph = readGraph(doc), label = "", coalesce = "" } = {}) {
 	const change = describeWrite(graph, patch);
 	if (!await applyPatch(doc, patch)) return false;
 	if (change) historyFor(doc).record({ ...change, label, coalesce });
@@ -838,7 +838,7 @@ export function stepDoneWords(way, entry) {
 }
 
 /** Tell the reader how a step came out: nothing to take, nobody left to take it back on, or done. */
-export function sayStep(way, { outcome, entry }) {
+function sayStep(way, { outcome, entry }) {
 	// Where the reader pressed Ctrl+Z: a popped-out map's own window, or the main screen.
 	if (outcome === "nothing") notifyNear(null, "info", localize(`stonetop.relmap.history.${way}Nothing`));
 	else if (outcome === "gone") notifyNear(null, "info", localize("stonetop.relmap.history.gone"));

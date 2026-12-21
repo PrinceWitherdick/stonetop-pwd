@@ -243,17 +243,23 @@ function seatMeasured(shape, { board, measure, basePx, headPx }) {
  */
 export function planExtent(plan, { r = 0 } = {}) {
 	const box = { left: 0, top: 0, right: plan?.board?.width ?? 0, bottom: plan?.board?.height ?? 0 };
-	const take = (left, top, right, bottom) => {
-		if (![left, top, right, bottom].every(Number.isFinite)) return;
-		box.left = Math.min(box.left, left);
-		box.top = Math.min(box.top, top);
-		box.right = Math.max(box.right, right);
-		box.bottom = Math.max(box.bottom, bottom);
-	};
+	const take = (left, top, right, bottom) => growBox(box, left, top, right, bottom);
 	for (const node of plan?.nodes ?? []) take(node.x - r, node.y - r, node.x + r, node.y + r);
 	// An oval's box too is the one round the ellipse (relmap-geometry.js `groupOutline`).
 	for (const group of plan?.groups ?? []) take(group.left, group.top, group.right, group.bottom);
 	return box;
+}
+
+/**
+ * `box` grown to take in the rectangle (left, top) to (right, bottom); one with an edge not a number is
+ * left out. The one rule for both halves of the Scene's fit (`planExtent`, board-graphics.js `extent`).
+ */
+export function growBox(box, left, top, right, bottom) {
+	if (![left, top, right, bottom].every(Number.isFinite)) return;
+	box.left = Math.min(box.left, left);
+	box.top = Math.min(box.top, top);
+	box.right = Math.max(box.right, right);
+	box.bottom = Math.max(box.bottom, bottom);
 }
 
 /**

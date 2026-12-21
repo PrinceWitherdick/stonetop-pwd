@@ -45,7 +45,7 @@ const WEIGHT_ICONS = Object.freeze({
  *        stands down that is not an empty history (Arrange, for one). `tip: false`: no hover tooltip,
  *        only the spoken name (the Map tools window shows none).
  */
-export function paintHistoryButton(button, { can, what, way, said: why = "", tip = true }) {
+function paintHistoryButton(button, { can, what, way, said: why = "", tip = true }) {
 	if (!button) return;
 	button.disabled = !can;
 	const said = why || (can

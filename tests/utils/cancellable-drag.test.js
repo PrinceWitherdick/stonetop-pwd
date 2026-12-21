@@ -2,19 +2,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 // Escape-to-cancel is ONE slot for the whole page, and every board that drags arms and disarms it: the
 // standings boards, the map window and the steading sheet's map panel. These drive it through the
-// capture listener it puts on `window`, which is wired lazily on the first drag and so needs a fresh
-// copy of the module per test.
+// capture listener it puts on the main window, which is wired lazily on the first drag and so needs a
+// fresh copy of the module per test. The main window is the global itself (`hostWindow`), as in a browser.
 
 let keydown;
 
 beforeEach(() => {
 	vi.resetModules();
 	keydown = null;
-	globalThis.window = { addEventListener: (type, fn) => { if (type === "keydown") keydown = fn; } };
+	globalThis.addEventListener = (type, fn) => { if (type === "keydown") keydown = fn; };
 });
 
 afterEach(() => {
-	delete globalThis.window;
+	delete globalThis.addEventListener;
 });
 
 const load = () => import("../../module/utils/relationship-board.js");

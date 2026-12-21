@@ -6715,12 +6715,11 @@ describe("RelationshipMapWindow: what the window shows, for Arrange", () => {
 // decoded: the whole board flashed white for a frame, plainest as Arrange came to rest. The new markup is
 // now built off the page and its portraits decoded before it goes in.
 describe("RelationshipMapWindow: a repaint's portraits decoded before it goes in", () => {
-	/** A stand-in document whose built markup holds `images`, and whose timer is run by hand. */
+	/** A stand-in document whose built markup holds `images`. */
 	function documentWith(images) {
-		const timers = [];
 		const holder = { innerHTML: "", childNodes: [], querySelectorAll: () => images };
-		const doc = { createElement: () => holder, defaultView: { setTimeout: fn => timers.push(fn) } };
-		return { board: { ownerDocument: doc }, holder, timers };
+		const doc = { createElement: () => holder };
+		return { board: { ownerDocument: doc }, holder };
 	}
 
 	it("waits for every portrait to decode, then hands back the markup", async () => {
@@ -6739,11 +6738,15 @@ describe("RelationshipMapWindow: a repaint's portraits decoded before it goes in
 	it("waits no longer than its limit for a portrait that never arrives, and one that fails costs nothing", async () => {
 		const never = { decode: () => new Promise(() => {}) };
 		const broken = { decode: () => Promise.reject(new Error("gone")) };
-		const { board, holder, timers } = documentWith([never, broken]);
-		const ready = decodedMarkup(board, "<img><img>");
-		await Promise.resolve();
-		timers.forEach(fn => fn());
-		expect(await ready).toBe(holder);
+		const { board, holder } = documentWith([never, broken]);
+		vi.useFakeTimers();
+		try {
+			const ready = decodedMarkup(board, "<img><img>");
+			await vi.advanceTimersByTimeAsync(250);
+			expect(await ready).toBe(holder);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("builds nothing where there is no document to build it in", async () => {

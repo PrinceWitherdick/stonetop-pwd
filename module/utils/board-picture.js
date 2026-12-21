@@ -103,10 +103,10 @@ export class PictureError extends Error {
 	}
 }
 
-export function pictureRatio(width, height, wanted = PICTURE_RATIO) {
+export function pictureRatio(width, height) {
 	const w = Math.max(1, Number(width) || 1);
 	const h = Math.max(1, Number(height) || 1);
-	return Math.max(0.1, Math.min(wanted, CANVAS_SIDE_MAX / w, CANVAS_SIDE_MAX / h, Math.sqrt(CANVAS_AREA_MAX / (w * h))));
+	return Math.max(0.1, Math.min(PICTURE_RATIO, CANVAS_SIDE_MAX / w, CANVAS_SIDE_MAX / h, Math.sqrt(CANVAS_AREA_MAX / (w * h))));
 }
 
 /**
@@ -245,8 +245,6 @@ const LOGICAL = /^(inset-(block|inline)|(min-|max-)?(block|inline)-size|(margin|
  * Take the picture.
  *
  * @param {HTMLElement} board  the live `.stonetop-relmap-board`, inside its `.stonetop-relmap-view` and `.stonetop-relmap` root.
- * @param {object} [options]
- * @param {number} [options.ratio]  picture pixels to a board pixel, before the canvas caps.
  * @returns {Promise<{blob: Blob, width: number, height: number, missing: number}|null>}  null for a
  *   board with nothing on it. `missing` counts the images that could not be put in -- a portrait,
  *   left as the empty disc, or a chip's own image, left out of its chip -- whatever kept each out: a
@@ -254,7 +252,7 @@ const LOGICAL = /^(inset-(block|inline)|(min-|max-)?(block|inline)-size|(margin|
  * @throws {PictureError}  `hidden` for a board that is not laid out, `too-large` for a picture the
  *   browser will not hold; anything else thrown is the browser's own failure.
  */
-export async function takeBoardPicture(board, { ratio: wanted = PICTURE_RATIO } = {}) {
+export async function takeBoardPicture(board) {
 	const doc = board?.ownerDocument;
 	const view = board?.closest?.(".stonetop-relmap-view");
 	const root = board?.closest?.(".stonetop-relmap");
@@ -295,7 +293,7 @@ export async function takeBoardPicture(board, { ratio: wanted = PICTURE_RATIO } 
 		]);
 		const frame = pictureFrame(boardMarks(stage));
 		if (!frame) return null;
-		const ratio = pictureRatio(frame.width, frame.height, wanted);
+		const ratio = pictureRatio(frame.width, frame.height);
 
 		// THE COPY THAT IS DRAWN, and the styles it is drawn in, read off the staged one element by element.
 		const pseudo = [];

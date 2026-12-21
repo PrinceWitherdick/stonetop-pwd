@@ -79,7 +79,7 @@ import { introRegards } from "../relmap/relmap-intros.js";
 import { getObjectSetting, isRelationshipMapShown, refuseHiddenFeature } from "../settings.js";
 import { playbookSlug } from "../utils/playbook-slug.js";
 import { actsForDocument, isPrimaryGM } from "../utils/primary-gm.js";
-import { cropPictureBlob, pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
+import { cropPictureBlob, orGiveUp, pictureFileName, savePictureFile, takeBoardPicture } from "../utils/board-picture.js";
 import { askPictureCrop } from "./picture-crop.js";
 import { pickPersonToAdd, pickPersonToLink } from "./RelationshipLinkDialog.js";
 import { promptForText } from "./content-picker.js";
@@ -6109,7 +6109,8 @@ function captionMeasurer(parts) {
  * first, the images load and decode while the old board is still showing, and go in whole.
  *
  * Waited on for `DECODE_WAIT_MS` at most: one portrait slow to arrive, or never arriving, holds the
- * repaint no longer than that, and paints as it loads like before. Exported for the tests.
+ * repaint no longer than that, and paints as it loads like before. Timed by `orGiveUp`, on the main
+ * window's clock, which a popped-out map's window closing cannot stop. Exported for the tests.
  */
 export async function decodedMarkup(board, html) {
 	const doc = board?.ownerDocument;
@@ -6118,11 +6119,7 @@ export async function decodedMarkup(board, html) {
 	holder.innerHTML = html;
 	const images = [...holder.querySelectorAll("img")].filter(img => typeof img.decode === "function");
 	if (!images.length) return holder;
-	const view = doc.defaultView ?? globalThis;
-	await Promise.race([
-		Promise.all(images.map(img => img.decode().catch(() => null))),
-		new Promise(resolve => view.setTimeout(resolve, DECODE_WAIT_MS)),
-	]);
+	await orGiveUp(Promise.all(images.map(img => img.decode().catch(() => null))), DECODE_WAIT_MS).catch(() => null);
 	return holder;
 }
 

@@ -20,7 +20,7 @@ import { openLinkedActorSheet } from "../utils/actor-link.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import { onPaletteChange } from "../utils/palette.js";
 import { FEATURE_SWITCH_HOOK, isRelationshipMapShown } from "../settings.js";
-import { boardMetricsOf, clampReach, cornerCursor, groupShapes, pctOf, pxOf } from "../utils/relmap-geometry.js";
+import { boardMetricsOf, clampReach, cornerCursor, groupShapes, groupsInside, pctOf, pxOf } from "../utils/relmap-geometry.js";
 import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
 import { canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
@@ -533,6 +533,7 @@ export function createRelmapCanvasLayer() {
 				// Worked out again on the next frame: a line drawn or taken off since changes how the lines
 				// between the same two people fan out.
 				this._forcesFans = null;
+				this._forcesWithin = null;
 				this._forcesPainted = null;
 			}
 			const style = this._style();
@@ -1097,6 +1098,8 @@ export function createRelmapCanvasLayer() {
 				grab: { x: at.x - node.x, y: at.y - node.y },
 				graph,
 				fans: fanIndexes(graph),
+				// Which groups hold which, as the fans: nobody joins or leaves a group under a drag.
+				within: groupsInside(graph.groups),
 				painted: paintedOf(this.plan),
 				groups: new Set(this.plan.groups.filter(group => group.members.includes(node.id)).map(group => group.id)),
 				spot: null,
@@ -1193,7 +1196,7 @@ export function createRelmapCanvasLayer() {
 		 */
 		_preview(drag, spot) {
 			const graph = { ...drag.graph, nodes: { ...drag.graph.nodes, [drag.id]: { ...drag.graph.nodes[drag.id], ...spot } } };
-			this._replan(graph, { only: new Set([drag.id]), groups: drag.groups, fans: drag.fans, painted: drag.painted });
+			this._replan(graph, { only: new Set([drag.id]), groups: drag.groups, fans: drag.fans, within: drag.within, painted: drag.painted });
 		}
 
 		/**
@@ -1207,10 +1210,11 @@ export function createRelmapCanvasLayer() {
 		 * @param {Set<string>|null} [opts.only]  the people moving, whose lines are worked out; null for everybody.
 		 * @param {Set<string>|null} [opts.groups]  the groups worked out again; null for every one.
 		 * @param {object} opts.fans  `fanIndexes(graph)`, once per drag or Arrange: it cannot change under one.
+		 * @param {Map<string, Array<string>>} opts.within  `groupsInside(graph.groups)`, as `fans`.
 		 * @param {Map<string, number>} opts.painted  `paintedOf(plan)`, as `fans`.
 		 * @param {boolean} [opts.follow]  keep the new shapes on the plan, and take the bars along with them.
 		 */
-		_replan(graph, { only = null, groups = null, fans, painted, follow = false }) {
+		_replan(graph, { only = null, groups = null, fans, within, painted, follow = false }) {
 			const { plan, graphics } = this;
 			const board = plan.board;
 			for (const node of plan.nodes) {
@@ -1234,7 +1238,7 @@ export function createRelmapCanvasLayer() {
 			}
 			// A drag carrying nobody in a group works out no outline at all.
 			if (!groups || groups.size) {
-				this._placeOutlines(groupShapes(graph, board, { only: groups ?? undefined, wordScale: plan.scales.word }));
+				this._placeOutlines(groupShapes(graph, board, { within, only: groups ?? undefined, wordScale: plan.scales.word }));
 			}
 			graphics.redrawMoving();
 			if (follow) this.bars?.follow();
@@ -1424,6 +1428,7 @@ export function createRelmapCanvasLayer() {
 				rest: () => this.refresh(),
 			});
 			this._forcesFans = null;
+			this._forcesWithin = null;
 			this._forcesPainted = null;
 			this._showForces(true);
 			this._forces.run();
@@ -1543,10 +1548,11 @@ export function createRelmapCanvasLayer() {
 			const graph = this._graph(stored);
 			this._shown = { stored, graph };
 			this._forcesFans ??= fanIndexes(graph);
+			this._forcesWithin ??= groupsInside(graph.groups);
 			// Kept with the fans: each frame copies every `paintedPx` back unchanged (`_replan`), so it only
 			// differs once a repaint has made a new plan.
 			this._forcesPainted ??= paintedOf(plan);
-			this._replan(graph, { fans: this._forcesFans, painted: this._forcesPainted, follow: true });
+			this._replan(graph, { fans: this._forcesFans, within: this._forcesWithin, painted: this._forcesPainted, follow: true });
 		}
 
 		// ── An actor dropped on the board ────────────────────────────────

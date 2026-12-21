@@ -833,8 +833,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		// ⚠ ASKED AFRESH EACH TIME, not once at render: the right to browse files can be given or taken
 		// away (the GM's permissions, a player's role) while the board is open.
 		if (this.chipBrowse) this.chipBrowse.hidden = !this._canBrowse();
-		this._stopImageTimer();
-		this._probe = null;
+		this._dropImageCheck();
 		this._markChipIcon(this._chip.icon);
 		this._markChipInk(this._chip.ink);
 		// AN IMAGE IT ALREADY WEARS IS FETCHED AGAIN: the file may have been moved or deleted since.
@@ -856,8 +855,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 		if (this._chip && refocus) this.addChip?.focus?.();
 		this._chip = null;
 		// An image still loading is let go: what it says is for a form that is no longer up.
-		this._stopImageTimer();
-		this._probe = null;
+		this._dropImageCheck();
 		this._markImageWrong("");
 		if (this.form && !this.form.hidden) {
 			this.form.hidden = true;
@@ -912,7 +910,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 
 	/** Typing in the path box, read once it pauses (`CHIP_IMAGE_PAUSE_MS`). */
 	_typedImageSoon() {
-		clearTimeout(this._imageTimer);
+		this._stopImageTimer();
 		this._imageTimer = setTimeout(() => {
 			this._imageTimer = 0;
 			this._typedImage();
@@ -922,6 +920,12 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	_stopImageTimer() {
 		clearTimeout(this._imageTimer);
 		this._imageTimer = 0;
+	}
+
+	/** The path box's pause timer and the image being fetched, both let go: what they say is for a form gone by. */
+	_dropImageCheck() {
+		this._stopImageTimer();
+		this._probe = null;
 	}
 
 	/**
@@ -1160,8 +1164,7 @@ export class RelmapPersonBar extends RelmapBoardBar {
 	destroy() {
 		this._closeMenu();
 		this._stopPreviewTimer();
-		this._stopImageTimer();
-		this._probe = null;
+		this._dropImageCheck();
 		super.destroy();
 		this.subtitle = null;
 		this.sides = [];
