@@ -67,6 +67,7 @@ import {
 	resolveMapBoard, seedMap, setMapPageHidden, syncPartyPage, syncVillagePage,
 } from "../relmap/relmap-doc.js";
 import { changedFace, everyBoard, writeBoards } from "../relmap/relmap-faces.js";
+import { groupTip, personTip } from "../relmap/relmap-tips.js";
 import { RELMAP_SYNC_DEBOUNCE_MS } from "../relmap/relmap-sync.js";
 import { measuringContext } from "../utils/measuring-canvas.js";
 import { RELMAP_CHIP_FACE_HOOK } from "../utils/relmap-chip-measure.js";
@@ -938,11 +939,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 			const spoken = subtitle.split("\n").join(", ");
 			// AND THE CHIPS ("Dead"), in the rows they are drawn in, which are the rows every outline
 			// reaches round: laid out once by the read (relmap-store.js `normalizeGraph`, `chipLaid`).
-			// Spoken with the name too: "Simon, Deceased, Dead". The rows and then the hidden ones are
-			// the worn order.
 			const laid = node.chipLaid ?? NO_CHIPS;
-			const worn = [...laid.rows.flat(), ...laid.hidden];
-			const called = [name, spoken, ...worn.map(chip => chip.name)].filter(Boolean).join(", ");
 			return {
 				id,
 				name,
@@ -974,16 +971,10 @@ export class RelationshipMapWindow extends StonetopDialog {
 				// A person whose actor has gone. Drawn differently rather than dropped: the links
 				// they are part of are still somebody's notes about the story.
 				missing: gone,
-				// WHO THEY ARE AND NOTHING ELSE: the name, the label under it and the chips, which is
-				// also all a screen reader hears of the face. The whole label, where the board cuts it
-				// short, and the chips behind "+N" are read nowhere else.
-				// ⚠ NO INSTRUCTIONS (user, 2026-12-20: too much on a hover). Double-click for the sheet,
-				// drag, right-click for the trash can, Shift-click and Alt-drag are taught by the wiki's
-				// Relationship Map page, and a paragraph of them on every face buried the name.
-				// A GONE PERSON IS STILL MARKED IN WORDS, briefly: the dashed rim is a mark that has to be
-				// learned, and this keeps it from being taken for a decoration. Said here and not only in
-				// the rim, so the reader on a magnifier and on a screen reader hear it by the same route.
-				tooltip: gone ? format("stonetop.relmap.deletedActor", { name: called }) : called,
+				// WHO THEY ARE AND NOTHING ELSE (`personTip`, which the Scene's tooltip says too), which is
+				// also all a screen reader hears of the face, so the reader on a magnifier and on a screen
+				// reader hear it by the same route.
+				tooltip: personTip(node, { name, missing: gone }),
 				linkLabel: format("stonetop.relmap.linkFrom", { name }),
 				removeLabel: format("stonetop.relmap.removeLabel", { name }),
 			};
@@ -1104,8 +1095,7 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._drawn.groups = new Map(outlines.map(shape => [shape.id, shape]));
 		const groups = outlines.map(({ id, group, members, outline }) => {
 			const named = group.name || localize("stonetop.relmap.groups.unnamed");
-			const who = members.map(member => nameOnBoard(graph, member)).join(", ");
-			const said = format("stonetop.relmap.groups.says", { name: named, who });
+			const said = groupTip(graph, named, members);
 			return {
 				id, ...inkPaint(group.ink), d: outline.d,
 				dashed: group.dash === "dashed",
