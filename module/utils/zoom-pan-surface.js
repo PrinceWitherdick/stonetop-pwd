@@ -195,6 +195,43 @@ export class ZoomPanSurface {
 	 */
 	get viewSize() { return { width: this._viewW, height: this._viewH }; }
 	/**
+	 * Where the reader has put the board, for putting it back after a reload (utils/window-restore.js):
+	 * the scale, and the point of the board at the window's top-left corner, in the board's own pixels
+	 * at 1:1. Null while the board is still fitted, which is how it opens anyway.
+	 *
+	 * ⚠ THE CORNER AND NOT THE MIDDLE. A minimized window measures as nothing, and a middle worked
+	 * out of a viewport of no size is the corner by another name -- so a window saved while minimized
+	 * would come back pushed half a window down and to the right. The corner needs no size at all, and
+	 * the window is put back at the size it had, so the two read the same.
+	 */
+	get placement() {
+		if (this._fitting) return null;
+		const s = this._scale;
+		return { scale: s, left: -this._offset.x / s, top: -this._offset.y / s };
+	}
+
+	/**
+	 * Put the board back where `placement` said it was. Returns whether it could: a placement with any
+	 * part that is not a number leaves the board as it is.
+	 *
+	 * Measured first, because a window that has only just been put at its size has not told the
+	 * ResizeObserver yet, and the clamp in `apply` would hold the board against the size it had a
+	 * moment ago.
+	 */
+	place(placement) {
+		const scale = Number(placement?.scale);
+		const left = Number(placement?.left);
+		const top = Number(placement?.top);
+		if (!(scale > 0) || !Number.isFinite(left) || !Number.isFinite(top)) return false;
+		this._stopGlide();
+		this._measure();
+		this._fitting = false;
+		this._scale = clampZoom(scale);
+		this._offset = { x: -left * this._scale, y: -top * this._scale };
+		this.apply();
+		return true;
+	}
+	/**
 	 * The board this surface is showing has become a different SIZE.
 	 *
 	 * Not a thing a picture ever does, which is why the size arrived in the constructor and is

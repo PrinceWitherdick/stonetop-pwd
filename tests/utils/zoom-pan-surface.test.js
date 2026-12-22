@@ -674,3 +674,55 @@ describe("ZoomPanSurface viewport resize", () => {
 		expect(surface.scale).toBeCloseTo(0.375);
 	});
 });
+
+// Where the reader had the board, carried across a reload by utils/window-restore.js.
+describe("ZoomPanSurface placement", () => {
+	let surface;
+	let view;
+	let content;
+
+	beforeEach(() => {
+		view = fakeEl({ w: 400, h: 300 });
+		content = fakeEl();
+		surface = new ZoomPanSurface({ view, content, naturalWidth: 1000, naturalHeight: 800 }).attach();
+	});
+
+	afterEach(() => surface?.destroy());
+
+	it("has none to give while the board is still fitted", () => {
+		expect(surface.placement).toBeNull();
+	});
+
+	it("comes back exactly where it was left, on a surface made fresh", () => {
+		surface.zoomTo(2, { x: 100, y: 50 });
+		const left = surface.placement;
+		const before = { scale: surface.scale, offset: surface.offset };
+
+		const again = new ZoomPanSurface({
+			view: fakeEl({ w: 400, h: 300 }), content: fakeEl(), naturalWidth: 1000, naturalHeight: 800,
+		}).attach();
+		expect(again.place(left)).toBe(true);
+		expect(again.scale).toBe(before.scale);
+		expect(again.offset.x).toBeCloseTo(before.offset.x);
+		expect(again.offset.y).toBeCloseTo(before.offset.y);
+		// A board put back is a board placed: a window resized afterwards keeps it, as for a pan.
+		expect(again.placement).not.toBeNull();
+		again.destroy();
+	});
+
+	// The window is only at its size after `attach` has measured it (AppV1 sizes it after wiring).
+	it("measures the window again before it holds the board to it", () => {
+		view.clientWidth = 1200;
+		view.clientHeight = 900;
+		surface.place({ scale: 1, left: -1000, top: -700 });
+		expect(surface.viewSize).toEqual({ width: 1200, height: 900 });
+		expect(surface.offset).toEqual({ x: 1000, y: 700 });
+	});
+
+	it("leaves the board as it is for a placement that is not one", () => {
+		for (const junk of [null, {}, { scale: 0, left: 0, top: 0 }, { scale: 1, left: "x", top: 0 }]) {
+			expect(surface.place(junk)).toBe(false);
+		}
+		expect(surface.placement).toBeNull();
+	});
+});

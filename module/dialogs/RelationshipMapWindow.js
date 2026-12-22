@@ -376,6 +376,11 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// Set only by a restored window that was minimized when this client last reloaded; see
 		// openMinimized.
 		this._minimizeOnRender = false;
+		// Where a restored window had its board zoomed and panned to, and on which board, until the
+		// first render puts it back; see `_placeOnRender`. Null for every window opened any other way.
+		this._viewOnRender = options.view && typeof options.view === "object"
+			? { ...options.view, pageId: this._pageId }
+			: null;
 		// What the next render is to announce once its live region is on screen; see `showPage`.
 		this._sayOnRender = null;
 		// Which control that same render is to put the reader's focus back onto, as a selector; see
@@ -532,6 +537,25 @@ export class RelationshipMapWindow extends StonetopDialog {
 	 */
 	get restorePageId() {
 		return this.mapPage?.id ?? null;
+	}
+
+	/**
+	 * Where the reader has the board zoomed and panned to, for utils/window-restore.js to bring back
+	 * with the page above: null while it is still fitted, which is how it would open anyway. A window
+	 * not drawn yet answers with the view it is still waiting to put back, so a reload in that breath
+	 * does not lose it.
+	 *
+	 * TRIMMED HERE, because the restorer keeps whatever a window gives it as it was given (the
+	 * timeline's view is its own business), and a record written on every reload should stay small.
+	 */
+	get restoreView() {
+		const view = this._surface ? this._surface.placement : this._viewOnRender;
+		const scale = Number(view?.scale);
+		const left = Number(view?.left);
+		const top = Number(view?.top);
+		if (!(scale > 0) || !Number.isFinite(left) || !Number.isFinite(top)) return null;
+		const trim = (n, places) => Math.round(n * 10 ** places) / 10 ** places;
+		return { scale: trim(scale, 4), left: trim(left, 1), top: trim(top, 1) };
 	}
 
 	/**
@@ -5760,6 +5784,30 @@ export class RelationshipMapWindow extends StonetopDialog {
 		this._root?.querySelector(want)?.focus?.();
 	}
 
+	/**
+	 * Put a restored window's board back where the reader had it zoomed and panned, once.
+	 *
+	 * ⚠ HERE, AFTER THE RENDER, AND NOT WHERE THE SURFACE IS MADE. AppV1 wires the listeners BEFORE it
+	 * sets the window's position, so on a first render `activateListeners` is looking through a window
+	 * that is not yet the size it is about to be, and a view put back then would be clamped against
+	 * the wrong one. By here the window is at its size.
+	 *
+	 * ONLY ON THE BOARD IT WAS SAVED ON. A board deleted or hidden since puts the window on another
+	 * one, whose sheet is a different size with different people on it; a view of the first would be
+	 * a view of nothing. That one opens fitted, as any other window does.
+	 *
+	 * ⚠ SAVED ON NO PAGE IS SAVED ON THE ONE MADE SINCE: a map still on version 1 had no page when
+	 * the view was saved, and `_ensurePage` makes its first one on the very render that puts it back.
+	 * ⚠ AND KEPT UNTIL THERE IS A BOARD TO PUT IT ON: a render that drew none leaves it for the next.
+	 */
+	_placeOnRender() {
+		const want = this._viewOnRender;
+		if (!want || !this._surface) return;
+		this._viewOnRender = null;
+		if (want.pageId != null && this.restorePageId !== want.pageId) return;
+		this._surface.place(want);
+	}
+
 	async _render(force, options) {
 		// A window shut earlier and opened again is this same instance, so the note that it was
 		// shut is cleared by the render rather than carried into it. See `close`.
@@ -5789,6 +5837,8 @@ export class RelationshipMapWindow extends StonetopDialog {
 		// Said now, its news would go into a live region about to be replaced and its focus would look
 		// for a tab the markup does not have yet; left waiting, the render still drawing says both.
 		if (!this.rendered && this._isMidRender()) return;
+		// Before the minimize below: a board minimized first would be measured as no size at all.
+		this._placeOnRender();
 		// The live region is only NOW the one the reader is on, and so is the control they pressed.
 		this._saySoFar();
 		this._takeFocusBack();
@@ -6337,6 +6387,9 @@ export function openRelationshipMap(entry, where = {}) {
 	// the window is already open. Everything else — the hotbar macro, the GM toolkit, a fresh click
 	// on the sidebar row — says nothing and gets the first page.
 	const pageId = typeof where?.pageId === "string" ? where.pageId : null;
+	// AND WHERE ITS BOARD WAS ZOOMED AND PANNED TO, which only a restored window carries. Read and
+	// checked by the window itself (`_placeOnRender`); a window already open keeps the view it has.
+	const view = where?.view && typeof where.view === "object" ? where.view : null;
 	// ONE FIXED TITLE, THE SAME OVER EVERY MAP AND EVERY BOARD. The bar used to read the entry's
 	// name, which on the map most tables keep is the name of the steading: a window titled
 	// "Stonetop", saying nothing about what is in it. What this window IS does not change with the
@@ -6346,6 +6399,7 @@ export function openRelationshipMap(entry, where = {}) {
 		title: localize("stonetop.relmap.windowTitle"),
 		...geometry,
 		...(pageId ? { pageId } : {}),
+		...(view ? { view } : {}),
 	});
 	const app = openOrFocus(options.id, () => {
 		const made = new RelationshipMapWindow(entry, options);
