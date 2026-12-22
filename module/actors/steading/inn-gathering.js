@@ -1,6 +1,7 @@
 import { seasonLabel } from "../../seasons/seasons-change-reminders.js";
 import { yearLabel } from "../../seasons/seasons-chronicle.js";
 import { DEBILITIES, debilityPath, markedDebilities, openDebilityPicker } from "./steading-debilities.js";
+import { createInlineActionsDialog } from "../../utils/inline-actions-dialog.js";
 
 // ── The Inn: bringing folks together (Book I, the Inn improvement) ───────────────
 // "Once per season, when you expend 1 Surplus and bring folks together at the inn (to talk,
@@ -91,14 +92,14 @@ export function openInnGathering({ steading, year = 1, seasonId = "", onApplied 
 	// Blocked: no picker at all, because a window whose sole control is permanently dead reads
 	// as a bug rather than as "not this season". It says WHICH cost is missing.
 	if (!state.canGather) {
-		new Dialog({
+		// No footer button: a notice with nothing to commit closes from its header × (STYLEGUIDE §8, no-extra-close-buttons.test.js).
+		createInlineActionsDialog({
 			title: "Bring Folks Together",
 			content: `<div class="stonetop-disaster-dialog stonetop-inn-dialog-body">
 		${trigger}
 		${BLOCKED_COPY[state.reason](seasonLine)}
 	</div>`,
-			buttons: { close: { label: "Close" } },
-			default: "close",
+			buttons: {},
 		}, DIALOG_OPTIONS).render(true);
 		return;
 	}

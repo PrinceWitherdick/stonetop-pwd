@@ -378,6 +378,20 @@ describe("the outline round a group", () => {
 		expect(groupOutline([], { board })).toBeNull();
 	});
 
+	// Arrange asks for every outline many times a frame and never draws one: the path is left out for
+	// it (relmap-forces.js `_keepOutOfGroups`), and nothing else about the outline changes.
+	it("leaves the SVG path out when asked, and changes nothing else", () => {
+		const members = [at(20, 30), at(40, 50)];
+		for (const shape of ["box", "oval"]) {
+			const { d, ...drawn } = groupOutline(members, { board, shape });
+			expect(d).toBeTruthy();
+			expect(groupOutline(members, { board, shape, path: false })).toEqual(drawn);
+		}
+		const graph = { nodes: { a: at(20, 30), b: at(40, 50) }, groups: { g: { members: { a: true, b: true } } } };
+		const [shaped] = groupShapes(graph, board, { path: false });
+		expect(shaped.outline.d).toBeUndefined();
+	});
+
 	it("stands a group a step clear of an outline it contains", () => {
 		const members = [at(20, 30), at(40, 50)];
 		const flat = groupOutline(members, { board });

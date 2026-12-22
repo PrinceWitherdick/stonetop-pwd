@@ -39,6 +39,7 @@ import {
 import {DEATHS_DOOR_STATE, HARD_TO_KILL, HARD_TO_KILL_TRADE_FLAG, PAST_DEATH_KINDS, POST_DEATH_INSERT_SLUGS, UNDEATH_MOVE_NAMES, pastDeathClasses, pastDeathKind, hardToKillTradeOpen, zeroHpMove} from "./deaths-door.js";
 import {WoundDialog} from "./dialogs/WoundDialog.js";
 import {WOUND_STATUS_GLYPH, WOUND_STATUS_LABEL} from "./wound-display.js";
+import { planProgressOf } from "../../model/WoundSnapshot.js";
 import {normalizeWound, normalizeWoundList} from "./wound-record.js";
 import {PlaybookPickerDialog} from "./dialogs/PlaybookPickerDialog.js";
 import {ANIMAL_COMPANION_TRAIT_GLOSSARY, CharacterOnboardingDialog} from "./dialogs/CharacterOnboardingDialog.js";
@@ -255,6 +256,7 @@ import { wireKeyboardButtons } from "../../utils/keyboard-buttons.js";
 import { replaceKeepingTooltip, dropTooltipWithin, restoreTooltip } from "../../utils/tooltip-handoff.js";
 import { INSERT_TAB_PREFIX, INSERT_FORM_STEM, insertFormGlyph } from "./homebrew-inserts.js";
 import { personOptionDetail, personOptionLabel } from "../../utils/people-groups.js";
+import { fitNamePlate, releaseNamePlate } from "./name-plate-fit.js";
 
 const _STAT_KEYS = new Set(["str", "dex", "con", "int", "wis", "cha"]);
 const _STAT_CHOICES = [..._STAT_KEYS].map(k => [k, k.toUpperCase()]);
@@ -294,6 +296,39 @@ const FOLLOWER_ARMOR_SOURCES = [
 ];
 
 const _esc = escHtml;
+
+// What a wound carries past its name, one line each: that it is a Death's Door mark, what it still
+// needs, the plan to adapt to it, and its lasting tag. One list for the wound line's hover tooltip
+// and the wound's own window, so neither drops a field the other shows. Each line is `{label, text}`
+// (label may be ""), plus an optional `icon`; woundDetailsHtml draws them. The Death's Door line carries
+// the sheet line's skull, which the template draws itself and so never reached the window or the hover.
+// Reads a WoundSnapshot or a stored record alike.
+function woundDetails(w) {
+	const lines = [];
+	if (w.origin === "deaths-door") lines.push({ label: "", text: "Death's Door mark", icon: "fa-skull" });
+	if (w.requirementNote) lines.push({ label: "Needs", text: w.requirementNote });
+	const progress = planProgressOf(w.planRequirements);
+	if (w.planNote || progress.total) {
+		const done = progress.total ? `(${progress.done}/${progress.total} done)` : "";
+		lines.push({ label: "Plan", text: [w.planNote, done].filter(Boolean).join(" ") });
+	}
+	if (w.mechanicalTag) lines.push({ label: "", text: w.mechanicalTag });
+	return lines;
+}
+
+// How a wound shows (wound-display.js): a healed one as a scar, an unknown status as problematic.
+function woundShownStatus(w) {
+	if (w.healed) return "scar";
+	return w.status in WOUND_STATUS_GLYPH ? w.status : "problematic";
+}
+
+// The details as escaped HTML, an element per line with its label bold: `cls` names the line's
+// class, `tag` its element (a span in the tooltip, whose sanitizer, core's cleanHTML, keeps span, strong
+// and an <i> with its class and aria-hidden). The icon takes the line's own ink: the sheet's
+// `.stonetop-wound-dd` grey is for paper and would sink into the tooltip's dark ground.
+function woundDetailsHtml(lines, cls, tag = "span") {
+	return lines.map(({ label, text, icon }) => `<${tag} class="${cls}">${icon ? `<i class="fas ${icon}" aria-hidden="true"></i> ` : ""}${label ? `<strong>${_esc(label)}:</strong> ` : ""}${_esc(text)}</${tag}>`).join("");
+}
 
 // "You start knowing 2" (the Invocations insert): how many Invocations onboarding gives with this
 // playbook, a playbook Item or the character's playbook data. 0 for one with no Invocations of its
@@ -1551,6 +1586,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			this.element[0]?.classList.toggle("stonetop-edit-mode", this._editMode);
 			stampLayoutClass(this, "character");
 			this._stampPastDeath();
+			// After the classes above, which can restyle the header: the name plate shrinks until it
+			// ends on the portrait's bottom edge (name-plate-fit.js).
+			fitNamePlate(this);
 			// Deferred one-shot: switch to a named tab after the re-render that puts it there — a
 			// dropped card's Arcana tab (_onDropItemCreate), the Post-Death tab a fate is about to
 			// be chosen on (_onPostDeathTabOpen). Instance-scoped so a sibling sheet's render can't
@@ -1669,6 +1707,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			// the session, once for every character sheet anybody ever opened on that tab.
 			closeTimelineTab(this);
 			this._masonries?.forEach(m => m.disconnect());
+			// The name plate's fitter (name-plate-fit.js); a re-render drops it too.
+			releaseNamePlate(this);
 			// The basic-move panel and the move cross-reference tooltip both live on
 			// document.body. activateListeners replaces them per render, but a sheet that is
 			// closed rather than re-rendered never reaches that, so both go here.
@@ -2867,38 +2907,38 @@ export function createStonetopCharacterSheetClass(Base) {
 			};
 		}
 
+		// Tending a wound IS Recover: a Ghost or Revenant gains nothing from it, and the dying can't
+		// save themselves (the same lock as the Recover card, _dyingHint).
+		_canTendWounds(editable) {
+			return !!editable && !isUnliving(this.actor) && !this._recoverBarHint();
+		}
+
 		// Shape the wound snapshot for the sheet block: split the active list from healed
 		// "scars", and precompute each row's glyph/label. `show` keeps the whole block out
 		// of the DOM when there's nothing to show and no way to add.
 		_buildWoundsView(wounds = [], editable = false) {
 			const isGM = game.user.isGM;
 			const decorate = (w) => {
-				// The inline chip shows only the wound text; fold its detail
-				// (requirement / plan / lasting tag) into one hover tooltip so
-				// nothing is lost in the compact presentation. The template reads
-				// only the fields returned below — the folded-in detail lives solely
-				// in `tooltip`, so it isn't duplicated onto the view model.
-				const planProgress = w.planProgress ?? { done: 0, total: 0 };
-				const tip = [];
+				// The inline chip shows only the wound text; its detail (Death's Door mark /
+				// requirement / plan / lasting tag) is the hover, headed by the wound's name with a
+				// line per detail (user's call: one run-on line joined by bullets was hard to read).
 				// The skull before the text is aria-hidden with no tooltip of its own (one would hide
-				// this one on hover), so the tooltip says what it marks.
-				if (w.origin === "deaths-door") tip.push("Death's Door mark");
-				if (w.text)            tip.push(w.text);
-				if (w.requirementNote) tip.push(`Needs: ${w.requirementNote}`);
-				if (w.planNote || planProgress.total) {
-					let s = w.planNote ? `Plan: ${w.planNote}` : "Plan";
-					if (planProgress.total) s += ` (${planProgress.done}/${planProgress.total} done)`;
-					tip.push(s);
-				}
-				if (w.mechanicalTag)   tip.push(w.mechanicalTag);
+				// this one on hover), so the hover says what it marks. No detail, no hover: the name
+				// alone is already on the line.
+				const details = woundDetails(w);
+				const tooltipHtml = details.length
+					? `<span class="stonetop-titled-tip-name">${_esc(w.text || "Unnamed wound")}</span>${woundDetailsHtml(details, "stonetop-titled-tip-text")}`
+					: "";
+				const status = woundShownStatus(w);
 				return {
 					id: w.id,
 					text: w.text,
-					status: w.status,
+					status,
 					isDeathsDoor: w.origin === "deaths-door",
-					statusLabel: WOUND_STATUS_LABEL[w.status] ?? WOUND_STATUS_LABEL.problematic,
-					glyph: WOUND_STATUS_GLYPH[w.status] ?? WOUND_STATUS_GLYPH.problematic,
-					tooltip: tip.join(" • ") || w.text || "",
+					statusLabel: WOUND_STATUS_LABEL[status],
+					glyph: WOUND_STATUS_GLYPH[status],
+					canOpen: editable,
+					tooltipHtml,
 				};
 			};
 			const visible = wounds ?? [];
@@ -2906,9 +2946,6 @@ export function createStonetopCharacterSheetClass(Base) {
 			const scars  = visible.filter(w =>  w.healed).map(decorate);
 			return {
 				canEdit: editable,
-				// Tending a wound IS Recover: a Ghost or Revenant gains nothing from it, and the dying
-				// can't save themselves (the same lock as the Recover card, _dyingHint).
-				canTend: editable && !isUnliving(this.actor) && !this._recoverBarHint(),
 				isGM,
 				active,
 				scars,
@@ -3820,6 +3857,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				card.orderMoves    = moves;
 				card.orderMovesCsv = orderCsv(moves);
 				card.orderName    = card.name || card.label || card.namePlaceholder || card.typeLabel || "Follower";
+				// The instinct as the card reads it, a sentence ("To covet"), however it was written; the
+				// book's lists are lowercase. Display only. tests/actors/instinct-display.test.js.
+				card.instinctDisplay = capitalizeFirst(String(card.instinct ?? "").trim());
 				// Worded by the shared labeller, so the card and the roster row cannot end up
 				// describing the same act two ways (see portraitActionLabel).
 				card.portraitLabel = portraitActionLabel(card.orderName,
@@ -5664,9 +5704,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// The header's reminder chips (./gear-reminders.js): the "+" that writes one, the x that strikes one.
 			html.find(".stonetop-reminder-chip--add").on("click", ev => this._onReminderChipAdd(ev));
 			html.find(".stonetop-reminder-chip-remove").on("click", ev => this._onReminderRemove(ev));
-			html.find(".stonetop-wound-tend").on("click", ev => this._onWoundTend(this._woundIdFromEvent(ev)));
-			html.find(".stonetop-wound-edit").on("click", ev => this._onWoundEdit(this._woundIdFromEvent(ev)));
-			html.find(".stonetop-wound-remove").on("click", ev => this._onWoundRemove(this._woundIdFromEvent(ev)));
+			html.find(".stonetop-wound-open").on("click", ev => this._onWoundOpen(this._woundIdFromEvent(ev)));
 
 			// Damage die, typed by hand in edit mode. Saved as an override rather than through
 			// the form, since the field's rendered value is the computed die (see actor-vitals.hbs).
@@ -8807,12 +8845,13 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		/**
-		 * The Arcana tab's GM row: `{ shown, name }`, shown to a GM on a playbook whose backgrounds
-		 * list major arcana, `name` the given card's front title or "".
+		 * The Arcana tab's GM row: `{ shown, name }`, shown to a GM in edit mode on a playbook whose
+		 * backgrounds list major arcana, `name` the given card's front title or "". Edit mode only:
+		 * it is a setup control, and in play it sat at the top of every Seeker's tab.
 		 */
 		async _seekerMajorGrantRow(playbookDoc) {
 			const character = this._stonetopCharacter;
-			if (!game.user?.isGM) return { shown: false, name: "" };
+			if (!game.user?.isGM || !this._editMode) return { shown: false, name: "" };
 			// A character still being made has no playbook yet: the one its player's walkthrough is on,
 			// so the GM can give the major while the player's window is open (it redraws on the grant).
 			const playbook = playbookDoc ?? await character.playbookInCreation?.();
@@ -15132,12 +15171,44 @@ export function createStonetopCharacterSheetClass(Base) {
 			return this._openWoundDialog({ isNew: true, moveNames: this._woundReminderMoveNames(snapshot) });
 		}
 
-		async _onWoundEdit(id) {
-			if (!id) return;
-			// Gone since the sheet drew it (removed from another window): say so, rather than open an
-			// empty editor whose Save would quietly go nowhere.
+		// Pressing a wound's name on the sheet: a window that says what the wound is and offers what
+		// can be done with it. Not buttons revealed beside the wound on hover: showing them reflowed the
+		// comma-separated line under the pointer. Tend is offered for a problematic wound only, and only
+		// while Recover is open to them (_canTendWounds).
+		async _onWoundOpen(id) {
+			const wound = this._woundOrWarn(id);
+			if (!wound) return;
+			const status = woundShownStatus(wound);
+			const content = `<p class="stonetop-wound-menu-status stonetop-wound-menu-status--${status}"><i class="fas ${WOUND_STATUS_GLYPH[status]}" aria-hidden="true"></i> ${_esc(WOUND_STATUS_LABEL[status])}</p>`
+				+ woundDetailsHtml(woundDetails(wound), "stonetop-wound-menu-detail", "p");
+			const canTend = !wound.healed && wound.status === "problematic" && this._canTendWounds(this.isEditable);
+			const choice = await askWithButtons({
+				title:   wound.text || "Wound",
+				content,
+				buttons: [
+					...(canTend ? [{ key: "tend", label: "Tend to it (Recover)", icon: "fa-hand-holding-heart", value: "tend" }] : []),
+					{ key: "edit",   label: "Edit the wound",   icon: "fa-pencil", value: "edit" },
+					{ key: "remove", label: "Remove the wound", icon: "fa-trash",  value: "remove", className: "stonetop-dialog-btn--danger" },
+				],
+				classes: ["stonetop-wound-menu-dialog", "stonetop-ask--pairs"],
+			});
+			if (choice === "tend")   return this._onWoundTend(id);
+			if (choice === "edit")   return this._onWoundEdit(id);
+			if (choice === "remove") return this._onWoundRemove(id);
+		}
+
+		// The stored wound a row names. Gone since the sheet drew it (removed from another window):
+		// say so, rather than open an empty editor whose Save would quietly go nowhere, or tend nothing.
+		_woundOrWarn(id) {
+			if (!id) return null;
 			const wound = this._woundRecord(id);
-			if (!wound) return void ui.notifications?.warn("That wound is no longer on the sheet.");
+			if (!wound) ui.notifications?.warn("That wound is no longer on the sheet.");
+			return wound;
+		}
+
+		async _onWoundEdit(id) {
+			const wound = this._woundOrWarn(id);
+			if (!wound) return;
 			const snapshot = await this._stonetopCharacter.buildSnapshot();
 			return this._openWoundDialog({ isNew: false, wound, moveNames: this._woundReminderMoveNames(snapshot) });
 		}
@@ -15149,14 +15220,14 @@ export function createStonetopCharacterSheetClass(Base) {
 		_onWoundTend(id) {
 			if (!id) return;
 			// Tending a wound is Recover, and a Ghost or Revenant "gain[s] no benefit from ... Recover"
-			// (their Unliving move). The button is not drawn for them (canTend); this is any other way in.
+			// (their Unliving move). The wound's window offers no Tend to them (_canTendWounds); this is any other way in.
 			if (isUnliving(this.actor)) {
 				return void ui.notifications?.warn(game.i18n.localize("stonetop.specialMoves.recover.unlivingHint"));
 			}
 			// Nor while dying: Book I p.240, they can't save themselves; nor with a fate to choose or out of play (ROAD-6).
 			if (this._refuseRecover()) return;
-			const wound = this._woundRecord(id);
-			if (!wound) return void ui.notifications?.warn("That wound is no longer on the sheet.");
+			const wound = this._woundOrWarn(id);
+			if (!wound) return;
 			const label = wound.text || "(unnamed wound)";
 			const chatLabel = label;
 			// No inputs: "say how" is table narration (said out loud; the trigger line
@@ -15189,9 +15260,9 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		async _onWoundRemove(id) {
-			if (!id) return;
-			const wound = this._woundRecord(id);
-			const label = wound?.text ? `“${wound.text}”` : "this wound";
+			const wound = this._woundOrWarn(id);
+			if (!wound) return;
+			const label = wound.text ? `“${wound.text}”` : "this wound";
 			const ok = await confirmOutcome({
 				title:   "Remove Wound",
 				content: `<p>Remove ${_esc(label)} from the sheet? This deletes it entirely: to keep its fiction as a healed scar instead, edit it and tick “Healed, move to Scars.”</p>`,

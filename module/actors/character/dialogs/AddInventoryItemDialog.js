@@ -8,6 +8,7 @@ import { clampInt } from "../../../utils/clamp-int.js";
 import { resizeTrackLabels } from "../../../utils/resource-checks.js";
 import { enrichHTML, filePicker } from "../../../utils/foundry-compat.js";
 import { isDefaultImg } from "../../../utils/strings.js";
+import { mayBrowseFiles } from "../../../utils/reader-asks.js";
 import { ARTIFACT_STATE } from "../artifact-identify.js";
 import { applyGuideRail, guideRailStep } from "../../../utils/guide-rail.js";
 import { ADD_ITEM_RESTORE_KIND, authoringRestoreKey, fieldsFromView, trackFormFields } from "../../../dialogs/authoring-restore.js";
@@ -203,7 +204,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 			weightHidden: !isRegular,
 			// Only someone who can browse the data files can pick one; a player authoring a
 			// world item gets the type marker, as every art-less item does.
-			showImage: this._allowImage && !!(game.user?.isGM || game.user?.can?.("FILES_BROWSE")),
+			showImage: this._allowImage && mayBrowseFiles(),
 			img,
 			chips: gearNoteChips(),
 			startsHidden: v.artifact.state === ARTIFACT_STATE.UNKNOWN,

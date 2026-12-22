@@ -2,19 +2,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 // Escape-to-cancel is ONE slot for the whole page, and every board that drags arms and disarms it: the
 // standings boards, the map window and the steading sheet's map panel. These drive it through the
-// capture listener it puts on `window`, which is wired lazily on the first drag and so needs a fresh
-// copy of the module per test.
+// capture listener it puts on the main window, which is wired lazily on the first drag and so needs a
+// fresh copy of the module per test. The main window is the global itself (`hostWindow`), as in a browser.
 
 let keydown;
 
 beforeEach(() => {
 	vi.resetModules();
 	keydown = null;
-	globalThis.window = { addEventListener: (type, fn) => { if (type === "keydown") keydown = fn; } };
+	globalThis.addEventListener = (type, fn) => { if (type === "keydown") keydown = fn; };
 });
 
 afterEach(() => {
-	delete globalThis.window;
+	delete globalThis.addEventListener;
 });
 
 const load = () => import("../../module/utils/relationship-board.js");
@@ -98,5 +98,23 @@ describe("Escape during a drag", () => {
 		expect(ev.stopped).toBe(false);
 		escape();
 		expect(pick).toHaveBeenCalledTimes(1);
+	});
+
+	// A map popped out into a browser window of its own (v14): the main window never hears a key
+	// pressed there, so the drag's Escape has to be listened for in the board's own window.
+	it("listens in the window the board has been popped out into, once per window", async () => {
+		const { beginCancellableDrag } = await load();
+		let poppedKeydown = null;
+		const popped = { addEventListener: vi.fn((type, fn) => { if (type === "keydown") poppedKeydown = fn; }) };
+		const node = { ownerDocument: { defaultView: popped } };
+		const drag = vi.fn();
+		beginCancellableDrag(drag, { node });
+		beginCancellableDrag(vi.fn(), { node });
+		expect(popped.addEventListener).toHaveBeenCalledTimes(1);
+		const ev = { key: "Escape", preventDefault() {}, stopPropagation: vi.fn() };
+		beginCancellableDrag(drag, { node });
+		poppedKeydown(ev);
+		expect(drag).toHaveBeenCalledTimes(1);
+		expect(ev.stopPropagation).toHaveBeenCalled();
 	});
 });

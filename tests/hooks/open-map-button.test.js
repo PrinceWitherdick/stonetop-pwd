@@ -104,7 +104,7 @@ describe("addOpenMapButton", () => {
 		addOpenMapButton(app, root, () => {});
 		const [button] = buttonsIn(root);
 		const icon = button.children.find(kid => kid.tagName === "I");
-		expect(icon.className).toContain("fa-diagram-project");
+		expect(icon.className).toContain("stonetop-relmap-map-icon");
 		expect(icon.attributes).toHaveProperty("inert");
 	});
 

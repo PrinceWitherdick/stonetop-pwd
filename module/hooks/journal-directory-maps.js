@@ -131,7 +131,9 @@ export function addOpenMapButton(app, element, onOpen) {
 	button.type = "button";
 	button.dataset.relmapOpenMap = "";
 	const icon = document.createElement("i");
-	icon.className = "fas fa-diagram-project";
+	// The Relationship Map macro's picture, as on the hotbar and the Scene controls: painted by the
+	// stylesheet (`.stonetop-relmap-map-icon`), not a Font Awesome glyph.
+	icon.className = "stonetop-relmap-map-icon";
 	icon.setAttribute("inert", "");
 	icon.setAttribute("aria-hidden", "true");
 	const label = document.createElement("span");

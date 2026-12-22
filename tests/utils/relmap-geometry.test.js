@@ -5,9 +5,12 @@ import {
 	clampPct, clearanceBow,
 	RELMAP_LABEL_CLEAR_PX, RELMAP_SUBTITLE_REACH_PX,
 	edgeArrowheads, edgeBow, edgeCurve, edgeLabelAnchor, fanBow, freeSpot, labelSize,
-	captionRoomPx, captionSize, curvePoints, curveWithGap, nodeRadiusPct, ringsLayout,
+	captionRoomPx, captionSize, curvePoints, gapCuts, gapPath, nodeRadiusPct, ringsLayout,
 	seatAlong, spreadLabels,
 } from "../../module/utils/relmap-geometry.js";
+
+/** A line as the board's SVG paints it: its gap cut (`gapCuts`) and written as a `d` (`gapPath`). */
+const curveWithGap = (curve, spec) => gapPath(curve, gapCuts(curve, spec));
 
 // The relationship map's arithmetic, which three renderers share: the stretched SVG that strokes
 // the lines, the HTML labels riding on top of it, and the fixed-pixel arrowhead SVGs. They agree

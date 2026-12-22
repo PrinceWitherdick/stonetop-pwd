@@ -2,13 +2,13 @@ import { getSetting, setSetting } from "../settings.js";
 import { info, error } from "../utils/logger.js";
 import { ensurePackIndex } from "../utils/pack-index.js";
 import { invalidateLocationSummaryIndex } from "../locations/location-tooltips.js";
-import { makeRewriter, remapPageData, managedHash, managedContentHash, carryOverPageState, planPageRefresh, planSourceRestamp } from "./journal-sync-core.js";
+import { makeRewriter, remapPageData, managedHash, managedContentHash, carryOverPageState, planPageRefresh, planSourceRestamp, isSyncedEntry } from "./journal-sync-core.js";
 import { compendiumSourceOf } from "../utils/foundry-compat.js";
 import { progressSlice, progressSubSlice } from "../utils/progress-slice.js";
 import { makePaintYielder } from "../utils/paint-yield.js";
 import { countOf } from "../utils/plural.js";
 import { SEEDED_FOLDER_COLORS, rawFolderColor, planSeededFolderColorUpdates, seededFolderColorSignature } from "./seeded-folder-colors.js";
-import { isOurCompendiumRef, seededSourceKeys, compendiumRefTail } from "../migration/compat.js";
+import { seededSourceKeys, compendiumRefTail } from "../migration/compat.js";
 import { SYSTEM_ID, JOURNAL_PACK } from "../system-id.js";
 
 // On a fresh world, copy the system's "Stonetop" JournalEntry compendium (the
@@ -361,20 +361,9 @@ export async function restampSeededJournalSources() {
 function buildWorldLinkMap() {
 	const map = new Map();
 	for (const j of game.journal ?? []) {
-		const src = compendiumSourceOf(j);
-		if (isOurCompendiumRef(src) && !isWorldDuplicate(j)) map.set(src, j.uuid);
+		if (isSyncedEntry(j)) map.set(compendiumSourceOf(j), j.uuid);
 	}
 	return map;
-}
-
-// A journal the GM duplicated from a seeded one. Core's Duplicate keeps the original's
-// `_stats.compendiumSource` and adds `_stats.duplicateSource` naming the world original
-// (ClientDocument#clone's addSource), so without this the copy reads as a seeded entry: an
-// untouched one would be refreshed and renamed back to the shipped name. Seeding never clones a
-// world journal, so no entry we made carries the mark.
-// Guarded by journal-version-sync.test.js "leaves a GM's duplicate of a seeded journal alone".
-function isWorldDuplicate(entry) {
-	return String(entry?._stats?.duplicateSource ?? "").startsWith("JournalEntry.");
 }
 
 /**
@@ -493,7 +482,7 @@ export async function planJournalSync({ onProgress } = {}) {
 
 	const rewrite = makeRewriter(buildWorldLinkMap());
 	const shipped = await shippedJournalsByTail();
-	const entries = (game.journal ?? []).filter(e => isOurCompendiumRef(compendiumSourceOf(e)) && !isWorldDuplicate(e));
+	const entries = (game.journal ?? []).filter(isSyncedEntry);
 	const refresh = [], stamps = [], keptEdits = [], legacyEdits = [];
 	// Prefetching the pack took every await out of this loop, which is the point, but it also
 	// means the loop would hold the main thread from the first entry to the last and nothing

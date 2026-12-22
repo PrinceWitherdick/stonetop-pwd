@@ -38,7 +38,7 @@
 					<input class="input--title stonetop-name-field" name="name" type="text"
 					       value="{{actor.name}}" placeholder='{{localize "stonetop.monster.namePlaceholder"}}'>
 					{{else}}
-					<span class="input--title stonetop-header-locked stonetop-name-field">{{actor.name}}</span>
+					<span class="input--title stonetop-header-locked stonetop-name-field"><span class="stonetop-monster-name-text">{{actor.name}}</span></span>
 					{{/if}}
 					{{!-- A Judge's Condemn brand. In both modes: nothing on this sheet can lift it
 					      (only the Judge's own roster can), so it never makes way for an edit
@@ -46,8 +46,8 @@
 					{{#if stonetop.condemned.condemned}}{{> "stonetop.condemned-tag" byLabel=stonetop.condemned.byLabel}}{{/if}}
 				</div>{{!-- /name wrapper --}}
 
-				{{!-- Concept + traits on their own row, stretching full width beneath
-				      the name and HP/Armor. --}}
+				{{!-- Concept + traits straight under the name, beside HP/Armor (which span
+				      both header rows). --}}
 				<div class="stonetop-monster-header-details">
 					<div class="stonetop-monster-subtitle">
 						{{#if stonetop.editMode}}
@@ -121,24 +121,26 @@
 								<input class="attr-value" type="number"
 								       name="system.attributes.armor.value"
 								       value="{{system.attributes.armor.value}}" min="0">
-								{{!-- Source of the armor, shown as a parenthetical like the book ("Armor 1 (reflexes)").
-								      While an armor-boost move is active, that move's name replaces the source in
-								      green, explaining why Armor is higher than normal. --}}
-								{{#if stonetop.editMode}}
-								<input class="stonetop-monster-armor-source" type="text"
-								       name="system.attributes.armor.source"
-								       value="{{system.attributes.armor.source}}" placeholder="reflexes">
-								{{else}}{{#if stonetop.armorBoost}}
-								<span class="stonetop-monster-armor-source stonetop-monster-armor-boost-note"
-								      data-tooltip="{{stonetop.armorBoost.tooltip}}" data-tooltip-direction="DOWN">
-									<i class="fas fa-arrow-up" aria-hidden="true"></i> {{stonetop.armorBoost.label}}
-								</span>
-								{{else}}{{#if system.attributes.armor.source}}
-								<span class="stonetop-monster-armor-source">({{system.attributes.armor.source}})</span>
-								{{/if}}{{/if}}{{/if}}
 							</div>
 						</div>
 					</div>
+					{{!-- Source of the armor, a parenthetical like the book's ("Armor 1 (reflexes)"), as a
+					      caption under BOTH boxes: inside Armor it made that box taller and Hit Points
+					      stretched to match with nothing in it. While an armor-boost move is active, that
+					      move's name replaces the source in green, explaining why Armor is higher. --}}
+					{{#if stonetop.editMode}}
+					<input class="stonetop-monster-armor-source stonetop-vitals-armor-caption" type="text"
+					       name="system.attributes.armor.source"
+					       value="{{system.attributes.armor.source}}" placeholder='{{localize "stonetop.monster.armorSourcePlaceholder"}}'
+					       aria-label='{{localize "stonetop.monster.armorSourceLabel"}}'>
+					{{else}}{{#if stonetop.armorBoost}}
+					<p class="stonetop-monster-armor-source stonetop-monster-armor-boost-note stonetop-vitals-armor-caption"
+					   data-tooltip="{{stonetop.armorBoost.tooltip}}" data-tooltip-direction="DOWN">
+						<i class="fas fa-arrow-up" aria-hidden="true"></i> {{stonetop.armorBoost.label}}
+					</p>
+					{{else}}{{#if system.attributes.armor.source}}
+					<p class="stonetop-monster-armor-source stonetop-vitals-armor-caption">({{system.attributes.armor.source}})</p>
+					{{/if}}{{/if}}{{/if}}
 				</div>
 			</div>
 		</header>
@@ -207,7 +209,7 @@
 					       name="system.attributes.instinct.value" value="{{system.attributes.instinct.value}}"
 					       placeholder="to...">
 					{{else}}
-					<span class="stonetop-monster-prose">{{system.attributes.instinct.value}}</span>
+					<span class="stonetop-monster-prose">{{stonetop.instinctDisplay}}</span>
 					{{/if}}
 				</div>
 				</div>

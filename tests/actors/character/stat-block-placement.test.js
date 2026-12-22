@@ -8,7 +8,8 @@ import { createStonetopCharacterSheetClass } from "../../../module/actors/charac
 // depending on the user's layout setting (`classicLayout` + `classicLayoutCharacter`, see
 // module/settings.js). MODERN heads the Moves tab with it, so the other pages don't pay its
 // ~270px; CLASSIC pins it above the tabs on every page, which is where it lived before the
-// redesign. Either way the portrait, playbook, name, appearance and wounds line stay pinned.
+// redesign. Either way the portrait, playbook, name and appearance stay pinned; the wounds line
+// is part of the block, under the vitals, so it goes wherever the block goes.
 //
 // It is ONE partial mounted in two places, under complementary guards. That is not tidiness:
 // every field in it is a named input, so a double mount gives FormDataExtended two
@@ -54,12 +55,13 @@ describe("character sheet stat block", () => {
 		expect(MOVES_HBS.match(/stonetop\.stat-block/g)).toHaveLength(1);
 	});
 
-	// The classic mount goes ABOVE the wounds line: at HEAD one `.sheet-top` box held both, and
-	// putting the block below would invert the reading order and divorce the wounds line from
-	// the HP cell whose "add wound" control it belongs to.
-	it("puts the classic mount above the wounds line", () => {
-		expect(alwaysVisible.indexOf('{{> "stonetop.stat-block"}}'))
-			.toBeLessThan(alwaysVisible.indexOf("stonetop-wounds"));
+	// The wounds line sits under the vitals, inside the block, next to the HP cell whose "add
+	// wound" control makes them (user's call, 2026-12-19). One copy, in the partial: a second in
+	// character.hbs would show every wound twice in classic.
+	it("keeps the wounds line in the block, under the vitals", () => {
+		expect(STAT_BLOCK_HBS.indexOf("stonetop-wounds"))
+			.toBeGreaterThan(STAT_BLOCK_HBS.indexOf('{{> "stonetop.actor-vitals"}}'));
+		expect(CHARACTER_HBS).not.toContain("stonetop-wounds");
 	});
 
 	// The stats a player rolls with should be the first thing on the page they roll from,
@@ -79,9 +81,8 @@ describe("character sheet stat block", () => {
 		expect(STAT_BLOCK_HBS).toMatch(/<section class="sheet-top/);
 	});
 
-	it("keeps the portrait header and the wounds line always visible", () => {
+	it("keeps the portrait header always visible", () => {
 		expect(alwaysVisible).toContain('{{> "stonetop.actor-header"}}');
-		expect(alwaysVisible).toContain("stonetop-wounds");
 	});
 
 	it("registers the partial", () => {

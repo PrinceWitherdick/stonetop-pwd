@@ -399,11 +399,12 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect((await cardOf(arcanaSheet({ isGM: false }))).canGiveCard).toBe(false);
 		});
 
-		// The GM's "Give a major arcanum" row (seeker-major-grant.js): a GM, on a playbook whose
-		// backgrounds list major arcana (the Seeker's).
-		it("shows the GM's give-a-major row to a GM on a Seeker only", async () => {
-			const grantRow = async ({ isGM, majors = ["mindgem"], grant = "" }) => {
+		// The GM's "Give a major arcanum" row (seeker-major-grant.js): a GM, in edit mode, on a
+		// playbook whose backgrounds list major arcana (the Seeker's).
+		it("shows the GM's give-a-major row to a GM in edit mode on a Seeker only", async () => {
+			const grantRow = async ({ isGM, majors = ["mindgem"], grant = "", editMode = true }) => {
 				const sheet = arcanaSheet({ isGM });
+				sheet._editMode = editMode;
 				const typed = sheet.actor.typedActor;
 				typed.seekerMajorGrant = () => grant;
 				typed.getArcanum = vi.fn(async slug => ({ slug, front: { title: "The Mindgem" } }));
@@ -413,6 +414,7 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect((await arcanaSheet({ isGM: true }).getData()).stonetop.seekerMajorGrant).toEqual({ shown: false, name: "" });
 			// Mid-creation, before any playbook is committed: the one the player's walkthrough is on.
 			const midCreation = arcanaSheet({ isGM: true });
+			midCreation._editMode = true;
 			midCreation.actor.typedActor.playbookInCreation = vi.fn(async () => ({ backgrounds: [{ slug: "patriot", majorArcana: ["mindgem"] }] }));
 			midCreation.actor.typedActor.seekerMajorGrant = () => "";
 			expect((await midCreation._seekerMajorGrantRow(null)).shown).toBe(true);
@@ -420,6 +422,9 @@ describe("StonetopCharacterSheet event handlers", () => {
 			expect(await grantRow({ isGM: true, grant: "mindgem" })).toEqual({ shown: true, name: "The Mindgem" });
 			expect((await grantRow({ isGM: false, grant: "mindgem" })).shown).toBe(false);
 			expect((await grantRow({ isGM: true, majors: [] })).shown).toBe(false);
+			// Out of edit mode it is gone, given major or not.
+			expect(await grantRow({ isGM: true, editMode: false })).toEqual({ shown: false, name: "" });
+			expect(await grantRow({ isGM: true, grant: "mindgem", editMode: false })).toEqual({ shown: false, name: "" });
 		});
 	});
 
@@ -1921,18 +1926,18 @@ describe("the sheet's wound controls", () => {
 	}
 	const GASH = { id: "w1", text: "Gash", status: "problematic", healed: false };
 
-	it("draws no Tend button for a Ghost or a Revenant, and refuses a Tend that gets there anyway", () => {
+	it("offers no Tend to a Ghost or a Revenant, and refuses a Tend that gets there anyway", () => {
 		const DialogSpy = vi.fn(function () { this.render = vi.fn(); });
 		globalThis.Dialog = DialogSpy;
 		try {
 			const ghost = makeSheet(withWounds([GASH], { insert: "ghost" }));
-			expect(ghost._buildWoundsView([GASH], true).canTend).toBe(false);
+			expect(ghost._canTendWounds(true)).toBe(false);
 			ghost._onWoundTend("w1");
 			expect(DialogSpy).not.toHaveBeenCalled();
 			expect(warn.mock.calls[0][0]).toContain("Unliving: no benefit");
 
 			const living = makeSheet(withWounds([GASH]));
-			expect(living._buildWoundsView([GASH], true).canTend).toBe(true);
+			expect(living._canTendWounds(true)).toBe(true);
 			living._onWoundTend("w1");
 			expect(DialogSpy).toHaveBeenCalledTimes(1);
 		} finally {
@@ -1941,14 +1946,14 @@ describe("the sheet's wound controls", () => {
 	});
 
 	// Book I p.240: the dying can't save themselves, and Tend is Recover.
-	it("draws no Tend button while Death's Door is still to face, and refuses a Tend that gets there anyway", () => {
+	it("offers no Tend while Death's Door is still to face, and refuses a Tend that gets there anyway", () => {
 		const DialogSpy = vi.fn(function () { this.render = vi.fn(); });
 		globalThis.Dialog = DialogSpy;
 		try {
 			const actor = withWounds([GASH]);
 			actor.typedActor.canFaceDeathsDoor = true;
 			const sheet = makeSheet(actor);
-			expect(sheet._buildWoundsView([GASH], true).canTend).toBe(false);
+			expect(sheet._canTendWounds(true)).toBe(false);
 			sheet._onWoundTend("w1");
 			expect(DialogSpy).not.toHaveBeenCalled();
 			expect(warn).toHaveBeenCalledTimes(1);
@@ -1972,6 +1977,83 @@ describe("the sheet's wound controls", () => {
 			delete globalThis.Dialog;
 			delete globalThis.ChatMessage;
 		}
+	});
+
+	// Pressing a wound's name opens a window of its actions (they used to show on hover, which
+	// reflowed the line). Tend is offered on the same terms the Tend handler accepts.
+	describe("the window a wound's name opens", () => {
+		afterEach(() => { delete globalThis.foundry?.applications?.api?.DialogV2; });
+		const keys = wait => wait.mock.calls[0][0].buttons.map(b => b.action);
+
+		it("offers Tend, Edit and Remove for a problematic wound, and shows what it needs", async () => {
+			const wait = stubAsk(null);
+			await makeSheet(withWounds([{ ...GASH, requirementNote: "stitches" }]))._onWoundOpen("w1");
+			expect(keys(wait)).toEqual(["tend", "edit", "remove"]);
+			expect(wait.mock.calls[0][0].window.title).toBe("Gash");
+			expect(wait.mock.calls[0][0].content).toContain("<strong>Needs:</strong> stitches");
+		});
+
+		it("leaves Tend off a stabilized wound, a scar, and a Ghost's wound", async () => {
+			let wait = stubAsk(null);
+			await makeSheet(withWounds([{ ...GASH, status: "stabilized" }]))._onWoundOpen("w1");
+			expect(keys(wait)).toEqual(["edit", "remove"]);
+
+			wait = stubAsk(null);
+			await makeSheet(withWounds([{ ...GASH, healed: true }]))._onWoundOpen("w1");
+			expect(keys(wait)).toEqual(["edit", "remove"]);
+
+			wait = stubAsk(null);
+			await makeSheet(withWounds([GASH], { insert: "ghost" }))._onWoundOpen("w1");
+			expect(keys(wait)).toEqual(["edit", "remove"]);
+		});
+
+		it("hands each answer to its action, and closing does nothing", async () => {
+			const sheet = makeSheet(withWounds([GASH]));
+			sheet._onWoundTend = vi.fn();
+			sheet._onWoundEdit = vi.fn();
+			sheet._onWoundRemove = vi.fn();
+			// null is the header ×: there is no Close button (STYLEGUIDE §8, no-extra-close-buttons.test.js).
+			for (const key of ["tend", "edit", "remove", null]) {
+				stubAsk(key);
+				await sheet._onWoundOpen("w1");
+			}
+			expect(sheet._onWoundTend).toHaveBeenCalledExactlyOnceWith("w1");
+			expect(sheet._onWoundEdit).toHaveBeenCalledExactlyOnceWith("w1");
+			expect(sheet._onWoundRemove).toHaveBeenCalledExactlyOnceWith("w1");
+		});
+
+		it("puts the sheet line's skull before a Death's Door mark", async () => {
+			const wait = stubAsk(null);
+			await makeSheet(withWounds([{ ...GASH, origin: "deaths-door" }]))._onWoundOpen("w1");
+			expect(wait.mock.calls[0][0].content).toContain(
+				`<p class="stonetop-wound-menu-detail"><i class="fas fa-skull" aria-hidden="true"></i> Death&#x27;s Door mark</p>`);
+		});
+
+		it("says so, rather than opening, for a wound that is gone", async () => {
+			const wait = stubAsk(null);
+			await makeSheet(withWounds([]))._onWoundOpen("w9");
+			expect(wait).not.toHaveBeenCalled();
+			expect(warn).toHaveBeenCalledWith("That wound is no longer on the sheet.");
+		});
+	});
+
+	// The hover on a wound's name: its name as a heading, then a line per detail, every word escaped
+	// (core's tooltip reads the attribute as HTML). A wound with nothing past its name has no hover.
+	it("heads a wound's hover with its name and gives each detail a line of its own", () => {
+		const sheet = makeSheet(withWounds([]));
+		const [tip] = sheet._buildWoundsView([{
+			...GASH, text: "Gash <deep>", origin: "deaths-door", requirementNote: "stitches",
+			planNote: "learn to fight one-handed", planRequirements: [{ text: "a", done: true }, { text: "b", done: false }],
+			mechanicalTag: "Clash at disadvantage until fully stabilized",
+		}], true).active.map(w => w.tooltipHtml);
+		expect(tip).toBe(
+			`<span class="stonetop-titled-tip-name">Gash &lt;deep&gt;</span>`
+			+ `<span class="stonetop-titled-tip-text"><i class="fas fa-skull" aria-hidden="true"></i> Death&#x27;s Door mark</span>`
+			+ `<span class="stonetop-titled-tip-text"><strong>Needs:</strong> stitches</span>`
+			+ `<span class="stonetop-titled-tip-text"><strong>Plan:</strong> learn to fight one-handed (1/2 done)</span>`
+			+ `<span class="stonetop-titled-tip-text">Clash at disadvantage until fully stabilized</span>`,
+		);
+		expect(sheet._buildWoundsView([GASH], true).active[0].tooltipHtml).toBe("");
 	});
 
 	it("finds a record stored with a blank id by the stand-in id its row carries", () => {

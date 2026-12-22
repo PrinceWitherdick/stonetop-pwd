@@ -18,6 +18,7 @@ import { buildItemReadout, isGearItem } from "./item-readout.js";
 import { isArcanumData } from "./createArcanum.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { followerSourceUuid } from "../data/arcana-summons.js";
+import { condensedMoveRetold } from "../data/arcana-moves.js";
 import { arcanumHolders, viewerMaySeeArcanumBack } from "./arcanum-access.js";
 import {
 	defaultArcanumItemLine, defaultResourceDef, defaultBackMove, defaultFollower,
@@ -447,6 +448,10 @@ export function createStonetopArcanumSheetClass(BaseItemSheet) {
 			// is on, or on a card they authored. Withheld whole, title included, so nothing of it
 			// reaches the page; the template prints a line saying so instead.
 			const hasBack = !!(back.title || hasText(back.description) || back.move);
+			// A condensed move that only retells the back would print the card's text twice
+			// (condensedMoveRetold, tests/data/arcana-moves.test.js). This view has no handle to
+			// roll it by, so it simply goes.
+			if (back.move && condensedMoveRetold(back.move, flags.back?.description)) back.move = null;
 			const mayReadBack = !hasBack || await viewerMaySeeArcanumBack(flags.slug, { itemIsOwner: !!this.item.isOwner });
 			data.back       = mayReadBack ? back : {};
 			data.backHidden = !mayReadBack;

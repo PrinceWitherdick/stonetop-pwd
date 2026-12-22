@@ -63,6 +63,5 @@ export class SpecialItemPickerDialog extends StonetopDialog {
 			});
 		});
 
-		root.querySelector(".stonetop-special-picker-close")?.addEventListener("click", () => this.close());
 	}
 }

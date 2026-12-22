@@ -380,7 +380,7 @@
 		      for you" (p.64), which the GM plays up (p.467) and the table is reminded of (p.581).
 		      Details keeps the field it is edited in, so under the pencil this line steps aside. --}}
 		{{#if instinct}}{{#unless edit.card}}
-		<div class="stonetop-follower-instinct-line"><span class="stonetop-follower-instinct-label">{{localize "stonetop.character.followers.instinctLabel"}}</span> {{this.instinct}}</div>
+		<div class="stonetop-follower-instinct-line"><span class="stonetop-follower-instinct-label">{{localize "stonetop.character.followers.instinctLabel"}}</span> {{this.instinctDisplay}}</div>
 		{{/unless}}{{/if}}
 		{{!-- Stat block: Max HP through Cost/Loyalty, edited as one section. The
 		      exceptional tag lives up in the chips row, not here. --}}
@@ -597,7 +597,7 @@
 				<input class="stonetop-follower-stat-input" type="text" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-field="instinct" value="{{this.instinct}}" placeholder="instinct…">
 				{{/if}}
 				{{else}}
-				<span class="stonetop-follower-field-value">{{this.instinct}}</span>
+				<span class="stonetop-follower-field-value">{{this.instinctDisplay}}</span>
 				{{/if}}
 			</div>
 			{{/if}}

@@ -34,6 +34,12 @@ export class BestiaryPageModel extends foundry.abstract.TypeDataModel {
 			// Grouped sections: a heading + body + bullet items per entry.
 			discoveries:  groupArray(),
 			dangers:      groupArray(),
+			// The book's own GM guidance for running the creature (the Pale Hunter's roaming,
+			// hunt and rewards), rich text under a "Running <name>" heading. Kept apart from
+			// `notes`, which is the GM's own plain-text jottings and renders escaped. Added after
+			// worlds were seeded, so a blank one is left out of the journal fingerprint
+			// (journal-sync-core.js ADDED_PAGE_FIELDS).
+			running:      new fields.HTMLField({ required: true, blank: true }),
 			notes:        new fields.HTMLField({ required: true, blank: true }),
 			// UUIDs of linked monster stat-block actors.
 			statBlocks:   new fields.ArrayField(new fields.StringField()),

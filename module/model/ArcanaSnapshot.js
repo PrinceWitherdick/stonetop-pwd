@@ -47,6 +47,9 @@ export class ArcanumBackMoveSnapshot {
 		this.name        = name;
 		this.rollType    = rollType;
 		this.description = description;
+		// True when the back's own prose prints this move and carries its handle (foldCondensedMove),
+		// so the tab prints no second copy of it.
+		this.inText      = false;
 	}
 }
 

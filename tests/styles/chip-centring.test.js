@@ -103,11 +103,12 @@ describe("labels in whole-pixel boxes snap their baseline", () => {
 		expect(ownRule(MAIN, ".stonetop-person-picker-chip")).toMatch(/line-height:\s*1\.5em;\s*line-height:\s*round\(1\.5em, 1px\)/);
 	});
 
-	it("both footer buttons' words are a <span>, which is what takes the trim", () => {
+	// The confirm, Cancel, and the relationship map's "New person" (`aside`) where it is asked for.
+	it("every footer button's words are a <span>, which is what takes the trim", () => {
 		const foot = readRepo("templates/dialogs/person-picker.hbs").match(/<footer[\s\S]*?<\/footer>/)[0];
 		const buttons = [...foot.matchAll(/<button\b[\s\S]*?<\/button>/g)].map(m => m[0]);
-		expect(buttons).toHaveLength(2);
-		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.\w+\}\}<\/span>/);
+		expect(buttons).toHaveLength(3);
+		for (const b of buttons) expect(b).toMatch(/<\/i>\s*<span[^>]*>\{\{this\.[\w.]+\}\}<\/span>/);
 	});
 });
 
@@ -215,6 +216,14 @@ describe("lowercase chips trim to their x-height", () => {
 		expect(body).toMatch(/text-box:\s*trim-both ex alphabetic/);
 		expect(declared(body, "padding")).toMatch(/var\(--st-trim-ex-top\)[\s\S]*var\(--st-trim-ex-bottom\)/);
 		expect(declared(body, "display")).toBe("inline-block");
+	});
+
+	it("a reminder chip typed all in lowercase trims its label to ex", () => {
+		const body = declarations(MAIN, ".stonetop-reminder-chip--lowercase > .stonetop-reminder-chip-text");
+		expect(body).toMatch(/text-box:\s*trim-both ex alphabetic/);
+		expect(declared(body, "padding-top")).toBe("var(--st-trim-ex-top)");
+		expect(declared(body, "padding-bottom")).toBe("var(--st-trim-ex-bottom)");
+		expect(readRepo("templates/actor/partials/reminder-chips.hbs")).toContain("{{#if c.lowercase}} stonetop-reminder-chip--lowercase{{/if}}");
 	});
 
 	it("the exceptional toggle's label trims to ex like the tags beside it", () => {
@@ -353,6 +362,15 @@ describe("chips with an icon or a count trim their label element", () => {
 		expect(declared(row, "gap")).toBeTruthy();
 		expect(declared(declarations(MAIN, ".stonetop-reminder-chip"), "margin")).toBe("0");
 		expect(declared(declarations(MAIN, ".stonetop-reminder-chip-slot"), "margin")).toBe("0");
+	});
+
+	// A hand lift for the lowercase body's weight put the capitals 0.7-1.3px high; the trim alone keeps
+	// them within 0.7px. The label centres on its capitals and nothing else.
+	it("lifts no reminder chip label off the shared cap centring", () => {
+		const body = declarations(MAIN, ".stonetop-reminder-chip-text");
+		expect(declared(body, "top")).toBeNull();
+		expect(declared(body, "position")).toBeNull();
+		expect(declared(body, "transform")).toBeNull();
 	});
 
 	// The character header runs the chips on after the appearance line's last word (measured 10-20 with the
@@ -523,6 +541,43 @@ describe("the Expedition road panel's buttons centre by flex, unnudged", () => {
 		const trail = readRepo("templates/dialogs/partials/expedition-trail.hbs");
 		expect(trail).toMatch(/class="stonetop-exp-trail-travel [^"]*"[^>]*>\s*<i class="fas fa-person-hiking" aria-hidden="true"><\/i> \{\{this\.road\.travel\.label\}\}/);
 		expect(trail).toMatch(/class="stonetop-exp-trail-days [^"]*"[^>]*>\s*<i class="fas fa-utensils" aria-hidden="true"><\/i> \{\{this\.road\.daysOffer\.label\}\}/);
+	});
+});
+
+// The relationship map's picture icon (`.stonetop-relmap-map-icon`), on the Journal sidebar's
+// "Relationship Map" button beside its label and alone on its Scene-control button. Measured 12-21 with
+// the text-centring audit (z:/tmp/foundry-verify/relmap-map-icon-centre.mjs) under core's CSS, at UI roots
+// 16 and 20, 1x/1.25x/1.5x: the label within 0.5px (16) and 1px (20) of the picture's middle, and an icon
+// dropped 4px flagged at 4.5px. The audit reads the <i>'s box, so what this holds is that the box IS the
+// picture (a block ::before alone in it, at the SVG's own 3:2) and that nothing nudges either.
+describe("the relationship map's picture icon centres by core's flex button, unnudged", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin", "margin-top", "padding", "vertical-align", "line-height", "position"];
+
+	it.each([
+		".stonetop-relmap-map-icon::before",
+		"#scene-controls .stonetop-relmap-map-icon::before",
+		".stonetop-relmap-directory-actions",
+	])("%s nudges nothing", sel => {
+		const body = declarations(MAIN, sel);
+		expect(body, `${sel} has no rule`).toBeTruthy();
+		const allowed = sel === ".stonetop-relmap-directory-actions" ? ["margin-top"] : [];
+		for (const prop of NUDGES.filter(p => !allowed.includes(p))) expect(declared(body, prop), `${sel} nudges with ${prop}`).toBeNull();
+	});
+
+	it("draws the picture as the whole of its box, at the SVG's own shape", () => {
+		const body = declarations(MAIN, ".stonetop-relmap-map-icon::before");
+		expect(declared(body, "display")).toBe("block");
+		expect(declared(body, "flex")).toBe("none");
+		expect(declared(body, "aspect-ratio")).toBe("3 / 2");
+		const viewBox = readRepo("assets/icons/relationship-map.svg").match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number);
+		expect(viewBox?.[2] / viewBox?.[3]).toBeCloseTo(3 / 2, 3);
+	});
+
+	it("builds the sidebar button's icon as an element before its label, which is a <span>", () => {
+		const hook = readRepo("module/hooks/journal-directory-maps.js");
+		expect(hook).toMatch(/icon\.className = "stonetop-relmap-map-icon";/);
+		expect(hook).toMatch(/const label = document\.createElement\("span"\);/);
+		expect(hook).toMatch(/button\.append\(icon, label\);/);
 	});
 });
 

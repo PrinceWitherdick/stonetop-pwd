@@ -4,7 +4,7 @@ import { HP_MODIFIERS, ORGANIZATIONS, SIZES, rederiveMonsterHp } from "../../dat
 import { hasText } from "../bestiary/codex.js";
 import { rollDamageAt } from "../../combat/attack-flow.js";
 import { damageBlows } from "../../utils/damage.js";
-import { hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle } from "../../utils/sheet-chrome.js";
+import { fitDisplayName, releaseNameFit, hideBrokenPortrait, stripHeaderChrome, injectHeaderToggle } from "../../utils/sheet-chrome.js";
 import { capitalizeFirst, escHtml, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
@@ -157,6 +157,17 @@ export function createStonetopMonsterSheetClass(Base) {
 			this._stripHeaderChrome();
 			this.element[0]?.classList.toggle("stonetop-edit-mode", this._editMode);
 			this._hideBrokenPortrait();
+			// A long name shrinks until the header fits the portrait's height again, as on the NPC
+			// sheet, so the line pinned to the portrait's bottom edge stays there. Floors at
+			// --st-monster-name-min-size. tests/utils/npc-name-fit.test.js.
+			fitDisplayName(this, {
+				header:  ".stonetop-monster-header",
+				text:    ".stonetop-monster-name-text",
+				column:  ".stonetop-monster-header .sheet-header__fields",
+				sizeVar: "--st-monster-name-size",
+				minVar:  "--st-monster-name-min-size",
+			});
+			// Last, because it measures: the fit above changes the header's height.
 			this._applyInitialHeight();
 		}
 
@@ -363,6 +374,9 @@ export function createStonetopMonsterSheetClass(Base) {
 			const st = context.stonetop;
 
 			st.editMode    = this._editMode;
+			// Instinct as a sentence ("To covet"); the book writes it lowercase. Display only, as on
+			// the NPC sheet. tests/actors/instinct-display.test.js.
+			st.instinctDisplay = capitalizeFirst(String(system?.attributes?.instinct?.value ?? "").trim());
 			// Started now, awaited below: the lookup walks a compendium, and need not wait for the
 			// rich-text enrichment in between.
 			const writeUp  = this._resolveWriteUp();
@@ -559,6 +573,8 @@ export function createStonetopMonsterSheetClass(Base) {
 		}
 
 		async close(options) {
+			// The name fitter's observer; see the NPC sheet's close().
+			releaseNameFit(this);
 			this._writeUpCache = null;
 			this._unwatchWriteUpSources();
 			return super.close(options);

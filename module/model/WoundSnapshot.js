@@ -14,6 +14,12 @@
  * @property {string} reminderMove    - move name the tag reminds on ("" none, "*" all)
  * @property {boolean} healed         - true → shown under the collapsed "Scars" list
  */
+/** Make-a-Plan progress over a wound's requirements, e.g. {done: 1, total: 3}. total 0 = no structured plan. */
+export function planProgressOf(planRequirements) {
+	const reqs = planRequirements ?? [];
+	return { done: reqs.filter(r => r?.done).length, total: reqs.length };
+}
+
 export class WoundSnapshot {
 	constructor(b) {
 		this.id              = b._id;
@@ -33,11 +39,7 @@ export class WoundSnapshot {
 	get isPermanent()   { return this.status === "permanent"; }
 	get isDeathsDoor()  { return this.origin === "deaths-door"; }
 
-	// Make-a-Plan progress, e.g. {done: 1, total: 3}. total 0 = no structured plan.
-	get planProgress() {
-		const reqs = this.planRequirements ?? [];
-		return { done: reqs.filter(r => r.done).length, total: reqs.length };
-	}
+	get planProgress() { return planProgressOf(this.planRequirements); }
 }
 
 export class WoundSnapshotBuilder {

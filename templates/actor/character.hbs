@@ -17,70 +17,12 @@
 		{{!-- CLASSIC layout pins the stat block above the tabs, where it lived before the
 		     redesign: every page pays its ~270px, and every page shows the stats and the
 		     vitals without a click. The SAME partial the Moves tab includes — one copy of the
-		     markup, two mount points — so the two layouts cannot drift apart.
+		     markup, two mount points — so the two layouts cannot drift apart. The wounds line
+		     is part of it, under the vitals.
 
-		     It goes ABOVE the wounds line, not below. At HEAD one `.sheet-top` box held both;
-		     the redesign split them, and the wounds are now a bare child of `.sheet-wrapper`.
-		     Mounting the block below them would invert the reading order (header, wounds,
-		     stats, vitals) and divorce the wounds line from the HP cell whose "add wound"
-		     control it belongs to. Every `.sheet-top` rule in ours and pbta's stylesheets is a
-		     descendant chain from `.sheet-wrapper`, which is an ancestor at either mount, so
-		     no CSS follows the move. --}}
+		     Every `.sheet-top` rule in ours and pbta's stylesheets is a descendant chain from
+		     `.sheet-wrapper`, which is an ancestor at either mount, so no CSS follows the move. --}}
 		{{#if stonetop.classicLayout}}{{> "stonetop.stat-block"}}{{/if}}
-
-		{{!-- Problematic/permanent wounds: a compact, comma-separated line that sits
-		     under the header and only appears when there's a wound to show. It stays
-		     pinned above the tabs, with the portrait and the name, in BOTH layouts — a wound
-		     is a live harm track, and hiding it behind a tab would let a player forget it
-		     between rolls. (In the modern layout the stat block it used to follow heads the
-		     Moves tab instead; in classic it sits directly above, as it always did.) The
-		     "add wound" affordance still lives by the HP label (in actor-vitals), which
-		     modern puts over on Moves; editing/tending/removing an existing wound stays on
-		     the line itself. --}}
-		{{#if stonetop.woundsView.show}}
-		<div class="stonetop-wounds stonetop-wounds--inline">
-			{{#if stonetop.woundsView.active.length}}
-			<div class="stonetop-wounds-line">
-				<span class="stonetop-wounds-label">Problematic wounds:</span>
-				<ul class="stonetop-wound-list stonetop-wound-list--inline">
-					{{#each stonetop.woundsView.active}}
-					<li class="stonetop-wound stonetop-wound--{{this.status}}{{#if this.isDeathsDoor}} is-deaths-door{{/if}}" data-wound-id="{{this.id}}">
-						<span class="stonetop-wound-glyph" data-tooltip="{{this.statusLabel}}"><i class="fas {{this.glyph}}" aria-hidden="true"></i></span>
-						<span class="stonetop-wound-text" data-tooltip-text="{{this.tooltip}}">{{#if this.isDeathsDoor}}<i class="fas fa-skull stonetop-wound-dd" aria-hidden="true"></i> {{/if}}{{#if this.text}}{{this.text}}{{else}}<em class="stonetop-wound-empty">(describe the wound)</em>{{/if}}</span>
-						{{#if ../stonetop.woundsView.canEdit}}
-						<span class="stonetop-wound-actions">
-							{{#if (and ../stonetop.woundsView.canTend (eq this.status "problematic"))}}<button type="button" class="stonetop-wound-tend" data-tooltip="Tend (Recover)" aria-label="Tend (Recover)"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i></button>{{/if}}
-							<button type="button" class="stonetop-wound-edit" data-tooltip="Edit" aria-label="Edit"><i class="fas fa-pencil" aria-hidden="true"></i></button>
-							<button type="button" class="stonetop-wound-remove" data-tooltip="Remove" aria-label="Remove"><i class="fas fa-trash" aria-hidden="true"></i></button>
-						</span>
-						{{/if}}
-					</li>
-					{{/each}}
-				</ul>
-			</div>
-			{{/if}}
-
-			{{#if stonetop.woundsView.scarCount}}
-			<details class="stonetop-wound-scars">
-				<summary>Scars ({{stonetop.woundsView.scarCount}})</summary>
-				<ul class="stonetop-wound-list stonetop-wound-list--inline stonetop-wound-list--scars">
-					{{#each stonetop.woundsView.scars}}
-					<li class="stonetop-wound stonetop-wound--scar{{#if this.isDeathsDoor}} is-deaths-door{{/if}}" data-wound-id="{{this.id}}">
-						<span class="stonetop-wound-glyph"><i class="fas fa-heart-crack" aria-hidden="true"></i></span>
-						<span class="stonetop-wound-text" data-tooltip-text="{{this.tooltip}}">{{#if this.isDeathsDoor}}<i class="fas fa-skull stonetop-wound-dd" aria-hidden="true"></i> {{/if}}{{this.text}}</span>
-						{{#if ../stonetop.woundsView.canEdit}}
-						<span class="stonetop-wound-actions">
-							<button type="button" class="stonetop-wound-edit" data-tooltip="Edit" aria-label="Edit"><i class="fas fa-pencil" aria-hidden="true"></i></button>
-							<button type="button" class="stonetop-wound-remove" data-tooltip="Remove" aria-label="Remove"><i class="fas fa-trash" aria-hidden="true"></i></button>
-						</span>
-						{{/if}}
-					</li>
-					{{/each}}
-				</ul>
-			</details>
-			{{/if}}
-		</div>
-		{{/if}}
 
 		<section class="sheet-main flexcol">
 			{{!-- One nav, two skins. MODERN wears `stonetop-tab-rail` and is lifted onto the

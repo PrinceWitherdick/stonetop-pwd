@@ -3,10 +3,13 @@ import {
 	RELMAP_DASH_DEFAULT, RELMAP_DIR_DEFAULT, RELMAP_INKS, RELMAP_INK_DEFAULT, RELMAP_LABEL_MAX,
 	RELMAP_ORIGIN_MAX, RELMAP_SEAT_AUTO, RELMAP_SEAT_MAX, RELMAP_SEAT_MIN,
 	RELMAP_SIZE_MAX, RELMAP_SIZE_MIN, RELMAP_SIZE_NONE, RELMAP_SUBTITLE_MAX, RELMAP_VERSION,
+	RELMAP_CHIP_IMAGE_MAX, addChipPatch, chipImageOf, chipImageProblem, isChipImage, readChipIcon,
 	addEdgePatch, addNodePatch, dropEdgePatch, dropNodePatch, edgePatch, edgesBetween,
 	edgesTouching, emptyGraph, fanIndexes, isImportedEdge, isSafeId, nodePatch, normalizeGraph,
 	pruneDeadPatch, readSeat, relmapPath, seatArrivals, takenSpots, withPersonChange,
 } from "../../module/relmap/relmap-store.js";
+// The chips a graph keeps, read as a board reads them.
+const normalizeChips = chips => normalizeGraph({ chips }).chips;
 import { RELMAP_CAPTION_PX, RELMAP_REACH_MAX, RELMAP_REACH_MIN, RELMAP_SUBTITLE_MAX_W, RELMAP_SUBTITLE_REACH_PX } from "../../module/utils/relmap-geometry.js";
 
 // The map's data layer: the only place in the feature that writes a flag path string, and the
@@ -818,5 +821,129 @@ describe("withPersonChange", () => {
 		const graph = board();
 		expect(withPersonChange(graph, "gone", { fields: { subtitle: "X" } })).toBe(graph);
 		expect(withPersonChange(graph, "a", null)).toBe(graph);
+	});
+});
+
+// A CHIP'S OWN IMAGE (a clan's sigil), kept in the field a glyph is, and written into `url("…")` on a
+// style attribute: whatever reaches the board has to be a path to an image and nothing that could
+// reach past the quotes.
+describe("a chip's own image", () => {
+	it("is a path under Foundry's folders, or an http(s) address, to an image", () => {
+		for (const ok of [
+			"worlds/stonetop/sigils/clan-oak.webp", "icons/svg/skull.svg", "assets/Crest of the Vale.PNG",
+			"modules/x/art/sect%20mark.png", "https://cdn.example.org/marks/wolf.avif?v=3", "http://host/a.jpeg#x",
+		]) expect([ok, isChipImage(ok)]).toEqual([ok, true]);
+	});
+
+	it("refuses anything that is not an image, or could reach out of the url() it is written in", () => {
+		for (const bad of [
+			"", "fa-skull", "worlds/notes.txt", "worlds/x.png.js", "data:image/png;base64,AAAA.png", "javascript:x.png",
+			"blob:https://h/x.png", "//evil.example/x.png", 'a".png', "a\\.png", "a\n.png", "a<b.png", " worlds/x.png",
+			`worlds/${"x".repeat(RELMAP_CHIP_IMAGE_MAX)}.png`, null, 42,
+		]) expect([bad, isChipImage(bad)]).toEqual([bad, false]);
+	});
+
+	it("is read back as itself, beside the glyphs, and anything else as no icon", () => {
+		expect(readChipIcon("fa-crown")).toBe("fa-crown");
+		expect(readChipIcon("worlds/w/oak.webp")).toBe("worlds/w/oak.webp");
+		expect(readChipIcon("fa-not-on-the-list")).toBe("");
+		expect(readChipIcon('x".png')).toBe("");
+		expect(normalizeChips({
+			oak: { name: "Oak Clan", icon: "worlds/w/oak.webp", ink: "green" },
+			bad: { name: "Bad", icon: "javascript:alert(1)", ink: "green" },
+		})).toEqual({
+			oak: { name: "Oak Clan", icon: "worlds/w/oak.webp", ink: "green" },
+			bad: { name: "Bad", icon: "", ink: "green" },
+		});
+	});
+
+	it("is written as a chip's icon, through the same gate", () => {
+		expect(addChipPatch("oak", { name: "Oak Clan", icon: "worlds/w/oak.webp", ink: "green" })[`${PREFIX}.chips.oak.icon`])
+			.toBe("worlds/w/oak.webp");
+		expect(addChipPatch("bad", { name: "Bad", icon: 'x");background:url("y.png', ink: "green" })[`${PREFIX}.chips.bad.icon`]).toBe("");
+		// Written in the form every player can fetch, and read back in it too.
+		expect(addChipPatch("oak", { name: "Oak Clan", icon: "/worlds/w/oak.webp", ink: "green" })[`${PREFIX}.chips.oak.icon`])
+			.toBe("worlds/w/oak.webp");
+		expect(normalizeChips({ oak: { name: "Oak Clan", icon: "/worlds/w/oak.webp", ink: "green" } }).oak.icon)
+			.toBe("worlds/w/oak.webp");
+	});
+
+	// ⚠ WHAT EVERY PLAYER CAN FETCH. An address on the GM's own `localhost` works for the GM alone, and a
+	// leading slash skips a world's route prefix.
+	describe("kept in the form every player can fetch", () => {
+		const HOME = { origin: "http://localhost:30000", route: "/" };
+		const PREFIXED = { origin: "https://vtt.example.org", route: "/foundry/" };
+
+		it("takes the table's own server off an address on it, leaving the path under its route", () => {
+			expect(chipImageOf("http://localhost:30000/worlds/x/sigil.png", HOME)).toBe("worlds/x/sigil.png");
+			expect(chipImageOf("HTTP://LOCALHOST:30000/worlds/x/sigil.png?v=2", HOME)).toBe("worlds/x/sigil.png?v=2");
+			// Another loopback name for the same server, or `localhost` copied by a GM who browses by LAN address.
+			expect(chipImageOf("http://127.0.0.1:30000/worlds/x/sigil.png", HOME)).toBe("worlds/x/sigil.png");
+			expect(chipImageOf("http://localhost:30000/worlds/x/sigil.png", { origin: "http://192.168.1.5:30000", route: "/" }))
+				.toBe("worlds/x/sigil.png");
+			expect(chipImageOf("https://vtt.example.org/foundry/worlds/x/sigil.png", PREFIXED)).toBe("worlds/x/sigil.png");
+			// Somewhere else on the same host, outside Foundry's route, is left an address.
+			expect(chipImageOf("https://vtt.example.org/art/sigil.png", PREFIXED)).toBe("https://vtt.example.org/art/sigil.png");
+			// Another server is left as it is.
+			expect(chipImageOf("https://cdn.example.org/marks/wolf.avif?v=3", HOME)).toBe("https://cdn.example.org/marks/wolf.avif?v=3");
+		});
+
+		it("refuses an address on a loopback host that is not the table's own server: nobody else can reach it", () => {
+			expect(chipImageOf("http://localhost:8080/sigil.png", HOME)).toBe("");
+			expect(chipImageOf("http://localhost:30000/worlds/x/sigil.png", PREFIXED)).toBe("");
+			expect(chipImageProblem("http://localhost:8080/sigil.png", HOME)).toBe("local");
+			expect(readChipIcon("http://127.0.0.1:9000/x.png")).toBe("");
+		});
+
+		it("takes a leading slash off, and the route prefix with it where it is there", () => {
+			expect(chipImageOf("/assets/Crest of the Vale.PNG", HOME)).toBe("assets/Crest of the Vale.PNG");
+			expect(chipImageOf("/worlds/x.png", PREFIXED)).toBe("worlds/x.png");
+			expect(chipImageOf("/foundry/worlds/x.png", PREFIXED)).toBe("worlds/x.png");
+			expect(chipImageOf("//evil.example/x.png", HOME)).toBe("");
+		});
+
+		it("writes a # or ? in a file's name as the file browser does, and leaves one after the extension", () => {
+			expect(chipImageOf("worlds/x/sigil#2.png", HOME)).toBe("worlds/x/sigil%232.png");
+			expect(chipImageOf("worlds/x/what?.png", HOME)).toBe("worlds/x/what%3F.png");
+			expect(chipImageOf("worlds/x/sigil#2.png?v=3", HOME)).toBe("worlds/x/sigil%232.png?v=3");
+			expect(chipImageOf("worlds/x/sigil%232.png", HOME)).toBe("worlds/x/sigil%232.png");
+			expect(chipImageOf("worlds/x/sprite.svg#mark", HOME)).toBe("worlds/x/sprite.svg#mark");
+			expect(chipImageOf("https://h.example/a?img=b.png", HOME)).toBe("https://h.example/a?img=b.png");
+		});
+
+		it("lets go of the quotes Windows' Copy as path puts round it", () => {
+			expect(chipImageOf("\"worlds/x/sigil.png\"", HOME)).toBe("worlds/x/sigil.png");
+			expect(chipImageOf("  'worlds/x/sigil.png'  ", HOME)).toBe("worlds/x/sigil.png");
+		});
+
+		it("comes out the same when read again", () => {
+			for (const raw of ["/foundry/worlds/x.png", "worlds/x/sigil#2.png?v=3", "https://vtt.example.org/foundry/a.webp"]) {
+				const once = chipImageOf(raw, PREFIXED);
+				expect([raw, chipImageOf(once, PREFIXED)]).toEqual([raw, once]);
+			}
+		});
+	});
+
+	it("says why what was typed is no image", () => {
+		expect(chipImageProblem("")).toBe("");
+		expect(chipImageProblem("worlds/x/sigil.png")).toBe("");
+		expect(chipImageProblem(`worlds/${"x".repeat(RELMAP_CHIP_IMAGE_MAX)}.png`)).toBe("long");
+		// Under the limit as typed, over it once its `#` is written `%23`: too long, not "no image".
+		const tail = "sigil#12.png";
+		const nearly = `worlds/${"x".repeat(RELMAP_CHIP_IMAGE_MAX - 1 - "worlds/".length - tail.length)}${tail}`;
+		expect(nearly.length).toBe(RELMAP_CHIP_IMAGE_MAX - 1);
+		expect(chipImageOf(nearly)).toBe("");
+		expect(chipImageProblem(nearly)).toBe("long");
+		expect(chipImageProblem("C:\\Users\\me\\sigil.png")).toBe("local");
+		expect(chipImageProblem("\"C:\\Users\\me\\sigil.png\"")).toBe("local");
+		expect(chipImageProblem("C:/Users/me/sigil.png")).toBe("local");
+		expect(chipImageProblem("file:///C:/Users/me/sigil.png")).toBe("local");
+		expect(chipImageProblem("\\\\server\\share\\sigil.png")).toBe("local");
+		expect(chipImageProblem("worlds\\x\\sigil.png")).toBe("slashes");
+		expect(chipImageProblem("worlds/x/si\"gil.png")).toBe("chars");
+		expect(chipImageProblem("worlds/x/a<b.png")).toBe("chars");
+		expect(chipImageProblem("worlds/x/notes.txt")).toBe("type");
+		expect(chipImageProblem("data:image/png;base64,AAAA.png")).toBe("type");
+		expect(chipImageProblem(42)).toBe("type");
 	});
 });

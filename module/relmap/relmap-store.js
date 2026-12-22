@@ -330,7 +330,7 @@ export function readSrc(src) {
  * OVERRULING it on one line: they dragged the words along the stroke, and there the words stay.
  *
  * A SHARE OF THE CURVE'S PARAMETER, which is what every placer in the geometry already takes
- * (`edgeLabelAnchor`, `curveWithGap`), so a stored seat goes straight in where the spreader's own
+ * (`edgeLabelAnchor`, `gapCuts`), so a stored seat goes straight in where the spreader's own
  * stop would have gone and nothing downstream learns a second vocabulary for the same number.
  *
  * ⚠ AND IT IS HELD OFF THE VERY ENDS. Both ends of a line run under the portraits it joins, and a
@@ -518,9 +518,154 @@ export const RELMAP_CHIP_PRESETS = Object.freeze([
 	Object.freeze({ id: "dead", nameKey: "stonetop.relmap.chips.dead", icon: "fa-skull", ink: "crimson" }),
 ]);
 
-/** One stored chip icon, read safely. Anything not on the list is no icon. */
+/**
+ * A CHIP'S OWN IMAGE, in place of a glyph: a clan's sigil, a sect's mark. Kept in the same `icon` field
+ * as a glyph, which can never be mistaken for one (no glyph ends in a picture's extension), so a board,
+ * the chips shared between boards and the undo history carry it with nothing new to learn.
+ *
+ * It is drawn as a MASK filled with the chip's colour (`.stonetop-relmap-chip-img`), so a silhouette on a clear
+ * ground reads like the glyphs do, in every colour and on both themes.
+ *
+ * ⚠ IT ENDS UP INSIDE `url("…")` IN A STYLE ATTRIBUTE, so a quote, a backslash or a line break could
+ * reach past it into the rest of the declaration; none of them has any business in a file path. A path
+ * under Foundry's own folders, or an http(s) address; no other scheme (`data:`, `blob:`, `javascript:`).
+ */
+export const RELMAP_CHIP_IMAGE_MAX = 400;
+const CHIP_IMAGE_EXT = /\.(?:apng|avif|bmp|gif|jpe?g|png|svg|webp)(?:[?#][^?#]*)?$/i;
+const CHIP_IMAGE_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** Whether `value` is a chip's own image rather than a glyph: a path or address safe to draw. */
+export function isChipImage(value) {
+	if (typeof value !== "string" || !value || value.length > RELMAP_CHIP_IMAGE_MAX) return false;
+	if (value !== value.trim() || /["\\<>]/.test(value)) return false;
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		if (code < 0x20 || code === 0x7f) return false;
+	}
+	if (value.startsWith("//")) return false;
+	if (CHIP_IMAGE_SCHEME.test(value) && !/^https?:\/\//i.test(value)) return false;
+	return CHIP_IMAGE_EXT.test(value);
+}
+
+/** One stored chip icon, read safely: a glyph on the list, an image of the table's own, or none. */
 export function readChipIcon(value) {
-	return RELMAP_CHIP_ICONS.includes(value) ? value : "";
+	if (RELMAP_CHIP_ICONS.includes(value)) return value;
+	return chipImageOf(value);
+}
+
+/**
+ * A CHIP'S OWN IMAGE AS EVERY PLAYER CAN FETCH IT, from what somebody typed, pasted or picked: the path
+ * that is stored, or "" where it is no image (`chipImageProblem` says why). Run on what is written and on
+ * what is read, so a value that came in some other way is drawn by the same rules.
+ *
+ * - ONE PAIR OF QUOTES ROUND IT is let go: Windows' "Copy as path" puts them there.
+ * - AN ADDRESS ON THE TABLE'S OWN SERVER (`http://localhost:30000/worlds/…`, copied from the GM's own
+ *   browser) is kept as the path under the server's route. Each player's browser takes "localhost" to
+ *   be itself, so the address worked for the one who pasted it and for nobody else. Any other address on
+ *   a loopback host is nobody else's to reach either, and is refused.
+ * - A LEADING SLASH (`/worlds/…`) skips the route a world served under a prefix (`/foundry/`) is at, and
+ *   finds nothing there: the route is taken off where it is there, and then the slash.
+ * - A `#` OR `?` IN A FILE'S NAME (`sigil#2.png`) would end the path for the browser, which would fetch
+ *   `sigil`: in a path whose extension comes after it, it is written as the file browser writes it
+ *   (`sigil%232.png`). One after the extension (`?v=3`) is left to be what it looks like. An http(s)
+ *   address is left as it is, since one copied from a browser's address bar is already written so.
+ *
+ * @param {*} value
+ * @param {{origin?: string, route?: string}} [where]  this page's origin and the server's route ("/" or
+ *        "/prefix/"), for a test: by default `location.origin` and `foundry.utils.getRoute("/")`.
+ */
+export function chipImageOf(value, where) {
+	if (typeof value !== "string") return "";
+	const path = ownPath(unquoted(value.trim()), where);
+	if (!isChipImage(path) || loopback(path)) return "";
+	if (CHIP_IMAGE_SCHEME.test(path)) return path;
+	const named = namesEncoded(path);
+	return isChipImage(named) ? named : "";
+}
+
+/** A path with any `#` or `?` in its file's name written as the file browser writes it. See `chipImageOf`. */
+function namesEncoded(path) {
+	return path.replace(CHIP_IMAGE_NAMED, (_, name, rest) => name.replace(/[?#]/g, mark => (mark === "#" ? "%23" : "%3F")) + rest);
+}
+
+/**
+ * WHY WHAT WAS TYPED IS NO CHIP IMAGE, for the form to say so: "" where it is one (or is empty), and
+ * otherwise "long" (past `RELMAP_CHIP_IMAGE_MAX`), "local" (a file on the reader's own computer, or an
+ * address only it can reach), "slashes" (a Windows path's backslashes), "chars" (quotation marks, < or >,
+ * a line break) or "type" (no image's extension, or a scheme that is not http(s)).
+ */
+export function chipImageProblem(value, where) {
+	if (typeof value !== "string") return "type";
+	const path = unquoted(value.trim());
+	if (!path || chipImageOf(path, where)) return "";
+	// ⚠ AND AS IT WOULD BE STORED: a `#` in the name is three characters there (`%23`), so a path just
+	// under the limit can go over it, and was refused as "not an image" for a length nobody could see.
+	if (path.length > RELMAP_CHIP_IMAGE_MAX) return "long";
+	if (!CHIP_IMAGE_SCHEME.test(path) && namesEncoded(path).length > RELMAP_CHIP_IMAGE_MAX) return "long";
+	if (/^(?:[a-z]:[\\/]|\\\\|file:)/i.test(path) || loopback(ownPath(path, where))) return "local";
+	if (path.includes("\\")) return "slashes";
+	if (/["<>]/.test(path) || [...path].some(ch => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f)) return "chars";
+	return "type";
+}
+
+/** A path's name up to its image's extension, and what follows it (`?v=3`), for `chipImageOf`. */
+const CHIP_IMAGE_NAMED = /^(.*\.(?:apng|avif|bmp|gif|jpe?g|png|svg|webp))((?:[?#][^?#]*)?)$/i;
+
+/** `value` without one pair of matching quotes round it. */
+function unquoted(value) {
+	const quoted = /^(["'])(.*)\1$/s.exec(value);
+	return quoted ? quoted[2].trim() : value;
+}
+
+/** This page's origin and the server's route, as `chipImageOf` reads them. */
+function hereOf(where) {
+	const origin = where?.origin ?? globalThis.location?.origin ?? "";
+	let route = where?.route;
+	if (route === undefined) {
+		try { route = globalThis.foundry?.utils?.getRoute?.("/"); } catch { route = undefined; }
+	}
+	route = typeof route === "string" && route.startsWith("/") ? route : "/";
+	return { origin, route: route.endsWith("/") ? route : `${route}/` };
+}
+
+/** Whether an http(s) address is on a loopback host: each browser's own machine. */
+function loopback(path) {
+	if (!/^https?:\/\//i.test(path)) return false;
+	const host = urlOf(path)?.hostname?.toLowerCase() ?? "";
+	return host === "localhost" || host.endsWith(".localhost") || /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]";
+}
+
+function urlOf(text) {
+	try { return new URL(text); } catch { return null; }
+}
+
+/** An address's port, said in full. */
+const portOf = url => url.port || (url.protocol === "https:" ? "443" : "80");
+
+/**
+ * The path under the server's route of an address on this table's own server, or of a path with a
+ * leading slash; anything else as it came. The address keeps its query and fragment as written.
+ */
+function ownPath(path, where) {
+	if (!path) return path;
+	const { origin, route } = hereOf(where);
+	if (/^https?:\/\//i.test(path)) {
+		const url = urlOf(path);
+		const here = origin && origin !== "null" ? urlOf(origin) : null;
+		if (!url || !here) return path;
+		// The same origin, or a loopback name for it (`127.0.0.1` for `localhost`, or `localhost` copied
+		// on the machine the server runs on by a GM who browses it by its LAN address) on the same port.
+		const own = url.origin === here.origin
+			|| (loopback(path) && url.protocol === here.protocol && portOf(url) === portOf(here));
+		if (!own) return path;
+		const at = path.indexOf("/", path.indexOf("//") + 2);
+		const rest = at < 0 ? "/" : path.slice(at);
+		return rest.startsWith(route) ? rest.slice(route.length) : path;
+	}
+	if (path.startsWith("/") && !path.startsWith("//")) {
+		return path.startsWith(route) ? path.slice(route.length) : path.replace(/^\/+/, "");
+	}
+	return path;
 }
 
 /**
@@ -762,7 +907,7 @@ export function normalizeGraph(raw) {
 		}
 		// ⚠ AND A GROUP WITH NOBODY LEFT STANDING IS NOT ON THE BOARD AT ALL. Its last member taken off,
 		// it has no outline to draw, so nothing could select or rub it out, and its colour still counted
-		// as worn (`_makeGroup`) and as already on the map (`_inksInUse`). Skipped here, on the READ: the
+		// as worn (`_makeGroup`) and as already on the map (`inksInUse`). Skipped here, on the READ: the
 		// stored group stays, so the undo that puts its people back puts it back with them. An outline
 		// round nobody is nothing, which is also why taking the last people out rubs a group out.
 		if (!Object.keys(members).length) continue;
@@ -1210,6 +1355,20 @@ export function edgesTouching(graph, id) {
 		.filter(([, edge]) => edge.a === id || edge.b === id)
 		.map(([edgeId]) => edgeId)
 		.sort();
+}
+
+/**
+ * A copy of `graph` with the people named in `spots` (`[id, {x, y}]` pairs, in percentages) standing
+ * there instead, later pairs over earlier ones. Anybody not on the board is passed over. The one way a
+ * view lays a move it has not written yet (a drop on its way to the server, Arrange's web) over the
+ * board as stored. The graph itself when there is nothing to lay.
+ */
+export function withSpots(graph, spots) {
+	const list = [...(spots ?? [])];
+	if (!list.length || !graph?.nodes) return graph;
+	const nodes = { ...graph.nodes };
+	for (const [id, at] of list) if (nodes[id]) nodes[id] = { ...nodes[id], x: at.x, y: at.y };
+	return { ...graph, nodes };
 }
 
 /** The two ends of a link as one key, whichever order they were drawn in. */

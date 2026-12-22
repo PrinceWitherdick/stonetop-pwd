@@ -370,6 +370,26 @@ Stats, vitals and the name plate are **octagons**: a 2px frame made by padding a
 (8px outer, 6px inner). Reuse `.stonetop-stat-box`, the vitals `.cell`, or
 `.stonetop-follower-hp-octagon` (`--oct-cut`) rather than drawing another.
 
+A header's name shrinks to fit beside its portrait rather than pushing the header taller. On the
+NPC and monster headers a long name shrinks until it stops wrapping past the portrait's height
+(`fitDisplayName`). On the character header the name plate shrinks until it ends on the
+portrait's bottom edge (`name-plate-fit.js`). The two measure different things but share the
+rest (`keepNameFitted` refits on resize and once the webfont is in, `largestFitting` finds the
+size), and one floor, `--st-fs-name-floor`. The plate's steps: first the name drops to
+`--st-pc-name-min-size`, then "I am called..." moves onto the name's line and the name drops to
+`--st-pc-name-inline-min-size`. Past the floors the plate overhangs. Each fitted size is a custom
+property whose fallback is the unfitted size, so the stylesheet still decides what unfitted means
+(`tests/actors/character/name-plate-fit.test.js`).
+
+Under the character header's portrait, the appearance line runs the header's full width, its
+text starting where the page below starts its own: the tabs' 12px gutter in the modern layout,
+flush with the portrait in classic, where the stat block has no gutter.
+
+A box in a row of boxes holds a label and its number, nothing more. A note on a value (the
+armor source on the NPC and monster headers) is a caption under the whole row,
+`.stonetop-vitals-armor-caption`: inside one box it makes that box taller and the row stretches
+its neighbours to match, leaving them half empty (`tests/styles/vitals-armor-caption.test.js`).
+
 ### Lists
 
 - Every list the system renders uses a **spiral bullet**, not the browser's disc
@@ -418,6 +438,12 @@ Four skins. Pick one; do not restate its colours in a new rule.
   follow-up ("Roll your damage") is slate.
 - Core gives every button in a V1 window `width: 100%`, `line-height: 28px` and
   `transition: all 0.5s`. The shared classes undo all three; a hand-rolled button has to as well.
+- **Outside any window** (a layer of ours over the canvas, such as the relationship map's bars on a
+  Scene) core's bare `button` rule pins `height` and `min-height` to a fixed size that a window's
+  compatibility layer would have let go. Let it go once for the whole layer, at a bare button's
+  weight, so each control sizes as it does in a window and one that names its own height keeps it:
+  `:where(.stonetop-relmap-scene-bars) button { height: auto; min-height: 0; }`. Not a patch per
+  button.
 - Icon first, then the label. Buttons name what they do (section 8).
 - `.stonetop-readonly` turns off every button under it. A button that only takes the reader somewhere
   (to another tab or sheet) stays live there with `pointer-events: auto` on its own class, as the Plans
@@ -428,6 +454,14 @@ Four skins. Pick one; do not restate its colours in a new rule.
   words say where it goes. A citation darkens on hover unless the partial is passed `quiet=true`
   (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put one in a flex
   row: the row's gap would split the sentence around it.
+- **A name in a running list that opens its own window of actions** (a wound's name on the sheet's
+  wounds line, `.stonetop-wound-open`) is a `<span role="button" tabindex="0">`, not a `<button>`: a
+  button is one box and never splits across lines, and the list is running text that a narrow sheet
+  breaks inside a name (user's call). It stays at the sentence's weight, not bold (user's call), keeps
+  the thing's own detail as its hover (a titled one, section 9), and the sheet's `wireKeyboardButtons`
+  gives it Enter and Space. An icon before such a name is written flush against it and made `inline`,
+  not Font Awesome's `inline-block`, so no line ends on the icon. Actions are never revealed beside the
+  name on hover: they reflow the line under the pointer.
 - **A book citation needs no markup of its own.** Write "Book I, p.240" (or "Book II p.370", "Book I,
   pp.75, 581") in plain text and `module/books/book-cite-links.js` makes it a `.stonetop-book-cite` as any
   window or chat card renders. A GM always gets the link (with no PDF set it opens the rulebook setup); a
@@ -465,6 +499,11 @@ number field wearing `.stonetop-cf-input` grows with its text (core pins both at
 which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
 to match a neighbour is sized in `em` and listed in `cf-field-height`.
 
+A field the script has found **wrong** carries `aria-invalid="true"`, beside words that say why. One
+rule paints every such field, `.stonetop :is(input, select, textarea)[aria-invalid="true"]`: a
+`--st-danger-ink` border doubled by a 1px outline. Don't write a window's own invalid look
+(`tests/styles/field-invalid.test.js`).
+
 ### Checks, radios, marks
 
 - **Checkbox**: the SVG-skinned box, `--st-check-size` square (15px × scale). Use
@@ -498,7 +537,9 @@ Centring is not optional and not done by eye (`tests/styles/chip-centring.test.j
   **`<span class="stonetop-chip-text">`** (which takes the trim), and its icon is sized
   `round(1em, 1px)`.
 - A chip whose words are **lowercase by convention** (follower tags) trims to `ex` and pads with
-  `--st-trim-ex-top` / `-bottom`.
+  `--st-trim-ex-top` / `-bottom`. A chip showing **typed** words decides in code: a reminder typed
+  all in lowercase gets `stonetop-reminder-chip--lowercase` (`gear-reminders.js#chipsFrom`), which
+  trims its label to `ex`.
 - A label whose box is **whole pixels from its edge to its words** (px border and padding, and a
   line height rounded with `round(…, 1px)`) pads with **`--st-trim-snap-top` / `-bottom`** instead.
   They round the baseline to a whole pixel below the label's top, so the words move with the box
@@ -546,16 +587,43 @@ The glyph is `fa-pencil`.
 |---|---|
 | AppV1 `Dialog` | `new Dialog({...}, { classes: ["dialog", "stonetop", "stonetop-<name>-dialog"] })` |
 | `DialogV2` | `classes: themedDialogClasses("stonetop-<name>")` from `module/utils/window-theme.js` |
-| A question with named answers | `askWithButtons()` / `confirmOutcome()` from `module/utils/ask-with-buttons.js` (the `.stonetop-ask` window: one full-width button per answer) |
+| A question with named answers | `askWithButtons()` / `confirmOutcome()` from `module/utils/ask-with-buttons.js` (the `.stonetop-ask` window: one full-width button per answer; to put short answers two to a row, as the wound window does Edit / Remove, pass `classes: ["stonetop-ask--pairs"]`, never `flex: 1 1 0` halves, which let the shrink-to-fit window wrap their labels) |
 | A custom `Application` | include `"stonetop"` in `defaultOptions.classes` |
 
 A dialog opened without these comes up in Foundry's own chrome. There is no global hook that
 catches it.
 
+### A relationship map popped out (Foundry v14)
+
+The map window can move into a browser window of its own (`module/utils/detached-window.js`). A
+question it asks should come up where the reader is working, on that screen, and nothing else should:
+
+- An AppV1 window opens there only if it says so: `get _followsReader() { return true; }` on the
+  class. `StonetopDialog` answers no, so a window opened by a socket or a chat card never lands on
+  the other screen. The people chooser, the content picker and the New person worksheet say yes.
+- `askWithButtons()` / `confirmOutcome()` take `here: true` for a question asked from the map; a
+  `DialogV2` of your own spreads `renderOptions: hereRenderOptions()`.
+- A notice about the map goes through `notifyNear(app, level, message)`, which shows it in the window
+  the app is in, and a popup or menu measures the window its anchor is in (`hostWindow`), never the
+  bare `window`.
+- A window in a browser window of its own wears `stonetop-detached-primary` (the one that owns and
+  fills it: the map) or `stonetop-detached-guest` (a dialog put in it and centred there). They are
+  any `StonetopDialog`'s, not only the map's, so a rule for how a window looks out there hangs on
+  them, not on a relationship-map class.
+
 ### Footer buttons
 
 - **Buttons name the outcome they commit**: "Spend 1 Surplus, clear Malcontent", "Stand the muster
   down" — not "OK" / "Yes". Don't use `Dialog.confirm`, which hard-wires Yes/No.
+- **No extra close buttons.** Every window already closes from the × in its header (and Escape),
+  so a footer button that only closes the window is never added. That covers a "Close" under a
+  notice, a page to read, a picker whose rows act on their own, and a menu of actions (the wound
+  window: Tend / Edit / Remove, nothing else). Closing answers `null` from `askWithButtons()`, the
+  same as a Close button did. A V1 `Dialog` left with no footer button is built with
+  `createInlineActionsDialog()` and `buttons: {}`, so Enter and Tab don't reach for a missing one.
+  A dismissive button stays only where it is the other half of a choice: "Cancel" / "Keep it"
+  beside a button that commits something, or a button that does more than close ("Close for now"
+  saves first).
 - The affirmative sits on the **left**, the dismissive (`cancel` / `no` / `close`) on the right.
   The stylesheet orders them by `data-button`.
 - Footer buttons are slate, at least 32px tall, and wrap a long label with normal leading. A
@@ -605,11 +673,12 @@ New steps in those flows reuse those classes.
   book art gets the warm `--st-art-frame`, which deliberately stays paper-coloured on the dark
   pages.
 - **HUD** (the season banner under the top edge, the fight ring round a token, the letter notice,
-  the table moment band): drawn over the map rather than on paper, so they keep fixed colours
-  through every palette and have their own tokens (`--stonetop-banner-*`, `--stonetop-fight-ring-*`).
-  Name such tokens on `:root` `-lettering` / `-paper`, not `-ink`: the palette tests measure every
-  `:root` `-ink` against the sheet's page. The letter notice and the moment declare theirs on the
-  element itself, out of those tests' reach, and measure their own contrast in their own tests.
+  the table moment band, the Game Paused band): drawn over the map rather than on paper, so they
+  keep fixed colours through every palette and have their own tokens (`--stonetop-banner-*`,
+  `--stonetop-fight-ring-*`). Name such tokens on `:root` `-lettering` / `-paper`, not `-ink`: the
+  palette tests measure every `:root` `-ink` against the sheet's page. The letter notice, the
+  moment and the paused band (`--stonetop-pause-*` on `#pause`) declare theirs on the element
+  itself, out of those tests' reach, and measure their own contrast in their own tests.
 - **Pop-overs and tooltips** on the paper use `var(--st-on-dark-raised, #fffdf7)` with a
   `--st-radius-lg` corner.
 - **Hover help is Foundry's tooltip, never a native `title`.** A `title` is drawn by the operating
@@ -622,6 +691,17 @@ New steps in those flows reuse those classes.
   When there are no words, remove the attribute: an empty one is still an attribute. A tooltip
   that JS changes or clears goes through `setTooltip` (`module/utils/set-tooltip.js`), which
   picks the spelling and removes both on empty; `js-tooltip-conventions.test.js` holds this.
+  Hover help that needs a line break (`<br>`, which `data-tooltip-text` would print as text) and
+  also carries words from data is a `data-tooltip` with every one of those words put through
+  `escHtml` (the relationship map's Undo, `relmap/relmap-footer.js`).
+  Hover help for something drawn on the canvas, which has no element to carry an attribute, is
+  still core's tooltip, set as text: `CanvasTip` (`module/scene/canvas-tip.js`) lays a hidden
+  anchor over what is hovered and waits core's own delay, since `game.tooltip.activate` does not.
+- **A hover with a title** (a name, then a line or more about it: the steading's hold tray, a
+  wound on the character sheet) is `data-tooltip-class="stonetop-titled-tip"` with
+  `data-tooltip-html` holding a `.stonetop-titled-tip-name` span and a `.stonetop-titled-tip-text`
+  span per line, every word from data escaped. Core draws it on a dark ground whatever the
+  palette, so it takes core's light tooltip ink, never the page's.
 
 ---
 
@@ -695,6 +775,14 @@ What that means for a new component:
   the `:not([class*="fa-"])` guard on the base button rule exists for that.
 - The book's own marks (spiral, diamond, circle, blood drop, playbook arrow, season glyphs, tab
   icons) are SVGs under `assets/icons/`, reached through `--stonetop-*-icon` tokens.
+- **A picture that stands for one of the system's own things where Font Awesome has no glyph for
+  it** (the relationship map's, on the Scene controls and the Journal sidebar's button) is an SVG
+  under `assets/icons/` painted as a mask in `currentColor` on a `::before` of the icon element
+  (`.stonetop-relmap-map-icon`), so it follows hover and pressed ink as a glyph does. Written
+  `<i class="stonetop-<area>-…-icon" aria-hidden="true"></i>` where we write the markup; on a
+  Scene control, where core writes the `icon` string onto the button as classes, the class alone.
+  Keep it `flex: none` with its width set, or core's button padding squeezes it. Its source and
+  licence go in `assets/icons/ATTRIBUTION.md`. Not for a meaning that already has a glyph above.
 
 ---
 
@@ -765,8 +853,10 @@ What that means for a new component:
 | `chip-centring`, `status-pills` | Chips trim to caps; no hand nudges; pills share one height |
 | `checkbox-skin-coverage`, `radio-reset` | Every checkbox class is in the skin; radios lose core's 2px drop |
 | `field-btns` | Buttons beside a field sit in a `.stonetop-field-btns` row |
+| `field-invalid` | One look for a field marked `aria-invalid`, from one rule |
 | `cf-field-height` | A wizard's select and one-line fields grow with their text; no rule pins one at a fixed height |
 | `dialog-button-specificity`, `dialog-danger-button` | Footer overrides carry the shared scope; the red confirm reads `--st-red-*` |
+| `copy/no-extra-close-buttons` | No button labelled just "Close" (the header × closes a window); allowances by exact file |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
 | `hidden-hides` | One `[hidden]` rule for our classes; no per-class re-hides creep back; no `[hidden]` rule shows what it hides |
@@ -797,6 +887,10 @@ delete an entry when it is done.
    whether they should follow is a look to judge on screen, not in a diff.
 4. **Three washes are literal black on purpose**, on grounds that don't turn with the page. Listed
    in `token-literals.test.js`.
+4a. **The relationship map's picture crop draws its box and handles in literal white and black**
+   (`.stonetop-relmap-crop-box`, `.stonetop-relmap-crop-handle`), on purpose: they lie over the
+   picture, whose ground is the palette it was taken in, not over the page. `dark-mode.test.js`
+   keeps the handles out of its white-well scan for that reason.
 
 **Type**
 
@@ -837,9 +931,9 @@ delete an entry when it is done.
     Most print strings the system builds. Any that can carry text a player typed should be
     `data-tooltip-text`; they have not been sorted one from the other. Sorted so far: the
     Steading sheet's taken-asset line (an expedition's title or a character's name) is
-    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. A wound's tooltip
-    on the character sheet and Death's Door's skip-roll button are `data-tooltip-text` too, with
-    no test of their own.
+    `data-tooltip-text`, held there by `steading-assets-taken.test.js`. Death's Door's skip-roll
+    button is `data-tooltip-text` too, with no test of its own; a wound's hover on the character
+    sheet is a titled one built in JS, its words escaped there.
 12. **Icon-only controls built in JS** are not checked for an `aria-label`, and `fa-solid` remains
     where a class string is handed to a Foundry API (header controls, context menus), which is
     core's own spelling.

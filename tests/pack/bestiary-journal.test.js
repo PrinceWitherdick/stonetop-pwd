@@ -87,6 +87,14 @@ describe("bestiary journal ↔ actor cross-links", () => {
 		expect(bad).toEqual([]);
 	});
 
+	// A page's Notes is the GM's own plain text and renders escaped (templates/journal/bestiary.hbs),
+	// so HTML put there shows as raw tags: the Pale Hunter's book guidance did, from 2026-06-13 until
+	// it moved to its own "Running <name>" section (system.running, rendered rich).
+	it("no page ships HTML in its plain-text Notes", () => {
+		const bad = entries.filter(({ doc }) => /<[a-z][^>]*>/i.test(doc.pages?.[0]?.system?.notes ?? ""));
+		expect(bad.map(b => b.file)).toEqual([]);
+	});
+
 	it("no monster actor carries leftover codex fields (codex moved to the page)", () => {
 		const CODEX = ["description", "questions", "lore", "hooks", "origins", "discoveries", "nests", "dangers"];
 		const bad = actors.filter(({ doc }) => doc.type === "monster" && CODEX.some(k => doc.system?.[k] !== undefined));

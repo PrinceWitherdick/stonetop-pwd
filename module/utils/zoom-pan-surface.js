@@ -23,6 +23,8 @@ import {
 } from "./image-zoom.js";
 import { GLIDE_WINDOW_MS, glideStep, throwVelocity, worthGliding } from "./pan-glide.js";
 import { prefersReducedMotion } from "./reduced-motion.js";
+import { hostWindow } from "./detached-window.js";
+import { HostFrame } from "./host-frame.js";
 
 export class ZoomPanSurface {
 	/**
@@ -93,15 +95,17 @@ export class ZoomPanSurface {
 		this._viewH = 0;
 
 		this._pan = null;
-		// The frame a pending pan is waiting on, so many pointer moves collapse into one paint.
-		this._frameId = 0;
+		// The frame a pending pan is waiting on, so many pointer moves collapse into one paint. A
+		// HostFrame because the map can be popped out and back in while one is pending, and a frame
+		// has to be cancelled in the window it was asked of (utils/host-frame.js).
+		this._paintFrame = new HostFrame(() => this._host());
 		// The tail of the pointer's journey, for reading the speed off a release. Trimmed to the
 		// window utils/pan-glide.js reads, so a minute-long drag keeps a dozen samples and not
 		// several thousand.
 		this._marks = [];
 		// The throw still being paid out, `{ velocity, at }`, and the frame it is waiting on.
 		this._glide = null;
-		this._glideId = 0;
+		this._glideFrame = new HostFrame(() => this._host());
 		// Whether the press now under way was made to CATCH a sliding board. See `_onCaughtClick`.
 		this._caught = false;
 		// The same question with the button forgotten, for a caller with a gesture of its own on
@@ -152,10 +156,7 @@ export class ZoomPanSurface {
 	destroy() {
 		this._observer?.disconnect();
 		this._observer = null;
-		if (this._frameId) {
-			globalThis.cancelAnimationFrame?.(this._frameId);
-			this._frameId = 0;
-		}
+		this._paintFrame.cancel();
 		this._stopGlide();
 		if (this._view && this._bound) {
 			// ⚠ THE OPTIONS GO BACK TOO. `removeEventListener` matches on the CAPTURE flag as well
@@ -193,6 +194,43 @@ export class ZoomPanSurface {
 	 * frame of a pan is a forced layout of the whole board per frame.
 	 */
 	get viewSize() { return { width: this._viewW, height: this._viewH }; }
+	/**
+	 * Where the reader has put the board, for putting it back after a reload (utils/window-restore.js):
+	 * the scale, and the point of the board at the window's top-left corner, in the board's own pixels
+	 * at 1:1. Null while the board is still fitted, which is how it opens anyway.
+	 *
+	 * ⚠ THE CORNER AND NOT THE MIDDLE. A minimized window measures as nothing, and a middle worked
+	 * out of a viewport of no size is the corner by another name -- so a window saved while minimized
+	 * would come back pushed half a window down and to the right. The corner needs no size at all, and
+	 * the window is put back at the size it had, so the two read the same.
+	 */
+	get placement() {
+		if (this._fitting) return null;
+		const s = this._scale;
+		return { scale: s, left: -this._offset.x / s, top: -this._offset.y / s };
+	}
+
+	/**
+	 * Put the board back where `placement` said it was. Returns whether it could: a placement with any
+	 * part that is not a number leaves the board as it is.
+	 *
+	 * Measured first, because a window that has only just been put at its size has not told the
+	 * ResizeObserver yet, and the clamp in `apply` would hold the board against the size it had a
+	 * moment ago.
+	 */
+	place(placement) {
+		const scale = Number(placement?.scale);
+		const left = Number(placement?.left);
+		const top = Number(placement?.top);
+		if (!(scale > 0) || !Number.isFinite(left) || !Number.isFinite(top)) return false;
+		this._stopGlide();
+		this._measure();
+		this._fitting = false;
+		this._scale = clampZoom(scale);
+		this._offset = { x: -left * this._scale, y: -top * this._scale };
+		this.apply();
+		return true;
+	}
 	/**
 	 * The board this surface is showing has become a different SIZE.
 	 *
@@ -258,7 +296,9 @@ export class ZoomPanSurface {
 	 */
 	_watchViewportSize() {
 		this._measure();
-		const Observer = globalThis.ResizeObserver;
+		// The observer of the window the board is in: one from the main window does not follow an
+		// element in a window the map has been popped out into.
+		const Observer = this._host().ResizeObserver;
 		if (!Observer) return;
 		this._observer?.disconnect();
 		// Measured FIRST and unconditionally: the remembered size is what clampPan bounds a drag
@@ -559,21 +599,16 @@ export class ZoomPanSurface {
 	/**
 	 * Paint the pending offset on the next frame, and only once however many moves arrive first.
 	 *
-	 * Off the bare global, as utils/relmap-drag.js schedules its own coalesced paint: one convention
-	 * for the two things batching against the same board. A host with no `requestAnimationFrame`
+	 * Off the frames of the board's own window (`_host`), as utils/relmap-drag.js schedules its own
+	 * coalesced paint: one convention for the two things batching against the same board. A host with no `requestAnimationFrame`
 	 * paints synchronously rather than not at all.
 	 */
 	_schedule() {
-		if (this._frameId) return;
-		if (typeof globalThis.requestAnimationFrame !== "function") {
-			this.apply();
-			return;
-		}
-		this._frameId = globalThis.requestAnimationFrame(() => {
-			this._frameId = 0;
+		const coming = this._paintFrame.ask(() => {
 			// The surface may have been torn down between the request and the frame.
 			if (this._bound) this.apply();
 		});
+		if (!coming) this.apply();
 	}
 
 	/**
@@ -647,6 +682,15 @@ export class ZoomPanSurface {
 		while (this._marks.length > 2 && t - this._marks[0].t > GLIDE_WINDOW_MS) this._marks.shift();
 	}
 
+	/**
+	 * The window the board is in, for its frames and its size observer: the main one, or the one the
+	 * map has been popped out into. A main window out of sight stops handing out frames, and a
+	 * popped-out map is very often the only thing in view. See utils/detached-window.js.
+	 */
+	_host() {
+		return hostWindow(this._view);
+	}
+
 	/** The clock the trail and the glide are both timed on. */
 	_now() {
 		return globalThis.performance?.now?.() ?? Date.now();
@@ -654,9 +698,8 @@ export class ZoomPanSurface {
 
 	/** Drop any pending frame and paint immediately. */
 	_paintNow() {
-		if (!this._frameId) return;
-		globalThis.cancelAnimationFrame?.(this._frameId);
-		this._frameId = 0;
+		if (!this._paintFrame.pending) return;
+		this._paintFrame.cancel();
 		this.apply();
 	}
 
@@ -683,21 +726,16 @@ export class ZoomPanSurface {
 
 	/** Book the next frame of the slide. */
 	_askGlideFrame() {
-		if (typeof globalThis.requestAnimationFrame !== "function") {
+		if (!this._glideFrame.ask(() => this._glideStep())) {
 			// A host with no frames to hang an animation on gets no animation. `_schedule` paints
 			// synchronously in the same spot because a pan MUST land where the pointer left it; a
 			// glide is the opposite, a thing that only exists as motion, so there is nothing to
 			// paint in one go and the board simply stops where it was let go.
 			this._stopGlide();
-			return;
 		}
-		this._glideId = globalThis.requestAnimationFrame(() => {
-			this._glideId = 0;
-			this._glideFrame();
-		});
 	}
 
-	_glideFrame() {
+	_glideStep() {
 		// Torn down, or caught, between the request and the frame.
 		if (!this._bound || !this._glide) return;
 		const now = this._now();
@@ -732,10 +770,7 @@ export class ZoomPanSurface {
 	 */
 	_stopGlide() {
 		const running = this._glide !== null;
-		if (this._glideId) {
-			globalThis.cancelAnimationFrame?.(this._glideId);
-			this._glideId = 0;
-		}
+		this._glideFrame.cancel();
 		this._glide = null;
 		return running;
 	}

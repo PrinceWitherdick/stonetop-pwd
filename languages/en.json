@@ -1718,7 +1718,7 @@
       },
       "restoreWindowsOnReload": {
         "name": "Restore Open Windows on Reload",
-        "hint": "Reopen the character, steading, monster, NPC, item, and journal sheets you had open, and the Make Camp window while its camp is still going, at the same position and size, when you reload Foundry. Personal to this browser."
+        "hint": "Reopen the character, steading, monster, NPC, item, and journal sheets you had open, and the Make Camp window while its camp is still going, at the same position and size, when you reload Foundry. A relationship map's Scene comes back zoomed and panned where you left it. Personal to this browser."
       },
       "showRollStatChips": {
         "name": "Show Roll Stat Chips",
@@ -1990,6 +1990,8 @@
       "fightAsGroup": "Group fight",
       "fightAsGroupHint": "Optional (Book I p.416): run the whole group as one combatant. Hit Points becomes the group's pool, damage to it is casualties, and Group size and the two fighting-in-numbers rows appear, counting only those still standing. Leave it off while each token is one creature with its own HP.",
       "armor": "Armor",
+      "armorSourceLabel": "Where its armor comes from",
+      "armorSourcePlaceholder": "armor from… (reflexes, thick hide)",
       "damage": "Damage",
       "instinct": "Instinct",
       "creatureType": "Type",
@@ -2068,6 +2070,8 @@
       "groupHitPoints": "Group HP",
       "groupHitPointsHint": "One member's HP, standing for the whole group. Lose half of it and about half of them are out of the action; at 0 the group is routed. Each member's own HP is on the group's card, on the Followers tab.",
       "armor": "Armor",
+      "armorSourceLabel": "Where their armor comes from",
+      "armorSourcePlaceholder": "armor from… (leather, shield)",
       "damage": "Damage",
       "tags": "Tags",
       "statBlock": "Stat Block",
@@ -2099,6 +2103,7 @@
       "discoveries": "Discoveries",
       "nests": "Lair & Habitat",
       "dangers": "Dangers & Hazards",
+      "running": "Running {name}",
       "notes": "Notes",
       "statBlocks": "Stat Blocks",
       "addQuestion": "Add Question",
@@ -3995,11 +4000,10 @@
       "emptyHintReadonly": "Whoever keeps this map has not put anyone on it yet.",
       "unsharedLead": "There is nothing in this collection for you to see yet.",
       "unsharedHint": "Every map in a collection starts out the GM's own. When they show you one, it appears here.",
-      "openSheet": "{name}. Double-click to open their sheet, drag to move them.",
       "noSheet": "{name} has no character sheet in this world.",
       "editLost": "You can no longer change this map, so what you were typing was not saved.",
       "gone": "That person's sheet is no longer in this world.",
-      "deletedActor": "{name} (deleted actor). Their sheet is no longer in this world.",
+      "deletedActor": "{name} (deleted actor)",
       "added": "{name} has been added to the map.",
       "addedCount": "{count} people have been added to the map.",
       "alreadyHere": "{name} is already on this map.",
@@ -4090,7 +4094,19 @@
           "fa-baby": "Baby",
           "fa-moon": "Moon",
           "fa-sun": "Sun"
-        }
+        },
+        "image": "Your own icon: an image's path or address",
+        "imagePlaceholder": "Or your own: path to an image",
+        "browse": "Choose an image",
+        "imageBad": "That is not the path of an image. Give the path of a PNG, WebP or SVG file (or a GIF or AVIF), such as worlds/my-world/sigil.png, or its web address.",
+        "imageMissing": "That image could not be loaded. Check the path, and that it is somewhere every player can reach.",
+        "imageLong": "That path is too long: a chip's image can be at most {max} characters.",
+        "imageLocal": "That path only works on your own computer, so the other players would not see the image. Put the file in Foundry's data folder (or upload it with the file browser) and give its path there, such as worlds/my-world/sigil.png.",
+        "imageSlashes": "Foundry paths use forward slashes (/), not backslashes (\\): for example worlds/my-world/sigil.png.",
+        "imageChars": "A path cannot have quotation marks, < or > in it. Rename the file without them, and give its path again.",
+        "imageOpaque": "That image has no transparent background, so it will show as a solid block in the chip's colour. A PNG, WebP or SVG with a transparent background works best.",
+        "browseGone": "You are no longer allowed to browse files. Type or paste the image's path instead.",
+        "inkLightened": "{chose} was too dark to read on the board, so the chip uses {used} instead."
       },
       "linkFromTitle": "Draw a line from {name} to whom?",
       "linkPickTitle": "Draw a line to whom?",
@@ -4133,9 +4149,6 @@
       "removeCancel": "Leave them on the map",
       "removed": "{name} has been taken off the map.",
       "removeLabel": "Take {name} off this map",
-      "removeGesture": "Right-click to see the delete button.",
-      "selectGesture": "Shift-click to select several people and move them together.",
-      "altGesture": "Alt-drag to draw a line from them.",
       "lineTool": "Draw lines",
       "lineHint": "Draw lines: drag from one person to another, or click one and then the other. Escape or press again to stop.",
       "linePicked": "Drawing a line from {name}. Click who it goes to, or Escape to let go.",
@@ -4170,7 +4183,8 @@
         "dash": "Outline line",
         "addSelected": "Put the {count} selected in this group",
         "takeSelected": "Take the {count} selected out of this group",
-        "drop": "Delete this group. Everyone in it stays on the map."
+        "drop": "Delete this group. Everyone in it stays on the map.",
+        "inkLightened": "{chose} was too dark to follow on this map, so this group is drawn in {used}."
       },
       "inkNamed": "Colour: {name}",
       "inkCustomHeading": "Already on this map",
@@ -4323,15 +4337,18 @@
         "droppedChip": "deleting a chip",
         "resizedGroup": "resizing a group",
         "groupMembers": "changing who is in a group",
-        "backHint": "Take back {what}. Yours alone: it takes back what you did on this map, and never what anyone else at the table did. Ctrl+Z.",
+        "backHint": "Take back {what}. Ctrl+Z.",
+        "backYours": "Yours alone: it takes back what you did on this map, and never what anyone else at the table did.",
         "forwardHint": "Do {what} again. Ctrl+Shift+Z.",
         "backNothing": "There is nothing of yours on this map to take back.",
         "forwardNothing": "There is nothing to do again.",
         "backDone": "Taken back: {what}.",
         "forwardDone": "Done again: {what}.",
-        "gone": "That cannot be taken back any more: everyone it was about has since been taken off this map."
+        "gone": "That cannot be taken back any more: everyone it was about has since been taken off this map.",
+        "forces": "arranging the map"
       },
       "weightGroup": "How heavily this map is drawn, for you",
+      "weightYours": "This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered.",
       "weightUp": "{name}, heavier",
       "weightDown": "{name}, lighter",
       "weightReset": "Put {name} back to {pct}%",
@@ -4339,20 +4356,112 @@
       "weights": {
         "head": {
           "name": "Arrowheads",
-          "hint": "How big the arrowheads on the lines are drawn, as a percentage. Only lines that say which way they are read carry one, and on a map with a lot of people on it they are small. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big the arrowheads on the lines are drawn, as a percentage. Only lines that say which way they are read carry one, and on a map with a lot of people on it they are small."
         },
         "line": {
           "name": "Lines",
-          "hint": "How thick the lines between people are drawn, as a percentage. Broken and dotted lines open up to match, so a dotted line still reads as dotted at any weight. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How thick the lines between people are drawn, as a percentage. Broken and dotted lines open up to match, so a dotted line still reads as dotted at any weight."
         },
         "word": {
           "name": "Words",
-          "hint": "How big the writing along the lines is set, as a percentage. Any line you have given a size of its own grows by the same share, so the loud ones stay louder than the quiet ones. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big the writing along the lines is set, as a percentage. Any line you have given a size of its own grows by the same share, so the loud ones stay louder than the quiet ones."
         },
         "name": {
           "name": "Names",
-          "hint": "How big each person's name and the label under it are set, as a percentage. Chips and group outlines keep their size. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big each person's name and the label under it are set, as a percentage. Chips and group outlines keep their size."
         }
+      },
+      "window": {
+        "detach": "Pop out",
+        "attach": "Pop back in",
+        "picture": "Save picture",
+        "pictureSaved": "Saved a picture of this map as {name}.",
+        "pictureEmpty": "There is nobody on this map yet, so there is nothing to take a picture of.",
+        "pictureMissing": "{count} image(s) could not be put in the picture: the file is missing, is not a picture, or is kept on a website that would not lend it or did not answer. Portraits are shown as empty circles, and a chip's own image is left out of its chip.",
+        "pictureFailed": "The picture could not be made. This browser may not support it; try Chrome, Edge, Firefox or Foundry's desktop app.",
+        "pictureBusy": "Still making the last picture of this map. It will be saved in a moment.",
+        "pictureHidden": "The map could not be laid out to take its picture. Open its window out and try again.",
+        "pictureTooLarge": "This map is too large for this browser to make into one picture. Moving people closer together makes the picture smaller.",
+        "pictureName": "Relationship map",
+        "pictureCropTitle": "Crop the picture",
+        "pictureCropHint": "Drag the box's edges or corners to crop the picture, and drag inside it to move it. With the keyboard, Tab to the box or one of its handles and use the arrow keys (hold Shift for bigger steps).",
+        "pictureCropSave": "Save picture",
+        "pictureCropCancel": "Cancel",
+        "pictureCropWhole": "Whole picture",
+        "pictureCropSize": "{width} × {height} pixels",
+        "pictureCropBox": "Crop box: the arrow keys move it",
+        "pictureCropHandle": {
+          "n": "Top edge: the arrow keys move it",
+          "ne": "Top right corner: the arrow keys move it",
+          "e": "Right edge: the arrow keys move it",
+          "se": "Bottom right corner: the arrow keys move it",
+          "s": "Bottom edge: the arrow keys move it",
+          "sw": "Bottom left corner: the arrow keys move it",
+          "w": "Left edge: the arrow keys move it",
+          "nw": "Top left corner: the arrow keys move it"
+        }
+      },
+      "forces": {
+        "tool": "Arrange",
+        "toolHint": "Arrange: lay the map out by its lines, which pull the people they join together. Only you see it until you press Keep. Press again to stop and put everyone back.",
+        "bar": "Arrange",
+        "pull": "Pull",
+        "pullHint": "How hard each line pulls its two people together. Less spreads the map out; more draws close friends close.",
+        "pullDown": "Weaker pull",
+        "pullUp": "Stronger pull",
+        "pullNow": "Pull: {pct}%",
+        "pullReset": "Back to 100%",
+        "keep": "Keep",
+        "keepHint": "Keep this layout: save where everyone now stands, for the whole table. Undo puts it back.",
+        "back": "Put back",
+        "backHint": "Put back: stop arranging and return everyone to where they were. Nothing is saved.",
+        "on": "Arrange on. The lines pull people together on your screen only. Drag anyone to move them; press Keep to save the layout.",
+        "putBack": "Arrange off. Everyone is back where they were.",
+        "kept": "Layout kept: {count} people moved.",
+        "keptOne": "Layout kept: 1 person moved.",
+        "keptNothing": "Arrange off. Nobody had moved, so nothing was saved.",
+        "keepFailed": "The layout could not be saved, so Arrange is still on with everyone where they are now. Press Keep to try again, or Put back.",
+        "noUndo": "Undo and Redo wait while Arrange is on. Press Put back or Keep first.",
+        "noSlide": "What a line says stays put while Arrange is on. Press Put back or Keep first."
+      },
+      "scene": {
+        "show": "Show on a Scene",
+        "cannotMake": "This board is not on a Scene yet, and only someone who may make Scenes can put it on one.",
+        "control": "Relationship map",
+        "arrange": "Move and edit. Drag a portrait, or the name under it, to move them; double-click a portrait for the sheet. Drag the link handle on a portrait's corner to another portrait to draw a line, or click it to choose who; Alt-drag a portrait does the same. Click a line, a group, or the name under a portrait to change it; drag a group's corners to resize it. Drop an actor from the sidebar to put them on the map.",
+        "noBoard": "The board this Scene shows has been deleted, or is not shared with you.",
+        "writeFailed": "That move could not be saved. Try it again, or ask your GM to check your permissions.",
+        "notShared": "This board is on a Scene you cannot go to yet. Ask your GM to share it or show it to the table.",
+        "noBoardUp": "There is no board up in this window to show on a Scene. Pick a map first.",
+        "noCanvas": "The game canvas is turned off on this computer (Disable Game Canvas, in Foundry's settings), so a board cannot be shown on a Scene here.",
+        "showFailed": "This board could not be shown on a Scene. Try again, or ask your GM to check the Scene.",
+        "redoKey": "Redo on a map's Scene",
+        "redoKeyHint": "On a Scene showing a relationship map, with the map's tools picked, or under Tokens after a change to the map: do again what Ctrl+Z took back.",
+        "undoKey": "Undo a map change under Tokens",
+        "undoKeyHint": "On a Scene showing a relationship map, with Tokens picked: take back a change you made to the map there. Once you change a token after it, Ctrl+Z goes back to undoing tokens.",
+        "lines": "Draw lines: drag from one portrait to another, or click one and then the other.",
+        "group": "Group: drag a box round some people to put them in a new group.",
+        "boards": "Boards of this map",
+        "boardGo": "Go to this board's Scene",
+        "changeFailed": "That change could not be saved. Try it again, or ask your GM to check your permissions.",
+        "grow": "Grow Scene to fit: make this Scene bigger so the map is drawn full size again, with everyone on it",
+        "growTitle": "Grow Scene to fit",
+        "growAsk": "This map is drawn smaller than full size, because more people have joined it or someone stands far off it. Grow this Scene from {from} to {to} pixels so it is full size again? Tokens, walls, drawings and notes move with the map. The Scene is redrawn for everyone on it.",
+        "growGo": "Grow the Scene",
+        "growKeep": "Leave it",
+        "growNone": "A bigger Scene would not draw this map any bigger: it is already as big as it gets here.",
+        "growNotAllowed": "Only someone who may change this Scene can grow it.",
+        "growFailed": "The Scene could not be grown. Try again, or change its size in its settings."
+      },
+      "inkLightened": "{chose} was too dark to follow on this map, so this line is drawn in {used}.",
+      "sceneTools": {
+        "button": "Map tools: sizes, labels, undo and everything else the map's window has",
+        "title": "Map tools",
+        "openMap": "Open map",
+        "drawn": "How it is drawn, for you",
+        "edit": "Change the board",
+        "hand": "Move",
+        "lookOnly": "You can look at this board but not change it."
       }
     },
     "people": {

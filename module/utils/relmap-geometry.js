@@ -102,6 +102,11 @@ export function boardMetrics(people) {
 	return sheetFor(RELMAP_BOARD_WIDTH * Math.sqrt(n / RELMAP_BOARD_HOLDS));
 }
 
+/** The sheet a board's graph gets: `boardMetrics` for the people on it. */
+export function boardMetricsOf(graph) {
+	return boardMetrics(Object.keys(graph?.nodes ?? {}).length);
+}
+
 /**
  * A portrait's diameter, in board pixels at 1:1.
  *
@@ -210,8 +215,12 @@ const TRIM_REFINE = 8;
 // a shared import would tie two of them together for four characters.)
 export const ratioOf = aspect => (Number(aspect) > 0 ? Number(aspect) : 1);
 
-/** A quadratic Bezier on one axis. Spelled out once, for the same reason route-path.js does. */
-const quadAt = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+/**
+ * A quadratic Bezier on one axis. Spelled out once, for the same reason route-path.js does, and
+ * exported for the Scene's board, whose hit tests and dashes walk the same curves in board pixels
+ * (module/scene/board-hits.js `runAt`).
+ */
+export const quadAt = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
 
 /** Its slope at `t`, unnormalized. */
 const quadSlope = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
@@ -226,7 +235,7 @@ export const round = n => Number(Number(n).toFixed(RELMAP_PRECISION));
  * SHARED BECAUSE THE `Number(null) === 0` TRAP HAS BITTEN FOUR TIMES IN THIS ONE FEATURE, and
  * every time it reads "nowhere in particular" as one particular END. `clampPct` above records the
  * first; the ratings import's own band reader the second, in a module since deleted;
- * `edgeLabelAnchor` parked a caption on a portrait's rim; and `curveWithGap` cut the gap for it in
+ * `edgeLabelAnchor` parked a caption on a portrait's rim; and `gapCuts` cut the gap for it in
  * the wrong place. Two callers spelling this out is two chances to spell it differently, so it is
  * spelt once.
  */
@@ -820,6 +829,27 @@ export const RELMAP_GROUP_CORNERS = Object.freeze({
 	sw: Object.freeze({ x: "left", y: "bottom" }),
 });
 
+/** A point in the sheet's percentages (`{left, top}`), in its pixels. */
+export function pxOf({ left = 0, top = 0 } = {}, board) {
+	return { x: (Number(left) * board.width) / 100, y: (Number(top) * board.height) / 100 };
+}
+
+/** A point in the sheet's pixels (`{x, y}`), in its percentages: `pxOf` the other way. */
+export function pctOf({ x = 0, y = 0 } = {}, board) {
+	return { left: (x / board.width) * 100, top: (y / board.height) * 100 };
+}
+
+/** A rectangle's four resize corners (`RELMAP_GROUP_CORNERS`), as `{corner, x, y}`. */
+export function groupCorners(rect) {
+	if (!rect) return [];
+	return Object.entries(RELMAP_GROUP_CORNERS).map(([corner, sides]) => ({ corner, x: rect[sides.x], y: rect[sides.y] }));
+}
+
+/** The resize cursor a corner wears. */
+export function cornerCursor(corner) {
+	return corner === "nw" || corner === "se" ? "nwse-resize" : "nesw-resize";
+}
+
 /**
  * The rectangle an outline is drawn on once one of its corners is dragged to `point` (board PIXELS).
  * The OPPOSITE corner stays where it is, and the dragged one goes under the pointer, never closer to
@@ -873,15 +903,6 @@ export function growFor(snug, rect) {
 		left: outward(snug.left - rect.left), top: outward(snug.top - rect.top),
 		right: outward(rect.right - snug.right), bottom: outward(rect.bottom - snug.bottom),
 	});
-}
-
-/** The rectangle offsets `grow` put an outline on whose snug rectangle is `snug`: `growFor` undone. */
-export function grownRect(snug, grow) {
-	const room = readGroupGrow(grow);
-	return {
-		left: snug.left - room.left, top: snug.top - room.top,
-		right: snug.right + room.right, bottom: snug.bottom + room.bottom,
-	};
 }
 
 /**
@@ -961,6 +982,8 @@ export function groupsInside(groups = {}) {
  * @param {number} [options.nestPx]  how far clear of them, from `groupNestPx`.
  * @param {object} [options.grow]  extra room past (or short of) the members' own outline, per side
  *        (`readGroupGrow`); `contain` still wins over it.
+ * @param {boolean} [options.path]  false to leave out `d`, the SVG path: for Arrange, which asks for every
+ *        outline many times a frame and never draws one.
  * @returns {{shape: string, left: number, top: number, right: number, bottom: number,
  *   cx: number, cy: number, w: number, h: number, rx: number, ry: number,
  *   rect: {left: number, top: number, right: number, bottom: number}, snug: object,
@@ -970,7 +993,7 @@ export function groupsInside(groups = {}) {
  *   before `grow` and before `contain`: what `grow` is measured from.
  */
 export function groupOutline(members = [], {
-	board, shape = "box", contain = [], nestPx = groupNestPx(), grow = null,
+	board, shape = "box", contain = [], nestPx = groupNestPx(), grow = null, path = true,
 } = {}) {
 	// At the base name size, never the reader's: see `personReach`.
 	const reach = personReach();
@@ -1039,7 +1062,7 @@ export function groupOutline(members = [], {
 			// The top of the ellipse, centred: the one point on it a name can sit level on.
 			name: { left: (cx / width) * 100, top: ((cy - ry) / height) * 100, align: "centre" },
 		};
-		return { ...oval, d: groupPathD(oval) };
+		return path ? { ...oval, d: groupPathD(oval) } : oval;
 	}
 	const w = right - left;
 	const h = bottom - top;
@@ -1052,7 +1075,7 @@ export function groupOutline(members = [], {
 			align: "start",
 		},
 	};
-	return { ...box, d: groupPathD(box) };
+	return path ? { ...box, d: groupPathD(box) } : box;
 }
 
 /**
@@ -1088,10 +1111,11 @@ export function groupPathD({ shape, left, top, right, bottom, cx, cy, rx, ry } =
  *   (membership cannot change under one).
  * @param {Set<string>} [opts.only]  the groups wanted; those and the groups inside them are laid out.
  * @param {number} [opts.wordScale]  the corner's word weight, which the names are set at: see `groupNestPx`.
+ * @param {boolean} [opts.path]  false to leave each outline's SVG path out (`groupOutline`).
  * @returns {Array<{id: string, group: object, members: string[], outline: object}>}  outermost first,
  *   so a nested outline paints over the one round it.
  */
-export function groupShapes(graph, board, { within, only, wordScale = 1 } = {}) {
+export function groupShapes(graph, board, { within, only, wordScale = 1, path = true } = {}) {
 	const groups = graph?.groups ?? {};
 	within ??= groupsInside(groups);
 	const needed = only ? new Set([...only].flatMap(id => [id, ...(within.get(id) ?? [])])) : null;
@@ -1107,7 +1131,7 @@ export function groupShapes(graph, board, { within, only, wordScale = 1 } = {}) 
 		const group = groups[id];
 		const members = Object.keys(group?.members ?? {}).filter(nodeId => graph.nodes?.[nodeId]).sort();
 		const outline = groupOutline(members.map(nodeId => graph.nodes[nodeId]), {
-			board, shape: group.shape, nestPx, grow: group.grow,
+			board, shape: group.shape, nestPx, grow: group.grow, path,
 			contain: within.get(id).map(inner => outlines.get(inner)).filter(Boolean),
 		});
 		if (!outline) continue;
@@ -1331,7 +1355,7 @@ export function bandPath({ from, to, aspect = RELMAP_BOARD_ASPECT, r = nodeRadiu
  * else: on a busy board a chip is slid along its OWN line to find clear air, never off it, because
  * a label that has left its line is a label about some other line.
  *
- * IT SITS ON THE STROKE, not beside it, because the stroke gets out of its way: `curveWithGap`
+ * IT SITS ON THE STROKE, not beside it, because the stroke gets out of its way: `gapCuts`
  * below cuts a length out of the line exactly where the caption goes, so the words sit IN the line
  * rather than on top of it. That is why there is no perpendicular offset here to keep in step with
  * the stylesheet.
@@ -1353,7 +1377,7 @@ export function bandPath({ from, to, aspect = RELMAP_BOARD_ASPECT, r = nodeRadiu
  *
  * THE WINDOW SLIDES RATHER THAN SHRINKS where the words are longer than the line, so the chord
  * stays the length of the caption and the caption stays centred on the words it is. That case is
- * also the one `curveWithGap` refuses to cut a hole for (`GAP_MIN_STUB`), so a slid caption is
+ * also the one `gapCuts` refuses to cut a hole for (`GAP_MIN_STUB`), so a slid caption is
  * never a caption sitting away from a hole cut somewhere else.
  */
 export function edgeLabelAnchor(curve, aspect = RELMAP_BOARD_ASPECT, t = 0.5, span = 0) {
@@ -1447,7 +1471,7 @@ export function seatAlong(curve, point, aspect = RELMAP_BOARD_ASPECT) {
  * middle goes, and how far it is turned over. Both in FLAT space, which is the space an angle
  * means anything in.
  *
- * MEASURED ALONG THE CURVE and not across it, for the reason `curveWithGap` gives: the words are
+ * MEASURED ALONG THE CURVE and not across it, for the reason `gapCuts` gives: the words are
  * as long as they are, and the stretch of a bowed line they cover is longer than the straight run
  * between its ends. The same arc table serves both, so the chord and the hole cut for it are the
  * same stretch of the same line by construction.
@@ -1538,7 +1562,7 @@ const GAP_MIN_STUB = 0.1;
 /**
  * Which of a curve's two ends wear an arrowhead, given which way the link is meant to be read.
  *
- * ⚠ ONE ANSWER, TWO READERS. `edgeArrowheads` places the heads and `curveWithGap` cuts the stroke
+ * ⚠ ONE ANSWER, TWO READERS. `edgeArrowheads` places the heads and `gapCuts` cuts the stroke
  * back from underneath them, and the moment those two disagree about which end has a head on it,
  * one line on the board is drawn short of nothing at all and another pokes out of its own point.
  */
@@ -1569,7 +1593,11 @@ function subPath(curve, a, b) {
 
 /**
  * THE LINE AS IT IS PAINTED: a length taken out of the middle for its caption to sit in, and short
- * of either end that wears an arrowhead.
+ * of either end that wears an arrowhead. Answered as the stretches of the curve's parameter it is
+ * painted along: one `[from, to]` pair or two, or null for the curve whole and untouched (no head, no
+ * caption). Kept apart from the `d` so a renderer that draws curves itself (the Scene's canvas) takes
+ * the pieces as numbers rather than parsing them back out of a path string. Read with `gapPath` (the
+ * board's SVG) or `gapRuns`.
  *
  * ⚠ NOT WHAT A CLICK LANDS ON. The invisible target keeps `curve.d`, the whole run end to end: it
  * is not drawn, so it has no caption to make room for and no head to stop under, and giving it
@@ -1588,17 +1616,17 @@ function subPath(curve, a, b) {
  * @param {number} spec.headPx  how big those heads are drawn, which is how far back the stroke has
  *        to stop. `RELMAP_HEAD_PX` unless this reader has asked for heavier ones; see
  *        relmap/relmap-weights.js.
- * @returns {string}  a `d` of one run or two. Unbroken whenever breaking it would leave less line
- *          than caption.
+ * @returns {Array<[number, number]>|null}  empty where there is no curve at all. Unbroken whenever
+ *          breaking it would leave less line than caption.
  */
-export function curveWithGap(curve, {
+export function gapCuts(curve, {
 	t, span = 0, boardWidthPx = RELMAP_BOARD_WIDTH, aspect = RELMAP_BOARD_ASPECT, dir = "none",
 	headPx = RELMAP_HEAD_PX,
 } = {}) {
-	if (!curve) return "";
+	if (!curve) return [];
 	const along = alongT(t);
 	const wide = Number(span);
-	if (!(curve.length > 0)) return curve.d;
+	if (!(curve.length > 0)) return null;
 	const ratio = ratioOf(aspect);
 	// MEASURED ALONG THE CURVE, not across its chord. The words are written on the curve itself
 	// so the hole cut for them has to be the same length of the same line: a gap
@@ -1606,15 +1634,15 @@ export function curveWithGap(curve, {
 	// travelled, and leaves a stub of stroke inside the caption at each end. The same is true of
 	// the room left for a head, which is a fixed length of line and not a fixed share of it.
 	const arc = arcOf(curve, ratio);
-	if (!(arc.total > 0)) return curve.d;
+	if (!(arc.total > 0)) return null;
 	const trim = headStrokeTrim(dir, { boardWidthPx, total: arc.total, headPx });
 	const head = trim.from;
 	const tail = arc.total - trim.to;
-	// The whole painted run, or a stretch of it, as its own `M ... Q`. A line with no head at
-	// either end and nothing written on it comes back as the curve's own `d` untouched, which is
-	// the ordinary case and the one worth not re-emitting.
-	const run = (from, to) => subPath(curve, arc.tAt(from), arc.tAt(to));
-	const unbroken = () => (trim.from || trim.to ? run(head, tail) : curve.d);
+	// The whole painted run, or a stretch of it. A line with no head at either end and nothing
+	// written on it comes back as the curve whole (null), which is the ordinary case and the one
+	// worth not re-emitting.
+	const run = (from, to) => [arc.tAt(from), arc.tAt(to)];
+	const unbroken = () => (trim.from || trim.to ? [run(head, tail)] : null);
 	if (!(wide > 0)) return unbroken();
 	const air = boardWidthPx > 0 ? (100 * GAP_AIR_PX) / boardWidthPx : 0;
 	const half = (wide + air) / 2;
@@ -1624,7 +1652,26 @@ export function curveWithGap(curve, {
 	// heads have already taken most of.
 	if (middle - half < head + GAP_MIN_STUB * arc.total) return unbroken();
 	if (middle + half > tail - GAP_MIN_STUB * arc.total) return unbroken();
-	return `${run(head, middle - half)} ${run(middle + half, tail)}`;
+	return [run(head, middle - half), run(middle + half, tail)];
+}
+
+/** `gapCuts` as the `d` the board's SVG paints: the curve's own where it is whole. */
+export function gapPath(curve, cuts) {
+	if (!curve) return "";
+	return cuts ? cuts.map(([a, b]) => subPath(curve, a, b)).join(" ") : curve.d;
+}
+
+/**
+ * `gapCuts` as quadratic pieces, `{from, control, to}`, each point `{left, top}` in the percentages the
+ * curve is stored in, and not rounded: what a canvas strokes.
+ */
+export function gapRuns(curve, cuts) {
+	if (!curve) return [];
+	if (!cuts) return [{ from: curve.from, control: curve.control, to: curve.to }];
+	return cuts.map(([a, b]) => {
+		const { q0, q1, q2 } = subQuad(curve.from, curve.control, curve.to, a, b);
+		return { from: q0, control: q1, to: q2 };
+	});
 }
 
 // -- Measuring along a curve -----------------------------------------------------------------
@@ -1649,7 +1696,7 @@ export function curveWithGap(curve, {
 // a chord. See the board partial, which says the same thing from the markup's side.
 //
 // WHAT SURVIVED, and what the rest of this section is for: the caption still sits IN its stroke,
-// in a hole cut for exactly the width of the words (`curveWithGap`), and cutting that hole means
+// in a hole cut for exactly the width of the words (`gapCuts`), and cutting that hole means
 // measuring LENGTH along a quadratic -- which its parameter is not. That is what the arc table
 // below is. Nothing here bends any type.
 
@@ -1729,7 +1776,7 @@ function arcTable(a, b, c) {
 /**
  * That table for one curve, built at most once and kept ON the curve.
  *
- * KEPT ON THE CURVE because `curveWithGap` walks it on every repaint, and on every pointer frame
+ * KEPT ON THE CURVE because `gapCuts` walks it on every repaint, and on every pointer frame
  * of a live drag. `edgeCurve` builds each curve once and nothing mutates it afterwards, so the
  * table is as good as the curve is.
  *
@@ -1779,7 +1826,7 @@ export function edgeArrowheads(
 	// two ends, used as a place on the curve, is the right distance only on a straight line: on a bowed
 	// one the same share of the parameter is a longer stretch of line, so the head sat further back than
 	// its tip reaches and the point stopped a few pixels short of the face it was aimed at. Measured the
-	// way `curveWithGap` measures the room it leaves for the head, so the two agree about where it ends.
+	// way `gapCuts` measures the room it leaves for the head, so the two agree about where it ends.
 	const arc = arcOf(curve, ratio);
 	const total = arc.total > 0 ? arc.total : len;
 	const stepBack = Math.min(reach, total * HEAD_BACKOFF_SHARE);

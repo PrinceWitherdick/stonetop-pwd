@@ -1,4 +1,5 @@
-import { compendiumRefTail, systemLinkPattern } from "../migration/compat.js";
+import { compendiumRefTail, isOurCompendiumRef, systemLinkPattern } from "../migration/compat.js";
+import { compendiumSourceOf } from "../utils/foundry-compat.js";
 
 // Pure helpers for the "managed journal" update channel (see SeedCompendiums.js).
 // Kept Foundry-free so the fingerprinting + link-remap logic is unit-testable: the
@@ -96,6 +97,24 @@ export function hashString(str) {
 	return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
 }
 
+// A journal the GM duplicated from a seeded one. Core's Duplicate keeps the original's
+// `_stats.compendiumSource` and adds `_stats.duplicateSource` naming the world original
+// (ClientDocument#clone's addSource), so without this the copy reads as a seeded entry: an
+// untouched one would be refreshed and renamed back to the shipped name. Seeding never clones a
+// world journal, so no entry we made carries the mark.
+// Guarded by journal-version-sync.test.js "leaves a GM's duplicate of a seeded journal alone".
+export function isWorldDuplicate(entry) {
+	return String(entry?._stats?.duplicateSource ?? "").startsWith("JournalEntry.");
+}
+
+// Whether the journal sync looks after a world entry at all: seeded from one of our packs, and not
+// a GM's duplicate of one. The one test the sync (SeedCompendiums.js planJournalSync) and anything
+// deferring to it (migration/bestiary-running.js) both ask, so they cannot drift apart. Takes a
+// Document or its plain data.
+export function isSyncedEntry(entry) {
+	return isOurCompendiumRef(compendiumSourceOf(entry)) && !isWorldDuplicate(entry);
+}
+
 // Fingerprint the managed content of an entry (plain data from `toObject()`): each
 // page's name, type, and body — text.content for text pages, the whole system data
 // for structured pages. Deliberately ignores page ids, sort, ownership, and flags so
@@ -127,8 +146,27 @@ function managedProjection(entryData) {
 	return (entryData.pages ?? []).map(p => ({
 		name: p.name,
 		type: p.type,
-		content: p.type === "text" ? (p.text?.content ?? "") : (p.system ?? null),
+		content: p.type === "text" ? (p.text?.content ?? "") : withoutBlankAddedFields(p.type, p.system),
 	}));
+}
+
+// Page fields added to a page model after worlds were stamped. A world page's data holds every
+// field of its model, so one added later appears on it blank, and a stamp taken before it existed
+// would no longer match: the page would read as GM-edited and never be refreshed again. Left out
+// of the projection while blank, so every earlier stamp still matches; once one holds content it
+// counts like any other field. Append only: dropping one changes the hash of every page holding it.
+// Guarded by journal-sync-core.test.js "a page field added later".
+export const ADDED_PAGE_FIELDS = Object.freeze({
+	bestiary: Object.freeze(["running"]),
+});
+
+function withoutBlankAddedFields(type, system) {
+	const added = ADDED_PAGE_FIELDS[type];
+	if (!added || !system || typeof system !== "object") return system ?? null;
+	if (!added.some(key => key in system && !system[key])) return system;
+	const kept = { ...system };
+	for (const key of added) if (key in kept && !kept[key]) delete kept[key];
+	return kept;
 }
 
 // Reader state that must survive a content refresh. Checkbox ticks

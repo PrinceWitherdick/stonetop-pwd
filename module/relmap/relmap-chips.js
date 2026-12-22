@@ -71,28 +71,38 @@ export function chipWearPatch(graph, nodeId, chip) {
 }
 
 /**
- * Carry a chip's edit (`def`) or deletion (`def === null`) to every OTHER board that has it and this
+ * Carry chips' edits (`def`) and deletions (`def === null`) to every OTHER board that has them and this
  * reader may edit. Returns how many boards were written.
  *
- * @param {string} id
- * @param {{name: string, icon: string, ink: string}|null} def
+ * ONE WRITE PER BOARD, however many chips a person bar's Save changed: the boards are walked once, and
+ * each gets every chip's change to it together. The patches are leaf paths, one chip's never touching
+ * another's (relmap-store.js `chipPatch`, `dropChipPatch`), so they merge.
+ *
+ * @param {Array<[string, {name: string, icon: string, ink: string}|null]>} spread  `[id, def]` pairs.
  * @param {object} [o]
  * @param {object} [o.doc]  the board the change was made on, which the caller has already written.
  */
-export async function spreadChip(id, def, { doc = null, boards = everyBoard() } = {}) {
+export async function spreadChips(spread, { doc = null, boards = everyBoard() } = {}) {
+	if (!spread?.length) return 0;
 	const writes = [];
 	for (const board of boards ?? []) {
-		if (!board || board === doc || !board.isOwner || !readChips(board)[id]) continue;
-		// A deletion takes the chip off everybody wearing it, so only that needs the whole board.
-		const patch = def ? chipPatch(id, def) : dropChipPatch(readGraph(board), id);
-		if (patch) writes.push([board, patch]);
+		if (!board || board === doc || !board.isOwner) continue;
+		const chips = readChips(board);
+		let graph = null;
+		const patch = {};
+		for (const [id, def] of spread) {
+			if (!chips[id]) continue;
+			// A deletion takes the chip off everybody wearing it, so only that needs the whole board.
+			Object.assign(patch, (def ? chipPatch(id, def) : dropChipPatch(graph ??= readGraph(board), id)) ?? {});
+		}
+		if (Object.keys(patch).length) writes.push([board, patch]);
 	}
 	return writeBoards(writes, { why: "to carry a chip there" });
 }
 
 /**
  * How many OTHER boards a deletion of this chip reaches: what the delete question says. The same
- * boards `spreadChip` writes (the ones this reader owns), so the count never promises more than happens.
+ * boards `spreadChips` writes (the ones this reader owns), so the count never promises more than happens.
  */
 export function chipElsewhere(id, { doc = null, boards = everyBoard() } = {}) {
 	let count = 0;

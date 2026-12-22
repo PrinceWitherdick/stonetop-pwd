@@ -176,7 +176,6 @@ export class RequisitionDialog extends StonetopDialog {
 			if (!taken) takeButton.disabled = false;
 		});
 
-		root.querySelector(".stonetop-requisition-close")?.addEventListener("click", () => this.close());
 	}
 
 	/**

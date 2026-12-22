@@ -11,8 +11,8 @@ import { majorArcanaImg, isMajorArcanumItem, arcanumCardImg } from "../../arcana
 import { arcanaSummonFollowers } from "../../data/arcana-summons.js";
 import { isCarriedArcanumItem } from "../../data/arcana-facets.js";
 import {
-	CONDENSED_MOVE_SLUG, FRONT_MOVE_PREFIX, condensedArcanumMove, findArcanumFrontMove, findArcanumMove,
-	isArcanumFrontMoveSlug, markArcanumFrontMoves, markArcanumMoveNames,
+	CONDENSED_MOVE_SLUG, FRONT_MOVE_PREFIX, condensedArcanumMove, condensedMoveRetold, findArcanumFrontMove,
+	findArcanumMove, foldCondensedMove, isArcanumFrontMoveSlug, markArcanumFrontMoves, markArcanumMoveNames,
 } from "../../data/arcana-moves.js";
 import { backBoxChecked, boxIndexBefore, centerArcanumTracks, glyphLabelAt, injectGlyphCheckboxes, maskGlyphLabels, unmaskGlyphLabels } from "../../utils/glyphs.js";
 import { PACED_BACK_MOVES } from "../../data/arcana-rules.js";
@@ -785,8 +785,13 @@ export class CharacterArcana {
 			// The card's mysteries are moves, so their NAMES render as clickable handles before the
 			// marker pass runs (see data/arcana-moves.js) — the wrap adds no glyphs, so the □/○ each
 			// side indexes are untouched by it.
-			const backDesc = _processSideDescription(
-				markArcanumMoveNames(item.back.description, item.slug), item.slug, "back", arcanaBoxes);
+			const markedBack = markArcanumMoveNames(item.back.description, item.slug);
+			// A condensed move that only retells the back would read as the card repeating itself:
+			// its handle moves onto the back's own trigger and the template drops the block
+			// (`inText`). Guarded by tests/actors/character/CharacterArcana.test.js.
+			const foldedBack = backMove ? foldCondensedMove(markedBack, item.back.move, item.slug) : null;
+			if (foldedBack !== null) backMove.inText = true;
+			const backDesc = _processSideDescription(foldedBack ?? markedBack, item.slug, "back", arcanaBoxes);
 
 			// Surface the back's "Consequences" section onto the front, but ONLY for cards whose
 			// front text points at it ("mark a consequence (see reverse)"). Those cards trigger
@@ -1512,7 +1517,8 @@ export class CharacterArcana {
 		if (flipped) {
 			const { title, description, move } = item.back;
 			let body = `<div class="card-content">${description ?? ""}`;
-			if (move) body += `<p class="stonetop-arcanum-move-trigger"><strong><em>${move.name}</em></strong></p>${move.description ?? ""}`;
+			// A move that only retells the back would post the card's text twice (condensedMoveRetold).
+			if (move && !condensedMoveRetold(move, description)) body += `<p class="stonetop-arcanum-move-trigger"><strong><em>${move.name}</em></strong></p>${move.description ?? ""}`;
 			return stonetopChatCard(title, body + `</div>`, "stonetop-arcanum-chat-card");
 		} else {
 			const { title, description, unlock } = item.front;

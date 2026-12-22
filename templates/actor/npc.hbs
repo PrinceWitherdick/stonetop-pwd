@@ -47,7 +47,9 @@
 							{{/each}}
 						</select>
 						{{else}}
-						<span class="input--title stonetop-header-locked stonetop-name-field"><span class="stonetop-npc-name-text">{{actor.name}}</span></span>
+						{{!-- Pronouns run on after the name, in their own small face. Outside .stonetop-npc-name-text,
+						      which the name fit counts lines of: they wrap as a unit and are not the name. --}}
+						<span class="input--title stonetop-header-locked stonetop-name-field"><span class="stonetop-npc-name-text">{{actor.name}}</span>{{#if system.pronouns}} <span class="stonetop-npc-pronouns-display">{{system.pronouns}}</span>{{/if}}</span>
 						{{#if stonetop.status.value}}<span class="stonetop-npc-status-badge" data-status="{{stonetop.status.value}}"><span class="stonetop-npc-status-badge-text">{{stonetop.status.label}}</span></span>{{/if}}
 						{{/if}}
 						{{!-- A Judge's Condemn brand. Rendered in BOTH modes, unlike the status badge
@@ -65,7 +67,6 @@
 						<input class="stonetop-npc-traits" name="system.traits" type="text"
 						       value="{{system.traits}}" placeholder='{{localize "stonetop.npc.traitsPlaceholder"}}'>
 						{{else}}
-						{{#if system.pronouns}}<span class="stonetop-npc-pronouns-display">{{system.pronouns}}</span>{{/if}}
 						{{!-- A crew member whose traits line is still the roster's: the crew card's chips in
 						      its place (the crew's shared tags, then their own tag and traits). A line typed
 						      on this sheet by hand is shown as typed. --}}
@@ -119,15 +120,18 @@
 								<label class="cell__title">{{localize "stonetop.npc.armor"}}</label>
 								<input class="attr-value" type="number" name="system.attributes.armor.value"
 								       value="{{system.attributes.armor.value}}" min="0">
-								{{#if stonetop.editMode}}
-								<input class="stonetop-npc-armor-source" type="text" name="system.attributes.armor.source"
-								       value="{{system.attributes.armor.source}}" placeholder="reflexes">
-								{{else}}{{#if system.attributes.armor.source}}
-								<span class="stonetop-npc-armor-source">({{system.attributes.armor.source}})</span>
-								{{/if}}{{/if}}
 							</div>
 						</div>
 					</div>
+					{{!-- The armor source is a caption under BOTH boxes, not a line inside Armor: inside,
+					      it made Armor taller and Hit Points stretched to match with nothing in it. --}}
+					{{#if stonetop.editMode}}
+					<input class="stonetop-npc-armor-source stonetop-vitals-armor-caption" type="text" name="system.attributes.armor.source"
+					       value="{{system.attributes.armor.source}}" placeholder='{{localize "stonetop.npc.armorSourcePlaceholder"}}'
+					       aria-label='{{localize "stonetop.npc.armorSourceLabel"}}'>
+					{{else}}{{#if system.attributes.armor.source}}
+					<p class="stonetop-npc-armor-source stonetop-vitals-armor-caption">({{system.attributes.armor.source}})</p>
+					{{/if}}{{/if}}
 				</div>
 				{{/if}}
 				{{/if}}

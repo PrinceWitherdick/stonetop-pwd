@@ -50,6 +50,7 @@ function setUp({ group = HUNTERS, selected = [], canEdit = () => true } = {}) {
 		surface: () => ({
 			painted: () => ({ width: 1000, height: 800 }), offset: { x: 0, y: 0 }, viewSize: { width: 1000, height: 800 },
 		}),
+		view: dom.view,
 		groupAt: vi.fn(id => (id === "g1" && state.group
 			? { group: state.group, members: Object.keys(state.group.members), at: { left: 50, top: 50 } }
 			: null)),

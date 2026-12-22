@@ -20,7 +20,7 @@
 	</div>
 	{{/if}}
 
-	{{!-- GM only, on a Seeker: give a starting major from outside the background's three
+	{{!-- GM only, in edit mode, on a Seeker: give a starting major from outside the background's three
 	      (seeker-major-grant.js#giveSeekerMajor), or change or take back the one given. --}}
 	{{#if stonetop.seekerMajorGrant.shown}}
 	<div class="stonetop-seeker-major-grant">
@@ -240,11 +240,14 @@
 			<span class="stonetop-arcanum-side-label">{{localize "stonetop.arcana.backLabel"}}</span>
 			{{#if unlockChoice.paced}}{{> arcanumPacedMoves}}{{/if}}
 			{{{back.description}}}
-			{{#if back.move}}
+			{{!-- A condensed move the back already prints (`inText`) has its handle on the back's own
+			      trigger instead (CharacterArcana, foldCondensedMove): a second copy reads as the card
+			      repeating itself. --}}
+			{{#if back.move}}{{#unless back.move.inText}}
 			{{!-- The trigger is the move's handle: click it to roll or post it, as a mystery's name. --}}
 			<p class="stonetop-arcanum-move-trigger"><strong><em><span class="stonetop-arcanum-move-name" data-arcanum-slug="{{this.slug}}" data-move-slug="{{back.move.slug}}" role="button" tabindex="0">{{back.move.name}}</span></em></strong></p>
 			{{{moveBody back.move.description}}}
-			{{/if}}
+			{{/unless}}{{/if}}
 			{{#if (and summon @root.stonetop.canEdit)}}
 			<div class="stonetop-arcanum-summon">
 				<button type="button" class="stonetop-arcanum-summon-btn{{#if summon.added}} is-added{{/if}}"

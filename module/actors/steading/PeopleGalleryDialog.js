@@ -11,6 +11,7 @@ import { pickRandomExcluding } from "../../utils/arrays.js";
 import { canStoreRulebook } from "../../books/book-store.js";
 import { prefersReducedMotion } from "../../utils/reduced-motion.js";
 import { countOf } from "../../utils/plural.js";
+import { mayBrowseFiles } from "../../utils/reader-asks.js";
 
 // How long the grid takes to travel to a rolled portrait, however far away it landed. The
 // browser's own `scrollIntoView({behavior:"smooth"})` picks its own duration and scales it
@@ -862,7 +863,7 @@ export class PeopleGalleryDialog extends StonetopDialog {
  *          onFrame?: Function}} opts
  */
 export function openPeoplePortraitPicker({ current = "", used = {}, onPick, onClear, onFrame } = {}) {
-	const canBrowse = !!(game.user?.isGM || game.user?.can?.("FILES_BROWSE"));
+	const canBrowse = mayBrowseFiles();
 	const onBrowse = () => {
 		const FilePickerClass = filePicker();
 		if (FilePickerClass) new FilePickerClass({ type: "image", current, callback: async path => {

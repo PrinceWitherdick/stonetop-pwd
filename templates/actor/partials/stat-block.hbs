@@ -1,12 +1,10 @@
-{{!-- The stat block: stats, the three debilities, and the vitals row (damage / HP /
-      armor / XP / level).
+{{!-- The stat block: stats, the three debilities, the vitals row (damage / HP /
+      armor / XP / level) and the wounds line under it.
 
       It heads the Moves tab. It used to sit above the tabs, always on screen, which cost
       every other page the same ~200px of header before a single item was visible; it is
       one page's header now, and the page it belongs to is the one a player rolls from.
-      What stays pinned above the tabs is the portrait, playbook, name and appearance —
-      plus the wounds line, which is a live harm track a player needs to see whatever page
-      they are reading.
+      What stays pinned above the tabs is the portrait, playbook, name and appearance.
 
       The `.sheet-top` wrapper is kept despite no longer being the top of anything:
       pbta's own stylesheet skins this block through `.pbta.sheet .sheet-wrapper
@@ -62,4 +60,45 @@
 	<section class="sheet-attributes-top">
 		{{> "stonetop.actor-vitals"}}
 	</section>
+
+	{{!-- Problematic/permanent wounds: a compact, comma-separated line under the vitals row, shown
+	      only when there is a wound to show. Under the HP cell whose "add wound" control makes them,
+	      not pinned under the header: they go where the vitals go, above the tabs in classic and at
+	      the head of the Moves tab in modern (user's call, 2026-12-19). On an editable sheet a
+	      wound's name opens a window of what can be done to it (Tend, Edit, Remove): nothing appears
+	      on the line under the pointer to push the rest of it along. The line is running text, so a
+	      narrow sheet breaks it between words, inside a name too: hence a role="button" span (a
+	      <button> is one box and never splits across lines), and each glyph written flush against
+	      its name so no line ends on an icon. --}}
+	{{!-- One wound, on either list. Its status is "scar" once healed (_buildWoundsView). --}}
+	{{#*inline "stonetopWoundEntry"}}
+	<li class="stonetop-wound stonetop-wound--{{this.status}}{{#if this.isDeathsDoor}} is-deaths-door{{/if}}" data-wound-id="{{this.id}}">
+		<span class="stonetop-wound-glyph" data-tooltip="{{this.statusLabel}}"><i class="fas {{this.glyph}}" aria-hidden="true"></i></span><span class="stonetop-wound-text{{#if this.canOpen}} stonetop-wound-open{{/if}}"{{#if this.canOpen}} role="button" tabindex="0" aria-haspopup="dialog"{{/if}}{{#if this.tooltipHtml}} data-tooltip-html="{{this.tooltipHtml}}" data-tooltip-class="stonetop-titled-tip"{{/if}}>{{#if this.isDeathsDoor}}<i class="fas fa-skull stonetop-wound-dd" aria-hidden="true"></i>{{/if}}{{#if this.text}}{{this.text}}{{else}}<em class="stonetop-wound-empty">(describe the wound)</em>{{/if}}</span>
+	</li>
+	{{/inline}}
+	{{#if stonetop.woundsView.show}}
+	<div class="stonetop-wounds stonetop-wounds--inline">
+		{{#if stonetop.woundsView.active.length}}
+		<div class="stonetop-wounds-line">
+			<span class="stonetop-wounds-label">Problematic wounds:</span>
+			<ul class="stonetop-wound-list stonetop-wound-list--inline">
+				{{#each stonetop.woundsView.active}}
+				{{> stonetopWoundEntry}}
+				{{/each}}
+			</ul>
+		</div>
+		{{/if}}
+
+		{{#if stonetop.woundsView.scarCount}}
+		<details class="stonetop-wound-scars">
+			<summary>Scars ({{stonetop.woundsView.scarCount}})</summary>
+			<ul class="stonetop-wound-list stonetop-wound-list--inline stonetop-wound-list--scars">
+				{{#each stonetop.woundsView.scars}}
+				{{> stonetopWoundEntry}}
+				{{/each}}
+			</ul>
+		</details>
+		{{/if}}
+	</div>
+	{{/if}}
 </section>

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ESCAPE ON THE MAP BOARD, driven through the page's one capture-phase watcher (relationship-board.js),
-// which is wired lazily on `window` the first time a gesture claims the key. So each test loads fresh
-// copies of the modules with a `window` stand-in in place, as tests/utils/cancellable-drag.test.js does.
+// which is wired lazily on the main window (the global itself, `hostWindow`) the first time a gesture
+// claims the key. So each test loads fresh copies of the modules with a listener stand-in on the global,
+// as tests/utils/cancellable-drag.test.js does.
 //
 // AUDIT 2026-11-03 (/fix-all): Escape was the drag's only once it had travelled, so an Escape with the
 // button down and the hand still went on to core and closed the window; and the click the button still
@@ -15,7 +16,7 @@ let fakes;
 beforeEach(async () => {
 	vi.resetModules();
 	keydown = null;
-	globalThis.window = { addEventListener: (type, fn) => { if (type === "keydown") keydown = fn; } };
+	globalThis.addEventListener = (type, fn) => { if (type === "keydown") keydown = fn; };
 	fakes = await import("../fakes/pointer-board.js");
 	board = fakes.pointerBoard();
 	board.view.setPointerCapture = vi.fn();
@@ -24,7 +25,7 @@ beforeEach(async () => {
 
 afterEach(() => {
 	board.destroy();
-	delete globalThis.window;
+	delete globalThis.addEventListener;
 });
 
 function escape() {

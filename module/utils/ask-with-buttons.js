@@ -1,4 +1,5 @@
 import { themedDialogClasses } from "./window-theme.js";
+import { hereRenderOptions } from "./detached-window.js";
 
 /**
  * Ask a question whose buttons say what they do, and wait for the answer.
@@ -26,8 +27,11 @@ import { themedDialogClasses } from "./window-theme.js";
  *   form whose controls answer each other (a cap on how many boxes may be ticked). Content handed in as
  *   an element keeps only its markup (utils/dialogv2-content.js#contentElement), so a listener has to
  *   be put on here, not before.
+ * @param {boolean} [o.here]  open in the browser window the reader is working in: a relationship map
+ *   popped out onto a second screen asks its questions there (utils/detached-window.js). Off unless
+ *   asked for, so a question nobody's press opened never lands on the other screen.
  */
-export async function askWithButtons({ title, content, buttons, defaultKey = null, classes = [], position = null, render = null }) {
+export async function askWithButtons({ title, content, buttons, defaultKey = null, classes = [], position = null, render = null, here = false }) {
 	const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
 	if (!DialogV2) return null;
 	const noDefault = defaultKey === false;
@@ -49,6 +53,7 @@ export async function askWithButtons({ title, content, buttons, defaultKey = nul
 		classes: themedDialogClasses(...classes, "stonetop-ask"),
 		window:  { title },
 		...(position ? { position } : {}),
+		...(here ? { renderOptions: hereRenderOptions() } : {}),
 		...(onRender ? { render: (_event, dialog) => onRender(dialog?.element ?? dialog) } : {}),
 		content,
 		buttons: buttons.map(button => ({
@@ -99,9 +104,9 @@ class FormAnswer {
  * @param {string[]} [o.classes]
  * @returns {Promise<boolean|null>}
  */
-export function confirmOutcome({ title, content, yes, no, defaultYes = false, classes = [] }) {
+export function confirmOutcome({ title, content, yes, no, defaultYes = false, classes = [], here = false }) {
 	return askWithButtons({
-		title, content, classes,
+		title, content, classes, here,
 		buttons: [
 			{ key: "yes", label: yes.label, icon: yes.icon ?? "fa-check", className: yes.className, value: true },
 			{ key: "no",  label: no.label,  icon: no.icon ?? "fa-xmark",  className: no.className,  value: false },

@@ -20,6 +20,7 @@ Where our filename differs from the original, the game-icons.net source name is 
 | move.svg | move | Delapouite | https://delapouite.com |
 | nerves.svg | worried-eyes | Lorc | https://lorcblog.blogspot.com |
 | pounce.svg | pounce | sbed | http://opengameart.org/content/95-game-icons |
+| relationship-map.svg | checkbox-tree | Lorc | https://lorcblog.blogspot.com |
 | scales.svg | scales | Lorc | https://lorcblog.blogspot.com |
 | settlement.svg | village | Delapouite | https://delapouite.com |
 | storm-rage.svg | lightning-storm | Lorc | https://lorcblog.blogspot.com |
@@ -29,6 +30,11 @@ Where our filename differs from the original, the game-icons.net source name is 
 
 `move.svg` recolours the glyph and sets it on the system's dark octagon token; the artwork
 itself is unchanged.
+
+`relationship-map.svg` is the Relationship Map macro's picture (`macros/relationship-map.svg`) as a
+mask, for the map's button in the Scene controls and the Journal sidebar: its black backing square
+is deleted and its box cropped to the drawing (`viewBox="22 106 468 312"`), so that a box sized
+to it is filled by the drawing. The glyph path is untouched.
 
 `landmarks/place-marker.svg` is the pin every named place on the Vicinity and the World's End
 map wears, `landmarks/place-exit.svg` is the signpost their edge-of-page arrows wear instead,

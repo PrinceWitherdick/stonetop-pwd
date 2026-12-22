@@ -210,6 +210,12 @@ export function promptForText({ title, buttonLabel, value = "", placeholder = ""
  */
 export class ContentPickerDialog extends StonetopDialog {
 	/**
+	 * Opens in a popped-out relationship map's browser window when the press that asked for it was made
+	 * there (the map's name and choice questions, and New person's first step); see StonetopDialog#_followsReader.
+	 */
+	get _followsReader() { return true; }
+
+	/**
 	 * Open the window and wait for its answer: `new this(spec).promise()`.
 	 *
 	 * @param {object} spec  As the constructor takes it.

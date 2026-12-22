@@ -1,6 +1,7 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { OCCUPATIONS, TRAITS, HOMES, STONETOP_NAMES, MARSHEDGE_NAMES, STEPLANDS_NAMES, LYGOS_NAMES } from "../data/steading-members.js";
 import { StonetopAutocomplete } from "../utils/autocomplete.js";
+import { createInlineActionsDialog } from "../utils/inline-actions-dialog.js";
 
 const HOME_INFO_DIALOG_CLASS = "stonetop-asm-child-dialog";
 
@@ -29,6 +30,12 @@ const HOME_INFO = {
 };
 
 export class AddSteadingMemberDialog extends StonetopDialog {
+	/**
+	 * Opens in a popped-out relationship map's browser window when the press that asked for it was made
+	 * there (New person's worksheet); see StonetopDialog#_followsReader.
+	 */
+	get _followsReader() { return true; }
+
 	/**
 	 * @param {"resident"|"neighbor"} type  Which worksheet to show (neighbors also pick a Home).
 	 * @param {object} [options]  AppV1 options, plus `titleOverride` and `confirmLabel` for
@@ -89,11 +96,11 @@ export class AddSteadingMemberDialog extends StonetopDialog {
 				<h3>${home}</h3>
 				<p>${HOME_INFO[home] ?? ""}</p>
 			</div>`).join("");
-		new Dialog({
+		// No footer button: a page to read closes from its header × (STYLEGUIDE §8, no-extra-close-buttons.test.js).
+		createInlineActionsDialog({
 			title: "Notable Places",
 			content: `<div class="stonetop-asm-home-info">${entries}</div>`,
-			buttons: { close: { label: "Close" } },
-			default: "close",
+			buttons: {},
 			// "stonetop" carries our window chrome (header bar, content parchment, focus glow),
 			// which is scoped to that class so it cannot bleed onto core or another module's
 			// windows. Without it this kept Foundry's default dark header while still picking up

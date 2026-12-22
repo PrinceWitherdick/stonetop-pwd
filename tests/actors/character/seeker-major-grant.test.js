@@ -225,6 +225,7 @@ describe("the GM gives a Seeker a major arcanum", () => {
 		expect(has(actor, "owned", "hectumel-codex")).toBe(true);
 		expect(arcana(actor, "major")).toBe("hectumel-codex");
 		// The GM's row names no card for it, rather than the bare slug.
+		sheet._editMode = true;
 		expect((await sheet._seekerMajorGrantRow(playbookDoc("the-seeker"))).name).toBe("");
 	});
 

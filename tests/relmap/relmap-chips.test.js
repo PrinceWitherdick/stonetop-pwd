@@ -5,7 +5,7 @@ import {
 	takenSpots,
 } from "../../module/relmap/relmap-store.js";
 import { describeWrite, stepPatch } from "../../module/relmap/relmap-history.js";
-import { chipLibrary, chipWearPatch, spreadChip, chipElsewhere } from "../../module/relmap/relmap-chips.js";
+import { chipLibrary, chipWearPatch, spreadChips, chipElsewhere } from "../../module/relmap/relmap-chips.js";
 import {
 	RELMAP_CHIP_GAP_PX, RELMAP_CHIP_H_PX, RELMAP_CHIP_ROWS_MAX, RELMAP_CHIP_ROW_W, RELMAP_SUBTITLE_REACH_PX,
 	boardBounds, chipLayout, chipReach, chipWidthPx, groupFloor, groupOutline, personReach, underReach,
@@ -255,7 +255,7 @@ describe("the chips every board offers", () => {
 		const has = board(RAW());
 		const lacks = board({ nodes: {} });
 		const locked = board(RAW(), { owner: false });
-		const wrote = await spreadChip("dead", { name: "Fallen", icon: "fa-ghost", ink: "slate" }, {
+		const wrote = await spreadChips([["dead", { name: "Fallen", icon: "fa-ghost", ink: "slate" }]], {
 			doc, boards: [doc, has, lacks, locked],
 		});
 		expect(wrote).toBe(1);
@@ -269,14 +269,14 @@ describe("the chips every board offers", () => {
 		const raw = RAW();
 		raw.nodes.elena.chips = { dead: true };
 		const other = board(raw);
-		await spreadChip("dead", null, { boards: [other] });
+		await spreadChips([["dead", null]], { boards: [other] });
 		const sent = other.update.mock.calls[0][0];
 		expect(Object.keys(sent).some(key => key.endsWith("chips.-=dead"))).toBe(true);
 		expect(Object.keys(sent).some(key => key.endsWith("elena.chips.-=dead"))).toBe(true);
 		expect(chipElsewhere("dead", { boards: [other, board({})] })).toBe(1);
 	});
 
-	// The same boards `spreadChip` writes: a board this reader can only see is not reached by the
+	// The same boards `spreadChips` writes: a board this reader can only see is not reached by the
 	// deletion, so the question does not promise it.
 	it("counts for the delete question only the boards the deletion reaches", () => {
 		const raw = RAW();
@@ -286,12 +286,26 @@ describe("the chips every board offers", () => {
 		expect(chipElsewhere("dead", { boards: [mine, seenOnly] })).toBe(1);
 	});
 
+	// 2026-12-21 (/simplify): a Save that changed several chips walked every board and wrote each one
+	// once per chip, one after another.
+	it("writes each board once with every chip's change to it", async () => {
+		const raw = RAW();
+		raw.chips.noble = { name: "Noble", ink: "green" };
+		raw.nodes.elena.chips = { dead: true };
+		const other = board(raw);
+		expect(await spreadChips([["noble", { name: "Highborn" }], ["dead", null]], { boards: [other] })).toBe(1);
+		expect(other.update).toHaveBeenCalledTimes(1);
+		const sent = other.update.mock.calls[0][0];
+		expect(sent[relmapPath("chips", "noble", "name")]).toBe("Highborn");
+		expect(Object.keys(sent).some(key => key.endsWith("elena.chips.-=dead"))).toBe(true);
+	});
+
 	it("warns about a board that refuses the edit, and still carries it to the rest", async () => {
 		const refuses = board(RAW(), { name: "Locked away" });
 		refuses.update = vi.fn(async () => { throw new Error("refused"); });
 		const takes = board(RAW());
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-		expect(await spreadChip("dead", { name: "Fallen" }, { boards: [refuses, takes] })).toBe(1);
+		expect(await spreadChips([["dead", { name: "Fallen" }]], { boards: [refuses, takes] })).toBe(1);
 		expect(takes.update).toHaveBeenCalled();
 		expect(warn.mock.calls[0][0]).toContain('"Locked away" to carry a chip there');
 		warn.mockRestore();

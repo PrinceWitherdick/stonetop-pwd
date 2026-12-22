@@ -6,6 +6,7 @@
 
 import { isInCompendium, warnCompendiumImmutable } from "./compendium-edit-guard.js";
 import { setTooltip } from "./set-tooltip.js";
+import { largestFitting } from "./largest-fitting.js";
 
 /**
  * Drop the header portrait if its image fails to load, flagging the header so
@@ -57,8 +58,9 @@ function fontLoaded(textStyle, size) {
  * So the name is shrunk to the largest size at which the column fits again, NOT to the largest
  * size that avoids wrapping. Those are far apart: a two-line name that needs 24px to fit on one
  * line usually needs only ~37px to fit the height, and the second answer is the one worth having.
- * `column` names the box with the height to keep to (its own `min-height` is the limit); leave it
- * out and the fit targets a single line instead.
+ * `column` names the box with the height to keep to (its own `min-height` is the limit; with none,
+ * any wrap fits and the name keeps its size); leave it out and the fit targets a single line
+ * instead.
  *
  * Writes the fitted size to `sizeVar` on the header element, which the stylesheet consumes with
  * the unfitted size as its fallback — so a name that already fits leaves no inline style behind
@@ -80,8 +82,7 @@ function fontLoaded(textStyle, size) {
 export function fitDisplayName(sheet, { header, text, column: columnSelector, sizeVar, minVar }) {
 	// Each render builds a new header, so the observer from the last one is watching a detached
 	// element. Drop it here rather than only on close: renders far outnumber closes.
-	sheet._stonetopNameFit?.disconnect();
-	sheet._stonetopNameFit = null;
+	releaseNameFit(sheet);
 
 	const host = sheet.element?.[0]?.querySelector(header);
 	if (!host) return;
@@ -109,8 +110,11 @@ export function fitDisplayName(sheet, { header, text, column: columnSelector, si
 	const columnFits = () => {
 		if (!column) return false;
 		const limit = parseFloat(getComputedStyle(column).minHeight);
+		// No min-height: no portrait to keep to (a monster header with its portrait hidden), so a
+		// wrapped name already fits. Answering false here shrank every such name to the floor.
+		if (!(limit > 0)) return true;
 		// Sub-pixel: the column's height is a sum of line boxes and can land a hair over.
-		return limit > 0 && column.getBoundingClientRect().height <= limit + 0.5;
+		return column.getBoundingClientRect().height <= limit + 0.5;
 	};
 
 	// Small enough. EITHER answer is a stopping point, and which one arrives first is the whole
@@ -121,65 +125,91 @@ export function fitDisplayName(sheet, { header, text, column: columnSelector, si
 	// from dragging the name down with it.
 	const fits = () => lineCount() <= 1 || columnFits();
 
-	let awaitingFont = false;
 	const refit = () => {
 		// Measure at the unfitted size every time, so a widening window can grow the name back
 		// rather than only ever ratcheting it down.
 		host.style.removeProperty(sizeVar);
 		if (!textEl.textContent.trim()) return;
 
-		const textStyle = getComputedStyle(textEl);
-		const max = parseFloat(textStyle.fontSize);
+		const max = parseFloat(getComputedStyle(textEl).fontSize);
 		const floor = parseFloat(getComputedStyle(host).getPropertyValue(minVar));
 		const min = floor > 0 ? Math.min(floor, max) : max;
 
-		// The display face is a webfont, and a name measured before it arrives is measured in
-		// the fallback, whose advances are nothing like it. Fit anyway (an unfitted name is the
-		// worse first paint), and do it again once the real face is in.
-		if (!awaitingFont && document.fonts && !fontLoaded(textStyle, max)) {
-			awaitingFont = true;
-			document.fonts.ready
-				.then(() => { awaitingFont = false; if (textEl.isConnected) refit(); })
-				// A refit that throws would otherwise leave `awaitingFont` stuck true, so the
-				// name never re-fits again for the life of this sheet.
-				.catch(() => { awaitingFont = false; });
-		}
-
 		if (min >= max || fits()) return;
 
-		// The largest size that fits, by bisection. Both halves of `fits` only ever become true
-		// as the size comes down, so the range splits cleanly — and bisecting costs about five
-		// reflows against the eighteen a walk down from 42px to the floor would, which matters
-		// because this reruns on every frame of a window drag.
-		let lo = min, hi = max - 1, best = min;
-		while (lo <= hi) {
-			const mid = Math.floor((lo + hi) / 2);
-			host.style.setProperty(sizeVar, `${mid}px`);
-			if (fits()) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
-		}
-		host.style.setProperty(sizeVar, `${best}px`);
+		// The largest size that fits, by bisection (largestFitting). Both halves of `fits` only
+		// ever become true as the size comes down, so the range splits cleanly — and bisecting
+		// costs about five reflows against the eighteen a walk down from 42px to the floor would,
+		// which matters because this reruns on every frame of a window drag. None fitting leaves
+		// the floor. Whole pixels between the two, whatever fraction either carries.
+		const sizes = [];
+		for (let size = Math.ceil(max) - 1; size > min; size--) sizes.push(size);
+		sizes.push(min);
+		const { step } = largestFitting(sizes, size => { host.style.setProperty(sizeVar, `${size}px`); return fits(); });
+		host.style.setProperty(sizeVar, `${step}px`);
 	};
-
-	refit();
 
 	// The sheet is resizable and the name column takes whatever the stat bar leaves it, so the
 	// room to fit into moves with the window. Width only: setting the size changes the name's
 	// HEIGHT, which would otherwise call this straight back for no reason (and, when it lands
 	// mid-frame, as a ResizeObserver loop warning).
+	keepNameFitted(sheet, { slot: NAME_FIT_SLOT, refit, fontEl: textEl, watch: field, sizeKey: () => field.offsetWidth });
+}
+
+const NAME_FIT_SLOT = "_stonetopNameFit";
+
+/**
+ * Let go of a name fit's resize observer: before each render's fit (the observer is watching the
+ * last render's header) and when the sheet closes. `slot` is the sheet field it lives on.
+ */
+export function releaseNameFit(sheet, slot = NAME_FIT_SLOT) {
+	sheet[slot]?.disconnect();
+	sheet[slot] = null;
+}
+
+/**
+ * Keep a header's name fitted: `refit` now, again once the name's webfont is in, and again
+ * whenever `sizeKey()` of the `watch` box changes. Shared by fitDisplayName and the character's
+ * name plate (actors/character/name-plate-fit.js).
+ *
+ * The display face is a webfont, and a name measured before it arrives is measured in the
+ * fallback, whose advances are nothing like it. The fit runs anyway (an unfitted name is the
+ * worse first paint), and once more when the fonts are in. Once: a face that failed to load
+ * never reports loaded, and waiting again on an already settled `fonts.ready` would spin.
+ *
+ * `sizeKey` is read after each fit and again on every resize, and a refit runs only when they
+ * differ. Read after the fit, so a box whose size follows the name's still settles: the fit's own
+ * change is the size it is compared against. Offset sizes, in layout pixels, so a transformed
+ * window does not read as a resize.
+ *
+ * @param {Application} sheet
+ * @param {object} o
+ * @param {string} o.slot       the sheet field the observer is kept on (releaseNameFit)
+ * @param {() => void} o.refit  measures at the unfitted size and leaves the fitted one written
+ * @param {Element} o.fontEl    the name, set in the webfont
+ * @param {Element} o.watch     the box whose size moves the fit
+ * @param {() => string|number} o.sizeKey  what of `watch` the fit depends on
+ */
+export function keepNameFitted(sheet, { slot, refit, fontEl, watch, sizeKey }) {
+	let fittedAt = null;
+	let waitedForFont = false;
+	const run = () => {
+		refit();
+		fittedAt = sizeKey();
+		const fonts = globalThis.document?.fonts;
+		if (waitedForFont || !fonts) return;
+		const style = getComputedStyle(fontEl);
+		if (fontLoaded(style, parseFloat(style.fontSize))) return;
+		waitedForFont = true;
+		fonts.ready
+			.then(() => { if (fontEl.isConnected) run(); })
+			.catch(() => {});
+	};
+	run();
 	if (typeof ResizeObserver === "function") {
-		// Seeded from the observer's own first delivery rather than read off the element here:
-		// `contentRect` excludes padding and `clientWidth` includes it, so seeding from the
-		// latter guarantees a mismatch and one pointless refit on every render.
-		let lastWidth = null;
-		const observer = new ResizeObserver(entries => {
-			const width = entries[0]?.contentRect?.width;
-			if (lastWidth === null) { lastWidth = width; return; }
-			if (width === lastWidth) return;
-			lastWidth = width;
-			refit();
-		});
-		observer.observe(field);
-		sheet._stonetopNameFit = observer;
+		const observer = new ResizeObserver(() => { if (sizeKey() !== fittedAt) run(); });
+		observer.observe(watch);
+		sheet[slot] = observer;
 	}
 }
 

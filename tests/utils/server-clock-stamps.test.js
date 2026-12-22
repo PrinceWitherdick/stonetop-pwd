@@ -68,6 +68,7 @@ const LOCAL_CLOCK_ALLOWED = {
 	"module/actors/steading/steading-asset-relay.js": "id fallback",
 	"module/actors/steading/steading-plans.js":       "id fallback",
 	"module/books/book-bookmarks.js":                 "id fallback",
+	"module/utils/detached-window.js":                "a popped-out window's name, when core has no randomID",
 	"module/utils/ledger-core.js":                    "id fallback",
 	"module/fight/hero-moves.js":                     "orderFocusFire's `now` only makes an id unique",
 	// Cache-busters: a query string or a file name that only has to differ from the last one.
@@ -79,6 +80,7 @@ const LOCAL_CLOCK_ALLOWED = {
 	"module/actors/character/level-up-claim.js":      "the GM's in-memory claims, aged on the GM's own clock",
 	"module/hooks/ExpeditionRouteOverlay.js":         "animation clock fallback",
 	"module/relmap/relmap-history.js":                "this window's undo history",
+	"module/scene/scene-view.js":                     "which of this client's own saved Scene views is newest",
 	"module/utils/drag-scroll.js":                    "animation clock fallback",
 	"module/utils/open-or-focus.js":                  "this client's open windows",
 	"module/utils/owner-ask.js":                       "this client's wait for an answer, and an id fallback",

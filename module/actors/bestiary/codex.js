@@ -14,6 +14,20 @@ export const CODEX_RICH_FIELDS = [
 	{ key: "dangers",     enrichedKey: "enrichedDangers" },
 	{ key: "nests",       enrichedKey: "enrichedNests" },
 ];
+// Rich fields only the bestiary journal page has (BestiaryPageModel); the monster actor has
+// no such field, so they stay out of its context.
+export const CODEX_PAGE_RICH_FIELDS = [
+	{ key: "running", enrichedKey: "enrichedRunning" },
+];
+
+/**
+ * A creature's name as it reads inside the "Running {name}" heading: a leading article lower-cased,
+ * so "The Pale Hunter" heads its section "Running the Pale Hunter", as the book words it, not
+ * "Running The Pale Hunter". Guarded by tests/journal/bestiary-running-heading.test.js.
+ */
+export function runningHeadingName(name) {
+	return String(name ?? "").replace(/^(The|An?)(?=\s)/, article => article.toLowerCase());
+}
 export const CODEX_PREP_FIELDS = [
 	{ key: "hooks",   label: "stonetop.bestiary.hooks" },
 	{ key: "origins", label: "stonetop.bestiary.origins" },
@@ -184,7 +198,7 @@ export async function buildCodexContext(system, editMode, options = {}) {
 // ── Edit operations (mutate the actor) ─────────────────────────────────────
 
 export async function codexUpdateRichField(actor, field, value) {
-	if (!CODEX_RICH_FIELDS.some(f => f.key === field)) return;
+	if (![...CODEX_RICH_FIELDS, ...CODEX_PAGE_RICH_FIELDS].some(f => f.key === field)) return;
 	// An always-on editor reports a change when it is taken off the page if ProseMirror
 	// writes the text differently from how it was stored, typed in or not. Writing that
 	// back would mark an untouched book page as edited (see sameProse).

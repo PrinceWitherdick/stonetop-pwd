@@ -595,6 +595,14 @@
 	   so these are 0.98 and 0.96 of it. --stonetop-font-scale is set on <html>, so it reads the same here. */
 	--st-fs-floor:    calc(0.86rem * var(--stonetop-font-scale, 1));
 	--st-fs-floor-sm: calc(0.84rem * var(--stonetop-font-scale, 1));
+	/* The smallest a header's display name shrinks to before the header grows instead: the
+	   character, NPC and monster headers alike (fitDisplayName, name-plate-fit.js). Flat pixels,
+	   as the names themselves are. tests/utils/npc-name-fit.test.js. */
+	--st-fs-name-floor: 28px;
+	/* The character's name plate goes lower still once "I am called..." sits beside the name,
+	   since the plate has dropped the label's line by then (name-plate-fit.js).
+	   tests/actors/character/name-plate-fit.test.js. */
+	--st-fs-name-inline-floor: 24px;
 
 	/* ── Text greyscale ramp ──────────────────────────────────────────────
 	   The neutral text greys; replaces the #222/#333/#444/#555/#666/#777/#888/
@@ -1107,9 +1115,17 @@ body {
 	overflow: visible;
 }
 
-/* Fix Pause Spinner Shadow */
+/* The Game Paused overlay. A HUD over the map, so like the table moment it keeps one fixed look,
+   bone on umber, through every palette (STYLEGUIDE "HUD"). Core's band is a cool blue-grey that
+   sat oddly on the parchment maps, but with no band at all core's pale lavender caption all but
+   vanished on them. An umber strip that fades out at both ends, as core's does, puts the white
+   spiral and the bone caption on a ground of their own over any map. The tokens live here, off
+   :root, because the palette tests measure every :root ink against the sheet's page;
+   tests/styles/pause-overlay.test.js measures the caption against the band. */
 #pause {
-	background: none;
+	--stonetop-pause-ground: rgb(27 16 9 / 0.72);
+	--stonetop-pause-lettering: #f4ecd8;
+	background: linear-gradient(to right, transparent 0%, var(--stonetop-pause-ground) 30%, var(--stonetop-pause-ground) 70%, transparent 100%);
 }
 
 #pause img {
@@ -1120,7 +1136,8 @@ body {
 }
 
 #pause figcaption {
-	text-shadow: 3px 3px 4px var(--color-shadow-dark);
+	color: var(--stonetop-pause-lettering);
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
 /* Actor sidebar thumbnails, cropped top-anchored like every other portrait surface — see the
@@ -1519,6 +1536,17 @@ figure.stonetop-map figcaption {
 	color: transparent;
 }
 
+/* A FIELD THAT SAYS IT IS WRONG (`aria-invalid="true"`, set by the script that checked it, beside words
+   that say why): a danger-ink rule, doubled by a 1px outline so the frame is heavier as well as red
+   (colour is never the only signal). One rule for every window, so a new check does not invent a third
+   look: the improvement builder's name and mark fields, and a chip's image path on the relationship
+   map's person bar. A window's own focus ring, later in the file at this weight, still shows over it.
+   Guarded by tests/styles/field-invalid.test.js. */
+.stonetop :is(input, select, textarea)[aria-invalid="true"] {
+	border-color: var(--st-danger-ink);
+	outline: 1px solid var(--st-danger-ink);
+}
+
 #navigation #scene-list .scene.gm {
 	border-color: var(--st-slate-rule);
 	background-color: hsl(308deg 6.5% 13%);
@@ -1792,6 +1820,19 @@ body :is(.app, .window-app).stonetop-height-resized {
 	flex: 1 0 100%;
 	height: auto;
 	min-height: var(--button-size);
+}
+/* `.stonetop-ask--pairs`: short answers two to a row, in equal halves; with an odd number the
+   first spans the row above them (the wound window: Tend over Edit / Remove). A grid, not halves
+   of a flex row: the window is shrink-to-fit, and `flex: 1 1 0` halves ask it for no width, so the
+   window took the question's width and "Remove the wound" broke onto two lines. Two equal columns
+   ask for twice the longer label, so the window opens wide enough for both. Measured at 16/20/24px,
+   Caslon and Signika, DPR 1-1.5 (z:/tmp/foundry-verify/wound-menu-pair-centre.mjs). */
+.application.dialog.stonetop-ask.stonetop-ask--pairs .form-footer {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.application.dialog.stonetop-ask.stonetop-ask--pairs .form-footer > button:first-child:nth-last-child(odd) {
+	grid-column: 1 / -1;
 }
 /* Core lays the question out as a flex column with a 16px gap AND keeps each <p>'s 0.5rem margins,
    which don't collapse in flex, so two paragraphs sat ~32px apart. The gap alone spaces them. */
@@ -2340,9 +2381,13 @@ input.stonetop-name-field {
    track the setting again through the back door. (Foundry's own Interface Scale still grows the
    whole window, name included, for a reader who wants everything bigger.) `!important` is still
    needed on top of that: it is beating the `var(--font-size-display) !important` on the shared
-   `.stonetop-name-field` rule, which the monster and NPC headers also use. */
+   `.stonetop-name-field` rule, which the monster and NPC headers also use.
+
+   40px is the unfitted size. --st-pc-name-size is written onto the header by name-plate-fit.js
+   when the text above the plate would push it past the portrait's foot; the floors it shrinks to
+   are on .stonetop-sheet-header. tests/actors/character/name-plate-fit.test.js. */
 .stonetop-name-called-box .stonetop-name-field {
-	font-size: 40px !important;
+	font-size: var(--st-pc-name-size, 40px) !important;
 	line-height: 1.1;
 	padding: 0;
 	min-height: unset;
@@ -2354,6 +2399,20 @@ input.stonetop-name-field {
 	field-sizing: content;
 	min-width: 1ch;
 	height: 1.1em;
+}
+
+/* The plate's last step down (name-plate-fit.js): when the name at its stacked floor still ends
+   below the portrait, "I am called..." moves onto the name's line, sitting on its baseline.
+
+   The padding is split evenly, where the stacked plate's is 4px over 7px: with no label above it,
+   the plate is one line, and the uneven split sat the name's capitals ~2.5px high in it. The sum
+   is unchanged, so the step down is the label's height alone. */
+.stonetop-sheet-header.is-name-inline .stonetop-name-called-inner {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4em;
+	padding-top: 5.5px;
+	padding-bottom: 5.5px;
 }
 
 .pbta.sheet .cell__counter>span {
@@ -2529,11 +2588,14 @@ input.stonetop-name-field {
 	align-self: stretch;
 }
 
+/* No bottom margin: the header column's 4px gap already parts it from the name plate, and the
+   two together were height the plate paid for in being pushed below the portrait
+   (name-plate-fit.js). */
 .stonetop-playbook-description {
 	font-size: var(--st-fs-floor);
 	font-style: italic;
 	color: var(--color-text-dark-secondary);
-	margin: 4px 0 4px;
+	margin: 4px 0 0;
 	line-height: 1.4;
 	max-width: 800px;
 }
@@ -2634,74 +2696,26 @@ input.stonetop-name-field {
 	list-style: none;
 	margin: 4px 0 0;
 	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
 }
 
-.stonetop-wound {
-	display: flex;
-	align-items: flex-start;
-	gap: 6px;
-	font-size: var(--st-fs-floor);
-}
+.stonetop-wound-glyph { color: var(--color-text-dark-secondary); }
 
-.stonetop-wound-glyph {
-	flex: 0 0 auto;
-	width: 14px;
-	padding-top: 1px;
-	text-align: center;
-	color: var(--color-text-dark-secondary);
-}
+/* The same status colours on the sheet's line and in the wound's own window (_onWoundOpen). */
+.stonetop-wound--problematic .stonetop-wound-glyph,
+.stonetop-wound-menu-status--problematic .fas { color: var(--st-on-dark-danger, #a8544c); }
+.stonetop-wound--permanent .stonetop-wound-glyph,
+.stonetop-wound-menu-status--permanent .fas  { color: var(--st-on-dark-umber, #6a4a3a); }
 
-.stonetop-wound--problematic .stonetop-wound-glyph { color: var(--st-on-dark-danger, #a8544c); }
-.stonetop-wound--permanent .stonetop-wound-glyph  { color: var(--st-on-dark-umber, #6a4a3a); }
-
-.stonetop-wound-text {
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.stonetop-wound--stabilized .stonetop-wound-text,
-.stonetop-wound--scar .stonetop-wound-text {
+.stonetop-wound--stabilized,
+.stonetop-wound--scar {
 	color: var(--color-text-dark-secondary);
 }
 
 .stonetop-wound-dd { color: var(--st-on-dark-muted, #6b6b6b); }
 .stonetop-wound-empty { color: var(--color-text-dark-secondary); }
 
-.stonetop-wound-actions {
-	flex: 0 0 auto;
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	opacity: 0;
-	transition: opacity var(--st-duration-sm) ease;
-}
-
-.stonetop-wound:hover .stonetop-wound-actions,
-.stonetop-wound-actions:focus-within {
-	opacity: 1;
-}
-
-.stonetop-wound-actions button {
-	flex: 0 0 auto;
-	display: inline-flex !important;
-	align-items: center;
-	justify-content: center;
-	width: auto !important;
-	padding: 0 2px !important;
-	border: none !important;
-	background: transparent !important;
-	box-shadow: none !important;
-	line-height: 1;
-	font-size: var(--st-fs-floor-sm);
-	color: var(--color-text-dark-secondary);
-	cursor: pointer;
-}
-
-.stonetop-wound-actions button:hover { color: var(--st-on-dark-danger, #a8544c); }
+/* What a wound's window says above its buttons (_onWoundOpen): its state, then what it carries. */
+.stonetop-wound-menu-detail { color: var(--st-text-secondary); }
 
 .stonetop-wound-scars { margin-top: 5px; }
 
@@ -2717,69 +2731,50 @@ input.stonetop-name-field {
 	opacity: 0.85;
 }
 
-/* Inline (comma-separated) wound presentation under the vitals row. Each wound
-   is a chip of glyph + text; a comma is generated between adjacent wounds, and
-   the per-wound actions (tend / edit / remove) stay hidden until hover so the
-   default read is just "Problematic wounds: ⚠ Twisted ankle, Broken rib". */
-.stonetop-wounds-line {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 2px 6px;
-}
-
+/* Inline (comma-separated) wound presentation under the vitals row: running text, so the
+   line reads "Problematic wounds: ⚠ Twisted ankle, Broken rib" and a narrow sheet breaks it
+   between words, inside a wound's name too (user's call). As flex rows the label, the list or
+   each wound moved down whole. Nothing is revealed on hover (it reflowed the line under the
+   pointer): the wound's name opens a window of its actions (_onWoundOpen). */
 .stonetop-wounds-label {
-	flex: 0 0 auto;
 	font-size: var(--st-fs-floor);
-	font-style: italic;
+	font-weight: bold;
 	color: var(--color-text-dark-secondary);
 	white-space: nowrap;
 }
 
-.stonetop-wounds-line .stonetop-wound-list--inline {
-	margin-top: 0;
-}
-
-.stonetop-wound-list--inline {
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 2px 5px;
-	margin-top: 4px;
-}
-
-.stonetop-wound-list--inline .stonetop-wound {
-	align-items: baseline;
-	gap: 3px;
+/* Inline boxes in a block, spaced by the template's own spaces. The entries keep their list
+   role in the accessibility tree; core's margin under each is taken off as for any list. */
+.stonetop-wounds-line .stonetop-wound-list--inline { display: inline; }
+.stonetop-wound-list--inline > .stonetop-wound {
+	display: inline;
+	margin: 0;
 	font-size: var(--st-fs-floor);
 }
 
-.stonetop-wound-list--inline .stonetop-wound-glyph {
-	width: auto;
-	padding-top: 0;
-	font-size: var(--st-fs-floor-sm);
-}
+/* The template writes each glyph flush against its name, so no line ends on an icon; the
+   space between them is this margin, not a character a line could break at. The icons are
+   inline, not Font Awesome's inline-block: a line may break on either side of an atomic box,
+   and a lock ended one line with its Death's Door skull and name starting the next. */
+.stonetop-wound-list--inline .fas { display: inline; }
+.stonetop-wound-list--inline :is(.stonetop-wound-glyph, .stonetop-wound-dd) { margin-right: 0.25em; }
+.stonetop-wound-list--inline .stonetop-wound-glyph { font-size: var(--st-fs-floor-sm); }
 
-.stonetop-wound-list--inline .stonetop-wound-text {
-	white-space: normal;
-	overflow: visible;
-	text-overflow: clip;
-}
+/* A pressable name at the sentence's own weight (the user's call, over the guide's bold-at-rest:
+   section 7, "Words inside a sentence"). Its focus ring is the text link's. */
+.stonetop-wound-open { cursor: pointer; }
 
+/* The empty alt text keeps the comma out of the name a screen reader gives the wound ("Twisted
+   ankle", not "Twisted ankle,"): the list already says where one wound ends. */
 .stonetop-wound-list--inline .stonetop-wound:not(:last-child) > .stonetop-wound-text::after {
-	content: ",";
+	content: "," / "";
 	color: var(--color-text-dark-secondary);
 }
-
-.stonetop-wound-list--inline .stonetop-wound-actions {
-	display: none;
-	opacity: 1;
-}
-
-.stonetop-wound-list--inline .stonetop-wound:hover .stonetop-wound-actions,
-.stonetop-wound-list--inline .stonetop-wound-actions:focus-within {
-	display: inline-flex;
-}
+/* A wider gap after the comma than the template's one space, which left two wounds that each open
+   on glyphs reading as one run (user's call). A second space in the markup would collapse, so it is
+   a margin, on the entry rather than the name: it stays out of the name's pressable box and focus
+   ring, and the template's space after it is still where the line breaks. */
+.stonetop-wound-list--inline > .stonetop-wound:not(:last-child) { margin-right: 0.25em; }
 
 /* Recover / Convalesce dialog wound sections */
 .stonetop-wound-tend-target {
@@ -9727,27 +9722,6 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	font-style: italic;
 	margin: -2px 0 4px;
 }
-.stonetop-special-picker-actions { margin-top: 12px; }
-/* Lone footer button → full width, centered label, matching the other pickers'
-   slate primary buttons (the close button carried no styling of its own). */
-.stonetop-special-picker-close {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	padding: 4px 12px;
-	cursor: pointer;
-	font-weight: bold;
-	background: var(--st-btn-primary-bg);
-	border: 1px solid var(--st-btn-primary-border);
-	border-radius: var(--st-radius-sm);
-	color: var(--st-btn-primary-text);
-	transition: background var(--st-duration);
-}
-.stonetop-special-picker-close:hover {
-	background: var(--st-btn-primary-bg-hover);
-	border-color: var(--st-btn-primary-border-hover);
-}
 
 /* Requisition picker (player-side: steading assets + Fortunes roll) */
 /* Cap the auto-height window to the viewport so a steading with many assets
@@ -9785,8 +9759,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    is a `.stonetop` Application, not a `.dialog`, so it styles its own buttons rather
    than picking up the shared `.stonetop.dialog .dialog-buttons` rule.) */
 .stonetop-requisition-roll-btn,
-.stonetop-requisition-take,
-.stonetop-requisition-close {
+.stonetop-requisition-take {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -9801,8 +9774,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 	transition: background var(--st-duration);
 }
 .stonetop-requisition-roll-btn:hover,
-.stonetop-requisition-take:hover,
-.stonetop-requisition-close:hover {
+.stonetop-requisition-take:hover {
 	background: var(--st-btn-primary-bg-hover);
 	border-color: var(--st-btn-primary-border-hover);
 }
@@ -9858,10 +9830,6 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-requisition-item.is-taken { opacity: 0.55; }
 .stonetop-requisition-taken-by { flex: 0 0 auto; font-size: var(--st-fs-sm); font-style: italic; color: var(--color-text-dark-secondary); }
 .stonetop-requisition-empty { font-style: italic; color: var(--color-text-dark-secondary); margin: 6px 0; }
-.stonetop-requisition-actions { margin-top: 12px; }
-/* Lone footer button → full width, centered label (overrides the shared
-   roll/take/close rule above; the per-row Take buttons stay content-width). */
-.stonetop-requisition-close { width: 100%; justify-content: center; }
 
 /* -- Custom move authoring dialog ----------------------------- */
 /* A left-rail stepped sheet (shared .stonetop-guide-* chrome), like the Welcome guide
@@ -10537,9 +10505,6 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 	font-size: var(--st-fs-sm);
 	font-weight: bold;
 	color: var(--st-danger-ink, #a02020);
-}
-.stonetop-improvement-builder-form input[aria-invalid="true"] {
-	border-color: var(--st-danger-ink, #a02020);
 }
 
 /* The Preview panel's soft warnings (no requirements, blank rows left out): a note, not an
@@ -12925,10 +12890,13 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 /* "Roll 1d4+8" beside a track whose size is rolled when it is found (A9). */
 .stonetop-arcanum-roll-uses-btn { margin-left: 6px; vertical-align: middle; }
 
-/* The player's own note on a card (A6), under both sides on every view. */
+/* The player's own note on a card (A6), under both sides on every view. A child of the card
+   itself, not of `.stonetop-arcanum-body`, so it repeats the body's 8px sides or its box runs
+   into the card's border; the bottom padding keeps it off the footer's rule. Guarded by
+   tests/styles/arcanum-notes-inset.test.js. */
 .stonetop-arcanum-notes {
 	margin-top: 6px;
-	padding-top: 4px;
+	padding: 4px 8px 6px;
 	border-top: 1px dashed var(--color-border-dark);
 }
 .stonetop-arcanum-notes-label {
@@ -13665,10 +13633,17 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 /* -- Character portrait ------------------------------------------- */
 
 .stonetop-sheet-header {
+	/* The name plate's floors (name-plate-fit.js): the name shrinks to the first with "I am
+	   called..." above it, then to the second with it beside. The first is every header's. */
+	--st-pc-name-min-size: var(--st-fs-name-floor);
+	--st-pc-name-inline-min-size: var(--st-fs-name-inline-floor);
 	display: flex;
 	flex-direction: row;
+	/* Wraps only for the appearance row, which takes a whole line under the portrait. The
+	   column beside the portrait is `flex: 1` (a zero basis), so it never wraps itself. */
+	flex-wrap: wrap;
 	align-items: stretch;
-	gap: 10px;
+	gap: 6px 10px;
 	margin-bottom: 12px;
 }
 
@@ -13722,7 +13697,6 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 	top: 4px;
 	display: inline-flex;
 	align-items: center;
-	min-height: 48px;
 	border-radius: var(--st-radius-sm);
 	padding: 0;
 	font-size: var(--font-size-display);
@@ -14175,13 +14149,10 @@ button.stonetop-preparation-chip:focus-visible {
 
 .stonetop-reminder-chip i { font-size: 0.9em; font-size: round(0.9em, 1px); opacity: 0.8; }
 
-/* Lifted 0.05em off the shared cap centring. These labels are mixed case ("Owes Barrow a favour"),
-   so most of their ink is the lowercase body under the cap band's middle: centred on its capitals,
-   the label's weight sat 1-1.6px low in all three sheet faces (pixel scan, UI 16-20px). `top`, not
-   padding, so the ink moves and the chip does not. */
+/* Centred on its capitals by the shared trim alone, with no lift of its own. A 0.05em lift for the
+   lowercase body's weight put the capitals 0.7-1.3px high (UI 14-20px); without it they sit within
+   0.7px (text-centring probe, UI 13-22px). Guarded in chip-centring.test.js. */
 .stonetop-reminder-chip-text {
-	position: relative;
-	top: -0.05em;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -14286,7 +14257,7 @@ button.stonetop-preparation-chip:focus-visible {
 /* The character header: the chips start on the appearance line, after its last word, and wrap chip by
    chip onto the lines below. The list's box steps aside (display: contents) so its chips are items of
    this row beside the line itself; an appearance line too long for one line takes the row's whole
-   width and the chips start under it. The row takes the line's old place at the foot of the column.
+   width and the chips start under it.
    The list states role="list" (reminder-chips.hbs), so a browser that drops a display: contents box's
    semantics still announces the chips as the labelled reminders list. */
 .stonetop-appearance-row {
@@ -14299,6 +14270,17 @@ button.stonetop-preparation-chip:focus-visible {
 }
 .stonetop-appearance-row > .stonetop-appearance-summary { margin: 0; }
 .stonetop-appearance-row > .stonetop-reminder-chips { display: contents; }
+
+/* In the header the row is a line of its own under the portrait (actor-header.hbs), inset to
+   where the page below starts its text: the tabs' 12px side gutter in the modern layout. Classic
+   puts the stat block straight under the header with no gutter, so there the row runs flush with
+   the portrait, as the Stats heading does (the classic override further down). */
+.stonetop-sheet-header > .stonetop-appearance-row {
+	flex: 0 0 100%;
+	box-sizing: border-box;
+	padding: 0 12px;
+	margin: 0;
+}
 
 /* What a We Happy Few card gave, and the die a damage card took: a line of the card's own text.
    So is who a "Give advantage to..." card gave it to (give-advantage-flow.js), and the +1 a damage
@@ -14770,6 +14752,17 @@ button.stonetop-held-disadvantage:hover { color: var(--st-text-body); }
 	text-box: trim-both cap alphabetic;
 	padding-top: var(--st-trim-top);
 	padding-bottom: var(--st-trim-bottom);
+}
+
+/* Labels in lowercase words, which have no capitals to centre on, trim to ex instead, height kept:
+   the follower panel's Exceptional toggle, and a reminder typed all in lowercase ("hates the dark",
+   flagged by gear-reminders.js#chipsFrom), whose x-height sat 0.8-1.6px low cap-trimmed (UI 14-20px).
+   Guarded in chip-centring.test.js. */
+.stonetop-follower-tag.stonetop-exceptional-toggle > .stonetop-chip-text,
+.stonetop-reminder-chip--lowercase > .stonetop-reminder-chip-text {
+	text-box: trim-both ex alphabetic;
+	padding-top: var(--st-trim-ex-top);
+	padding-bottom: var(--st-trim-ex-bottom);
 }
 
 /* Chip icons at a WHOLE-PIXEL size. Font Awesome's ascent and descent are rounded to whole pixels
@@ -15536,8 +15529,12 @@ button.stonetop-mark-sign-btn.is-active:hover {
    isn't cluttered with a confusing dashed box — the whole sheet still accepts a
    playbook drop. It surfaces only while something is being dragged over the
    sheet (see the .stonetop-dragging-playbook toggle in StonetopCharacterSheet). */
+/* The 48px minimum is the empty box's alone: a filled title is its 42px line and no taller, as the
+   header's height above the name plate is what pushes the plate past the portrait's foot
+   (name-plate-fit.js). */
 .stonetop-playbook-drop-zone.empty {
 	display: none;
+	min-height: 48px;
 	padding: 6px 10px;
 	font-style: italic;
 	color: var(--color-text-dark-secondary);
@@ -18624,6 +18621,13 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	background: rgba(255, 255, 255, 0.018);
 }
 
+/* That 12px already insets the header's contents to the page's gutter, so the appearance row
+   under the portrait takes no inset of its own, or it would start 12px right of the Stats
+   heading below. */
+.vtt .stonetop.character.stonetop-past-death.window-app .window-content .stonetop-sheet-header > .stonetop-appearance-row {
+	padding-inline: 0;
+}
+
 /* The relationships component, both of its views, for the same reason and by the same numbers.
    Every fill here is a literal translucent white written to sit on parchment — the board's lanes at
    35%, its cards at 72% — so on the inverted paper the whole board came up as a stack of lit panels
@@ -20951,8 +20955,9 @@ button.stonetop-mark-sign-btn.is-active:hover {
 .steading-header .steading-hold--harvest            { --st-hold-icon: url('/systems/stonetop-pwd/assets/icons/holds/harvest.svg'); }
 .steading-header .steading-hold--disaster-owed      { --st-hold-icon: url('/systems/stonetop-pwd/assets/icons/holds/disaster-owed.svg'); }
 
-/* ── The hold tray's hover ──────────────────────────────────────────────────────
-   Two lines: the row's NAME, then what it means. A glyph is a picture the reader has to learn,
+/* ── A hover with a title: `stonetop-titled-tip` ─────────────────────────────────
+   The steading's hold tray and the sheet's wound line (_buildWoundsView) both use it.
+   The hold tray's: two lines, the row's NAME, then what it means. A glyph is a picture the reader has to learn,
    and a hover that opened straight into "The herd eats 2 Surplus this winter" made them work
    out which of the nine they were on from the sentence. The heading is the answer.
 
@@ -20971,7 +20976,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
    The heading is distinguished by weight, letterspacing and a rule under it instead. The body
    line is the half carrying the actual information, some of it numbers, and a reader on a
    magnifier is the one who most needs a hover to say what a picture means. */
-#tooltip.stonetop-hold-tip {
+#tooltip.stonetop-titled-tip {
 	text-align: left;
 }
 
@@ -20979,7 +20984,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
    for a heading, but it stands its capitals on the full ascent (see `.steading-title`) and is
    drawn for a banner, not for 14px on a dark wash. The heading earns its rank on weight,
    letterspacing and the rule under it, in the same face as the line below it. */
-#tooltip.stonetop-hold-tip .stonetop-hold-tip-name {
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-name {
 	display: block;
 	font-weight: bold;
 	letter-spacing: 0.04em;
@@ -20991,11 +20996,14 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-#tooltip.stonetop-hold-tip .stonetop-hold-tip-text {
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-text {
 	display: block;
 	font-weight: normal;
 	color: var(--color-light-1, #f0f0e0);
 }
+
+/* A wound's hover has a line per detail (Needs / Plan / its lasting tag). */
+#tooltip.stonetop-titled-tip .stonetop-titled-tip-text + .stonetop-titled-tip-text { margin-top: 2px; }
 
 /* Two tones, and only two: what the steading HAS versus what it OWES. A due reads warmer so an
    unpaid obligation is not mistaken for a gift at a glance. Both tie with the base rule on
@@ -21580,6 +21588,12 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	.tab.stonetop-special-moves, .tab.preferences),
 .stonetop-layout-classic.pbta.sheet.actor.character .tab.notes .character-notes {
 	padding-top: 12px;
+}
+
+/* The appearance row under the portrait lines up with the Stats heading under it, which classic
+   pins above the tabs with no side gutter. */
+.stonetop-layout-classic.pbta.sheet.actor.character .stonetop-sheet-header > .stonetop-appearance-row {
+	padding-inline: 0;
 }
 
 /* The scroll seam already has a rule on it in classic: the tab strip's own 2px underline
@@ -31461,12 +31475,8 @@ details.stonetop-follower-details-fold.stonetop-crew-collapsible {
 	padding: 1px 8px;
 	text-box: none;
 }
-/* Its label is lowercase like the tags beside it, so it trims to its x-height as they do. */
-.stonetop-follower-tag.stonetop-exceptional-toggle > .stonetop-chip-text {
-	text-box: trim-both ex alphabetic;
-	padding-top: var(--st-trim-ex-top);
-	padding-bottom: var(--st-trim-ex-bottom);
-}
+/* Its label is lowercase like the tags beside it, so it trims to its x-height as they do: the
+   shared ex trim, beside the cap trim (search "trim-both ex alphabetic"). */
 .stonetop-exceptional-toggle:hover { opacity: 1; }
 .stonetop-follower-tag.stonetop-exceptional-toggle.is-selected {
 	opacity: 1;
@@ -33250,12 +33260,17 @@ li.question-bullet::before {
 }
 
 .stonetop-monster-header {
+	/* The same numbers as the NPC header's (--st-npc-portrait-size, --st-npc-name-min-size): the
+	   two headers are laid out alike and should read alike. */
+	--st-monster-portrait-size: 150px;
+	/* How far fitDisplayName may shrink a long name before it lets the header grow instead. */
+	--st-monster-name-min-size: var(--st-fs-name-floor);
 	margin-bottom: 12px;
 }
 
 .stonetop-monster-header .stonetop-portrait {
-	width: 150px;
-	height: 150px;
+	width: var(--st-monster-portrait-size);
+	height: var(--st-monster-portrait-size);
 }
 
 /* No avatar (locked, missing/broken image): name sits flush with the header edge. */
@@ -33263,29 +33278,36 @@ li.question-bullet::before {
 	padding-left: 0;
 }
 
-/* Two rows: the name shares the top row with the HP/Armor boxes (pinned right),
-   and the concept + traits sit on their own row below, spanning the full width so
-   they stretch underneath the stat boxes. */
+/* The HP/Armor boxes (pinned right) span both rows, so the concept + traits read straight
+   under the name, as on the NPC header. When the details spanned the full width they had to
+   start below the boxes, which stand taller than a one-line name, leaving a gap under it.
+   The trade: the details no longer run on underneath the boxes. */
 .stonetop-monster-header .sheet-header__fields {
 	display: grid;
 	/* Floor the name column so it can't collapse under the (fixed-width) stat
 	   boxes; when the window narrows the column holds this width instead of
 	   squeezing the name down to three lines. */
 	grid-template-columns: minmax(220px, 1fr) auto;
+	/* The first row is only as tall as the name; the second takes the rest of whatever height
+	   the boxes need, so the details start right under the name. */
+	grid-template-rows: auto 1fr;
 	grid-template-areas:
 		"name    stats"
-		"details details";
+		"details stats";
 	/* Top-align the name and the HP/Armor boxes so their top edges line up. */
 	align-items: start;
-	gap: 10px 10px;
+	/* 8px rows between edit mode's fields. Locked, see the row gap just below. */
+	gap: 8px 10px;
 }
 
 .stonetop-monster-namewrap {
 	grid-area: name;
 	min-width: 0;
-	/* Clip rather than overflow: when the row gets tight the name wraps/truncates
-	   inside its own column instead of sliding under the (fixed-width) stat boxes. */
-	overflow: hidden;
+	/* Clip sideways only: when the row gets tight the name stays in its own column instead of
+	   sliding under the (fixed-width) stat boxes. Not `hidden`: the locked name ends on its
+	   baseline (text-box trim, below), so its descenders hang out of this box and would be cut.
+	   As a grid item it is its own formatting context either way. (npc-name-fit.test.js) */
+	overflow: clip visible;
 }
 
 .stonetop-monster-header-details {
@@ -33295,10 +33317,37 @@ li.question-bullet::before {
 	flex-direction: column;
 	gap: 0px;
 }
+/* The organization/size/tags line sits on the portrait's bottom edge. The header stretches this
+   grid to the portrait's height (.stonetop-sheet-header is `align-items: stretch`) and the
+   details row is the `1fr` that takes the slack, so stretching the details over that row and
+   pushing the line to its foot lands it there. A description too long to fit simply grows the
+   header and the line follows it down. With no portrait there is nothing to line up with, and
+   it would land level with the foot of the HP/Armor boxes instead, so it stays under the
+   description. */
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .stonetop-monster-header-details {
+	align-self: stretch;
+}
+/* Locked, with the name and concept trimmed to their ink (further down), the row gap is the gap
+   seen between them, plus ~2px of the faces' own side bearings: ~16px, as on the NPC header. */
+.stonetop-monster-header:has(.stonetop-header-locked) .sheet-header__fields {
+	row-gap: 14px;
+}
+/* The height the name fit keeps to (fitDisplayName reads this min-height): the portrait's. The
+   header's stretch already makes the grid this tall; the fit needs it spelled out to measure
+   against. */
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .sheet-header__fields {
+	min-height: var(--st-monster-portrait-size);
+}
+.stonetop-monster-header:not(.stonetop-monster-header--no-portrait) .stonetop-monster-header-traits {
+	margin-top: auto;
+}
 
 .stonetop-monster-header .stonetop-name-field {
 	font-family: var(--font-avara);
 	font-weight: bold;
+	/* The fitted size, when the name needed one (fitDisplayName writes --st-monster-name-size on
+	   the header). `!important` to outrank the shared .stonetop-name-field rule, as on the NPC. */
+	font-size: var(--st-monster-name-size, var(--font-size-display)) !important;
 	/* The shared locked-name style centers the text in a tall 2em box; for the
 	   stat block we want it flush with the top of the avatar instead. */
 	min-height: 0;
@@ -33312,8 +33361,8 @@ li.question-bullet::before {
 	padding: 0 6px 2px;
 }
 
-/* Concept stretches the full width of its row (under the name and stat boxes);
-   the traits line sits just below it via the details-row gap. */
+/* Concept fills the name column under the name; the traits line sits just below it via the
+   details-row gap. */
 .stonetop-monster-subtitle {
 	width: 100%;
 }
@@ -33374,38 +33423,33 @@ li.question-bullet::before {
 	width: 92px;
 }
 
-/* Armor source, shown under the value as a parenthetical ("Armor 1 (reflexes)").
-   Shared by the NPC sheet's optional stat block. */
-.stonetop-monster-armor-source,
-.stonetop-npc-armor-source {
-	margin-top: 2px;
+/* Armor source, a parenthetical as in the book ("Armor 1 (reflexes)"), as a caption under the
+   row of boxes rather than a line inside Armor: inside, it made Armor taller and Hit Points
+   stretched to match with nothing in it. Centred under the pair.
+   `width: 0; min-width: 100%` keeps it out of the bar's width: a long source wraps within the
+   boxes' span instead of widening the bar and squeezing the name column. The input (edit mode)
+   and the play-mode line share every metric, so toggling the lock does not move the text.
+   tests/styles/vitals-armor-caption.test.js. */
+.sheet-attributes-top .stonetop-vitals-armor-caption {
+	box-sizing: border-box;
+	width: 0;
+	min-width: 100%;
+	margin: 3px 0 0;
 	font-size: var(--st-fs-floor-sm);
-	font-style: italic;
-	line-height: 1.1;
+	line-height: 1.2;
 	text-align: center;
 	color: var(--color-text-dark-secondary);
 }
-
-/* The edit-mode source field. Selector shape matters: the Armor cell's NUMERIC
-   input is skinned by `.sheet-attributes-top .cell--Number .stonetop-vital-inner >
-   input` below (a boxed #aaa field, centred, 1rem), and the source input is a
-   sibling under that same wrapper — so a plain `input.stonetop-*-armor-source`
-   rule LOSES the specificity fight (0,1,1 vs 0,3,1) and the quiet underline never
-   painted. The source wore the number box instead, at 1rem in a 92px cell, which
-   clipped anything longer than a word ("thick hide coat" → "thick hi"). Match the
-   number rule's shape so this wins, and keep the play-mode span's size/centring so
-   the line doesn't resize when the sheet is toggled out of edit mode. */
-.sheet-attributes-top .cell--Number .stonetop-vital-inner > input.stonetop-monster-armor-source,
-.sheet-attributes-top .cell--Number .stonetop-vital-inner > input.stonetop-npc-armor-source {
-	width: 100%;
-	padding: 0 2px;
+/* Edit mode: a quiet underline, not the number boxes' frame. */
+.sheet-attributes-top input.stonetop-vitals-armor-caption {
+	height: auto;
+	padding: 1px 2px;
 	border: none;
 	border-bottom: 1px solid rgb(var(--st-ink-rgb) / 0.25);
 	border-radius: 0;
 	background: transparent;
-	font-size: var(--st-fs-floor-sm);
-	font-style: normal;
-	text-align: center;
+	font-family: inherit;
+	color: var(--color-text-dark-primary);
 }
 
 /* Armor boosted by a move (e.g. "Withdraw into its shell (Armor 5)"): the value
@@ -33416,10 +33460,10 @@ li.question-bullet::before {
 	font-weight: 700;
 }
 
-.stonetop-monster-armor-boost-note {
+/* Names the caption's wrapper so it outranks the caption's own grey. */
+.sheet-attributes-top .stonetop-monster-armor-boost-note {
 	color: var(--st-on-dark-ok, #1f7a3d);
 	font-weight: 600;
-	font-style: normal;
 	cursor: help;
 }
 
@@ -33432,14 +33476,20 @@ li.question-bullet::before {
 	white-space: normal;
 	/* Wrap between words; only break inside a word if a single word can't fit. */
 	overflow-wrap: break-word;
-	/* Cap the name at two lines; anything longer is truncated with an ellipsis.
-	   This two-class selector outranks the shared .stonetop-header-locked
-	   `display: flex` on specificity, so the clamp wins without !important. */
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	overflow: hidden;
+	/* A plain block, outranking the shared .stonetop-header-locked `display: flex` on specificity.
+	   A long name is shrunk to fit (fitDisplayName), not clipped: this was a two-line clamp with
+	   an ellipsis, where the NPC header shrinks, and the two should behave alike. */
+	display: block;
+}
+
+/* Locked, the gap under the name is ink to ink, as on the NPC header: the name ends on its
+   baseline and the concept starts at its capitals, so the header's row gap is the gap seen.
+   Untrimmed, the display face's descent and the concept's leading made it ~31px. */
+.stonetop-monster-namewrap .stonetop-header-locked.stonetop-name-field {
+	text-box: trim-end text alphabetic;
+}
+.stonetop-monster-subtitle > .stonetop-monster-prose {
+	text-box: trim-start cap alphabetic;
 }
 
 .stonetop-monster-header-statbar {
@@ -35542,10 +35592,9 @@ th:has(> .stonetop-roll-table-btn) {
 }
 
 @media (max-width: 720px) {
-	.stonetop-monster-header .stonetop-portrait {
-		width: 120px;
-		height: 120px;
-	}
+	.stonetop-monster-header { --st-monster-portrait-size: 120px; }
+	/* Two classes: the 150px default is declared further down the file. */
+	.stonetop-sheet-header.stonetop-npc-header { --st-npc-portrait-size: 120px; }
 
 	.stonetop-monster-statbar .cell--attributes-top,
 	.stonetop-npc-statbar .cell--attributes-top {
@@ -36742,6 +36791,38 @@ th:has(> .stonetop-roll-table-btn) {
 	margin: 0;
 	line-height: 1.5;
 	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
+}
+
+/* Consecutive paragraphs, and a paragraph and its list, need air: with margin:0 they
+   ran together into one block of text. */
+.stonetop-welcome-section p:not([class]) + p:not([class]),
+.stonetop-welcome-section p:not([class]) + .stonetop-welcome-points {
+	margin-top: 8px;
+}
+
+/* A panel's "what you can do here" list: short spiral-bulleted lines in place of a
+   paragraph per option (tests/styles/spiral-bullets.test.js). */
+ul.stonetop-welcome-points {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	font-size: calc(0.875rem * var(--stonetop-font-scale, 1));
+	line-height: 1.5;
+}
+ul.stonetop-welcome-points li {
+	position: relative;
+	margin: 4px 0 0;
+	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
+}
+ul.stonetop-welcome-points li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.55;
 }
 
 /* A paragraph that follows an action button (e.g. step 6's "Resist the urge…"
@@ -40181,11 +40262,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 
 /* Pin each footer row to the bottom of its (filling) flex-column wrapper. */
-.stonetop-requisition .stonetop-requisition-actions,
 .stonetop-arcana-inspire-dialog .stonetop-inspire-footer,
 .stonetop-charintro-dialog .stonetop-charintro-actions,
 .stonetop-possession-choices-dialog .stonetop-pc-footer,
-.stonetop-special-item-picker .stonetop-special-picker-actions,
 .stonetop-add-member-dialog .asm-footer,
 .stonetop-weather-dialog .stonetop-weather-roll-wrap {
 	margin-top: auto;
@@ -43926,7 +44005,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* — Header — */
 .stonetop-npc-header {
 	/* Also the floor for the name/traits column beside it — see .stonetop-npc-header-text. */
-	--st-npc-portrait-size: 120px;
+	--st-npc-portrait-size: 150px;
 	/* How small the display name may be shrunk before it is left to overflow instead. The name is
 	   set at --font-size-display (42px), and the column it sits in is only about 234px wide at
 	   the sheet's default width, so anything past roughly ten characters wraps — and a wrapped
@@ -43936,12 +44015,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	   most long names keep most of their size (a two-line name lands around 37px rather than at
 	   this floor).
 
-	   28px is where a two-line name plus BOTH the pronouns and traits rows still comes to the
-	   120px the column stands at. Below that the rows would be riding on the name rather than on
-	   the portrait's edge, which is the thing being preserved; past it — a name long enough to
-	   need three lines even at this size — the name stops shrinking and the header grows, on the
-	   grounds that a name is worth more than the alignment. */
-	--st-npc-name-min-size: 28px;
+	   28px is where a two-line name plus BOTH the pronouns and traits rows still came to the
+	   column's height when the portrait was 120px (150px now, as on the monster header). Below
+	   that the rows would be riding on the name rather than on the portrait's edge, which is the
+	   thing being preserved; past it — a name long enough to need three lines even at this
+	   size — the name stops shrinking and the header grows, on the grounds that a name is worth
+	   more than the alignment. --st-fs-name-floor holds it, for all three headers. */
+	--st-npc-name-min-size: var(--st-fs-name-floor);
 	margin-bottom: 12px;
 }
 /* SQUARE, matching the character sheet's own avatar and the follower card. This was a 3/4 box
@@ -44022,19 +44102,20 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	min-width: 200px;
 	display: flex;
 	flex-direction: column;
-	/* Pronouns and traits sit on the column's bottom edge, level with the bottom of the portrait
-	   beside them.
-	   This pin only holds while the text fits the column: the column GROWS past its min-height
-	   when it has to, and once it does there is no slack left to distribute, so the pair lands
-	   wherever the name leaves it — which used to be 35.7px below the portrait once a long name
-	   wrapped. Keeping it inside that height is the name fit's job, not this rule's: fitDisplayName
-	   shrinks the name until this column stops overflowing (see --st-npc-name-min-size). */
-	justify-content: space-between;
+	/* Pronouns and traits read straight under the name, not pinned to the column's foot: pinned,
+	   a short name left them stranded at the bottom of an empty header.
+	   The column still GROWS past its min-height when the text needs it, which pushes the header
+	   (and the body under it) down past the portrait. Keeping it inside that height is the name
+	   fit's job: fitDisplayName shrinks the name until this column stops overflowing (see
+	   --st-npc-name-min-size). */
+	justify-content: flex-start;
 	gap: 8px;
 }
 .stonetop-npc-namewrap {
 	min-width: 0;
-	overflow: hidden;
+	/* Sideways only, as on the monster header: the locked name ends on its baseline, so a
+	   vertical clip would cut its descenders. (npc-name-fit.test.js) */
+	overflow: clip visible;
 }
 .stonetop-npc-header-details {
 	min-width: 0;
@@ -44042,10 +44123,22 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex-direction: column;
 	gap: 2px;
 }
+/* With two lines under the name (edit mode's pronouns, then description), the last one sits on
+   the portrait's bottom edge, as on the monster header; a lone description stays under the name
+   (crew chips are pinned even alone, below). The
+   column is floored to the portrait's height, so the details take the slack below the name and
+   the last line is pushed to its foot. Text too tall to fit grows the column and the line
+   follows it down. No portrait, nothing to line up with. */
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details:has(> :nth-child(2)) {
+	flex: 1 1 auto;
+}
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details > :nth-child(2):last-child {
+	margin-top: auto;
+}
 /* Shrinkable, and its cells wrap when it shrinks, so a narrow window stacks Armor UNDER Hit
-   Points instead of cutting it off at the window edge. The header wants portrait (120) + gap +
+   Points instead of cutting it off at the window edge. The header wants portrait (150) + gap +
    name column (200 floor) + gap + both cells side by side (132 + 6 + 92 = 230), which is about
-   570px of content — more than the sheet's own 520px minimum, so at the narrow end the last
+   600px of content — more than the sheet's own 520px minimum, so at the narrow end the last
    thing in the row was simply clipped by .window-content's `overflow-x: hidden`.
 
    `flex: 0 0 auto` here meant it could not give any of that back. Only the basis changes: NO
@@ -44097,6 +44190,35 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	font-size: calc(0.9rem * var(--stonetop-font-scale, 1));
 	font-weight: normal;
 	color: var(--color-text-dark-secondary);
+	/* Runs on after the name; wraps as a unit, never as "he/" + "him". */
+	white-space: nowrap;
+}
+/* The locked name is a plain block, not the shared header flex box, so the pronouns after it are
+   inline text on the name's baseline. As a flex box each span became its own item, and a wrapped
+   name put the pronouns in a column beside it. */
+.stonetop-npc-header .stonetop-header-locked.stonetop-name-field {
+	display: block;
+	/* Ends on the name's baseline. The display face's line box hangs ~15px of descent and leading
+	   below it, which read as a gulf above the description. */
+	text-box: trim-end text alphabetic;
+}
+/* Locked, the gap under the name is ink to ink: the name ends on its baseline (above) and the
+   description starts at its capitals, so this is the gap seen, plus ~1px of the faces' own side
+   bearings: ~16px, matched by the monster header's row gap. Edit mode keeps the 8px between its
+   input boxes. */
+.stonetop-npc-header-text:has(.stonetop-header-locked) {
+	gap: 15px;
+}
+.stonetop-npc-header-details > .stonetop-npc-traits-display:first-child {
+	text-box: trim-start cap alphabetic;
+}
+/* Crew chips are the NPC's run of pills, the monster header's organization/size/tags line: like
+   that line they sit on the portrait's bottom edge, even as the only line under the name. */
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details:has(> .stonetop-npc-crew-tags) {
+	flex: 1 1 auto;
+}
+.stonetop-npc-header:not(.stonetop-npc-header--no-portrait) .stonetop-npc-header-details > .stonetop-npc-crew-tags {
+	margin-top: auto;
 }
 
 /* ── NPC lifecycle status + "Following" ──────────────────────────────────────
@@ -44217,16 +44339,17 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* A follower's Loyalty and Readiness beside their leader, read off the card, then the Order window. */
 .stonetop-npc-follower-stat { color: var(--st-text-muted); }
 /* A crew member's chips under their name, standing in for the traits line (the crew card's own
-   .stonetop-follower-tags row and chips); the line it replaces sat 2px under the pronouns. */
+   .stonetop-follower-tags row and chips); 2px under the line above, the gap the details column
+   keeps between its lines. */
 .stonetop-npc-crew-tags { margin-top: 2px; }
 /* "(the crew's)" after an instinct a crew member takes from their crew: muted, never smaller
    (the type floor, tests/styles/font-floor.test.js). */
 .stonetop-npc-crew-note { color: var(--color-text-dark-secondary); }
 .stonetop-npc-following-list .stonetop-npc-order { padding: 0 8px; line-height: 1.6; }
-/* Pronouns / traits inputs. Each is sized to match the span it replaces in play
-   mode (.stonetop-npc-pronouns-display / .stonetop-npc-traits-display) so toggling
-   edit mode doesn't resize the line — pronouns used to shrink from 0.9rem to
-   0.75rem on the way in, which shifted everything below it. */
+/* Pronouns / traits inputs, set at the size of the text they edit (.stonetop-npc-pronouns-display
+   after the name, .stonetop-npc-traits-display under it), so what is typed reads at the size it
+   will show. Play mode puts the pronouns on the name's line, so edit mode's pronouns line is its
+   own and toggling does move the lines below it. */
 .stonetop-npc-pronouns,
 .stonetop-npc-traits {
 	width: 100%;
@@ -48267,6 +48390,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 }
 .stonetop .stonetop-book-cite:focus-visible,
 .stonetop .stonetop-text-link:focus-visible,
+.stonetop .stonetop-wound-open:focus-visible,
 .stonetop-fight-tracker .stonetop-book-cite:focus-visible,
 :is(.application, .window-app, .chat-message) .stonetop-book-cite:focus-visible {
 	outline: 2px solid var(--st-btn-primary-border);
@@ -51722,10 +51846,378 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	padding: 0;
 }
 
+/* ── Map tools: the window's footer, for a board on a Scene ──────────────────────────────────────────
+   templates/dialogs/scene-tools.hbs, module/scene/SceneToolsWindow.js. A narrow window that stands beside
+   the canvas, so the footer's one long row is stacked here: the dials one to a line with their names
+   spelled out, then the tools that change the board. Every button in it is one of the footer's
+   (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`, `.stonetop-relmap-add`, `.stonetop-relmap-history`),
+   with the geometry and centring measured there; what is set here is only where they stand. The window
+   wears the map window's classes, so its content well has no padding of core's either
+   (`.stonetop.stonetop-relmap-app .window-content`): the 12px all round is this. */
+.stonetop-relmap-scene-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 1.1em;
+	padding: 12px;
+}
+.stonetop-relmap-scene-tools-part {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+}
+/* WHAT EACH HALF IS, as a heading that reads as one: in grey at the small size it was lost among the
+   dials' own names, which are full-strength. */
+.stonetop-relmap-scene-tools-head {
+	margin: 0 0 0.15em;
+	font-size: var(--st-fs-lg);
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--st-text-body);
+}
+/* ONE DIAL TO A LINE: its name on the left, the footer's dial on the right, every dial's right-hand
+   edge on one line down the window. */
+.stonetop-relmap-scene-tools-dialrow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.6em;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+/* THE NAME TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: the row centres a
+   line box, and a line box's half-leading is floored to whole pixels, which leaves the words high. A grid
+   item, so a block, which a trim needs. */
+.stonetop-relmap-scene-tools-name {
+	color: var(--st-text-body);
+	line-height: 1.35;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
+}
+/* The footer's rule after the Names dial, lying down. A div and not an `hr`, which core paints as a
+   gradient of its own. */
+.stonetop-relmap-scene-tools-rule {
+	height: 1px;
+	margin: 0.15em 0;
+	background: var(--st-card-rule);
+}
+/* THE CAPTIONS BOX AT ITS OWN WIDTH: stretched across the column, its words drifted to the middle of a
+   row as wide as the window, away from the box they belong to. */
+.stonetop-relmap-scene-tools-part > .stonetop-relmap-foot-check {
+	align-self: flex-start;
+	color: var(--st-text-body);
+}
+/* A ROW OF TOOLS, spaced by `gap` alone: core's margin under a button is taken off, so what parts them
+   is the one gap and not that plus a margin. */
+.stonetop-relmap-scene-tools-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35em;
+}
+.stonetop-relmap-scene-tools-row > button,
+.stonetop-relmap-scene-tools-foot .stonetop-relmap-history > button,
+.stonetop-relmap-scene-tools-foot > button {
+	flex: none;
+	margin: 0;
+}
+/* THE THREE PICKS IN EVEN COLUMNS, AND ARRANGE ACROSS THE WINDOW UNDER THEM: at their own widths they
+   made a ragged row that wrapped differently at every font size. `1fr` is `minmax(auto, 1fr)`, so a
+   column still never gets narrower than its words. Each button fills its column with its icon and
+   words centred in it; it stays the inline-grid `.stonetop-relmap-tool` is, whose trimmed label it centres. */
+.stonetop-relmap-scene-tools-row--picks,
+.stonetop-relmap-scene-tools-row--arrange {
+	display: grid;
+	gap: 0.4em;
+}
+.stonetop-relmap-scene-tools-row--picks {
+	grid-template-columns: repeat(3, 1fr);
+}
+/* Arrange alone across the window, or Arrange and Grow Scene to fit side by side in even halves. */
+.stonetop-relmap-scene-tools-row--arrange {
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+}
+.stonetop-relmap-scene-tools-row--picks > button,
+.stonetop-relmap-scene-tools-row--arrange > button {
+	width: 100%;
+	justify-content: center;
+	padding-inline: 0.5em;
+}
+.stonetop-relmap-scene-tools-note {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-muted);
+}
+/* THE FOOT: Undo and Redo at the left, Add someone pushed to the right. */
+.stonetop-relmap-scene-tools-foot {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	padding-top: 0.9em;
+	border-top: 1px solid var(--st-card-rule);
+}
+.stonetop-relmap-scene-tools-foot > .stonetop-relmap-add {
+	margin-inline-start: auto;
+}
+
+/* THE MAP'S TOOL HINTS READ FROM THE LEFT. Core sets the text of a tooltip opening to the RIGHT of
+   its button flush right (`TooltipManager#_setAnchor`, class `text-right`), which is fine for one word.
+   The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. Only
+   while the map's controls are up (`stonetopRelmap`, module/scene/RelmapCanvasLayer.js) and a button on
+   the tools bar is pointed at or focused, so every other tooltip stays as core sets it. */
+body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-pressed="true"]):has(#scene-controls-tools button:is(:hover, :focus-visible))
+	#tooltip.text-right {
+	text-align: left;
+}
+
+/* ── Cropping a picture of the map ──────────────────────────────────────────────────────────────
+   module/dialogs/picture-crop.js. The PNG shown shrunk to fit, with a box over it: outside the box is
+   dimmed (the box's own shadow, clipped by the stage), and its edges and corners carry handles.
+
+   ⚠ THE BOX'S LINE AND HANDLES ARE LITERAL WHITE AND BLACK, ON PURPOSE. They are drawn over the
+   picture, not over the page, and the picture's ground is whichever palette it was taken in: a token
+   that turned with the page would vanish into a picture taken in the other one. White on a dark rim
+   shows on both. (STYLEGUIDE.md, Known gaps.) */
+.stonetop-relmap-crop {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.stonetop-relmap-crop-hint {
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+}
+
+.stonetop-relmap-crop-stage {
+	position: relative;
+	align-self: center;
+	overflow: hidden;
+	outline: 1px solid var(--st-card-rule);
+	touch-action: none;
+	user-select: none;
+}
+
+.stonetop-relmap-crop-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border: 0;
+	pointer-events: none;
+}
+
+/* The white line, a dark one outside it so it shows on a white picture too, then the dim to the
+   stage's edges. Shadows and not a border, so a handle at 0% or 100% sits on the line itself. */
+.stonetop-relmap-crop-box {
+	position: absolute;
+	cursor: move;
+	box-shadow: 0 0 0 1px #fff, 0 0 0 2px rgb(0 0 0 / 0.6), 0 0 0 100vmax rgb(0 0 0 / 0.5);
+}
+
+.stonetop-relmap-crop-box:focus-visible {
+	outline: 2px solid var(--st-btn-primary-border);
+	outline-offset: 3px;
+}
+
+.stonetop-relmap-crop-handle {
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
+	box-sizing: border-box;
+	background: #fff;
+	border: 1px solid rgb(0 0 0 / 0.7);
+	border-radius: var(--st-radius-sm);
+}
+
+/* A larger target than the square drawn, for a finger. */
+.stonetop-relmap-crop-handle::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+.stonetop-relmap-crop-handle:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--st-btn-primary-border);
+}
+
+.stonetop-relmap-crop-handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.stonetop-relmap-crop-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.stonetop-relmap-crop-handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.stonetop-relmap-crop-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.stonetop-relmap-crop-handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.stonetop-relmap-crop-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.stonetop-relmap-crop-handle--w { left: 0; top: 50%; cursor: ew-resize; }
+.stonetop-relmap-crop-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+
+.stonetop-relmap-crop-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.stonetop-relmap-crop-size {
+	font-size: var(--st-fs-sm);
+	color: var(--st-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+/* WHOLE PICTURE wears the dialog's own button skin (every button in a Stonetop dialog's body is the
+   slate press, `.stonetop-themed .window-content button`); here it is only kept to its words' width. */
+.stonetop-relmap-crop-whole {
+	flex: none;
+	width: auto;
+	margin: 0;
+}
+
+/* ── The map's bars over a Scene's canvas ────────────────────────────────────────────────────────
+   module/scene/scene-bars.js lifts the window's line, group and label bars (and Arrange's) out of a
+   render of the window's own template and stands them over the canvas, in a layer of their own: just
+   over the canvas and under core's interface, as core's token HUD is, so the controls, the sidebar and
+   every window stay on top of them. The layer wears the window's classes (`.stonetop`,
+   `.stonetop-relmap-app`), so every token and rule that dresses the window's bars reaches these.
+
+   ⚠ THE LAYER TAKES NO PRESSES, ONLY ITS BARS DO. It covers the whole screen, and a press anywhere
+   else on it belongs to the canvas underneath: the board, the tokens, the ruler.
+
+   Its type is the window's content's, the reader's Sheet Text Size included (`.stonetop .window-content`).
+
+   The bars stand in a room of their own (`.stonetop-relmap-scene-room`), the part of the screen core's
+   interface leaves clear (`clearArea`): they are placed in its pixels (`canvasSurface`), and a bar near
+   an edge is kept inside it, as it is kept inside the window's board, so none ends up under the hotbar
+   or the sidebar. Not the window's viewport class, whose page ground, clipping and grab cursor are
+   nothing wanted here. Between the two, the window's root (`.stonetop-relmap`), so the rules scoped to
+   it reach these bars too (tests/styles/relationship-map-scene-bars.test.js). */
+.stonetop-relmap-scene-bars {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	pointer-events: none;
+	color: var(--st-text-body);
+	font-size: calc(var(--font-size-14) * var(--stonetop-font-scale, 1));
+}
+/* A block, not the window's grid of strip, board and footer: the room is all it holds. */
+.stonetop-relmap-scene-bars > .stonetop-relmap {
+	display: block;
+	height: 100%;
+}
+/* Laid over the part of the screen core's interface leaves clear, by `SceneBars#fit`; the whole screen
+   until it has measured. */
+.stonetop-relmap-scene-room {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}
+.stonetop-relmap-scene-bars :is(.stonetop-relmap-tiebar, .stonetop-relmap-groupbar, .stonetop-relmap-personbar, .stonetop-relmap-forcebar) {
+	pointer-events: auto;
+}
+
+/* ⚠ CORE'S BUTTON HEIGHT IS OFF EVERY BUTTON HERE. Outside a window core's bare `button` rule pins
+   `height` and `min-height` to its own fixed size (28px), which in a window its compatibility layer
+   lets go: Put back and Keep, and a board's tab, were too short for their padded, trimmed words and read
+   1.5px and 1.8px low (measured at 1x, 1.25x and 1.5x), and a control sized under it (a dial's 1.35em
+   arrows, the 26px squares) is held up to it by the `min-height`. Let go here too, so each sizes as it
+   does in the window. At a bare
+   button's weight (`:where`), so every control of the bars that names a height of its own keeps it;
+   core's rule is layered and loses to it anyway. */
+:where(.stonetop-relmap-scene-bars) button {
+	height: auto;
+	min-height: 0;
+}
+
+/* WHICH BOARD OF THE MAP THIS SCENE SHOWS, and the others a press away (`SceneBars#paintBoards`): the
+   window's own tabs, floated over the top of the canvas on the bars' panel, while the map's tools are
+   picked. The current one is marked as the window marks it; every other one goes to its board's Scene. */
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 16px);
+	padding: 0 0.45em;
+	pointer-events: auto;
+}
+
+/* ⚠ A TAB'S WORDS CENTRED ON THEIR CAPITALS. Its name (a span, unlike the window's) is trimmed to its
+   capitals, with the trim given back as padding, as the window's tool labels are
+   (`.stonetop-relmap-tool > span`). */
+.stonetop-relmap-scene-boards .stonetop-relmap-page > span {
+	display: block;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
+}
+
+/* A MAP POPPED OUT INTO A BROWSER WINDOW OF ITS OWN (v14; module/utils/detached-window.js) fills that
+   window, whatever size the reader drags it to. Core's inline left, top, width and height are left in
+   place, so the map goes back to where it was when it is re-attached, and are overruled here while it
+   is out: that is what the `!important`s beat, inline styles core writes on every move. No frame,
+   rounding or shadow: the browser window is the frame.
+   ⚠ AND BENEATH EVERYTHING ELSE IN IT. The z-index it brought from the main window, or the next one core
+   gives it, would put a board the size of the window over the sheets and questions it opens there,
+   with nothing of theirs left showing to bring them back. Core keeps a detached window's own primary
+   at the back the same way (DetachableWindow#bringToTop, module/utils/detached-window.js). */
+.stonetop-relmap-app.stonetop-detached-primary {
+	position: fixed;
+	z-index: 0 !important;
+	inset: 0 !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: none;
+	max-height: none;
+	transform: none !important;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* Core's drag and resize listen to the MAIN window, so neither works in a detached one: the title bar
+   is not offered as a handle there, and the resize corner is not drawn. The browser window resizes
+   instead. A dialog put into that window (`.stonetop-detached-guest`) is centred and stays where it is put. */
+:is(.stonetop-detached-primary, .stonetop-detached-guest) .window-header {
+	cursor: default;
+}
+
+:is(.stonetop-detached-primary, .stonetop-detached-guest) .window-resizable-handle {
+	display: none;
+}
+
 /* The "Relationship Map" button at the top of the Journal tab (hooks/journal-directory-maps.js): a
    row of its own under core's create buttons, which core already lays out and paints. */
 .stonetop-relmap-directory-actions {
 	margin-top: 0.25rem;
+}
+
+/* THE MAP'S OWN PICTURE, the Relationship Map macro's (as the hotbar shows it), worn by the map's
+   button on the Scene controls and by the Journal sidebar's "Relationship Map" button in place of a
+   Font Awesome glyph. Painted in the button's own colour (`currentColor`), so it changes on hover and
+   when pressed as core's icons do. On the element the class is on: the Scene control's button itself
+   (core writes `icon` onto it as classes), the sidebar button's empty `<i>`. `flex: none`: core pads
+   every button 0.5rem a side, which leaves 14px inside a 32px one, and a box allowed to shrink was
+   squeezed to that whatever width it was given; kept whole, a box wider than that reaches evenly into
+   the padding on both sides, the buttons being flex boxes centred both ways. Beside words, as tall as
+   their font is (1.5em wide). The picture is cropped to its drawing (assets/icons/ATTRIBUTION.md). */
+.stonetop-relmap-map-icon::before {
+	content: "";
+	display: block;
+	flex: none;
+	width: 1.5em;
+	aspect-ratio: 3 / 2;
+	background-color: currentColor;
+	-webkit-mask: url("/systems/stonetop-pwd/assets/icons/relationship-map.svg") center / contain no-repeat;
+	mask: url("/systems/stonetop-pwd/assets/icons/relationship-map.svg") center / contain no-repeat;
+}
+/* On the Scene controls, as wide as the button allows with 2px clear of its border on each side (26px
+   in core's 32px button): the picture is wide and thin-lined, and at a glyph's 1.25em it looked half
+   the size of its neighbours. */
+#scene-controls .stonetop-relmap-map-icon::before {
+	width: calc(var(--control-size) - 2 * 1px - 2 * 2px);
 }
 
 .stonetop-relmap {
@@ -52555,6 +53047,16 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 	line-height: 1.35;
 	text-align: center;
 	transition: background var(--st-duration-sm) ease, border-color var(--st-duration-sm) ease;
+	/* ⚠ TRIMMED TO ITS CAPITALS (its figures are capital height), with the trim pair putting the height
+	   back, as the dial's word (`.stonetop-relmap-forcebar-name`) is: the same height as before, with the
+	   number on its middle. As core's flex button it centred its line box instead, and read up to 1.45px
+	   high (0.8px in a window), up to 1.6px above "Pull" beside it, measured at 1x, 1.25x and 1.5x in the
+	   footer, Map tools and a Scene's Arrange bar. Trimming only reaches a block, so it is an inline-block
+	   (a block, as a flex item), never a flex box. */
+	display: inline-block;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
 }
 
 /* Later than the base rule. Only where there is somewhere to go back to: at the base this is a
@@ -52914,9 +53416,10 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 	/* The halo is painted outside the glyphs, and a caption may sit right on the edge of the
 	   board. */
 	overflow: visible;
-	/* ⚠ NO `z-index` HERE: the people paint OVER the captions. A face, its name, its label and its
-	   chips stay readable when a caption runs past them (user, 2026-11-08, undoing 11-07's
-	   captions-over-everything). */
+	/* ⚠ NO `z-index` HERE: the people paint OVER the captions at rest. A face, its name, its label
+	   and its chips stay readable when a caption runs past them (user, 2026-11-08, undoing 11-07's
+	   captions-over-everything). THE LIT COPIES ARE THE ONE EXCEPTION, raised below: the captions of
+	   the face the reader is resting on go over everything while it is hovered (user, 2026-12-21). */
 }
 
 /* ⚠ NO `will-change` HERE, AND THAT IS A FINDING RATHER THAN AN OMISSION. Giving this layer a
@@ -52966,6 +53469,13 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 .stonetop-relmap.captions-tiny .stonetop-relmap-label.is-picked .stonetop-relmap-label-text {
 	font-size: var(--relmap-say-px, 16px);
 }
+
+/* THE LIT CAPTIONS OVER EVERY OTHER WORD ON THE BOARD. Last in the markup is not enough on its own:
+   a group's name is raised (`z-index: 1`, `.stonetop-relmap-group-name`), and it covered the very
+   words the reader rested on a face to read. 2, and later in the markup than the people, so over a
+   selected face (2) too; under the grips (3), a face being aimed at (3) or carried (4), the pop-out
+   tile (4) and the bars (5). */
+.stonetop-relmap-labels-lit { z-index: 2; }
 
 /* The copies `_lightPerson` puts down: nothing at rest, one person's captions while the pointer is
    on them. NOT given a texture of its own — it is rebuilt from scratch every time the lit person
@@ -53159,6 +53669,9 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 }
 
 .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: inline; }
+/* None while Arrange runs: a resize there would be worked out on this reader's layout alone and written
+   for everybody (RelationshipMapWindow.js `_paintTools`). */
+.stonetop-relmap.is-forced .stonetop-relmap-gripset.is-picked .stonetop-relmap-group-grip { display: none; }
 .stonetop-relmap-group-grip.is-nw,
 .stonetop-relmap-group-grip.is-se { cursor: nwse-resize; }
 .stonetop-relmap-group-grip.is-ne,
@@ -53603,12 +54116,17 @@ button.stonetop-relmap-chip:focus-visible,
 	gap: 4px;
 }
 
-.stonetop-relmap-chipform-name {
+/* The chip's name, and under the grid its image's path (`.stonetop-relmap-chipform-path`): two boxes
+   as tall as the bar's other controls, in its type. */
+.stonetop-relmap-chipform-name,
+.stonetop-relmap-chipform-path {
 	flex: 1 1 auto;
-	min-width: 8em;
 	height: var(--relmap-bar-control);
 	margin: 0;
 	font-size: var(--relmap-bar-font);
+}
+.stonetop-relmap-chipform-name {
+	min-width: 8em;
 }
 
 .stonetop-relmap-chipform-btn {
@@ -53671,6 +54189,42 @@ button.stonetop-relmap-chip:focus-visible,
 	align-items: center;
 	min-width: 0;
 }
+
+/* AN ICON OF THE TABLE'S OWN, as a path, under the grid, with the file browser's button beside it. Sized
+   with the name box above; a path it cannot load is marked by the shared `[aria-invalid]` rule. */
+.stonetop-relmap-chipform-path {
+	min-width: 0;
+}
+
+/* A CHIP'S OWN IMAGE (a clan's sigil), as a silhouette in the chip's colour: the image is the MASK and
+   the colour is what shows through it, so it reads as the glyphs do in every ink and on both themes.
+   The address is on the element's own style (utils/relmap-chip-pill.js says why).
+
+   ⚠ CENTRED ON THE CAPITALS AND TAKING NO HEIGHT IN THE LINE. Its margins pull its margin box down to
+   a line through its middle, and `vertical-align` lifts that line half a cap height off the baseline:
+   so its middle is the middle of the capitals beside it, and the line box (which the pill's trim cuts
+   to the capitals) is exactly what it would be without it. The same in the Add chip menu. */
+.stonetop-relmap-chip-img {
+	--relmap-chip-img-size: round(1em, 1px);
+	display: inline-block;
+	width: var(--relmap-chip-img-size);
+	height: var(--relmap-chip-img-size);
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+	background-color: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+.stonetop-relmap-chip > .stonetop-relmap-chip-img,
+.stonetop-suggestion-menu-icon > .stonetop-relmap-chip-img {
+	margin-block: calc(var(--relmap-chip-img-size) / -2);
+	vertical-align: 0.5cap;
+}
+
 
 /* THE "DRAW LINES" TOOL IS ARMED: every face draws a line rather than moving, so it stops looking
    like something to grab. */
@@ -54118,6 +54672,21 @@ button.stonetop-relmap-subtitle:focus-visible {
 	font-size: round(1em, 1px);
 }
 
+/* ⚠ IN FORCED COLOURS (Windows High Contrast) EVERY BACKGROUND IS REPAINTED IN THE SYSTEM'S `Canvas`,
+   and the silhouette is nothing but a background seen through its mask: it would sink into the pill
+   it sits on. Let off the forcing, it is filled with `CanvasText`, the colour the pill's words are
+   forced to. ⚠ NOT `currentColor`: with the forcing let off, the colour it inherits is the theme's
+   own, unforced (measured in Chromium: the dark theme's pale grey, on the white `Canvas` of a light
+   high-contrast theme). Said again under the ink rule's selector (`.stonetop-relmap-chip > i`) to outrank it.
+   Its size and place are not touched. */
+@media (forced-colors: active) {
+	.stonetop-relmap-chip-img,
+	.stonetop-relmap-chip > .stonetop-relmap-chip-img {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+}
+
 /* Cut with an ellipsis rather than spilling past its row; the face's tooltip has the whole name. The padding
    and the margin that takes it back keep the clip off the capitals the trim (below) sits on. */
 .stonetop-relmap-chip-text {
@@ -54316,6 +54885,56 @@ button.stonetop-relmap-subtitle:focus-visible {
 	padding: 0.35em 0.9em;
 }
 
+/* ARRANGE'S BAR: the Pull dial, Put back and Keep, up while Arrange is on.
+
+   DRESSED AS THE OTHER BARS ARE (panel, rule, radius, shadow), and unlike them it is not placed by
+   script: it belongs to no one thing on the board, so it stands in the view's top-right corner, over
+   paper the reader rarely needs while the web moves, and clear of the zoom the board does underneath.
+
+   THE DIAL AND THE TWO BUTTONS ARE THE FOOTER'S OWN (`.stonetop-relmap-heft-*`, `.stonetop-relmap-tool`,
+   `.stonetop-relmap-add`), so they are the same size, the same weight and centred by the same measured
+   rules as the ones the reader has already met down there. Spaced with `gap` and nothing else. */
+.stonetop-relmap-forcebar {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.4em;
+	max-width: calc(100% - 16px);
+	padding: 0.3em 0.45em;
+}
+
+/* ⚠ CORE'S BUTTON MARGIN OFF the bar's own entries (`body.game .app button`, `margin: 0 1px`): the
+   bar spaces them with its `gap`, and a pixel more beside each button is spacing it knows nothing of. */
+.stonetop-relmap-forcebar > button { margin: 0; }
+
+/* ⚠ THE DIAL AS TALL AS PUT BACK AND KEEP. Left to its contents the dial's box is the 1.35em of its
+   arrows, a step shorter than the two buttons beside it, and the three read as things of different
+   kinds. Stretched to the row's height instead -- which is the buttons' height, the tallest thing on
+   it -- and the dial's own `align-items: center` keeps the magnet, word, arrows and number on the
+   same centre line as before. */
+.stonetop-relmap-forcebar-pull { align-self: stretch; }
+
+/* The dial's own word, which the footer's dials do without: those are several of a kind on a line, and
+   this is one dial alone on a bar, where a magnet by itself would not say what it pulls.
+
+   ⚠ TRIMMED TO ITS CAPITALS, for the reason `.stonetop-relmap-tool > span` is: a flex row centres a
+   line box, and Signika's sits high in it. The span is a flex ITEM here, and a block inside, never a
+   flex box of its own. */
+.stonetop-relmap-forcebar-name {
+	margin-inline-end: 0.15em;
+	color: var(--st-text-secondary);
+	line-height: 1.35;
+	white-space: nowrap;
+	text-box: trim-both cap alphabetic;
+	padding-top: var(--st-trim-top);
+	padding-bottom: var(--st-trim-bottom);
+}
+
 /* ── The tie bar ───────────────────────────────────────────────────────────────
    THE LINE THE READER HAS HOLD OF, and the four things they change about it while they are talking:
    what it says, what colour it is, which way it is read, and whether its stroke is broken.
@@ -54351,6 +54970,15 @@ button.stonetop-relmap-subtitle:focus-visible {
 	gap: 0.3em;
 	max-width: calc(100% - 12px);
 	padding: 0.3em 0.45em;
+}
+
+/* THE BARS' PANEL, worn by everything floated over the board: the three bars, Arrange's bar, and a
+   Scene's row of boards. One rule, so a change to the panel cannot leave one of them in the old dress. */
+.stonetop-relmap-tiebar,
+.stonetop-relmap-groupbar,
+.stonetop-relmap-personbar,
+.stonetop-relmap-forcebar,
+.stonetop-relmap-scene-bars .stonetop-relmap-scene-boards {
 	border: 1px solid var(--st-card-rule);
 	border-radius: var(--st-radius-lg);
 	background: var(--stonetop-bg);
@@ -54503,6 +55131,7 @@ button.stonetop-relmap-subtitle:focus-visible {
 
    ⚠ `.stonetop-relmap-tiebar-btn` IS DELIBERATELY NOT IN THIS LIST, though it heads the two lists
    above: a tool on the bar is taken away when it cannot be used, never greyed. */
+.stonetop-relmap-tiebar-words:disabled,
 .stonetop-relmap-tiebar-inkopen:disabled,
 .stonetop-relmap-tiebar-dashopen:disabled,
 .stonetop-relmap-tiebar-sizeopen:disabled,
@@ -55743,6 +56372,10 @@ button.stonetop-relmap-subtitle:focus-visible {
 }
 
 .stonetop-person-picker-foot { flex: 0 0 auto; }
+
+/* "New person" in the relationship map's chooser: pushed to the start of a row that otherwise sits at
+   its end, so it is held apart from the confirm and Cancel it is not one of. */
+.stonetop-person-picker-foot .stonetop-person-picker-aside { margin-inline-end: auto; }
 
 /* The two buttons' words, trimmed to their capitals like a chip's. Untrimmed, flex centred their
    line box, and Signika's line box does not centre on its capitals: both read 1px high at every UI

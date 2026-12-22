@@ -13,6 +13,9 @@
  * Extracted from CharacterOnboardingDialog's behavior so other sheet-spawned
  * dialogs (LevelUpDialog, DeathsDoorDialog, etc.) can share it.
  */
+
+import { elementOf } from "./detached-window.js";
+
 export class FrontOnOpen {
 	/** @param {Application} app */
 	constructor(app) {
@@ -38,7 +41,7 @@ export class FrontOnOpen {
 	 */
 	apply() {
 		const app = this._app;
-		const el = app?.element?.jquery ? app.element[0] : app?.element;
+		const el = elementOf(app);
 		// No frame yet: leave `_raised` alone, so the render that does paint one still floats it.
 		if (!el || this._raised) return;
 		this._raised = true;
