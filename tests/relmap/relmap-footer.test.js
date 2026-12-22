@@ -3,7 +3,7 @@
 // (relmap/relmap-footer.js). Two copies of this had been written, byte for byte, one in each window.
 
 import { describe, expect, it, vi } from "vitest";
-import { announce, paintHistoryPair, watchHistory } from "../../module/relmap/relmap-footer.js";
+import { announce, paintHistoryPair, watchHistory, weightDials } from "../../module/relmap/relmap-footer.js";
 import { RelmapHistory } from "../../module/relmap/relmap-history.js";
 
 /** The two buttons and the live region, as either window's markup carries them. */
@@ -47,8 +47,23 @@ describe("the Undo pair, from any view of a board", () => {
 		const root = footer();
 		paintHistoryPair(root, oneChange("moving Elena"), { tip: false });
 		expect(root.querySelector("[data-relmap-action='undo']").dataset.tooltipText).toBeUndefined();
+		expect(root.querySelector("[data-relmap-action='undo']").dataset.tooltip).toBeUndefined();
 		paintHistoryPair(root, oneChange("moving Elena"));
-		expect(root.querySelector("[data-relmap-action='undo']").dataset.tooltipText).toContain("moving Elena");
+		expect(root.querySelector("[data-relmap-action='undo']").dataset.tooltip).toContain("moving Elena");
+		expect(root.querySelector("[data-relmap-action='redo']").dataset.tooltipText).toBeTruthy();
+	});
+
+	// The "yours alone" paragraph stands on a line of its own, and the reader's typed words in the
+	// change's name stay text even though the tooltip around them is HTML.
+	it("sets the yours-alone paragraph on its own line, with the change's name escaped", () => {
+		const root = footer();
+		paintHistoryPair(root, oneChange("moving <b>Ordga</b>"));
+		const undo = root.querySelector("[data-relmap-action='undo']");
+		const said = game.i18n.format("stonetop.relmap.history.backHint", { what: "moving <b>Ordga</b>" });
+		const yours = game.i18n.localize("stonetop.relmap.history.backYours");
+		expect(undo.dataset.tooltipText).toBeUndefined();
+		expect(undo.dataset.tooltip).toBe(`${said.replace("<b>", "&lt;b&gt;").replace("</b>", "&lt;/b&gt;")}<br><br>${yours}`);
+		expect(undo.getAttribute("aria-label")).toBe(`${said} ${yours}`);
 	});
 
 	it("listens to one history at a time, and moves over to another board's", () => {
@@ -72,5 +87,18 @@ describe("the Undo pair, from any view of a board", () => {
 		announce(root, "Names at 120%");
 		expect(root.querySelector(".stonetop-relmap-live").textContent).toBe("Names at 120%");
 		expect(() => announce(null, "nothing")).not.toThrow();
+	});
+});
+
+// The "yours alone" paragraph is the same on every dial, so it is one string, and it stands on a line
+// of its own under what the dial says for itself, a blank line between them.
+describe("the weight dials' hover help", () => {
+	it("puts the shared paragraph on its own line under each dial's own words", () => {
+		const yours = game.i18n.localize("stonetop.relmap.weightYours");
+		for (const dial of weightDials()) {
+			const own = game.i18n.localize(`stonetop.relmap.weights.${dial.key}.hint`);
+			expect(dial.hint).toBe(`${own}<br><br>${yours}`);
+			expect(own).not.toContain("yours alone");
+		}
 	});
 });

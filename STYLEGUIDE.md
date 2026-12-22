@@ -691,6 +691,9 @@ New steps in those flows reuse those classes.
   When there are no words, remove the attribute: an empty one is still an attribute. A tooltip
   that JS changes or clears goes through `setTooltip` (`module/utils/set-tooltip.js`), which
   picks the spelling and removes both on empty; `js-tooltip-conventions.test.js` holds this.
+  Hover help that needs a line break (`<br>`, which `data-tooltip-text` would print as text) and
+  also carries words from data is a `data-tooltip` with every one of those words put through
+  `escHtml` (the relationship map's Undo, `relmap/relmap-footer.js`).
 - **A hover with a title** (a name, then a line or more about it: the steading's hold tray, a
   wound on the character sheet) is `data-tooltip-class="stonetop-titled-tip"` with
   `data-tooltip-html` holding a `.stonetop-titled-tip-name` span and a `.stonetop-titled-tip-text`

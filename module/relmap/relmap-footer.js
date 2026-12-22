@@ -4,6 +4,7 @@
 
 import { format, localize } from "../utils/i18n.js";
 import { setTooltip } from "../utils/set-tooltip.js";
+import { escHtml } from "../utils/strings.js";
 import { paintDial } from "./relmap-bar-words.js";
 import {
 	RELMAP_WEIGHTS, RELMAP_WEIGHT_BASE, RELMAP_WEIGHT_MAX, RELMAP_WEIGHT_MIN, RELMAP_WEIGHT_SPLIT, RELMAP_WEIGHT_STEP,
@@ -51,10 +52,16 @@ function paintHistoryButton(button, { can, what, way, said: why = "", tip = true
 	const said = why || (can
 		? format(`stonetop.relmap.history.${way}Hint`, { what })
 		: localize(`stonetop.relmap.history.${way}Nothing`));
-	// AS TEXT: `what` is the reader's own change, and it carries names anybody at the table can type
-	// ("taking Ordga off"). Core draws a plain `data-tooltip` as HTML.
-	setTooltip(button, tip ? said : "", { text: true });
-	button.setAttribute("aria-label", said);
+	// A PRESS THAT WOULD TAKE BACK says, in a paragraph of its own, that it takes back only the reader's
+	// own changes -- the same way the weight dials set off theirs (`stonetop.relmap.weightYours`).
+	const yours = can && !why && way === "back" ? localize("stonetop.relmap.history.backYours") : "";
+	// ESCAPED WHEN IT IS HTML, AND TEXT OTHERWISE: `what` is the reader's own change, and it carries
+	// names anybody at the table can type ("taking Ordga off"). Core draws a plain `data-tooltip` as
+	// HTML, and `data-tooltip-text` as text, where a line break cannot show (STYLEGUIDE.md, section 9).
+	if (!tip) setTooltip(button, "");
+	else if (yours) setTooltip(button, `${escHtml(said)}<br><br>${escHtml(yours)}`);
+	else setTooltip(button, said, { text: true });
+	button.setAttribute("aria-label", yours ? `${said} ${yours}` : said);
 }
 
 /**
@@ -131,10 +138,13 @@ export function weightDials(weights = getWeights()) {
 			pct,
 			name,
 			icon: WEIGHT_ICONS[key],
-			// ⚠ ONE HINT PER DIAL AND A NAME PER BUTTON. Three tooltips each explaining that this is the
-			// reader's own and touches nobody else's board would be the same paragraph three times over on
-			// one line of a footer; what each dial needs to say for itself is which of the three it is.
-			hint: localize(`stonetop.relmap.weights.${key}.hint`),
+			// ⚠ ONE HINT PER DIAL AND A NAME PER BUTTON. Each hint says first which dial it is, then, in a
+			// paragraph of its own after a blank line, that the dial is the reader's alone: the same
+			// string on every dial (`stonetop.relmap.weightYours`), since a reader rests on one dial and
+			// reads its tooltip alone, never all four together. AS HTML: core draws a plain
+			// `data-tooltip` as HTML, and both strings are the system's own words, never anything a
+			// reader typed.
+			hint: `${localize(`stonetop.relmap.weights.${key}.hint`)}<br><br>${localize("stonetop.relmap.weightYours")}`,
 			up: format("stonetop.relmap.weightUp", { name }),
 			down: format("stonetop.relmap.weightDown", { name }),
 			// THE READOUT IS THE WAY BACK, and it says so rather than being a number that mysteriously

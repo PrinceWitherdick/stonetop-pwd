@@ -4337,7 +4337,8 @@
         "droppedChip": "deleting a chip",
         "resizedGroup": "resizing a group",
         "groupMembers": "changing who is in a group",
-        "backHint": "Take back {what}. Yours alone: it takes back what you did on this map, and never what anyone else at the table did. Ctrl+Z.",
+        "backHint": "Take back {what}. Ctrl+Z.",
+        "backYours": "Yours alone: it takes back what you did on this map, and never what anyone else at the table did.",
         "forwardHint": "Do {what} again. Ctrl+Shift+Z.",
         "backNothing": "There is nothing of yours on this map to take back.",
         "forwardNothing": "There is nothing to do again.",
@@ -4347,6 +4348,7 @@
         "forces": "arranging the map"
       },
       "weightGroup": "How heavily this map is drawn, for you",
+      "weightYours": "This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered.",
       "weightUp": "{name}, heavier",
       "weightDown": "{name}, lighter",
       "weightReset": "Put {name} back to {pct}%",
@@ -4354,19 +4356,19 @@
       "weights": {
         "head": {
           "name": "Arrowheads",
-          "hint": "How big the arrowheads on the lines are drawn, as a percentage. Only lines that say which way they are read carry one, and on a map with a lot of people on it they are small. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big the arrowheads on the lines are drawn, as a percentage. Only lines that say which way they are read carry one, and on a map with a lot of people on it they are small."
         },
         "line": {
           "name": "Lines",
-          "hint": "How thick the lines between people are drawn, as a percentage. Broken and dotted lines open up to match, so a dotted line still reads as dotted at any weight. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How thick the lines between people are drawn, as a percentage. Broken and dotted lines open up to match, so a dotted line still reads as dotted at any weight."
         },
         "word": {
           "name": "Words",
-          "hint": "How big the writing along the lines is set, as a percentage. Any line you have given a size of its own grows by the same share, so the loud ones stay louder than the quiet ones. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big the writing along the lines is set, as a percentage. Any line you have given a size of its own grows by the same share, so the loud ones stay louder than the quiet ones."
         },
         "name": {
           "name": "Names",
-          "hint": "How big each person's name and the label under it are set, as a percentage. Chips and group outlines keep their size. This is yours alone: it changes every map you open and nobody else's window, and nothing on the map itself is altered."
+          "hint": "How big each person's name and the label under it are set, as a percentage. Chips and group outlines keep their size."
         }
       },
       "window": {
