@@ -694,6 +694,9 @@ New steps in those flows reuse those classes.
   Hover help that needs a line break (`<br>`, which `data-tooltip-text` would print as text) and
   also carries words from data is a `data-tooltip` with every one of those words put through
   `escHtml` (the relationship map's Undo, `relmap/relmap-footer.js`).
+  Hover help for something drawn on the canvas, which has no element to carry an attribute, is
+  still core's tooltip, set as text: `CanvasTip` (`module/scene/canvas-tip.js`) lays a hidden
+  anchor over what is hovered and waits core's own delay, since `game.tooltip.activate` does not.
 - **A hover with a title** (a name, then a line or more about it: the steading's hold tray, a
   wound on the character sheet) is `data-tooltip-class="stonetop-titled-tip"` with
   `data-tooltip-html` holding a `.stonetop-titled-tip-name` span and a `.stonetop-titled-tip-text`

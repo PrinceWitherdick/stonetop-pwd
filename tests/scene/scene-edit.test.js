@@ -287,6 +287,21 @@ describe("the room the bars are kept in", () => {
 			delete globalThis.canvas;
 		}
 	});
+
+	// The top of the room Arrange lays the web out in (the layer's `_forcesView`).
+	it("is measured below Arrange's bar and the board tabs, whichever reaches further down", () => {
+		const bars = new SceneBars({ plan: () => null, frame: () => null });
+		const shown = bottom => ({ hidden: false, getBoundingClientRect: () => ({ bottom, height: 30 }) });
+		const tabs = shown(44);
+		bars.root = { querySelector: sel => (sel === ".stonetop-relmap-scene-boards" ? tabs : null) };
+		bars.forceBar = shown(60);
+		expect(bars.floatsBottom()).toBe(60);
+		tabs.getBoundingClientRect = () => ({ bottom: 80, height: 30 });
+		expect(bars.floatsBottom()).toBe(80);
+		bars.forceBar.hidden = true;
+		tabs.hidden = true;
+		expect(bars.floatsBottom()).toBeNull();
+	});
 });
 
 describe("a group's corner dragged, worked out once for both views", () => {

@@ -1492,4 +1492,28 @@ export class BoardGraphics extends PIXI.Container {
 		}
 		return hit;
 	}
+
+	/**
+	 * Where one line's words are drawn, `{left, top, right, bottom}` in board pixels, as `captionAt` finds
+	 * them: round the words as they are turned along the line. Null for a line with none showing. For a
+	 * hover's tooltip to hang off (canvas-tip.js).
+	 */
+	captionBox(id) {
+		const t = this.captionsHidden ? null : this._captionTexts.get(id);
+		if (!t || t.destroyed) return null;
+		const { x, y, width, height } = t.getLocalBounds();
+		const corners = [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]
+			.map(([cx, cy]) => t.localTransform.apply({ x: cx, y: cy }));
+		const xs = corners.map(p => p.x);
+		const ys = corners.map(p => p.y);
+		return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+	}
+
+	/** Where one group's name chip is drawn, `{left, top, right, bottom}` in board pixels, or null. */
+	groupNameBox(id) {
+		const found = this._groupNameBoxes.get(id);
+		if (!found) return null;
+		const { box, w, h } = found;
+		return { left: box.position.x, top: box.position.y, right: box.position.x + w, bottom: box.position.y + h };
+	}
 }

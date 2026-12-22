@@ -322,6 +322,20 @@ export class SceneBars {
 	}
 
 	/**
+	 * How far down the screen Arrange's bar and the board tabs reach, in the viewport's CSS pixels, for
+	 * the top of what Arrange lays the web out in (the layer's `_forcesView`): a face settled under them
+	 * would sit behind the Pull dial, Keep or a tab. Null where neither is showing.
+	 */
+	floatsBottom() {
+		let bottom = null;
+		for (const el of [this.forceBar, this.root?.querySelector?.(".stonetop-relmap-scene-boards")]) {
+			const box = el && !el.hidden ? el.getBoundingClientRect?.() : null;
+			if (box && box.height > 0) bottom = Math.max(bottom ?? box.bottom, box.bottom);
+		}
+		return bottom;
+	}
+
+	/**
 	 * Every bar after its line, group or person as the forces carry them, without refilling any of them:
 	 * the window's `_paintForces` does the same for its bars.
 	 */

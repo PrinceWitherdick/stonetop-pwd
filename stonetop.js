@@ -713,6 +713,16 @@ Hooks.once("init", () => {
 			editable: [{ key: "KeyZ", modifiers: ["Control", "Shift"] }],
 			onDown: () => canvas?.[RELMAP_LAYER]?.redoKey?.() ?? false,
 		});
+		// UNDO UNDER TOKENS. Core sends Ctrl+Z to the active layer, Tokens there, so this goes ahead of it
+		// (PRIORITY) and takes the key only while the reader's newest change on the Scene was the board's,
+		// made with the hand under Tokens; any other time core's undo has it, as before.
+		game.keybindings.register(SYSTEM_ID, "relmapSceneUndoUnderTokens", {
+			name: "stonetop.relmap.scene.undoKey",
+			hint: "stonetop.relmap.scene.undoKeyHint",
+			editable: [{ key: "KeyZ", modifiers: ["Control"] }],
+			precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+			onDown: () => canvas?.[RELMAP_LAYER]?.undoKeyUnderTokens?.() ?? false,
+		});
 	});
 	// THE DIALS ARE ONE RECORD IN THIS BROWSER, pressed from any map window, the steading's tab or a
 	// Scene's Map tools: every open map follows the last press, wherever it was made (the Scene follows

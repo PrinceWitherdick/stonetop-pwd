@@ -33,8 +33,11 @@ import {
 } from "../relmap/relmap-edits.js";
 import { ForcesSession, getPull, stepPull } from "../relmap/relmap-forces.js";
 import { listVisibleMapPages } from "../relmap/relmap-doc.js";
-import { SceneBars } from "./scene-bars.js";
+import { SceneBars, clearArea } from "./scene-bars.js";
+import { CanvasTip } from "./canvas-tip.js";
 import { onBoardDrawn } from "./scene-view.js";
+import { makeBoardHand } from "./board-hand.js";
+import { groupTip, personTip } from "../relmap/relmap-tips.js";
 import { edgeNear, facesIn, outlineNear } from "./board-hits.js";
 import { RELMAP_WEIGHT_SETTING, weightScales } from "../relmap/relmap-weights.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
@@ -283,6 +286,29 @@ export function createRelmapCanvasLayer() {
 			this._scheme ??= globalThis.matchMedia?.("(prefers-color-scheme: dark)") ?? null;
 			this._onScheme ??= () => this.queueRefresh();
 			this._scheme?.addEventListener?.("change", this._onScheme);
+			// A TOOLTIP STILL ON ITS WAY when the pointer leaves the canvas (for the sidebar, a bar, a window)
+			// is dropped: core's mouse-move loop stops at the canvas's edge, so nothing else would, and the
+			// tip would come up over a face the pointer has left. Taken off again in `_tearDown`.
+			// ⚠ AND IT IS NOTED THAT THE POINTER IS OUT, until it comes back: core's `mousePosition` keeps the
+			// last point on the canvas, and a repaint asks what is under it (`refresh`), so a change from
+			// across the table would light that face again and put its tip up over a canvas nobody is on.
+			// ⚠ STARTED FROM WHERE THE POINTER IS, not taken to be on the canvas: a Scene opened from the
+			// sidebar, or pulled to by the GM, is drawn with the pointer elsewhere, and no pointerleave comes
+			// for a pointer that was never on it ("asks what is under the pointer… on the canvas").
+			this._canvasEl = canvas.app?.view ?? null;
+			this._pointerOut = this._canvasEl?.matches?.(":hover") === false;
+			this._onLeave ??= () => { this._pointerOut = true; this._tip?.hide(); };
+			this._onEnter ??= () => { this._pointerOut = false; };
+			this._canvasEl?.addEventListener?.("pointerleave", this._onLeave);
+			this._canvasEl?.addEventListener?.("pointerenter", this._onEnter);
+			// THE HAND UNDER TOKENS (board-hand.js), made again for every Scene: core's `_tearDown` destroys
+			// what the layer holds. ⚠ The layer keeps its children pressable when core puts it down
+			// (`_deactivate`): the target in it says for itself when it is to be hit.
+			this._mountHand();
+			// Open paper pressed under Tokens puts the bars down, as it does in the window. Core takes that
+			// press for the select box, and never hands it here.
+			this._onPaperDown ??= event => this._paperPressed(event);
+			this._canvasEl?.addEventListener?.("pointerdown", this._onPaperDown);
 			// Until the canvas is whole (`canvasReady`), a change asked for is noted rather than lost:
 			// see `settle`.
 			this._settling = true;
@@ -332,6 +358,15 @@ export function createRelmapCanvasLayer() {
 			// The bars go with the Scene, writing what the line's and group's hold first.
 			this.bars?.destroy();
 			this.bars = null;
+			this._tip?.destroy();
+			this._tip = null;
+			this._canvasEl?.removeEventListener?.("pointerleave", this._onLeave);
+			this._canvasEl?.removeEventListener?.("pointerenter", this._onEnter);
+			this._canvasEl?.removeEventListener?.("pointerdown", this._onPaperDown);
+			this._canvasEl = null;
+			// Destroyed with the layer's other children by core's `_tearDown`, below.
+			this._hand = null;
+			this._tokensMark = null;
 			this._aim = "";
 			this._release = null;
 			this._drag = null;
@@ -630,8 +665,9 @@ export function createRelmapCanvasLayer() {
 				graphics.draw(plan, style, { lit });
 			}
 			this._fit(graphics);
-			// And whoever it rests on NOW, where the repaint moved somebody under it or away.
-			if (this.active) this.onPointerMove(canvas.mousePosition);
+			// And whoever it rests on NOW, where the repaint moved somebody under it or away. Not with the
+			// pointer off the canvas: what core still holds as its position is where it left (`_onLeave`).
+			if (!this._pointerOut && (this.active || this._underTokens())) this.onPointerMove(canvas.mousePosition);
 			// The bars follow what they hold, or let go of what is gone; and a line or group just made is
 			// taken hold of, now that there is a paint with it in.
 			this.bars?.refresh();
@@ -721,6 +757,8 @@ export function createRelmapCanvasLayer() {
 
 		/** Strokes and type kept to the zoom, once per frame however often the canvas pans. */
 		onPan() {
+			// A tip hangs where its face was on the screen, which a pan has just moved.
+			this._tip?.hide();
 			if (this.graphics) this._panFrame();
 		}
 
@@ -905,7 +943,18 @@ export function createRelmapCanvasLayer() {
 		 * on it keeps their web lit and the handle up, though it hangs off the face.
 		 */
 		onPointerMove(point) {
-			if (!this.active || !this.graphics || this._drag) return;
+			if (!(this.active || this._underTokens()) || !this.graphics || this._drag) {
+				this._tip?.hide();
+				return;
+			}
+			// UNDER TOKENS, A TOKEN THE POINTER IS ON is what it is on: it is drawn over the board, and takes
+			// the press (board-hand.js). Nothing of the board's is lit or said under it.
+			if (!this.active && globalThis.canvas?.tokens?.hover) {
+				this.graphics.setLit(this._aim || null);
+				this.graphics.setHandle(null);
+				this._tip?.hide();
+				return;
+			}
 			const handle = this._handleAt(point);
 			const node = handle ? null : this.personAt(point);
 			// With a face picked to draw from, the line follows the pointer to wherever the next click goes.
@@ -913,6 +962,75 @@ export function createRelmapCanvasLayer() {
 			this.graphics.setLit(handle ?? node?.id ?? (this._aim || null));
 			this.graphics.setHandle(this._handles() ? (handle ?? node?.id ?? null) : null);
 			this.cursor = handle ? "pointer" : this._cursorAt(point, node);
+			// The handle has no tooltip in the window either.
+			this._tipOver(handle ? null : point);
+		}
+
+		// ── Tooltips ─────────────────────────────────────────────────────
+
+		/**
+		 * The tooltip of what the pointer rests on, as the window's: who a face is, the whole of a line's
+		 * words (all of them, where the board cuts them short), and a group's name with who is in it.
+		 * Nothing anywhere else, and nothing for a null point.
+		 */
+		_tipOver(point) {
+			const what = point ? this._tipAt(point) : null;
+			if (!what) { this._tip?.hide(); return; }
+			this._tip ??= new CanvasTip();
+			this._tip.show(what.key, what.text, () => this._onScreen(what.box()));
+		}
+
+		/**
+		 * What a tooltip at a canvas point would be about: `{key, text, box}`, `box` asked as the tip shows
+		 * (in board pixels), or null. The face first, then a line's words, then a group's name, as they are
+		 * drawn one over another.
+		 */
+		_tipAt(point) {
+			const { plan, frame, graphics } = this;
+			const style = this.boardStyle;
+			if (!plan || !frame || !style || !graphics) return null;
+			// The board as last painted, as the bars ask it (`_bars`).
+			const graph = this._shown?.graph ?? (this.board ? this._graph() : null);
+			const face = this.personAt(point, "face");
+			if (face) {
+				const r = style.face.size / 2;
+				return {
+					key: `face:${face.id}`,
+					text: personTip(graph?.nodes?.[face.id], face),
+					box: () => {
+						const now = this.plan?.nodes.find(one => one.id === face.id);
+						return now ? { left: now.x - r, top: now.y - r, right: now.x + r, bottom: now.y + r } : null;
+					},
+				};
+			}
+			const at = toBoard(point, frame);
+			const line = graphics.captionAt(at);
+			const said = line ? plan.shapes?.get(line)?.edge?.label : "";
+			if (said) return { key: `line:${line}`, text: said, box: () => this.graphics?.captionBox(line) ?? null };
+			const id = graphics.groupNameAt(at);
+			const group = id ? plan.groups.find(one => one.id === id) : null;
+			if (group) {
+				return {
+					key: `group:${id}`,
+					text: groupTip(graph, group.name?.text ?? "", group.members ?? []),
+					box: () => this.graphics?.groupNameBox(id) ?? null,
+				};
+			}
+			return null;
+		}
+
+		/**
+		 * A box in board pixels as the screen has it, `{left, top, width, height}` in the viewport's CSS
+		 * pixels, as the bars read the canvas (scene-bars.js `canvasSurface`); null for none.
+		 */
+		_onScreen(box) {
+			const frame = this.frame;
+			const stage = globalThis.canvas?.stage;
+			if (!box || !frame || !stage?.worldTransform) return null;
+			const at = (x, y) => stage.worldTransform.apply({ x: frame.x + x * frame.scale, y: frame.y + y * frame.scale });
+			const from = at(box.left, box.top);
+			const to = at(box.right, box.bottom);
+			return { left: from.x, top: from.y, width: to.x - from.x, height: to.y - from.y };
 		}
 
 		/**
@@ -920,7 +1038,94 @@ export function createRelmapCanvasLayer() {
 		 * "Draw lines" makes every face a handle already, and "Group" draws boxes.
 		 */
 		_handles() {
-			return this.canEdit && game.activeTool === TOOLS.arrange;
+			return this.canEdit && this._tool() === TOOLS.arrange;
+		}
+
+		// ── The hand under Tokens ────────────────────────────────────────
+
+		/**
+		 * Whether the board answers the pointer as the window's hand, with core's Tokens control up rather
+		 * than the map's: its Select tool picked (Target and the ruler keep their own presses) on a Scene
+		 * with a board drawn.
+		 */
+		_underTokens() {
+			const tokens = globalThis.canvas?.tokens;
+			return !this.active && !!this.graphics && !!this.plan && !!tokens
+				&& globalThis.canvas.activeLayer === tokens && game.activeTool === "select";
+		}
+
+		/** The map's tool a press works with: the one picked, or the hand under Tokens. */
+		_tool() {
+			return this.active ? game.activeTool : TOOLS.arrange;
+		}
+
+		/**
+		 * Whether a press here, under Tokens, is the board's rather than core's: on someone, a line, a
+		 * group or a held group's corner, for a reader who may move them; on a face, for a reader who may
+		 * only look (a double click opens their sheet, as in the window). Anywhere else is open paper.
+		 */
+		_handWants(point) {
+			if (!point || !this._underTokens()) return false;
+			if (!this.canEdit) return !!this.personAt(point, "face");
+			return !!(this._handleAt(point) || this.personAt(point) || this._gripAt(point)
+				|| this.lineAt(point) || this.groupAt(point));
+		}
+
+		/** The target that takes the board's presses under Tokens, hung in this layer (board-hand.js). */
+		_mountHand() {
+			// ⚠ CORE PUTS A LAYER THAT IS NOT PICKED BEYOND PRESSING, children and all (`deactivate`):
+			// `_deactivate` gives this back.
+			this.interactiveChildren = true;
+			this._hand = makeBoardHand({
+				wants: point => this._handWants(point),
+				cursor: () => this.cursor,
+				permissions: {
+					// A right press is core's, to pan the canvas or ask a token's HUD.
+					clickRight: false,
+					clickRight2: false,
+					dragLeftStart: (user, event) => this._canDragLeftStart(user, event),
+				},
+				callbacks: {
+					// A press taken goes no further: under Tokens it would also start the select box. One by a
+					// reader who may only look is core's, all but the double click.
+					clickLeft: event => {
+						if (!this.canEdit) return false;
+						this._onClickLeft(event);
+						event.stopPropagation?.();
+					},
+					clickLeft2: event => {
+						this._onClickLeft2(event);
+						event.stopPropagation?.();
+					},
+					dragLeftStart: event => this._onDragLeftStart(event),
+					dragLeftMove: event => this._onDragLeftMove(event),
+					dragLeftDrop: event => this._onDragLeftDrop(event),
+					dragLeftCancel: event => this._onDragLeftCancel(event),
+					// A press held still is a ping, on the board as anywhere on the canvas.
+					longPress: (event, origin) => globalThis.canvas?.controls?._onLongPress?.(event, origin),
+				},
+			});
+			this.addChild(this._hand);
+		}
+
+		/** A press on the canvas under Tokens: on open paper, or on a token, the bars go down. */
+		_paperPressed(event) {
+			if (this.active || !this.bars || event?.button !== 0) return;
+			const at = globalThis.canvas?.canvasCoordinatesFromClient?.({ x: event.clientX, y: event.clientY })
+				?? globalThis.canvas?.mousePosition;
+			if (!this._handWants(at) || globalThis.canvas?.tokens?.hover) this.bars.closeAll();
+		}
+
+		/**
+		 * The controls changed: if the board answers no longer (another control picked, or Target or the
+		 * ruler under Tokens), nothing is left lit, said, hung or open on it.
+		 */
+		followHand() {
+			if (this.active || this._underTokens()) return;
+			this.graphics?.setLit(null);
+			this._tip?.hide();
+			this.toolChanged();
+			this.bars?.closeAll();
 		}
 
 		/** Whose link handle, as hung now, is under a canvas point, or null. */
@@ -949,7 +1154,7 @@ export function createRelmapCanvasLayer() {
 		/** What a press at this point would do, as a cursor. */
 		_cursorAt(point, node) {
 			if (!this.canEdit) return node ? "pointer" : "default";
-			const tool = game.activeTool;
+			const tool = this._tool();
 			if (tool === TOOLS.lines) return node ? "crosshair" : "default";
 			if (tool === TOOLS.group) return "crosshair";
 			const corner = this._gripAt(point);
@@ -960,6 +1165,7 @@ export function createRelmapCanvasLayer() {
 
 		_deactivate() {
 			this.graphics?.setLit(null);
+			this._tip?.hide();
 			this.toolChanged();
 			// The bars are the map's tools as much as the hand is: picking Tokens puts them down, and the
 			// boards' strip with them. ⚠ AND ARRANGE IS PUT BACK: it belongs to the map's tools, and a layout
@@ -971,6 +1177,9 @@ export function createRelmapCanvasLayer() {
 			this.setForces(false, { quiet: !!canvas?.loading });
 			this.bars?.paintBoards([], "", false);
 			this.cursor = "default";
+			// ⚠ CORE HAS JUST PUT EVERY CHILD OF THE LAYER BEYOND PRESSING (InteractionLayer#deactivate, v13
+			// and v14): the hand under Tokens is one, and says for itself when it is to be hit.
+			this.interactiveChildren = true;
 			super._deactivate?.();
 		}
 
@@ -1013,8 +1222,10 @@ export function createRelmapCanvasLayer() {
 		_onClickLeft(event) {
 			const point = this._pointOf(event);
 			this._release = null;
+			// A press is the start of a drag as often as a click: no tip hung over the hand doing it.
+			this._tip?.hide();
 			if (!this.plan || !this.canEdit) return;
-			if (game.activeTool === TOOLS.lines) { this._clickLine(point); return; }
+			if (this._tool() === TOOLS.lines) { this._clickLine(point); return; }
 			// THE HANDLE CLICKED rather than dragged out of: who to draw a line to, asked, as in the window.
 			const handle = this._handleAt(point);
 			if (handle) { this._onRelease(() => this._linkFrom(handle)); return; }
@@ -1132,7 +1343,7 @@ export function createRelmapCanvasLayer() {
 		_canDragLeftStart(user, event) {
 			if (!this.canEdit || !this.plan) return false;
 			const point = this._pointOf(event);
-			switch (game.activeTool) {
+			switch (this._tool()) {
 				case TOOLS.arrange: return !!this._linkFromAt(point, event) || !!this._gripAt(point) || !!this.personAt(point);
 				case TOOLS.lines: return !!this.personAt(point, "face");
 				case TOOLS.group: return true;
@@ -1148,8 +1359,8 @@ export function createRelmapCanvasLayer() {
 			// before the handle comes down, which it does for every drag: it hangs on a face at rest.
 			const linkFrom = this._linkFromAt(origin, event);
 			this.graphics?.setHandle(null);
-			if (game.activeTool === TOOLS.lines) { this._startBand(this.personAt(origin, "face")); return; }
-			if (game.activeTool === TOOLS.group) { this._startBox(origin); return; }
+			if (this._tool() === TOOLS.lines) { this._startBand(this.personAt(origin, "face")); return; }
+			if (this._tool() === TOOLS.group) { this._startBox(origin); return; }
 			if (linkFrom) { this._startBand(linkFrom); return; }
 			if (this._startResize(origin)) return;
 			const node = this.personAt(origin);
@@ -1495,8 +1706,38 @@ export function createRelmapCanvasLayer() {
 			this._forcesFans = null;
 			this._forcesWithin = null;
 			this._forcesPainted = null;
-			this._showForces(true);
-			this._forces.run();
+			const forces = this._forces;
+			const shown = this._showForces(true);
+			// LAID OUT IN WHAT THE CANVAS SHOWS, so the people Arrange moves stay on screen: the window's
+			// `setView`, told once Arrange's bar is up (its first showing mounts the bars, so it is a breath
+			// away) so the strip it takes is measured off it, and only then run, so that with reduced
+			// motion the jump straight to rest is into that view too. Run either way.
+			const go = () => {
+				if (this._forces !== forces) return;
+				forces.setView(this._forcesView());
+				forces.run();
+			};
+			Promise.resolve(shown).then(go, go).catch(err => console.warn("Stonetop | Arrange could not start", err));
+		}
+
+		/**
+		 * What the canvas shows of the board, `{left, top, right, bottom}` in the board's own pixels, for
+		 * Arrange to lay the web out in (relmap-forces.js `setView`): the window's `_forcesView`, on the
+		 * Scene. The room core's interface leaves clear (`clearArea`, where the bars are kept too), less
+		 * the strip under Arrange's bar and the board tabs; null with no board drawn yet.
+		 */
+		_forcesView() {
+			const frame = this.frame;
+			const stage = globalThis.canvas?.stage;
+			if (!frame || !stage?.worldTransform) return null;
+			const room = clearArea();
+			if (!(room.width > 0) || !(room.height > 0)) return null;
+			const below = this.bars?.floatsBottom?.() ?? room.top;
+			const top = Math.min(room.top + room.height / 2, Math.max(room.top, below));
+			const at = (x, y) => toBoard(stage.worldTransform.applyInverse({ x, y }), frame);
+			const from = at(room.left, top);
+			const to = at(room.left + room.width, room.top + room.height);
+			return { left: from.x, top: from.y, right: to.x, bottom: to.y };
 		}
 
 		_stopForces() {
@@ -1513,14 +1754,17 @@ export function createRelmapCanvasLayer() {
 		 * the group corners hidden while on.
 		 */
 		_showForces(on) {
+			let shown = null;
 			if (on) {
 				this.graphics?.setGripsShown(false);
-				this._bars().showForces(true);
+				shown = this._bars().showForces(true);
 			} else {
 				this.bars?.showForces(false);
 			}
 			this._syncForcesTool(on);
 			followSceneTools();
+			// Turned on, the bar's showing as a promise: `_startForces` measures the view once it is up.
+			return shown;
 		}
 
 		/** The Scene controls' switch kept in step with Arrange, however it was turned on or off. */
@@ -1538,7 +1782,13 @@ export function createRelmapCanvasLayer() {
 			if (action !== "pull") return;
 			const { next, moved } = stepPull(button);
 			this.bars?.paintPull(next);
-			if (moved) this._forces?.setPull(next);
+			if (!moved) return;
+			// AND INTO WHAT THE CANVAS SHOWS NOW, as the window's `_stepPull`: a pan leaves the web alone, so
+			// a Pull pressed is the reader's way to lay it out again where they have since panned to. Nothing
+			// measured keeps the view it has: null would tell the forces to keep to no view.
+			const view = this._forces ? this._forcesView() : null;
+			if (view) this._forces.setView(view);
+			this._forces?.setPull(next);
 		}
 
 		/**
@@ -1676,6 +1926,9 @@ export function createRelmapCanvasLayer() {
 		 * @param {string} [opts.failed]  the key of what to say if it cannot be written.
 		 */
 		writeEdit(patch, { label = "", coalesce = "", onto = null, graph = null, failed = "stonetop.relmap.scene.changeFailed" } = {}) {
+			// Made under Tokens: noted against the newest step of core's token history, so Ctrl+Z takes this
+			// back rather than that until a token is changed after it (`_boardEditedLast`).
+			if (this._underTokens()) this._tokensMark = { last: globalThis.canvas.tokens.history?.at?.(-1) ?? null };
 			return writeToBoard(this.board?.doc, patch, {
 				graph, onto, label, coalesce,
 				onFail: err => {
@@ -1696,9 +1949,31 @@ export function createRelmapCanvasLayer() {
 
 		/** Ctrl+Shift+Z on the Scene, through this system's keybinding (core binds no redo). */
 		redoKey() {
-			if (!this.active || !this.canEdit) return false;
+			if (!(this.active || this._boardEditedLast()) || !this.canEdit) return false;
 			this.stepHistory("forward");
 			return true;
+		}
+
+		/**
+		 * Ctrl+Z UNDER TOKENS, through this system's keybinding ahead of core's: core sends it to the
+		 * active layer, which there is Tokens, so an edit made with the hand under Tokens would have taken
+		 * back a token moved before it. Only while the board's edit is the newer of the two.
+		 */
+		undoKeyUnderTokens() {
+			if (this.active || !this.canEdit || !this._boardEditedLast()) return false;
+			this.stepHistory("back");
+			return true;
+		}
+
+		/**
+		 * Under Tokens, was this reader's newest change here the board's, made with the hand? Yes while the
+		 * newest step of core's token history is still the one there was when it was made.
+		 * ⚠ BY THE STEP, NOT THE LENGTH: core caps that history, so a full one stays as long.
+		 */
+		_boardEditedLast() {
+			const tokens = globalThis.canvas?.tokens;
+			if (!this._tokensMark || !tokens || this.active || globalThis.canvas.activeLayer !== tokens) return false;
+			return (tokens.history?.at?.(-1) ?? null) === this._tokensMark.last;
 		}
 
 		/**
@@ -1850,6 +2125,8 @@ export function installSceneBoardHooks() {
 	Hooks.on("renderSceneControls", () => {
 		pickMapOnArrival();
 		followSceneTools();
+		// And the hand under Tokens, let go of when the board no longer answers (a control or tool picked).
+		layer()?.followHand();
 	});
 	// An actor dropped on the board with the map's tools picked joins the map instead of becoming a token.
 	Hooks.on("dropCanvasData", (_canvas, data) => layer()?.dropData(data) ?? true);
