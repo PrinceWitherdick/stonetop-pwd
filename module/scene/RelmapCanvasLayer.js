@@ -182,7 +182,10 @@ export function createRelmapCanvasLayer() {
 				name: RELMAP_LAYER,
 				order: 11,
 				title: "stonetop.relmap.scene.control",
-				icon: "fa-solid fa-diagram-project",
+				// The Relationship Map macro's own picture, so the bar and the hotbar show the map the same
+				// way. Not a Font Awesome glyph: a class of ours, painted by the stylesheet
+				// (`.stonetop-relmap-map-icon`), since core puts `icon` on the button as classes.
+				icon: "stonetop-relmap-map-icon",
 				layer: RELMAP_LAYER,
 				onChange: (_event, active) => { if (active) canvas[RELMAP_LAYER]?.activate(); },
 				tools: {

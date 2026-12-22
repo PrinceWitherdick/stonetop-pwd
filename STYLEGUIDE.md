@@ -769,6 +769,14 @@ What that means for a new component:
   the `:not([class*="fa-"])` guard on the base button rule exists for that.
 - The book's own marks (spiral, diamond, circle, blood drop, playbook arrow, season glyphs, tab
   icons) are SVGs under `assets/icons/`, reached through `--stonetop-*-icon` tokens.
+- **A picture that stands for one of the system's own things where Font Awesome has no glyph for
+  it** (the relationship map's, on the Scene controls and the Journal sidebar's button) is an SVG
+  under `assets/icons/` painted as a mask in `currentColor` on a `::before` of the icon element
+  (`.stonetop-relmap-map-icon`), so it follows hover and pressed ink as a glyph does. Written
+  `<i class="stonetop-<area>-…-icon" aria-hidden="true"></i>` where we write the markup; on a
+  Scene control, where core writes the `icon` string onto the button as classes, the class alone.
+  Keep it `flex: none` with its width set, or core's button padding squeezes it. Its source and
+  licence go in `assets/icons/ATTRIBUTION.md`. Not for a meaning that already has a glyph above.
 
 ---
 

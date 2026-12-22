@@ -544,6 +544,43 @@ describe("the Expedition road panel's buttons centre by flex, unnudged", () => {
 	});
 });
 
+// The relationship map's picture icon (`.stonetop-relmap-map-icon`), on the Journal sidebar's
+// "Relationship Map" button beside its label and alone on its Scene-control button. Measured 12-21 with
+// the text-centring audit (z:/tmp/foundry-verify/relmap-map-icon-centre.mjs) under core's CSS, at UI roots
+// 16 and 20, 1x/1.25x/1.5x: the label within 0.5px (16) and 1px (20) of the picture's middle, and an icon
+// dropped 4px flagged at 4.5px. The audit reads the <i>'s box, so what this holds is that the box IS the
+// picture (a block ::before alone in it, at the SVG's own 3:2) and that nothing nudges either.
+describe("the relationship map's picture icon centres by core's flex button, unnudged", () => {
+	const NUDGES = ["top", "bottom", "translate", "transform", "margin", "margin-top", "padding", "vertical-align", "line-height", "position"];
+
+	it.each([
+		".stonetop-relmap-map-icon::before",
+		"#scene-controls .stonetop-relmap-map-icon::before",
+		".stonetop-relmap-directory-actions",
+	])("%s nudges nothing", sel => {
+		const body = declarations(MAIN, sel);
+		expect(body, `${sel} has no rule`).toBeTruthy();
+		const allowed = sel === ".stonetop-relmap-directory-actions" ? ["margin-top"] : [];
+		for (const prop of NUDGES.filter(p => !allowed.includes(p))) expect(declared(body, prop), `${sel} nudges with ${prop}`).toBeNull();
+	});
+
+	it("draws the picture as the whole of its box, at the SVG's own shape", () => {
+		const body = declarations(MAIN, ".stonetop-relmap-map-icon::before");
+		expect(declared(body, "display")).toBe("block");
+		expect(declared(body, "flex")).toBe("none");
+		expect(declared(body, "aspect-ratio")).toBe("3 / 2");
+		const viewBox = readRepo("assets/icons/relationship-map.svg").match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number);
+		expect(viewBox?.[2] / viewBox?.[3]).toBeCloseTo(3 / 2, 3);
+	});
+
+	it("builds the sidebar button's icon as an element before its label, which is a <span>", () => {
+		const hook = readRepo("module/hooks/journal-directory-maps.js");
+		expect(hook).toMatch(/icon\.className = "stonetop-relmap-map-icon";/);
+		expect(hook).toMatch(/const label = document\.createElement\("span"\);/);
+		expect(hook).toMatch(/button\.append\(icon, label\);/);
+	});
+});
+
 // Core drops every AppV1 radio 2px (`body.game .app input[type="radio"] { position: relative; top: 2px }`,
 // layered), and our unlayered rule beats it only for the properties it names. The import review's answer
 // radios measured 2px below their words until their rule named `top` (playbook-review-centre.mjs, 11-11).

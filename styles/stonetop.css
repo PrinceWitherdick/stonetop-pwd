@@ -52194,6 +52194,32 @@ body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-press
 	margin-top: 0.25rem;
 }
 
+/* THE MAP'S OWN PICTURE, the Relationship Map macro's (as the hotbar shows it), worn by the map's
+   button on the Scene controls and by the Journal sidebar's "Relationship Map" button in place of a
+   Font Awesome glyph. Painted in the button's own colour (`currentColor`), so it changes on hover and
+   when pressed as core's icons do. On the element the class is on: the Scene control's button itself
+   (core writes `icon` onto it as classes), the sidebar button's empty `<i>`. `flex: none`: core pads
+   every button 0.5rem a side, which leaves 14px inside a 32px one, and a box allowed to shrink was
+   squeezed to that whatever width it was given; kept whole, a box wider than that reaches evenly into
+   the padding on both sides, the buttons being flex boxes centred both ways. Beside words, as tall as
+   their font is (1.5em wide). The picture is cropped to its drawing (assets/icons/ATTRIBUTION.md). */
+.stonetop-relmap-map-icon::before {
+	content: "";
+	display: block;
+	flex: none;
+	width: 1.5em;
+	aspect-ratio: 3 / 2;
+	background-color: currentColor;
+	-webkit-mask: url("/systems/stonetop-pwd/assets/icons/relationship-map.svg") center / contain no-repeat;
+	mask: url("/systems/stonetop-pwd/assets/icons/relationship-map.svg") center / contain no-repeat;
+}
+/* On the Scene controls, as wide as the button allows with 2px clear of its border on each side (26px
+   in core's 32px button): the picture is wide and thin-lined, and at a glyph's 1.25em it looked half
+   the size of its neighbours. */
+#scene-controls .stonetop-relmap-map-icon::before {
+	width: calc(var(--control-size) - 2 * 1px - 2 * 2px);
+}
+
 .stonetop-relmap {
 	display: grid;
 	/* A ROW EACH, and the viewport takes what is left. `1fr` and not `auto` on the viewport's row:
