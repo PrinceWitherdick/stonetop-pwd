@@ -44,3 +44,20 @@ describe("a chip's own image", () => {
 	});
 
 });
+
+describe("the captions on the board", () => {
+	it("paints people over the captions: the caption layers carry no z-index", () => {
+		const layers = CSS.match(/\.stonetop-relmap-labels,\s*\.stonetop-relmap-labels-lit \{[^}]*\}/)?.[0] ?? "";
+		expect(layers).toBeTruthy();
+		expect(layers.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/z-index/);
+	});
+
+	// A group's name is raised (1); the lit copies have to clear it, and a selected face (2) after them.
+	it("lifts the lit captions over the group names and the people", () => {
+		const name = Number(declared(rule(".stonetop-relmap-group-name"), "z-index"));
+		const selected = Number(declared(rule(".stonetop-relmap-node.is-selected"), "z-index"));
+		const lit = Number(declared(rule(".stonetop-relmap-labels-lit"), "z-index"));
+		expect(lit).toBeGreaterThan(name);
+		expect(lit).toBeGreaterThanOrEqual(selected);
+	});
+});

@@ -53416,9 +53416,10 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 	/* The halo is painted outside the glyphs, and a caption may sit right on the edge of the
 	   board. */
 	overflow: visible;
-	/* ⚠ NO `z-index` HERE: the people paint OVER the captions. A face, its name, its label and its
-	   chips stay readable when a caption runs past them (user, 2026-11-08, undoing 11-07's
-	   captions-over-everything). */
+	/* ⚠ NO `z-index` HERE: the people paint OVER the captions at rest. A face, its name, its label
+	   and its chips stay readable when a caption runs past them (user, 2026-11-08, undoing 11-07's
+	   captions-over-everything). THE LIT COPIES ARE THE ONE EXCEPTION, raised below: the captions of
+	   the face the reader is resting on go over everything while it is hovered (user, 2026-12-21). */
 }
 
 /* ⚠ NO `will-change` HERE, AND THAT IS A FINDING RATHER THAN AN OMISSION. Giving this layer a
@@ -53468,6 +53469,13 @@ THE WINDOW'S FIRST ROW, and it reads as its own stratum rather than as chrome: w
 .stonetop-relmap.captions-tiny .stonetop-relmap-label.is-picked .stonetop-relmap-label-text {
 	font-size: var(--relmap-say-px, 16px);
 }
+
+/* THE LIT CAPTIONS OVER EVERY OTHER WORD ON THE BOARD. Last in the markup is not enough on its own:
+   a group's name is raised (`z-index: 1`, `.stonetop-relmap-group-name`), and it covered the very
+   words the reader rested on a face to read. 2, and later in the markup than the people, so over a
+   selected face (2) too; under the grips (3), a face being aimed at (3) or carried (4), the pop-out
+   tile (4) and the bars (5). */
+.stonetop-relmap-labels-lit { z-index: 2; }
 
 /* The copies `_lightPerson` puts down: nothing at rest, one person's captions while the pointer is
    on them. NOT given a texture of its own — it is rebuilt from scratch every time the lit person
