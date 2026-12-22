@@ -34,6 +34,7 @@ import {
 import { ForcesSession, getPull, stepPull } from "../relmap/relmap-forces.js";
 import { listVisibleMapPages } from "../relmap/relmap-doc.js";
 import { SceneBars } from "./scene-bars.js";
+import { onBoardDrawn } from "./scene-view.js";
 import { edgeNear, facesIn, outlineNear } from "./board-hits.js";
 import { RELMAP_WEIGHT_SETTING, weightScales } from "../relmap/relmap-weights.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
@@ -47,8 +48,8 @@ import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
 import { deletionTarget } from "../utils/foundry-compat.js";
 import {
-	SCENE_BOARD_FLAG, boardForScene, canChangeScene, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneHasBackground, sheetFrame,
-	showBoardOnScene, syncScenes, toBoard,
+	SCENE_BOARD_FLAG, boardForScene, canChangeScene, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneHasBackground, scenePlacesAnything, sceneShiftOf,
+	sheetFrame, shiftToCentre, showBoardOnScene, syncScenes, toBoard,
 } from "./scene-board.js";
 import { confirmDialog } from "../utils/reader-asks.js";
 import { coalesceFrame } from "../utils/coalesce.js";
@@ -501,8 +502,59 @@ export function createRelmapCanvasLayer() {
 
 		/** The sheet laid again where the board as drawn reaches further or less far than it is laid for. */
 		_fit(graphics) {
-			const reach = sheetFrame(canvas.dimensions, this.plan.board, graphics.extent());
+			const reach = sheetFrame(canvas.dimensions, this.plan.board, graphics.extent(), this._shift(graphics));
 			if (!sameFrame(reach, this.frame)) this._place(graphics, reach);
+		}
+
+		/**
+		 * How far this Scene lays its sheet off its middle (scene-board.js `sceneShiftOf`). A Scene still
+		 * to be measured is measured HERE, with `graphics` drawn and somebody on the board: what is drawn
+		 * is put in the Scene's middle at once, before the Scene opens centred on it (scene-view.js), and
+		 * the shift is written for everyone by one client that may. Kept from then on, so a person moved
+		 * later never slides the board out from under the tokens and drawings put down round it.
+		 *
+		 * ⚠ A SCENE WITH ANYTHING PUT DOWN ON IT ALREADY is not centred but kept where it is laid, and
+		 * that is written as its shift: a board shown on a Scene while still empty is laid unshifted, and
+		 * tokens dropped beside it then would be left beside the wrong part of the board once the first
+		 * person came and the sheet was centred on them (scene-board.js `scenePlacesAnything`).
+		 *
+		 * ⚠ ONLY THE CLIENT THAT WRITES THE SHIFT LAYS THE SHEET BY IT before it is saved. Every other
+		 * reader lays it unshifted until the write arrives (`updateScene` below): a shift of their own,
+		 * kept unsaved while the GM is on another Scene, would have them draw round a board that slides
+		 * away once the GM visits and finds their drawings, and would differ between readers anyway,
+		 * the captions measured in each one's own Names weight ("lays the sheet unshifted…").
+		 */
+		_shift(graphics = null) {
+			const scene = canvas.scene;
+			const said = sceneShiftOf(scene);
+			if (said) return said;
+			if (this._measured?.scene === scene?.id) return this._measured.shift;
+			if (!(canChangeScene(scene) && actsForDocument(scene))) return { x: 0, y: 0 };
+			const shift = !(graphics && this.plan?.nodes?.length) ? null
+				: scenePlacesAnything(scene) ? { x: 0, y: 0 }
+				: shiftToCentre(this.plan.board, graphics.extent({ sheet: false }));
+			if (!shift) return { x: 0, y: 0 };
+			this._measured = { scene: scene.id, shift };
+			Promise.resolve(scene.update({ [`flags.${SYSTEM_ID}.${SCENE_BOARD_FLAG}.shift`]: shift }))
+				.catch(err => console.warn("Stonetop | relationship map: the board's place on its Scene could not be saved", err));
+			return shift;
+		}
+
+		/**
+		 * What the board draws, without the blank sheet round it, in canvas pixels: the box a Scene opens
+		 * centred on (scene-view.js `centredView`). Null with nothing drawn yet.
+		 */
+		drawnBox() {
+			const graphics = this.graphics && !this.graphics.destroyed ? this.graphics : null;
+			const box = graphics?.extent({ sheet: false });
+			const frame = this.frame;
+			if (!box || !frame) return null;
+			return {
+				left: frame.x + box.left * frame.scale,
+				top: frame.y + box.top * frame.scale,
+				right: frame.x + box.right * frame.scale,
+				bottom: frame.y + box.bottom * frame.scale,
+			};
 		}
 
 		/** Draw the board again from the document, for this reader. Nothing while a drag is in the air. */
@@ -574,7 +626,7 @@ export function createRelmapCanvasLayer() {
 				// frame, a board that had just been drawn smaller or larger was set at the wrong sharpness.
 				// First from the faces alone (`planExtent`), which is all but always the frame; then again
 				// once the names, labels and chips are drawn and their true reach is known.
-				this._place(graphics, sheetFrame(canvas.dimensions, plan.board, planExtent(plan, { r: style.face.size / 2 })));
+				this._place(graphics, sheetFrame(canvas.dimensions, plan.board, planExtent(plan, { r: style.face.size / 2 }), this._shift()));
 				graphics.draw(plan, style, { lit });
 			}
 			this._fit(graphics);
@@ -586,6 +638,8 @@ export function createRelmapCanvasLayer() {
 			graphics.setGripsShown(!this._forces);
 			this._paintBoards();
 			followSceneTools();
+			// A Scene ready before its board was drawn opens centred on it now (scene-view.js).
+			onBoardDrawn(canvas);
 		}
 
 		// ── The map's other boards ─────────────────────────────────────
@@ -763,7 +817,7 @@ export function createRelmapCanvasLayer() {
 				copy.updateSource({ width, height });
 				return copy.getDimensions();
 			};
-			const size = grownSceneSize(was, this.plan.board, this.graphics.extent(), dimensionsOf);
+			const size = grownSceneSize(was, this.plan.board, this.graphics.extent(), dimensionsOf, this._shift());
 			if (!size) {
 				ui.notifications?.info?.(localize("stonetop.relmap.scene.growNone"));
 				return;
@@ -779,10 +833,10 @@ export function createRelmapCanvasLayer() {
 			// Somebody may have gone to another Scene, or resized this one, while the question was up.
 			if (!go || canvas.scene !== scene || scene.width !== was.width || scene.height !== was.height) return;
 			// Measured again now: the board may have been changed while the question was up.
-			const from = sheetFrame(canvas.dimensions, this.plan.board, this.graphics.extent());
+			const from = sheetFrame(canvas.dimensions, this.plan.board, this.graphics.extent(), this._shift());
 			// Copied again too: the Scene's grid or padding may have been changed while the question was up.
 			copy = null;
-			const to = sheetFrame(dimensionsOf(size.width, size.height), this.plan.board, this.graphics.extent());
+			const to = sheetFrame(dimensionsOf(size.width, size.height), this.plan.board, this.graphics.extent(), this._shift());
 			try {
 				await scene.update({ ...size, ...followTheBoard(scene, from, to) });
 			} catch (err) {
@@ -1769,7 +1823,10 @@ export function installSceneBoardHooks() {
 	// with every rename and every board shown (`syncScenes`), and resetting everybody's controls for
 	// those would drop the tool each of them had picked.
 	Hooks.on("updateScene", (scene, changed) => {
-		if (scene?.id !== globalThis.canvas?.scene?.id || !showsOtherBoard(changed)) return;
+		if (scene?.id !== globalThis.canvas?.scene?.id) return;
+		// The board's place on the Scene, measured by another client: laid where they measured it.
+		if (changed?.flags?.[SYSTEM_ID]?.[SCENE_BOARD_FLAG]?.shift !== undefined) layer()?.queueRefresh();
+		if (!showsOtherBoard(changed)) return;
 		layer()?.queueRefresh();
 		if (!sceneBoardOf(scene)) {
 			leaveRelmapControl();
@@ -1873,8 +1930,11 @@ function outlineStyle(canvas, alpha) {
 	};
 }
 
-/** The keys of a Scene's board flag that record what the module wrote, rather than say what it shows. */
-const BOOKKEEPING = new Set(["named", "shared"]);
+/**
+ * The keys of a Scene's board flag that record what the system wrote, rather than say what it shows,
+ * and where on the Scene it lays the board (`shift`).
+ */
+const BOOKKEEPING = new Set(["named", "shared", "shift"]);
 
 /**
  * Does a Scene update change which board it shows: the flag put on, taken off or replaced, or its map

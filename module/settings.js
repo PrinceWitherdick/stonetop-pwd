@@ -2092,6 +2092,16 @@ export function registerSettings() {
 		default: {},
 	});
 
+	// Internal: where each relationship board's Scene was zoomed and panned to, for its first draw after
+	// a reload, nested by world id as the windows are, under the same "Restore Open Windows on Reload".
+	// Shape: { "<worldId>": { "<scene id>": {x, y, scale, at} } }. See scene/scene-view.js.
+	game.settings.register(SYSTEM_ID, "sceneViews", {
+		scope: "client",
+		config: false,
+		type: Object,
+		default: {},
+	});
+
 	// Which relationship board this client last had open, so the hotbar macro can go straight
 	// there instead of asking. Internal, per client (where somebody is reading is theirs, not the
 	// world's), and nested by world id because a client setting has no world in its localStorage

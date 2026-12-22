@@ -391,6 +391,15 @@ describe("how far the board as drawn reaches", () => {
 		board._groupNameBoxes.set("g", { box: name, w: 100, h: 20 });
 		expect(board.extent()).toEqual({ left: -40, top: 0, right: 1000, bottom: 910 });
 	});
+
+	// What a Scene opens centred on (scene/scene-view.js): the sheet round them left out.
+	it("reaches only as far as what is drawn, with the sheet left out", () => {
+		const board = new BoardGraphics();
+		board.plan = { board: { width: 1000, height: 800 }, nodes: [{ id: "a", x: 700, y: 200 }], groups: [] };
+		board.style = { face: { size: 60 } };
+		board._nodes.set("a", { children: [{ relmapBox: { left: -80, right: 80, top: 34, bottom: 120 } }] });
+		expect(board.extent({ sheet: false })).toEqual({ left: 620, top: 170, right: 780, bottom: 320 });
+	});
 });
 
 describe("the link handle on a face", () => {
@@ -693,6 +702,135 @@ describe("the layer", () => {
 		}
 	});
 
+	// ⚠ A small map stands in the top half of its sheet (Add someone seats round a ring from its top).
+	it("lays a new Scene's board with what is drawn in its middle, measured once and written once", () => {
+		const update = vi.fn(() => Promise.resolve());
+		const flags = shift => ({ "stonetop-pwd": { board: { entry: "E1", page: "P1", ...shift } } });
+		const scene = { id: "S", flags: flags({ shift: null }), background: {}, canUserModify: () => true, update };
+		fakeCanvas({ scene });
+		const page = {
+			id: "P1", ownership: { default: 2 }, sort: 0,
+			flags: { "stonetop-pwd": { relationshipMap: { nodes: { a: { name: "A", x: 50, y: 25 } }, edges: {} } } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			testUserPermission: () => true,
+		};
+		const entry = {
+			id: "E1", name: "Vale", flags: { "stonetop-pwd": { relationshipMap: { version: 2 } } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			pages: { contents: [page], get: id => (id === "P1" ? page : null) },
+		};
+		globalThis.game.journal = { get: id => (id === "E1" ? entry : null) };
+		globalThis.game.user = { id: "u", isGM: true };
+		try {
+			const Layer = createRelmapCanvasLayer();
+			const layer = new Layer();
+			layer._style = () => ({ scales: { head: 1, line: 1, word: 1, name: 1 }, caption: { fontSize: 12 }, grounds: null, face: { size: 60 } });
+			// What is drawn: round the one face and the name under it, high on the 1200 × 960 sheet.
+			const drawn = { left: 560, top: 210, right: 640, bottom: 290 };
+			const graphics = {
+				destroyed: false, lit: null, position: point(), scale: point(),
+				clear: vi.fn(), draw: vi.fn(), measure: () => 10, setGripsShown: vi.fn(), setZoom: vi.fn(),
+				extent: ({ sheet = true } = {}) => (sheet ? { left: 0, top: 0, right: 1200, bottom: 960 } : drawn),
+			};
+			layer.graphics = graphics;
+			layer.refresh();
+			const middle = frame => ({ x: frame.x + 600 * frame.scale, y: frame.y + 250 * frame.scale });
+			// On the Scene's own middle (600 + 1200 / 2, 480 + 960 / 2), before the Scene opens centred on it.
+			const onMiddle = frame => {
+				expect(middle(frame).x).toBeCloseTo(1200, 1);
+				expect(middle(frame).y).toBeCloseTo(960, 1);
+			};
+			onMiddle(layer.frame);
+			expect(update).toHaveBeenCalledTimes(1);
+			// 230 board pixels down, written as a share of the 960 the sheet is high.
+			expect(update).toHaveBeenCalledWith({ "flags.stonetop-pwd.board.shift": { x: 0, y: 0.23958 } });
+			// Drawn again before the write lands: laid alike, and not written twice.
+			layer.refresh();
+			onMiddle(layer.frame);
+			expect(update).toHaveBeenCalledTimes(1);
+			// Once it has landed, somebody moved later moves alone: the sheet stays where it was laid.
+			scene.flags = flags({ shift: { x: 0, y: 0.23958 } });
+			drawn.top = 600;
+			drawn.bottom = 680;
+			layer.refresh();
+			expect(layer.frame.x).toBe(600);
+			expect(layer.frame.y).toBeCloseTo(710, 1);
+			// A Scene made before there was a shift keeps its board where it was, under its tokens.
+			scene.flags = flags({});
+			layer._measured = null;
+			layer.refresh();
+			expect(layer.frame).toMatchObject({ x: 600, y: 480 });
+			expect(update).toHaveBeenCalledTimes(1);
+		} finally {
+			delete globalThis.game.journal;
+			delete globalThis.game.user;
+		}
+	});
+
+	/** A layer on a new Scene (`shift: null`) showing one person, high on its 1200 × 960 sheet. */
+	const onNewScene = (scene, Layer = createRelmapCanvasLayer()) => {
+		const page = {
+			id: "P1", ownership: { default: 2 }, sort: 0,
+			flags: { "stonetop-pwd": { relationshipMap: { nodes: { a: { name: "A", x: 50, y: 25 } }, edges: {} } } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			testUserPermission: () => true,
+		};
+		const entry = {
+			id: "E1", name: "Vale", flags: { "stonetop-pwd": { relationshipMap: { version: 2 } } },
+			getFlag(scope, key) { return this.flags[scope]?.[key]; },
+			pages: { contents: [page], get: id => (id === "P1" ? page : null) },
+		};
+		globalThis.game.journal = { get: id => (id === "E1" ? entry : null) };
+		globalThis.game.user = { id: "u", isGM: true };
+		const layer = new Layer();
+		layer._style = () => ({ scales: { head: 1, line: 1, word: 1, name: 1 }, caption: { fontSize: 12 }, grounds: null, face: { size: 60 } });
+		const drawn = { left: 560, top: 210, right: 640, bottom: 290 };
+		layer.graphics = {
+			destroyed: false, lit: null, position: point(), scale: point(),
+			clear: vi.fn(), draw: vi.fn(), measure: () => 10, setGripsShown: vi.fn(), setZoom: vi.fn(), destroy: vi.fn(),
+			extent: ({ sheet = true } = {}) => (sheet ? { left: 0, top: 0, right: 1200, bottom: 960 } : drawn),
+		};
+		return layer;
+	};
+	const newSceneFlags = { "stonetop-pwd": { board: { entry: "E1", page: "P1", shift: null } } };
+
+	// ⚠ A board shown on a Scene while still empty is laid unshifted, and tokens may be dropped beside it.
+	it("keeps a new Scene's board where it is laid where anything is put down on the Scene already", () => {
+		const update = vi.fn(() => Promise.resolve());
+		const scene = { id: "S", flags: newSceneFlags, background: {}, canUserModify: () => true, update, tokens: { size: 2 } };
+		fakeCanvas({ scene });
+		try {
+			const layer = onNewScene(scene);
+			layer.refresh();
+			expect(layer.frame).toMatchObject({ x: 600, y: 480 });
+			expect(update).toHaveBeenCalledWith({ "flags.stonetop-pwd.board.shift": { x: 0, y: 0 } });
+		} finally {
+			delete globalThis.game.journal;
+			delete globalThis.game.user;
+		}
+	});
+
+	// ⚠ A shift of a player's own, kept unsaved while the GM is elsewhere, would slide the board away
+	// from what they drew once the GM visited and found the drawings.
+	it("lays the sheet unshifted on a client that does not write the shift, until it is written", () => {
+		const update = vi.fn(() => Promise.resolve());
+		const scene = { id: "S", flags: newSceneFlags, background: {}, canUserModify: () => false, update };
+		fakeCanvas({ scene });
+		try {
+			const layer = onNewScene(scene);
+			layer.refresh();
+			expect(layer.frame).toMatchObject({ x: 600, y: 480 });
+			expect(update).not.toHaveBeenCalled();
+			scene.flags = { "stonetop-pwd": { board: { entry: "E1", page: "P1", shift: { x: 0, y: 0.23958 } } } };
+			layer.refresh();
+			expect(layer.frame.x).toBe(600);
+			expect(layer.frame.y).not.toBe(480);
+		} finally {
+			delete globalThis.game.journal;
+			delete globalThis.game.user;
+		}
+	});
+
 	// ⚠ A REMOTE MOVE, A DROP, KEEP, ARRANGE AT REST: the same words in new places, moved rather than set again.
 	it("moves what is drawn where only places and people changed, and draws it all again for other words", () => {
 		const scene = { id: "S", flags: { "stonetop-pwd": { board: { entry: "E1", page: "P1" } } }, background: {} };
@@ -792,6 +930,8 @@ describe("the hooks that keep a board's Scene in step", () => {
 		}
 		expect(showsOtherBoard(flag({ named: "The Vale" }))).toBe(false);
 		expect(showsOtherBoard(flag({ named: "The Vale", shared: "1" }))).toBe(false);
+		// Where the board is laid on the Scene, measured once: a repaint, not a reset of everybody's tool.
+		expect(showsOtherBoard(flag({ shift: { x: 0, y: 213 } }))).toBe(false);
 		expect(showsOtherBoard({ name: "The Vale" })).toBe(false);
 	});
 

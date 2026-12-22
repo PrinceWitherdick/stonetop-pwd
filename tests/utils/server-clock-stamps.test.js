@@ -80,6 +80,7 @@ const LOCAL_CLOCK_ALLOWED = {
 	"module/actors/character/level-up-claim.js":      "the GM's in-memory claims, aged on the GM's own clock",
 	"module/hooks/ExpeditionRouteOverlay.js":         "animation clock fallback",
 	"module/relmap/relmap-history.js":                "this window's undo history",
+	"module/scene/scene-view.js":                     "which of this client's own saved Scene views is newest",
 	"module/utils/drag-scroll.js":                    "animation clock fallback",
 	"module/utils/open-or-focus.js":                  "this client's open windows",
 	"module/utils/owner-ask.js":                       "this client's wait for an answer, and an id fallback",

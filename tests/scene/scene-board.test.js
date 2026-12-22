@@ -8,7 +8,8 @@ import { boardMetrics, edgeCurve, gapCuts, gapPath, gapRuns } from "../../module
 import { boardPlan, litLines, planChange, planExtent, sayOnPlan } from "../../module/scene/board-plan.js";
 import { cssColour, cssDashes, cssPx } from "../../module/scene/board-style.js";
 import {
-	convertedPageOf, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, scenesForBoard, sheetFrame,
+	convertedPageOf, followTheBoard, grownSceneSize, sameFrame, sceneBoardOf, sceneDataFor, sceneHasBackground, sceneRename, sceneShiftOf, scenesForBoard,
+	scenePlacesAnything, sheetFrame, shiftToCentre,
 	toBoard,
 } from "../../module/scene/scene-board.js";
 import { graphOf } from "../fakes/relmap-graph.js";
@@ -282,7 +283,7 @@ describe("scene-board", () => {
 			name: "Vale: The Court", width: boardMetrics(1).width, height: boardMetrics(1).height,
 			grid: { type: 0 }, tokenVision: false, ownership: { default: 1 },
 		});
-		expect(data.flags[MODULE].board).toEqual({ entry: "E1", page: "P1", named: "Vale: The Court", shared: "1" });
+		expect(data.flags[MODULE].board).toEqual({ entry: "E1", page: "P1", named: "Vale: The Court", shared: "1", shift: null });
 	});
 });
 
@@ -298,6 +299,75 @@ describe("everybody on the board kept on the canvas", () => {
 		const extent = { left: -500, top: -400, right: 1700, bottom: 1400 };
 		expect(sheetFrame(dims, board, extent)).toEqual(sheetFrame(dims, board));
 		expect(sheetFrame(dims, board, extent)).toEqual({ x: 600, y: 500, scale: 1 });
+	});
+
+	it("lays the sheet off the Scene's middle by the Scene's shift, so what is drawn sits in its middle", () => {
+		// Two people in the top half of the sheet, as Add someone seats a small map (round a ring from its top).
+		const drawn = { left: 446, top: 217, right: 746, bottom: 317 };
+		const shift = shiftToCentre(board, drawn);
+		// 4 and 213 board pixels, as shares of the 1200 × 960 sheet.
+		expect(shift).toEqual({ x: 0.00333, y: 0.22188 });
+		const frame = sheetFrame(dims, board, null, shift);
+		expect(frame.x).toBeCloseTo(604, 1);
+		expect(frame.y).toBeCloseTo(713, 1);
+		expect(frame.scale).toBe(1);
+		// The middle of what is drawn on the middle of the Scene's own rectangle, to the rounded pixel.
+		expect(frame.y + ((drawn.top + drawn.bottom) / 2) * frame.scale).toBeCloseTo(500 + 960 / 2, 0);
+		expect(frame.x + ((drawn.left + drawn.right) / 2) * frame.scale).toBeCloseTo(600 + 1200 / 2, 0);
+	});
+
+	it("still keeps everybody on the canvas when the sheet is laid off the middle", () => {
+		const extent = { left: -2400, top: 0, right: 1200, bottom: 960 };
+		const frame = sheetFrame(dims, board, extent, { x: 0, y: 200 / 960 });
+		expect(frame.x + extent.left * frame.scale).toBeGreaterThanOrEqual(-1e-6);
+		expect(frame.x + extent.right * frame.scale).toBeLessThanOrEqual(2400 + 1e-6);
+		// Up and down there was room: moved by the shift, at the scale it is drawn.
+		expect(frame.y + (board.height * frame.scale) / 2).toBeCloseTo(500 + 960 / 2 + 200 * frame.scale);
+	});
+
+	// ⚠ Past a handful of people the sheet grows with each one, and the Scene does not.
+	it("keeps everybody where they were on the Scene as the sheet grows, the shift being a share of it", () => {
+		const shift = { x: 0.25, y: 0.1 };
+		const wide = { x: 0, y: 0, width: 4000, height: 1000 };
+		const onScene = (people, at) => {
+			const sheet = boardMetrics(people);
+			const frame = sheetFrame({ sceneRect: wide }, sheet, null, shift);
+			return { x: frame.x + at.x * sheet.width * frame.scale, y: frame.y + at.y * sheet.height * frame.scale };
+		};
+		const at = { x: 0.3, y: 0.6 };
+		const ten = onScene(10, at);
+		const eleven = onScene(11, at);
+		expect(boardMetrics(11).width).toBeGreaterThan(boardMetrics(10).width);
+		expect(eleven.x).toBeCloseTo(ten.x, 1);
+		expect(eleven.y).toBeCloseTo(ten.y, 1);
+	});
+
+	it("says whether anything is put down on a Scene already, leaving out the level every Scene has", () => {
+		const empty = { tokens: { size: 0 }, drawings: { size: 0 }, notes: { size: 0 } };
+		expect(scenePlacesAnything(empty)).toBe(false);
+		expect(scenePlacesAnything(null)).toBe(false);
+		expect(scenePlacesAnything({ ...empty, drawings: { size: 1 } })).toBe(true);
+		expect(scenePlacesAnything({ walls: { size: 3 } })).toBe(true);
+		// What the Scene says it embeds, where it says: core's v14 levels are left out, v13's templates asked.
+		class Scene14 { static metadata = { embedded: { Token: "tokens", Level: "levels" } }; }
+		const v14 = Object.assign(new Scene14(), { tokens: { size: 0 }, levels: { size: 1 } });
+		expect(scenePlacesAnything(v14)).toBe(false);
+		class Scene13 { static metadata = { embedded: { Token: "tokens", MeasuredTemplate: "templates" } }; }
+		const v13 = Object.assign(new Scene13(), { tokens: { size: 0 }, templates: { size: 1 } });
+		expect(scenePlacesAnything(v13)).toBe(true);
+	});
+
+	it("has no shift for nothing drawn", () => {
+		expect(shiftToCentre(board, null)).toBeNull();
+		expect(shiftToCentre(board, { left: 5, top: 5, right: 5, bottom: 9 })).toBeNull();
+	});
+
+	it("reads a Scene's shift: none on a Scene made before there was one, to be measured on a new one", () => {
+		const flagged = board => ({ flags: { [MODULE]: { board } } });
+		expect(sceneShiftOf(flagged({ entry: "E1" }))).toEqual({ x: 0, y: 0 });
+		expect(sceneShiftOf(flagged({ entry: "E1", shift: null }))).toBeNull();
+		expect(sceneShiftOf(flagged({ entry: "E1", shift: { x: 4, y: 214 } }))).toEqual({ x: 4, y: 214 });
+		expect(sceneShiftOf(flagged({ entry: "E1", shift: { x: "a" } }))).toBeNull();
 	});
 
 	it("draws the sheet smaller, and slides it no further than it has to, for somebody far off it", () => {
@@ -445,5 +515,16 @@ describe("everybody on the board kept on the canvas", () => {
 		};
 		expect(planExtent(plan, { r: 50 })).toEqual({ left: -350, top: -80, right: 1400, bottom: 1550 });
 		expect(planExtent({ board, nodes: [], groups: [] })).toEqual({ left: 0, top: 0, right: 1200, bottom: 960 });
+	});
+
+	// What a Scene opens centred on (scene-view.js): a cast to one side of its sheet, not the sheet.
+	it("reaches only as far as what is drawn, with the sheet left out, and the sheet with nothing drawn", () => {
+		const plan = {
+			board,
+			nodes: [{ x: 700, y: 100 }, { x: 900, y: 400 }],
+			groups: [{ shape: "box", left: 650, top: 60, right: 1000, bottom: 300 }],
+		};
+		expect(planExtent(plan, { r: 50, sheet: false })).toEqual({ left: 650, top: 50, right: 1000, bottom: 450 });
+		expect(planExtent({ board, nodes: [], groups: [] }, { sheet: false })).toEqual({ left: 0, top: 0, right: 1200, bottom: 960 });
 	});
 });

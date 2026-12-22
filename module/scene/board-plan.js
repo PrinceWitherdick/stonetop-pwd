@@ -238,15 +238,20 @@ function seatMeasured(shape, { board, measure, basePx, headPx }) {
  * hung off each face are not in it: their size is only known once they are set (board-graphics.js
  * `extent`).
  *
+ * WITH `sheet: false`, THE SHEET IS LEFT OUT: the box round what is drawn alone, which is what a
+ * Scene opens centred on (scene-view.js), since a cast standing to one side of a blank sheet looked
+ * off-centre on a view centred on the sheet. The sheet again where nothing is drawn.
+ *
  * @returns {{left: number, top: number, right: number, bottom: number}}
  */
-export function planExtent(plan, { r = 0 } = {}) {
-	const box = { left: 0, top: 0, right: plan?.board?.width ?? 0, bottom: plan?.board?.height ?? 0 };
+export function planExtent(plan, { r = 0, sheet = true } = {}) {
+	const paper = { left: 0, top: 0, right: plan?.board?.width ?? 0, bottom: plan?.board?.height ?? 0 };
+	const box = sheet ? paper : { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
 	const take = (left, top, right, bottom) => growBox(box, left, top, right, bottom);
 	for (const node of plan?.nodes ?? []) take(node.x - r, node.y - r, node.x + r, node.y + r);
 	// An oval's box too is the one round the ellipse (relmap-geometry.js `groupOutline`).
 	for (const group of plan?.groups ?? []) take(group.left, group.top, group.right, group.bottom);
-	return box;
+	return box.right >= box.left && box.bottom >= box.top ? box : paper;
 }
 
 /**

@@ -145,18 +145,29 @@ export function canvasOff() {
  * @param {object} dims  `canvas.dimensions`: `sceneRect` (or `sceneX`/`sceneY`/`sceneWidth`/`sceneHeight`),
  *        and `rect`, the whole padded canvas.
  * @param {{width: number, height: number}} board  the sheet, from `boardMetrics`.
+ * ⚠ AND MOVED BY THE SCENE'S `shift` (`sceneShiftOf`), so that what was drawn when the Scene was first
+ * shown sits in its middle rather than wherever on the sheet it stood. Seated round a ring from its
+ * top (relmap-geometry.js `freeSpot`), a small map stood in the top half of its sheet, and so of its Scene.
+ *
  * @param {{left: number, top: number, right: number, bottom: number}|null} [extent]  how far what is
  *        drawn reaches, in board pixels round the sheet's top left (`planExtent`). Without one, the sheet.
+ * @param {{x: number, y: number}|null} [shift]  how far to move the sheet off the Scene's middle, as
+ *        shares of the sheet's width and height. ⚠ SHARES AND NOT PIXELS: past a handful of people the
+ *        sheet grows with each one (`boardMetrics`) while the Scene does not, and a shift in pixels
+ *        would then move the sheet less and less on the canvas, sliding everybody out from under the
+ *        tokens put down round them. People stand at shares of the sheet too, so they stay put.
  * @returns {{x: number, y: number, scale: number}}
  */
-export function sheetFrame(dims, board, extent = null) {
+export function sheetFrame(dims, board, extent = null, shift = null) {
 	const rect = dims?.sceneRect ?? {
 		x: dims?.sceneX ?? 0, y: dims?.sceneY ?? 0, width: dims?.sceneWidth ?? board.width, height: dims?.sceneHeight ?? board.height,
 	};
+	const dx = (Number(shift?.x) || 0) * board.width;
+	const dy = (Number(shift?.y) || 0) * board.height;
 	const scale = Math.min(rect.width / board.width, rect.height / board.height) || 1;
 	const laid = {
-		x: rect.x + (rect.width - board.width * scale) / 2,
-		y: rect.y + (rect.height - board.height * scale) / 2,
+		x: rect.x + (rect.width - board.width * scale) / 2 + dx * scale,
+		y: rect.y + (rect.height - board.height * scale) / 2 + dy * scale,
 		scale,
 	};
 	const room = dims?.rect;
@@ -173,11 +184,62 @@ export function sheetFrame(dims, board, extent = null) {
 	// as it takes. The bounds cannot cross: at this scale the reach is no wider than the room.
 	const place = (centre, size, lo, hi) => Math.min(Math.max(centre - size / 2, lo), hi);
 	return {
-		x: place(rect.x + rect.width / 2, board.width * smaller, room.x - extent.left * smaller, room.x + room.width - extent.right * smaller),
-		y: place(rect.y + rect.height / 2, board.height * smaller, room.y - extent.top * smaller, room.y + room.height - extent.bottom * smaller),
+		x: place(rect.x + rect.width / 2 + dx * smaller, board.width * smaller, room.x - extent.left * smaller, room.x + room.width - extent.right * smaller),
+		y: place(rect.y + rect.height / 2 + dy * smaller, board.height * smaller, room.y - extent.top * smaller, room.y + room.height - extent.bottom * smaller),
 		scale: smaller,
 	};
 }
+
+/**
+ * How far a Scene lays its board's sheet off its middle, in shares of the sheet (`sheetFrame`): null where it
+ * is still to be measured, on the Scene's first draw with somebody on it (`shiftToCentre`).
+ *
+ * ⚠ NONE FOR A SCENE MADE BEFORE THERE WAS ONE: its tokens, drawings and notes were put down round the
+ * board where it was laid then, and moving it under them would leave them beside the wrong people.
+ */
+export function sceneShiftOf(scene) {
+	const said = boardFlagOf(scene);
+	if (!said || !("shift" in said)) return { x: 0, y: 0 };
+	const x = Number(said.shift?.x);
+	const y = Number(said.shift?.y);
+	return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+/**
+ * The shift that puts what is drawn in the middle of the sheet, and so of the Scene: from the middle of
+ * `box`, what the board draws in board pixels (board-graphics.js `extent({sheet: false})`), to the
+ * sheet's, as shares of the sheet's width and height. Rounded, to well under a pixel on any sheet, so
+ * what is written is a short number. Null for nothing drawn.
+ */
+export function shiftToCentre(board, box) {
+	const nums = [box?.left, box?.top, box?.right, box?.bottom, board?.width, board?.height];
+	if (!nums.every(Number.isFinite) || !(box.right > box.left) || !(box.bottom > box.top)) return null;
+	if (!(board.width > 0) || !(board.height > 0)) return null;
+	const share = (offset, size) => Math.round((offset / size) * SHIFT_STEPS) / SHIFT_STEPS;
+	return {
+		x: share(board.width / 2 - (box.left + box.right) / 2, board.width),
+		y: share(board.height / 2 - (box.top + box.bottom) / 2, board.height),
+	};
+}
+
+/** What a shift is rounded to, per share of the sheet (`shiftToCentre`). */
+const SHIFT_STEPS = 1e5;
+
+/**
+ * Whether anything is already put down on a Scene: tokens, drawings, notes, tiles, walls, lights,
+ * sounds, regions (and templates where core still has them). A Scene that holds any of them is never
+ * measured for a shift (RelmapCanvasLayer.js `_shift`): they were put down round the board where it
+ * was laid, and centring it now would slide it out from under them. Core's levels are left out: every
+ * Scene has one.
+ */
+export function scenePlacesAnything(scene) {
+	const kinds = Object.values(scene?.constructor?.metadata?.embedded ?? {});
+	const asked = kinds.length ? kinds.filter(kind => kind !== "levels") : PLACEABLE_COLLECTIONS;
+	return asked.some(kind => (scene?.[kind]?.size ?? scene?.[kind]?.length ?? 0) > 0);
+}
+
+/** What `scenePlacesAnything` looks through where the Scene does not say what it embeds. */
+const PLACEABLE_COLLECTIONS = ["tokens", "drawings", "notes", "tiles", "walls", "lights", "sounds", "regions"];
 
 /** How far past the canvas, in canvas pixels, a reach may run before the sheet is drawn smaller for it. */
 const FRAME_SLACK_PX = 0.5;
@@ -200,10 +262,11 @@ const FRAME_SLACK_PX = 0.5;
  * @param {object|null} extent  how far what is drawn reaches (`sheetFrame`).
  * @param {(width: number, height: number) => object} dimensionsOf  core's dimensions for this Scene
  *        at another size, as `canvas.dimensions` would be.
+ * @param {{x: number, y: number}|null} [shift]  the Scene's shift (`sceneShiftOf`).
  * @returns {{width: number, height: number}|null}
  */
-export function grownSceneSize(scene, board, extent, dimensionsOf) {
-	const scaleAt = (width, height) => sheetFrame(dimensionsOf(width, height), board, extent).scale;
+export function grownSceneSize(scene, board, extent, dimensionsOf, shift = null) {
+	const scaleAt = (width, height) => sheetFrame(dimensionsOf(width, height), board, extent, shift).scale;
 	let { width, height } = scene;
 	let scale = scaleAt(width, height);
 	if (!(scale > 0) || scale >= 1 - FULL_SIZE_SLACK) return null;
@@ -482,6 +545,8 @@ export function sceneDataFor(entry, page = null) {
 			[SYSTEM_ID]: {
 				[SCENE_BOARD_FLAG]: {
 					entry: entry.id, page: page?.id ?? null, named: name, shared: ownershipKey(ownership),
+					// To be measured on its first draw with somebody on it (`sceneShiftOf`).
+					shift: null,
 				},
 			},
 		},

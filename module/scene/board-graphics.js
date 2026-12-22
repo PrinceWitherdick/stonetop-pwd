@@ -1212,11 +1212,12 @@ export class BoardGraphics extends PIXI.Container {
 	 * How far the board as drawn reaches, in board pixels round the sheet's top left: the faces and
 	 * outlines (`planExtent`), and the names, labels, chips and groups' names hung off them, now that
 	 * they are set. Null before anything is drawn. The ground is left out: it runs on past everything.
+	 * With `sheet: false`, the sheet too (`planExtent`): the box round what is drawn alone.
 	 */
-	extent() {
+	extent({ sheet = true } = {}) {
 		const { plan, style } = this;
 		if (!plan || !style) return null;
-		const box = planExtent(plan, { r: style.face.size / 2 });
+		const box = planExtent(plan, { r: style.face.size / 2, sheet });
 		const take = (left, top, right, bottom) => growBox(box, left, top, right, bottom);
 		for (const node of plan.nodes) {
 			const plate = this.plateBox(node.id);
