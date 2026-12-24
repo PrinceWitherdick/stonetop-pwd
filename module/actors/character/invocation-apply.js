@@ -77,7 +77,7 @@ import { each } from "../../fight/fight-state.js";
 import { pickPersonOnMap } from "../../dialogs/RelationshipLinkDialog.js";
 import { contentElement } from "../../utils/dialogv2-content.js";
 import { askWithButtons } from "../../utils/ask-with-buttons.js";
-import { canRewriteCard, moveChatCard } from "../../utils/chat.js";
+import { canRewriteCard, cardButtonFace, moveChatCard } from "../../utils/chat.js";
 import { belongsToMessage } from "../../utils/picked-option-button.js";
 import { withCardLatch } from "../../utils/card-latch.js";
 import { inCardTurn } from "../../utils/card-queue.js";
@@ -585,7 +585,7 @@ function memberHpLine(member) {
 export function bathMemberListContent(group, members, chosen = null) {
 	const rows = (Array.isArray(members) ? members : []).map(m => {
 		const state = m.dead
-			? `<span class="stonetop-follower-dead-badge"><i class="fas fa-skull-crossbones" aria-hidden="true"></i> <span class="stonetop-chip-text">${escHtml(localize(`${KEY}.bathMemberFallen`))}</span></span>`
+			? `<span class="stonetop-follower-dead-badge">${cardButtonFace("fa-skull-crossbones", localize(`${KEY}.bathMemberFallen`))}</span>`
 			: `<span class="stonetop-bath-member-hp">${escHtml(memberHpLine(m))}</span>`;
 		return `<li><label class="stonetop-bath-member${m.dead ? " is-dead" : ""}">`
 			+ `<input type="radio" name="${MEMBER_FIELD}" value="${escHtml(m.key)}" data-name="${escHtml(m.name)}"`

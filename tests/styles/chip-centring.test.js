@@ -429,7 +429,7 @@ describe("chips with an icon or a count trim their label element", () => {
 		const chat = readRepo("module/utils/chat.js");
 		const fn = chat.match(/export function rollKindBadge[\s\S]*?\n\}/)?.[0];
 		expect(fn, "rollKindBadge is gone from chat.js").toBeTruthy();
-		expect(fn).toContain('<span class="stonetop-chip-text">');
+		expect(fn).toContain("cardButtonFace(icon, label)");
 	});
 
 	// Built in JS rather than in a template: the shared route card's See the route button, and the
@@ -439,8 +439,47 @@ describe("chips with an icon or a count trim their label element", () => {
 		for (const name of ["sharedRouteCardHtml", "sharedRouteChipHtml"]) {
 			const fn = src.match(new RegExp(String.raw`export function ${name}[\s\S]*?\n\}`))?.[0];
 			expect(fn, `${name} is gone from shared-route.js`).toBeTruthy();
-			expect(fn).toContain('<span class="stonetop-chip-text">');
+			expect(fn).toContain('cardButtonFace("fa-route",');
 		}
+	});
+
+	// The buttons a posted move's card carries: a sent move's Roll / Make this move, Spend Stock, the
+	// give-advantage buttons, Focus Fire, Rapier Wit, Truth or Consequences, Speak Softly, In Over Your Head,
+	// Mark a consequence. Bare, each label reads 1.4px high at 1x, 1.25x and 1.5x
+	// (z:/tmp/foundry-verify/posted-buttons.mjs with BARE=1), so each takes its face from the one builder.
+	it("wraps a posted move card's button labels, through the one builder", () => {
+		const fn = readRepo("module/utils/chat.js").match(/export function cardButtonFace[\s\S]*?\n\}/)?.[0];
+		expect(fn, "cardButtonFace is gone from chat.js").toBeTruthy();
+		expect(fn).toContain('</i> <span class="stonetop-chip-text">${escHtml(label)}</span>');
+
+		// Every button this file builds: none is left as bare escaped text.
+		const buttons = readRepo("module/actors/character/give-advantage.js").match(/<button type="button"[^\n]*<\/button>/g) ?? [];
+		expect(buttons.length).toBeGreaterThanOrEqual(5);
+		for (const button of buttons) expect(button, button.slice(0, 80)).toMatch(/>\$\{cardButtonFace\(/);
+		for (const [file, face] of [
+			["module/actors/character/StonetopCharacterSheet.js", 'cardButtonFace("fa-mortar-pestle"'],
+			["module/actors/character/would-be-hero-cards.js", 'cardButtonFace("fa-star", localize("stonetop.wouldBeHero.rescuedButton"))'],
+			["module/actors/character/arcana-seeker-moves.js", 'cardButtonFace("fa-triangle-exclamation"'],
+		]) expect(readRepo(file), file).toContain(face);
+	});
+
+	// The skin is scoped to `.pbta-chat-card`, which a posted move's card is not: without its own line
+	// beside the skin, the card's buttons are core's grey ones in core's font.
+	it("gives a posted move card's buttons the chat skin, and lets a long label wrap inside the card", () => {
+		const chat = ":is(#chat, #chat-notifications, #chat-popout) .message";
+		expect(CSS).toContain(`${chat} :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button {`);
+		expect(declarations(CSS, `${chat} .stonetop-chat-move .stonetop-roll-actions`)).toMatch(/flex-wrap: wrap/);
+		const button = declarations(CSS, `${chat} .stonetop-chat-move .stonetop-roll-actions button`);
+		for (const rule of [/white-space: normal/, /height: auto/, /min-height: 32px/, /max-width: 100%/, /flex: 0 1 auto/]) expect(button).toMatch(rule);
+	});
+
+	// A card's own action row (Undo XP Gain, a steading miss's Mark XP), whose labels are bare text. At
+	// line-height 1.6 they sat 1.1-1.4px high at UI 14, 20, 22 and 24px; on core's leading every kind of card
+	// button is within 1px, in each sheet font (z:/tmp/foundry-verify/card-button-labels.mjs).
+	it("gives a card's action row no line height of its own", () => {
+		const button = declarations(CSS, ":is(.stonetop-roll-card, .stonetop-chat-move) .stonetop-roll-actions button");
+		expect(button).toBeTruthy();
+		expect(declared(button, "line-height") ?? null).toBeNull();
 	});
 });
 
@@ -656,7 +695,7 @@ describe("the post-death card buttons and Death's Door's caution row carry no ha
 		.map(([, , body]) => body);
 
 	it("keeps the chat card's shared button on even padding, unnudged", () => {
-		const body = declarations(MAIN, ":is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button");
+		const body = declarations(MAIN, ":is(#chat, #chat-notifications, #chat-popout) .message :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button");
 		expect(body).toBeTruthy();
 		for (const prop of NUDGES) expect(declared(body, prop) ?? null, `sets ${prop}`).toBeNull();
 		const [top, , bottom = top] = (declared(body, "padding") ?? "0").split(/\s+/);

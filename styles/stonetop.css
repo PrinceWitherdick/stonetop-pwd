@@ -6768,6 +6768,9 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .success { color: var(--st-tier-success-text); }
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .critical { color: var(--st-tier-success-text); }
 
+/* A posted move's card (`.stonetop-chat-move`: a move's text with its buttons, and a move sent to
+   chat) is not a `.pbta-chat-card`, so this skin's button rules name both cards.
+   Not beside the row's: its row is `.stonetop-roll-actions`, which lays itself out. */
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons {
 	display: flex;
 	flex-wrap: wrap;
@@ -6779,7 +6782,7 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 	display: none;
 }
 
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button {
+:is(#chat, #chat-notifications, #chat-popout) .message :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button {
 	font-family: var(--font-stonetop);
 	font-size: var(--st-fs-floor-sm);
 	font-weight: bold;
@@ -6794,12 +6797,30 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 	min-height: unset;
 }
 
+/* A posted move's buttons say whole sentences ("Spend 1 Command: bring down the targeted foe"), and
+   in this skin's capitals one is wider than the chat column. So the label wraps inside its button and
+   the row wraps its buttons, where the action row's own rule keeps each on one line. Core pins a
+   button's height; a wrapped label needs it let go, with the one-line height kept as the floor. */
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .stonetop-roll-actions {
+	flex-wrap: wrap;
+}
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .stonetop-roll-actions button {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+	height: auto;
+	min-height: 32px;
+	line-height: 1.3;
+	text-align: left;
+	white-space: normal;
+}
+
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button[data-action="shiftUp"],
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button[data-action="shiftDown"] {
 	flex: 1 1 0;
 }
 
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button:hover:not(:disabled) {
+:is(#chat, #chat-notifications, #chat-popout) .message :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button:hover:not(:disabled) {
 	background: rgba(159, 146, 117, 0.28);
 	box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
 }
@@ -45472,7 +45493,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* A card's own action row, and the XP receipt's Undo ------------------------
    `.stonetop-roll-actions` is deliberately NOT `.stonetop-card-buttons`: that row is shared
    property that roll-shifting injects into and Burn Brightly appends to, both by exact class.
-   This one belongs to the card that rendered it. */
+   This one belongs to the card that rendered it. On a posted move's card it wraps instead, and so do
+   its labels: see `.stonetop-chat-move .stonetop-roll-actions`, with the chat-card button skin. */
 :is(.stonetop-roll-card, .stonetop-chat-move) .stonetop-roll-actions {
 	display: flex;
 	justify-content: flex-end;
@@ -45489,7 +45511,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 0 0 auto;
 	padding: 0.15rem 0.6rem;
 	font-size: var(--st-fs-2xs);
-	line-height: 1.6;
+	/* No line-height of its own: a fractional one leaves a label up to 1.4px high of its icon at some
+	   text sizes. Core's height for the button is what sets the row. */
 }
 
 /* An undo is a correction, not an action anyone should be drawn towards, so it sits quiet

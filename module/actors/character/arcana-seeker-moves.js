@@ -44,7 +44,7 @@ import { debilityPayments, payDebility } from "./invoke-consequences.js";
 import { changeFollowerLoyalty } from "./follower-bond.js";
 import { followersFromSource } from "../../data/servant-of-daagon.js";
 import { askWithButtons } from "../../utils/ask-with-buttons.js";
-import { postMoveNote } from "../../utils/chat.js";
+import { cardButtonFace, postMoveNote } from "../../utils/chat.js";
 import { circleRunAfter, glyphLabelAt, maskGlyphLabels } from "../../utils/glyphs.js";
 import { withCardLatch, wireLatchedButtons } from "../../utils/card-latch.js";
 import { clipText, escHtml, stripHtmlToText } from "../../utils/strings.js";
@@ -951,7 +951,7 @@ export function askConsequencePick({ title, consequences }, { ask = askWithButto
 export function markConsequenceButton(slug, title) {
 	return `<div class="card-buttons stonetop-roll-actions">`
 		+ `<button type="button" class="stonetop-mark-consequence" data-arcanum-slug="${escHtml(slug)}">`
-		+ `<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${escHtml(`Mark a consequence (${title})`)}</button></div>`;
+		+ `${cardButtonFace("fa-triangle-exclamation", `Mark a consequence (${title})`)}</button></div>`;
 }
 
 /**

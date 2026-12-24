@@ -109,7 +109,7 @@ import {wireOpenFolds} from "../../utils/open-folds.js";
 import { playbookAvatar, isHomebrewPlaybookItem, isHomebrewPublished, homebrewPlaybookBySlug, homebrewPlaybookInserts } from "../../playbooks/playbook-catalog.js";
 import { INSERT_FORM_DEFAULTS } from "../../playbooks/homebrew-bundle.js";
 import { carriedCopyOf } from "../../playbooks/homebrew-missing.js";
-import {postMoveToChat, moveChatCard, pickableMoveDescription, whisperedAs} from "../../utils/chat.js";
+import {cardButtonFace, postMoveToChat, moveChatCard, pickableMoveDescription, whisperedAs} from "../../utils/chat.js";
 import {moveBodyHtml, moveCardBody} from "../../utils/move-tiers.js";
 import {statApproaches} from "../../utils/stat-approaches.js";
 import {wirePickTally} from "../../utils/pick-tally.js";
@@ -11513,7 +11513,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			if (!cost) return "";
 			return `<div class="card-buttons stonetop-roll-actions">
 				<button type="button" class="stonetop-spend-stock" data-action="spendStock" data-amount="${cost.amount}" data-move-id="${_esc(item.id ?? item._id ?? "")}">
-					<i class="fas fa-mortar-pestle" aria-hidden="true"></i> Spend ${cost.amount} ${_esc(cost.label)}
+					${cardButtonFace("fa-mortar-pestle", `Spend ${cost.amount} ${cost.label}`)}
 				</button>
 			</div>`;
 		}

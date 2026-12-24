@@ -32,6 +32,7 @@ import { format, localize } from "./i18n.js";
 import { journeyMapLayer } from "../dialogs/journey-map-layer.js";
 import { roadWhere } from "./trip-progress.js";
 import { serverNow } from "./foundry-compat.js";
+import { cardButtonFace } from "./chat.js";
 
 /** The world setting the shared route lives in. */
 export const SHARED_ROUTE_SETTING = "sharedRoute";
@@ -344,7 +345,7 @@ export function sharedRouteCardHtml(view) {
 	if (!view) return "";
 	const legs = view.legs.map(leg => `<li${leg.estimated ? ` class="is-estimate"` : ""}>${escHtml(leg.text)}</li>`).join("");
 	const button = view.map
-		? `<button type="button" class="stonetop-shared-route-open"><i class="fas fa-route" aria-hidden="true"></i> <span class="stonetop-chip-text">${escHtml(localize("stonetop.expedition.shared.seeRoute"))}</span></button>`
+		? `<button type="button" class="stonetop-shared-route-open">${cardButtonFace("fa-route", localize("stonetop.expedition.shared.seeRoute"))}</button>`
 		: "";
 	return `<div class="card-content stonetop-shared-route-card-body">`
 		+ `<p class="stonetop-shared-route-summary">${escHtml(view.total)}</p>`
@@ -391,7 +392,7 @@ export function sharedRouteChipHtml(chip) {
 	if (!chip) return "";
 	return `<button type="button" class="steading-header-route" data-action="see-shared-route"`
 		+ ` data-tooltip="${escHtml(chip.tooltip)}" data-tooltip-direction="DOWN">`
-		+ `<i class="fas fa-route" aria-hidden="true"></i> <span class="stonetop-chip-text">${escHtml(chip.label)}</span>`
+		+ cardButtonFace("fa-route", chip.label)
 		+ `</button>`;
 }
 

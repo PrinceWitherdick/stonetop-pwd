@@ -29,7 +29,7 @@ import { inSpenderTurn } from "../../utils/spender-queue.js";
 import { asteriskMoveUsed, asteriskUseCounts, restoreWouldBe } from "./WouldBeHeroAsterisk.js";
 import { markXpReceipt } from "../../utils/roll-engine.js";
 import { withCardLatch, wireLatchedButtons } from "../../utils/card-latch.js";
-import { canRewriteCard } from "../../utils/chat.js";
+import { canRewriteCard, cardButtonFace } from "../../utils/chat.js";
 import { belongsToMessage } from "../../utils/picked-option-button.js";
 import { speakerActor } from "../../utils/speaker-actor.js";
 import { escHtml } from "../../utils/strings.js";
@@ -99,7 +99,7 @@ export function inOverYourHeadCardHtml(actor, moveName, item = null) {
 	if (!ownsLearnedBookMoveNamed(actor, IN_OVER_YOUR_HEAD)) return "";
 	return `<div class="card-buttons stonetop-roll-actions"><button type="button" class="stonetop-in-over-your-head-xp" `
 		+ `data-tooltip="${escHtml(localize("stonetop.wouldBeHero.rescuedTooltip"))}" data-tooltip-direction="UP">`
-		+ `<i class="fas fa-star" aria-hidden="true"></i> ${escHtml(localize("stonetop.wouldBeHero.rescuedButton"))}</button></div>`;
+		+ `${cardButtonFace("fa-star", localize("stonetop.wouldBeHero.rescuedButton"))}</button></div>`;
 }
 
 /** Mark In Over Your Head's XP and post the receipt (with its Undo), as a miss's is posted. */

@@ -251,6 +251,16 @@ export function springRollCardBody(total, tier, label, line, formula, dieFaces =
 	</div>${resultLegend ? `<div class="stonetop-roll-card-results">${resultLegend}</div>` : ""}`;
 }
 
+/**
+ * What an icon-and-label button or badge holds: the icon, and the label, escaped, in the trimmed span
+ * that centres it on its capitals (see .stonetop-chip-text in stonetop.css). A bare text node in a flex
+ * box cannot be trimmed, and on a posted move's card it sits high of its icon.
+ * @param {string} icon   Font Awesome class (e.g. "fa-dice").
+ * @param {string} label  Plain text.
+ */
+export function cardButtonFace(icon, label) {
+	return `<i class="fas ${escHtml(icon)}" aria-hidden="true"></i> <span class="stonetop-chip-text">${escHtml(label)}</span>`;
+}
 
 /**
  * Redraw a card in this client's log, if it has drawn it (`logged`, set by core's ChatLog): updateMessage
@@ -272,9 +282,7 @@ export function redrawLoggedCard(message) {
  * @param {string} kind   Colour-modifier slug (e.g. "damage").
  */
 export function rollKindBadge(label, icon, kind = "damage") {
-	// The label is its own element so the chip can trim it to its capitals and centre them; a bare
-	// text node in the flex badge cannot be trimmed (see .stonetop-chip-text in stonetop.css).
-	return `<span class="stonetop-roll-card-badge stonetop-roll-card-badge--${escHtml(kind)}"><i class="fas ${escHtml(icon)}" aria-hidden="true"></i> <span class="stonetop-chip-text">${escHtml(label)}</span></span>`;
+	return `<span class="stonetop-roll-card-badge stonetop-roll-card-badge--${escHtml(kind)}">${cardButtonFace(icon, label)}</span>`;
 }
 
 /** The "Damage" title badge — the one indicator shared by every damage-roll card. */
