@@ -32,7 +32,7 @@ export const BLESSED_PLAYBOOK = {
 				"Rites of the Land"
 			],
 			"choices": {
-				"label": "There are other initiates in Stonetop, serving the goddess and the village. They aid you as followers— see the Initiates of Danu insert. Who are they?",
+				"label": "There are other initiates in Stonetop, serving the goddess and the village. They aid you as followers—see the Initiates of Danu insert. Who are they?",
 				"count": [
 					2,
 					3
