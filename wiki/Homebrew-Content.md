@@ -22,7 +22,7 @@ Each is saved once as a world item. Drag it onto the sheet or tab where it belon
 
 A custom move can also be written straight onto a character: **Create a move** at the foot of the Moves tab. The editor has four sections:
 
-- **The move**: name and text, with `***bold italic***` style formatting;
+- **The move**: name and text, with `***bold italic***` style formatting, and lines that start with a dash and a space for a list to pick from;
 - **Dice roll**: which stat, and what each result does;
 - **Resource track**: circles the move tracks (hold, uses);
 - **Bonuses & XP**: what it adds and when it marks XP.

@@ -10,6 +10,10 @@
 // The one piece of formatting allowed is the book's own: a move's trigger in bold italic. It is
 // typed as asterisks (***trigger***, **bold**, *italic*) and turned into tags AFTER escaping, so
 // the only markup that can ever come out is <strong> and <em> around already-escaped text.
+//
+// And the book's lists: lines that open with a dash and a space ("- It warns you") become a <ul>,
+// which is what a move's "pick 1" is ticked from wherever it is posted (utils/chat.js
+// #pickableMoveDescription). Lines above them in the same block stay their paragraph.
 
 import { escHtml } from "./strings.js";
 
@@ -33,13 +37,33 @@ function _emphasis(escaped) {
 	return _EMPHASIS.reduce((out, [re, tag]) => out.replace(re, tag), escaped);
 }
 
+const _LIST_LINE = /^- +(?=\S)/;
+
+/** One blank-line-separated block: its lines as a paragraph, each run of dashed lines as a list. */
+function _block(block) {
+	const out = [];
+	let lines = [];
+	let items = [];
+	const flush = () => {
+		if (lines.length) out.push(`<p>${lines.map(line => _emphasis(escHtml(line))).join("<br>")}</p>`);
+		if (items.length) out.push(`<ul>${items.map(item => `<li>${_emphasis(escHtml(item))}</li>`).join("")}</ul>`);
+		lines = [];
+		items = [];
+	};
+	for (const line of block.split("\n")) {
+		if (_LIST_LINE.test(line)) { items.push(line.replace(_LIST_LINE, "").trimEnd()); continue; }
+		// A plain line after a list starts the next paragraph.
+		if (items.length) flush();
+		lines.push(line);
+	}
+	flush();
+	return out.join("");
+}
+
 export function formatCustomMoveDescription(raw) {
 	const text = String(raw ?? "").trim();
 	if (!text) return "";
-	return text
-		.split(/\n{2,}/)
-		.map((para) => `<p>${_emphasis(escHtml(para)).replace(/\n/g, "<br>")}</p>`)
-		.join("");
+	return text.split(/\n{2,}/).map(_block).join("");
 }
 
 export function customMoveDescriptionToPlainText(html) {
@@ -52,6 +76,9 @@ export function customMoveDescriptionToPlainText(html) {
 		.replace(/<strong>([\s\S]*?)<\/strong>/gi, "**$1**")
 		.replace(/<em>([\s\S]*?)<\/em>/gi, "*$1*")
 		.replace(/<\s*br\s*\/?>/gi, "\n")
+		// A list back to its dashed lines, a blank line either side.
+		.replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, "- $1\n")
+		.replace(/<\/\s*ul\s*>/gi, "\n")
 		.replace(/<\/\s*p\s*>/gi, "\n\n")
 		.replace(/<[^>]*>/g, "")
 		.replace(/&lt;/g, "<")

@@ -24,6 +24,25 @@ describe("formatCustomMoveDescription", () => {
 		expect(formatCustomMoveDescription("a < b & c > d")).toBe("<p>a &lt; b &amp; c &gt; d</p>");
 	});
 
+	// A move's "pick 1" is ticked from a <ul> wherever the move is posted (chat.js#pickableMoveDescription),
+	// so a list has to be writable: lines opening with a dash and a space.
+	it("turns dashed lines into a list, under the paragraph that leads into it", () => {
+		expect(formatCustomMoveDescription("When you read the smoke, pick 1:\n- It warns you\n- It ***beckons*** you\nThen go on."))
+			.toBe("<p>When you read the smoke, pick 1:</p><ul><li>It warns you</li><li>It <strong><em>beckons</em></strong> you</li></ul><p>Then go on.</p>");
+		expect(formatCustomMoveDescription("Pick 1:\n\n- A <b>\n- B")).toBe("<p>Pick 1:</p><ul><li>A &lt;b&gt;</li><li>B</li></ul>");
+	});
+
+	it("leaves a dash that is not a list as text", () => {
+		expect(formatCustomMoveDescription("Take -1 forward\n-not a list\n-\nwell - maybe")).toBe("<p>Take -1 forward<br>-not a list<br>-<br>well - maybe</p>");
+	});
+
+	it("gives a list back as its dashed lines, and the same markup again", () => {
+		const html = "<p>Pick 1:</p><ul><li>It warns you</li><li>It <strong>beckons</strong> you &amp; yours</li></ul><p>Then go on.</p>";
+		const plain = customMoveDescriptionToPlainText(html);
+		expect(plain).toBe("Pick 1:\n\n- It warns you\n- It **beckons** you & yours\n\nThen go on.");
+		expect(formatCustomMoveDescription(plain)).toBe(html);
+	});
+
 	it("prints the book's bold-italic trigger from asterisks, and nothing else as markup", () => {
 		expect(formatCustomMoveDescription("When you ***commune***, roll +WIS: **on a 10+**, *she* speaks"))
 			.toBe("<p>When you <strong><em>commune</em></strong>, roll +WIS: <strong>on a 10+</strong>, <em>she</em> speaks</p>");

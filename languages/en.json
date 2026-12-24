@@ -2529,7 +2529,7 @@
           "worldCopiesHint": "Copies already on character sheets keep their old text. To update one, remove the old copy from that sheet, then drag this move onto it again.",
           "descriptionLabel": "What happens? (the trigger and effect)",
           "descriptionPlaceholder": "When you…",
-          "descriptionHint": "Wrap the trigger in ***three asterisks*** for the book's bold italic. **Two** make bold, *one* makes italic. A blank line starts a new paragraph.",
+          "descriptionHint": "Wrap the trigger in ***three asterisks*** for the book's bold italic. **Two** make bold, *one* makes italic. A blank line starts a new paragraph. Start lines with a dash and a space for a list to pick from.",
           "requiresLabel": "Requires (optional)",
           "requiresPlaceholder": "e.g. Prophet background, or Read the Land",
           "requiresHint": "The prerequisite as the book prints it. It is shown under the move and not checked.",
