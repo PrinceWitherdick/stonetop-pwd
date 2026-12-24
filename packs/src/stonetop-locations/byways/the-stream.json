@@ -49,7 +49,7 @@
             "heading": "Inhabitants",
             "group": "place",
             "danger": false,
-            "body": "<p>Tip: shrink into your seat, to make yourself smaller, bug eyed, while mouthing gibberish.</p><p>A pair of ghostly children who haunt the Stream. Sightings are uncommon, but common enough.</p>",
+            "body": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.SrcFk83C0Gxm7Jwj]{The Quiet Twins}</strong></p><p>Tip: shrink into your seat, to make yourself smaller, bug eyed, while mouthing gibberish.</p><p>A pair of ghostly children who haunt the Stream. Sightings are uncommon, but common enough.</p>",
             "pairs": []
           },
           {
@@ -94,7 +94,7 @@
             "heading": "Hooks",
             "group": "inplay",
             "danger": false,
-            "body": "<ul><li>A dangerous beast takes to watering near town.</li><li>The Stream runs dry, despite ample rains</li><li>Something mysterious (dangerous?) is deposited by the current.</li><li>Haunting songs are heard on misty days; hot-blooded youths are intent on finding the source (an entrancing <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae}</strong>, like <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.VT6aaEfcpnSj45t4]{Blush-of-Dawn}</strong>, page 112).</li></ul><p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.SrcFk83C0Gxm7Jwj]{The Quiet Twins}</strong> appear more frequently, urgently trying to warn of… something.</p>",
+            "body": "<ul><li>A dangerous beast takes to watering near town.</li><li>The Stream runs dry, despite ample rains</li><li>Something mysterious (dangerous?) is deposited by the current.</li><li>Haunting songs are heard on misty days; hot-blooded youths are intent on finding the source (an entrancing <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae}</strong>, like <strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.VT6aaEfcpnSj45t4]{Blush-of-Dawn}</strong>, page 112).</li><li><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.SrcFk83C0Gxm7Jwj]{The Quiet Twins}</strong> appear more frequently, urgently trying to warn of… something.</li></ul>",
             "pairs": []
           }
         ]
