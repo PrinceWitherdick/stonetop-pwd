@@ -9,6 +9,8 @@
 // Item `text` is trusted authored HTML (entities, no tags); both consumers render it
 // without escaping.
 
+import { chartPlaceItem } from "../data/chart-places.js";
+
 // Chart a Course requirements & challenges — the MENU a GM picks from, not a list the step
 // prints. All twelve used to stand on the page at once with a tick beside each, which is
 // twelve rows of mostly-unticked boxes on a step read as a to-do list; now each group offers
@@ -79,18 +81,23 @@ export const HOME_GROUP = [
 // (utils/chronicle-core.js) has to read exactly the list the walkthrough drew — the same
 // reason CHART_GROUPS itself lives in this file.
 
-/** The authored item with this key, or null. Keys are unique across both groups. */
+/**
+ * The authored item with this key, or null: one of the twelve above, or a line Book II gives one
+ * place (data/chart-places.js). Keys are unique across all of them.
+ */
 export function chartAuthoredItem(key) {
 	for (const group of CHART_GROUPS) {
 		const found = (group.items ?? []).find(it => it.key === key);
 		if (found) return found;
 	}
-	return null;
+	return chartPlaceItem(key);
 }
 
 /** Which group an authored key belongs to, or "" for one no group claims. */
 export function chartGroupOf(key) {
-	return CHART_GROUPS.find(g => (g.items ?? []).some(it => it.key === key))?.key ?? "";
+	return CHART_GROUPS.find(g => (g.items ?? []).some(it => it.key === key))?.key
+		?? chartPlaceItem(key)?.group
+		?? "";
 }
 
 /**
@@ -106,6 +113,7 @@ function normalizeChartEntry(raw, index) {
 	if (key && !item) return null;
 	const text = key ? "" : String(raw.text ?? "").trim();
 	if (!key && !text) return null;
+	const standsFor = Array.isArray(raw.standsFor) ? raw.standsFor.filter(chartPlaceItem) : [];
 	return {
 		// The id is what a row's answer box and its trash button address it by. A row stored
 		// without one (or derived from the legacy pair below) falls back to a stable stand-in
@@ -120,6 +128,9 @@ function normalizeChartEntry(raw, index) {
 		// through normalization deliberately: dropped, every route-added row would read as the
 		// GM's own the moment it was re-read, and nothing could ever clear it.
 		fromRoute: !!raw.fromRoute,
+		// The place's own lines this route row was kept instead of, which come back if the route takes
+		// the row off again: see chartLinesOwed in data/chart-places.js.
+		...(standsFor.length ? { standsFor } : {}),
 		// Ticked on Running the journey once the party has dealt with it (Book I p.323: "Present
 		// each challenge only once. After the party deals with it, then tick that challenge off").
 		done: !!raw.done,

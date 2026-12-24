@@ -411,6 +411,24 @@
                     placeholder="{{qa.intro.placeholder}}">{{qa.intro.value}}</textarea>
         </div>
         {{/if}}
+        {{!-- BOOK II'S OWN LISTS, over the two headings they fill. Five places come with their
+              requirements and challenges already chosen (module/data/chart-places.js), and this
+              adds one place's whole list at once. A third `.stonetop-exp-chartgroup`, so it wears
+              the heading, the note and the add button the two below it do. The note names a place
+              when the trip looks bound for one. --}}
+        {{#if qa.places}}
+        <div class="stonetop-exp-chartgroup">
+          <div class="stonetop-exp-checkgroup-label">Charted in Book II</div>
+          {{#if qa.places.suggested.length}}
+          <p class="stonetop-gm-wonder-empty">This trip looks bound for {{#each qa.places.suggested}}{{#unless @first}}{{#if @last}} and {{else}}, {{/if}}{{/unless}}<strong>{{this.name}}</strong> (Book II, p.{{this.page}}){{/each}}, which the book has already charted.</p>
+          {{else}}
+          <p class="stonetop-gm-wonder-empty">Ferrier's Fen, the Frozen Wastes, the Labyrinth, the Ruined Tower and Tor's Fist each come with a list of their own.</p>
+          {{/if}}
+          <button type="button" class="stonetop-gm-wonder-add-btn stonetop-exp-chart-place">
+            <i class="fas fa-plus" aria-hidden="true"></i> Add a place's own lines
+          </button>
+        </div>
+        {{/if}}
         {{!-- WHAT THIS TRIP PRESENTED, not the book's menu of twelve.
 
               The step used to print every requirement and every challenge with a tick beside

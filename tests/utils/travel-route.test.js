@@ -241,6 +241,8 @@ describe("filling the Chart a Course blanks", () => {
 		expect(chartBlankHint("days", lygos, [{ key: "firstTravel" }])).toContain("then 30 from there");
 		expect(chartBlankHint("days", lygos, [])).toBe("40 days each way");
 		expect(chartsFirstTravel([{ key: "days" }])).toBe(false);
+		// Tor's Fist's own "First you must travel to…" is that line, said by the place.
+		expect(chartsFirstTravel([{ key: "torFirstTravel" }])).toBe(true);
 	});
 
 	it("puts the GM's own words in the blank and nothing else", () => {

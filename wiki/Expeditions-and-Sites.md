@@ -9,7 +9,7 @@ Open it from the **Run an Expedition** macro (hotbar slot 2), or with **Run the 
 | Step | What it does |
 |---|---|
 | **An expedition begins** | Name the expedition (or pick a logged one) and read what to prep. **Plan this expedition** opens the planning wizard on the same trip. |
-| **Chart a Course** | Record the destination and route, the requirements (days, supplies, guides) and the challenges you plan to bring in. |
+| **Chart a Course** | Record the destination and route, the requirements (days, supplies, guides) and the challenges you plan to bring in. Book II charts five places itself (Ferrier's Fen, the Frozen Wastes, the Labyrinth, the Ruined Tower, Tor's Fist): **Add a place's own lines** puts that place's whole list on the trip, and the step names the place when the trip looks bound for one. |
 | **The route** | The map, with the way there drawn on it and the travel times from the book's table. |
 | **Outfit** | The whole party's load at a glance: who's carrying what, light, normal or heavy, and who's coming. |
 | **Requisition & other preparations** | Roll +Fortunes for the steading's communal assets, and tick which assets they take. |

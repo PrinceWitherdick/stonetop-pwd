@@ -24,7 +24,9 @@ import { inTurn } from "../utils/turn-queue.js";
 import { countOf } from "../utils/plural.js";
 import { onePress } from "../utils/one-press.js";
 import { CHART_GROUPS, HOME_GROUP, chartPicked, chartEntryText, chartGroupOf } from "./expedition-data.js";
-import { pickOrWriteOption } from "./content-picker.js";
+import { CHART_PLACES, chartHasLine, chartLinesOwed, chartPlace } from "../data/chart-places.js";
+import { suggestedChartPlaces } from "../utils/chart-place-suggest.js";
+import { pickContentOption, pickOrWriteOption } from "./content-picker.js";
 import { contentElement } from "../utils/dialogv2-content.js";
 import { askWithButtons, confirmOutcome } from "../utils/ask-with-buttons.js";
 import { saveChronicleFromButton, findExpeditionChroniclePage, deleteExpeditionChroniclePage } from "../utils/chronicle.js";
@@ -354,10 +356,14 @@ const _STEPS = [
 		body:  `<p>When the players start talking about leaving, point them at <strong>Chart a Course</strong>. Pin down their <strong>destination</strong> and roughly how they mean to get there (&ldquo;we follow the tracks&rdquo; is enough).</p>
 				<p>Then tell them as many <strong>requirements</strong> and <strong>challenges</strong> as make sense, based on the season, terrain, how well they know the area, and the threats that lurk there. Link them with <strong>&ldquo;and&rdquo;</strong>, or offer a merciful <strong>&ldquo;or.&rdquo;</strong></p>
 				<p>Add each one you present below, off the book's list or in your own words, and note what you actually told them. That becomes your narrative to-do list once they set out.</p>
-				<p>Two of the book's requirements want travel times. Pick the trip on <strong>The route</strong>, the next step, and they add themselves with the figures already worked out.</p>`,
+				<p>Two of the book's requirements want travel times. Pick the trip on <strong>The route</strong>, the next step, and they add themselves with the figures already worked out.</p>
+				<p><strong>Book II</strong> has already charted five places: Ferrier's Fen, the Frozen Wastes, the Labyrinth, the Ruined Tower and Tor's Fist. Bound for one of them, add its whole list at once below and take off what doesn't apply.</p>`,
 		qa:    {
 			kind:  "checklist",
 			key:   "chart",
+			// The five lists Book II prints for a place (data/chart-places.js), offered above the
+			// two headings. A flag for the same reason `routeBlanks` is one.
+			places: true,
 			// This checklist's requirements carry literal blanks ("at least ___ days"). A flag on
 			// the schema, like `journey` on the step below, rather than `_qaContext` recognising
 			// the step by name: rename or split the step and a name written in two places stops
@@ -1273,6 +1279,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 		// does not re-render; the two structural buttons do, because the list changed shape.
 		html.find(".stonetop-exp-chart-add").on("click", ev =>
 			this._addChartRow(ev.currentTarget.dataset.chartGroup));
+		html.find(".stonetop-exp-chart-place").on("click", () => this._addChartPlace());
 		html.find(".stonetop-exp-chart-remove").on("click", ev =>
 			this._removeChartRow(ev.currentTarget.closest("[data-chart-id]")?.dataset.chartId));
 		html.find(".stonetop-exp-chart-answer").on("change", ev => {
@@ -1799,6 +1806,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			return {
 				kind:   "checklist",
 				intro:  qa.intro ? field(qa.intro) : null,
+				places: qa.places ? { suggested: this._suggestedChartPlaces(all, picked) } : null,
 				groups: qa.groups.map(g => ({
 					key:      g.key,
 					label:    g.label,
@@ -1879,6 +1887,85 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			text:   chosen.text ?? "",
 			answer: "",
 		}]);
+		this.render(false);
+	}
+
+	/**
+	 * A place's lines this trip does not carry yet: neither the line itself nor the generic one it
+	 * stands in for (see `chartHasLine`).
+	 */
+	_freshPlaceLines(place, picked) {
+		return place.items.filter(it => !chartHasLine(picked, it.key) && !(it.covers && chartHasLine(picked, it.covers)));
+	}
+
+	/** A place's line as a new row of the charted list. */
+	_placeRow(it) {
+		return { id: foundry.utils.randomID(), group: it.group, key: it.key, text: "", answer: "" };
+	}
+
+	/**
+	 * The charted places this trip looks bound for and has not taken the lines of.
+	 *
+	 * Read off the route and off what the GM wrote for the trip (its name, its destination and
+	 * route), because three of the five are not places the travel table reaches: see
+	 * utils/chart-place-suggest.js. A place whose lines are all on the list already is left out, or
+	 * the step would go on suggesting what was done.
+	 */
+	_suggestedChartPlaces(trip, picked) {
+		const text = [trip?.title, trip?.chart?.route].filter(Boolean).join("\n");
+		return suggestedChartPlaces({ route: this._journeyRoute(), text })
+			.filter(place => this._freshPlaceLines(place, picked).length);
+	}
+
+	/**
+	 * Add the whole list Book II gives one place: every line of it, each under its own heading.
+	 *
+	 * ALL OF THEM AT ONCE, unlike the menu behind the two add buttons, because that is how the book
+	 * gives them: "On any expedition into Ferrier's Fen", then the list. A line that does not apply
+	 * this time comes off by its own trash button.
+	 *
+	 * The place the trip looks bound for is listed first, so the chooser opens on it, under a heading
+	 * of its own; the rest are offered either way: nothing here can know a trip goes into the Fen.
+	 */
+	async _addChartPlace() {
+		const trip      = this._answers();
+		const picked    = chartPicked(trip?.chart);
+		const open      = CHART_PLACES.filter(place => this._freshPlaceLines(place, picked).length);
+		if (!open.length) {
+			ui.notifications?.info?.("Every line Book II gives those five places is already on this trip's list.");
+			return;
+		}
+		const row = place => ({
+			id:    place.id,
+			label: place.name,
+			icon:  place.icon,
+			hint:  `${countOf(this._freshPlaceLines(place, picked).length, "line")}, Book II, p.${place.page}`,
+		});
+		const near = this._suggestedChartPlaces(trip, picked);
+		const rest = open.filter(place => !near.includes(place));
+		const options = near.length && rest.length
+			? [{ heading: "This trip" }, ...near.map(row), { heading: "Elsewhere" }, ...rest.map(row)]
+			: open.map(row);
+		const id = await pickContentOption({
+			title:       "Add a place's own lines",
+			options,
+			buttonLabel: "Add its lines",
+		});
+		const place = chartPlace(id);
+		if (!place) return;
+		// Read again: the list is saved from a second read of the log, and it must be that list
+		// the lines are checked against, not the one the chooser was opened over.
+		await this._mutateChart(list => {
+			const fresh = this._freshPlaceLines(place, list);
+			// A line left out because the route's own row says it is noted on that row, so a change of
+			// route that takes the row off puts the place's line on (`_carryToChart`).
+			const covered = place.items.filter(it => it.covers && !fresh.includes(it) && !list.some(e => e.key === it.key));
+			const noted = list.map(e => {
+				const keys = e.fromRoute ? covered.filter(it => it.covers === e.key).map(it => it.key) : [];
+				return keys.length ? { ...e, standsFor: [...new Set([...(e.standsFor ?? []), ...keys])] } : e;
+			});
+			return [...noted, ...fresh.map(it => this._placeRow(it))];
+		});
 		this.render(false);
 	}
 
@@ -4549,6 +4636,9 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	 *    the GM has written an answer under: what they told the table is theirs, and a route
 	 *    change that can no longer fill the blank is no reason to throw it away.
 	 *
+	 * A row that comes off gives way to any place's line it was standing in for, or Tor's Fist would be
+	 * left on the trip with no days to reach it.
+	 *
 	 * The free-text route field is written on the same terms it always was: only while it still
 	 * holds what we last put there (or nothing). The moment a GM types their own account of how
 	 * they mean to get there, it is theirs, and no later pick touches it again.
@@ -4562,14 +4652,16 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			const can   = chartBlankValue(key, after)  !== null;
 			if (could === can) continue;
 			const at = list.findIndex(e => e.key === key);
-			if (can && at < 0) {
+			// A place's own line that says the same thing counts as the line being there: the
+			// Ruined Tower's "at least a day each way" is this requirement already made.
+			if (can && !chartHasLine(list, key)) {
 				list.push({
 					id: foundry.utils.randomID(), group: chartGroupOf(key),
 					key, text: "", answer: "", fromRoute: true,
 				});
 				changed = true;
 			} else if (!can && at >= 0 && list[at].fromRoute && !String(list[at].answer ?? "").trim()) {
-				list.splice(at, 1);
+				list.splice(at, 1, ...chartLinesOwed(list[at], list).map(it => this._placeRow(it)));
 				changed = true;
 			}
 		}
