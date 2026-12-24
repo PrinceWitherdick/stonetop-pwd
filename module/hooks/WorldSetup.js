@@ -7,7 +7,7 @@ import {
 	planJournalSync, applyJournalSync, syncSeededFolderColors, unnestSeededWorldRootOnce, keptEditsText,
 } from "./SeedCompendiums.js";
 import { openProgressNotification } from "../utils/progress-notification.js";
-import { needsBestiaryActorSeed, seedBestiaryActorsOnce, collapseBestiaryActorSubfoldersOnce } from "./SeedActors.js";
+import { needsBestiaryActorSeed, seedBestiaryActorsOnce, collapseBestiaryActorSubfoldersOnce, addNewMonsters } from "./SeedActors.js";
 import { needsTreasureItemSeed, seedTreasureItemsOnce, addNewTreasures, backfillTreasureWriteups } from "./SeedItems.js";
 import { reapplyBook2ArtOnVersionChange, reapplyBook2Art } from "../book2-art/reapply.js";
 import { oncePerVersion } from "../migration/once-per-version.js";
@@ -223,6 +223,8 @@ export function runWorldSetup() {
 		// until it lands.
 		await seedBestiaryActorsOnce({ onProgress: report });
 		await collapseBestiaryActorSubfoldersOnce();
+		// The monsters shipped since this world imported its own, which the latched seed never looks for.
+		await addNewMonsters();
 		return "The Bestiary folder is ready in your Actors sidebar";
 	});
 	const treasures = runLane(pending.treasures ? dialog : null, STEP_DEFS.treasures, async report => {

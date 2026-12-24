@@ -1,0 +1,106 @@
+{
+  "name": "Wee Folk (Worker)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/fae.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 1,
+        "max": 1
+      },
+      "armor": {
+        "value": 6,
+        "source": "resilience, size, speed"
+      },
+      "damage": {
+        "value": "stings/darts d6-2 (hand or reach)",
+        "rollFormula": "d6-2"
+      },
+      "instinct": {
+        "value": "to prepare for lean times"
+      }
+    },
+    "concept": "Tiny winged fae, forever laying up stores against lean times.",
+    "organization": "horde",
+    "size": "tiny",
+    "tags": "horde, tiny, fae, magical, stealthy, organized",
+    "qualities": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae nature}</strong>. Armor 2 vs. iron.</p>",
+    "count": 6,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.aThMYefGFmE0mG73",
+    "notes": "",
+    "creatureType": "fae"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Wee Folk (Worker)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/fae.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "BohQRzRBj0lytmko",
+      "name": "Dart about on agile wings",
+      "type": "monsterMove",
+      "img": "icons/skills/movement/figure-running-gray.webp",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!bC0gzV7QCKf60CHH.BohQRzRBj0lytmko"
+    },
+    {
+      "_id": "MOWnPGLU9GPfNAWS",
+      "name": "Blend in, watch unseen",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!bC0gzV7QCKf60CHH.MOWnPGLU9GPfNAWS"
+    },
+    {
+      "_id": "DmfU6XxD5AsiYDH7",
+      "name": "Weave illusions to dissuade, distract, or confound",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!bC0gzV7QCKf60CHH.DmfU6XxD5AsiYDH7"
+    },
+    {
+      "_id": "ofpj0bSKnv5dDMFj",
+      "name": "Accomplish great feats, together",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!bC0gzV7QCKf60CHH.ofpj0bSKnv5dDMFj"
+    },
+    {
+      "_id": "paSu3PnNlawnctkl",
+      "name": "Swarm a threat",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!bC0gzV7QCKf60CHH.paSu3PnNlawnctkl"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "Ewhy71l313P5C1Jd",
+  "_id": "bC0gzV7QCKf60CHH",
+  "_key": "!actors!bC0gzV7QCKf60CHH"
+}

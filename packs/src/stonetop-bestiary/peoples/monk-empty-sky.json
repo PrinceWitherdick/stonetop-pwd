@@ -1,0 +1,83 @@
+{
+  "name": "Monk (Empty Sky)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 10,
+        "max": 10
+      },
+      "armor": {
+        "value": 0
+      },
+      "damage": {
+        "value": "staff d8 w/disadvantage (close)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to ignore the suffering or needs of others"
+      }
+    },
+    "concept": "A monk of Barrier Pass's Empty Sky sect, which values preservation and stillness.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, cautious, disciplined, hardy",
+    "qualities": "<p>Spirit sight; inured to hunger, cold, and deprivation.</p>",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.iXAH0ry7QKDChAqE",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Monk (Empty Sky)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "5QTDvmGEQOi5oSac",
+      "name": "Remain unperturbed",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!UVK3vwGz0MsNlrej.5QTDvmGEQOi5oSac"
+    },
+    {
+      "_id": "yFEFzi3QtkHnOtWh",
+      "name": "Send their mind forth into the spirit world, their body insensate",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!UVK3vwGz0MsNlrej.yFEFzi3QtkHnOtWh"
+    },
+    {
+      "_id": "hmW3yTugyxzAz5fY",
+      "name": "Calm the elements around them",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!UVK3vwGz0MsNlrej.hmW3yTugyxzAz5fY"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "UVK3vwGz0MsNlrej",
+  "_key": "!actors!UVK3vwGz0MsNlrej"
+}

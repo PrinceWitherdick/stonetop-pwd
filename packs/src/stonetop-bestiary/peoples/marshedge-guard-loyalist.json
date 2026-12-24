@@ -1,0 +1,73 @@
+{
+  "name": "The Guard (Loyalist)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 6,
+        "max": 6
+      },
+      "armor": {
+        "value": 2,
+        "source": "iron scales"
+      },
+      "damage": {
+        "value": "steel-tipped spear d8 (close, thrown, 2 piercing)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to protect the town, no matter what"
+      }
+    },
+    "concept": "An old-timer of the Marshedge watch, loyal to the town and not to Brennan.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, organized",
+    "qualities": "",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.vmZHAuziESAq3yf8",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "The Guard (Loyalist)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "mltztg5yOlPl98Qy",
+      "name": "Give fair warning before using force",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!qidtRGHje8jjFHba.mltztg5yOlPl98Qy"
+    },
+    {
+      "_id": "ashTerPqREBkcnQk",
+      "name": "Stand firm in the face of danger",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!qidtRGHje8jjFHba.ashTerPqREBkcnQk"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "qidtRGHje8jjFHba",
+  "_key": "!actors!qidtRGHje8jjFHba"
+}

@@ -1,17 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { addNewTreasures, ADDED_TREASURES } from "../../module/hooks/SeedItems.js";
+import { loadPackDocs } from "../fakes/sourcePack.js";
 
 // Treasures the pack gained after a world imported its own. The import is latched, so these reach an
 // established world's Items sidebar only through ADDED_TREASURES: once each, beside their section.
 
-const TREASURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "packs", "src", "stonetop-items", "treasures-and-wonders");
-const shipped = readdirSync(TREASURES, { recursive: true })
-	.filter(f => f.endsWith(".json") && !path.basename(f).startsWith("_"))
-	.map(f => JSON.parse(readFileSync(path.join(TREASURES, f), "utf8")))
-	.filter(d => d.type === "move");
+const shipped = loadPackDocs("stonetop-items/treasures-and-wonders").filter(d => d.type === "move");
 
 // How many treasures the import brought before the first batch (release 1.9.1).
 const FIRST_IMPORT = 168;
@@ -28,6 +22,9 @@ const DOCS = [
 	{ id: "rope", uuid: uuid("rope"), name: "Rope", folder: { id: "p-gear" }, flags: { stonetop: {} } },
 ];
 
+const rowOf = ({ id, folder, ...doc }) => ({ ...doc, _id: id, folder: folder.id });
+const getDocs = vi.fn(async ({ _id__in }) => DOCS.filter(d => _id__in.includes(d.id)));
+
 let store, created, saved;
 function world({ items = [], settings = {}, activeGM = "gm" } = {}) {
 	store = { treasureItemsSeeded: true, repairSweepVersions: {}, ...settings };
@@ -36,7 +33,7 @@ function world({ items = [], settings = {}, activeGM = "gm" } = {}) {
 	globalThis.game = {
 		user: { id: "gm", isGM: true }, users: { activeGM: { id: activeGM }, find: () => null },
 		settings: { get: (_ns, key) => store[key], set: async (_ns, key, value) => { store[key] = value; }, settings: new Map() },
-		packs: { get: id => (id === PACK ? { getDocuments: async () => DOCS } : undefined) },
+		packs: { get: id => (id === PACK ? { index: DOCS.map(rowOf), getIndex: async () => {}, getDocuments: getDocs } : undefined) },
 		items: collection, system: { id: "stonetop-pwd", version: "1.9.2" },
 	};
 	globalThis.Item = { createDocuments: created };
@@ -44,7 +41,7 @@ function world({ items = [], settings = {}, activeGM = "gm" } = {}) {
 	globalThis.CONST = { ...saved.CONST, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0 } };
 }
 
-beforeEach(() => { saved = { game: globalThis.game, Item: globalThis.Item, ui: globalThis.ui, CONST: globalThis.CONST }; });
+beforeEach(() => { getDocs.mockClear(); saved = { game: globalThis.game, Item: globalThis.Item, ui: globalThis.ui, CONST: globalThis.CONST }; });
 afterEach(() => { Object.assign(globalThis, saved); vi.restoreAllMocks(); });
 
 describe("ADDED_TREASURES", () => {
@@ -87,6 +84,7 @@ describe("addNewTreasures", () => {
 		world({ items: [worldItem("barrow1", "f"), worldItem(TORC, "f", "stonetop_pwd"), worldItem(VIALS, "f")] });
 		expect(await addNewTreasures()).toEqual([]);
 		expect(created).not.toHaveBeenCalled();
+		expect(getDocs).not.toHaveBeenCalled();
 		expect(store.repairSweepVersions[sweep]).toBe("1.9.2");
 	});
 

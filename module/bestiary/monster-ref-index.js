@@ -50,17 +50,36 @@ function _register(map, rawName, rec) {
 	}
 }
 
-function _addActorLike({ name, type, uuid, concept }, map, basePriority) {
+function _addActorLike({ name, type, uuid, concept }, map, basePriority, packNames) {
 	if (type !== "monster") return;
 	const display = String(name ?? "").trim();
 	if (!display || !uuid) return;
 	if (_DENYLIST.has(_norm(display))) return; // generic / colliding name — never auto-link
-	_register(map, display, {
-		uuid,
-		name: display,
-		concept: String(concept ?? "").trim(),
-		priority: basePriority,
-	});
+	const rec = { uuid, name: display, concept: String(concept ?? "").trim(), priority: basePriority };
+	_register(map, display, rec);
+	if (packNames.has(_norm(display))) _registerFamily(map, rec);
+}
+
+// A creature the book prints in several kinds ships as one actor per kind, "Wee Folk (Guardian)" and
+// so on, and none is called "Wee Folk". Prose still says "wee folk", so the family's own name is
+// registered too, on one of its kinds.
+//
+// BELOW every exact name, the pack's as well as the world's, so "Horned Drake" stays the adult's and
+// not "Horned Drake (Young)"'s, and a GM's own "Wolf (dead)" does not take the pack's "Wolf". And
+// never for a family the denylist names: "Monk (Empty Sky)" must not put the bare word "monk" back.
+// Only for a kind the pack ships, or the world's copy of one: a bracket on a GM's own actor is not a
+// family, and their "Boy (possessed)" would turn every "boy" in the prose into a link.
+// Among a family's kinds the first by name wins, so the link does not depend on the order an index
+// happens to list them in.
+const FAMILY_BAND = 100;
+function _registerFamily(map, kind) {
+	const family = _norm(kind.name.match(/^(.*\S)\s+\([^()]+\)$/)?.[1]);
+	if (!family || _DENYLIST.has(family)) return;
+	const rec = { ...kind, priority: kind.priority - FAMILY_BAND };
+	for (const variant of new Set([family, family.replace(/^the\s+/, "")])) {
+		const held = map.get(variant);
+		if (!held || rec.priority > held.priority || (rec.priority === held.priority && rec.name < held.name)) map.set(variant, rec);
+	}
 }
 
 function _compileRegex(map) {
@@ -75,19 +94,21 @@ function _compileRegex(map) {
 export async function buildMonsterRefIndex() {
 	if (_index) return _index;
 	const map = new Map();
+	const packNames = new Set(); // monsters the pack ships, normalized: whose kinds may name a family
 
 	try {
 		const pack = await ensurePackIndex(PACK_ID, ["type", "system.concept"]);
 		if (pack) {
+			for (const e of pack.index) if (e.type === "monster") packNames.add(_norm(e.name));
 			for (const e of pack.index) {
 				const uuid = e.uuid ?? `Compendium.${pack.collection}.Actor.${e._id}`;
-				_addActorLike({ name: e.name, type: e.type, uuid, concept: e.system?.concept }, map, 0);
+				_addActorLike({ name: e.name, type: e.type, uuid, concept: e.system?.concept }, map, 0, packNames);
 			}
 		}
 	} catch (_e) { /* pack unavailable — fall back to world actors only */ }
 
 	for (const a of globalThis.game?.actors ?? []) {
-		_addActorLike({ name: a.name, type: a.type, uuid: a.uuid, concept: a.system?.concept }, map, 10);
+		_addActorLike({ name: a.name, type: a.type, uuid: a.uuid, concept: a.system?.concept }, map, 10, packNames);
 	}
 
 	_index = map;

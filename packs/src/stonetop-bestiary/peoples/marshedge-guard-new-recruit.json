@@ -1,0 +1,84 @@
+{
+  "name": "The Guard (New Recruit)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 6,
+        "max": 6
+      },
+      "armor": {
+        "value": 2,
+        "source": "iron scales"
+      },
+      "damage": {
+        "value": "steel-tipped spear d8 (close, thrown, 2 piercing)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to avoid danger or punishment"
+      }
+    },
+    "concept": "A raw recruit to the Marshedge watch, keen to stay out of trouble.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, organized",
+    "qualities": "",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.vmZHAuziESAq3yf8",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "The Guard (New Recruit)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "51w9GRDgzoieZrCX",
+      "name": "Shout a warning or order",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!jQCB6d2iNghuZebo.51w9GRDgzoieZrCX"
+    },
+    {
+      "_id": "y4zSH6RVui7yTZaz",
+      "name": "Hesitate",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!jQCB6d2iNghuZebo.y4zSH6RVui7yTZaz"
+    },
+    {
+      "_id": "6WoZ3GLv8sabTmyo",
+      "name": "Look the other way",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!jQCB6d2iNghuZebo.6WoZ3GLv8sabTmyo"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "jQCB6d2iNghuZebo",
+  "_key": "!actors!jQCB6d2iNghuZebo"
+}

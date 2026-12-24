@@ -1,0 +1,84 @@
+{
+  "name": "Judge of Aratis (Ambitious)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 8,
+        "max": 8
+      },
+      "armor": {
+        "value": 2,
+        "source": "shield, leather cuirass"
+      },
+      "damage": {
+        "value": "mallet d8 (hand) or maul d8+2 (close, forceful, awkward)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to advance their own agenda"
+      }
+    },
+    "concept": "A Judge of Aratis with an agenda of their own.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, leader, organized, cunning",
+    "qualities": "<p>Bound by the requirements of a true disciple, at least publicly.</p>",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.uOeCgccQc6YApFdV",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Judge of Aratis (Ambitious)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "tGtDC4AkX77MlrJf",
+      "name": "Make a reasonable-sounding ruling, to their own advantage",
+      "type": "monsterMove",
+      "img": "icons/skills/social/diplomacy-handshake.webp",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!somthS7ZpetvgE9B.tGtDC4AkX77MlrJf"
+    },
+    {
+      "_id": "IuNiPB7bz6RxwgDE",
+      "name": "Suss out someone's motives",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!somthS7ZpetvgE9B.IuNiPB7bz6RxwgDE"
+    },
+    {
+      "_id": "CgycxZgd1hWwQIg8",
+      "name": "Keep calm under pressure or scrutiny",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!somthS7ZpetvgE9B.CgycxZgd1hWwQIg8"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "Ewhy71l313P5C1Jd",
+  "_id": "somthS7ZpetvgE9B",
+  "_key": "!actors!somthS7ZpetvgE9B"
+}

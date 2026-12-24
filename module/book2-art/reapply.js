@@ -137,6 +137,26 @@ export function pageChain(row) {
 }
 
 /**
+ * The other KINDS of a creature the manifest gives one illustration, by the manifest row's actor id.
+ *
+ * The manifest is generated outside this repo with one row per stat block the book illustrates. Where
+ * the book prints several kinds under one picture, the pack ships an actor per kind (hooks/SeedActors.js
+ * ADDED_MONSTERS), and only the first of them is the id the manifest knows. The others wear the same
+ * picture and the same token square, which is what the Horned Drake and its young already do with a
+ * manifest row each. Kinds whose creature has no illustration (the Monk, the Guard, the Judge) need no
+ * line here.
+ */
+export const MONSTER_ART_KINDS = {
+	rmNfHJdCkFfrBVIL: ["nROlmYjnnYISKeTj"],                     // Caravan Guard: Craven
+	rL761LrHFjJcfArG: ["bC0gzV7QCKf60CHH", "aROMPNNep81Gj1Rw"], // Wee Folk: Worker, Hooligan
+};
+
+/** The manifest's monster rows, with a row for each further kind of a creature it illustrates. PURE. */
+export function withMonsterKinds(monsters) {
+	return monsters.flatMap(m => [m, ...(MONSTER_ART_KINDS[m.actorId] ?? []).map(actorId => ({ ...m, actorId }))]);
+}
+
+/**
  * Every illustration the importer writes, as manifest `out` paths. Deduped: rows legitimately
  * share a picture (two creatures drawn in one figure, a region's plate that is also its monster's
  * portrait), and counting one file twice would misreport both halves of the ratio below.
@@ -582,7 +602,8 @@ export async function reapplyBook2Art({ entries = null, worldOnly = false, cheap
 	// left behind, so it comes off the page instead of sitting beside the new one as a permanent
 	// broken image. Empty on a self-hosted world, so this is inert there.
 	const renamedOf = (out) => bothOf(out).filter((p) => p !== servedOf(out));
-	const { monsters, locations, settingOverviewMaps = [], gmDiagrams = [], treasures = [], people = [], codex = [], steadings = [] } = BOOK2_ART_APPLY_MANIFEST;
+	const { monsters: printed, locations, settingOverviewMaps = [], gmDiagrams = [], treasures = [], people = [], codex = [], steadings = [] } = BOOK2_ART_APPLY_MANIFEST;
+	const monsters = withMonsterKinds(printed);
 
 	// Before the indexes: they are keyed by identity, but every consumer resolves through the
 	// prefix, so publishing it late would leave one load pointing players at unresolvable art.

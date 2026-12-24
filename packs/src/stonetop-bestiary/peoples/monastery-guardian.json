@@ -1,5 +1,5 @@
 {
-  "name": "Guardian",
+  "name": "Guardian (Whitefang)",
   "type": "monster",
   "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
   "system": {
@@ -20,11 +20,11 @@
         "value": "to protect their charges"
       }
     },
-    "concept": "Warrior-protectors of the Whitefang fortress-monasteries and Barrier Pass.",
+    "concept": "Warrior-protectors of the Whitefang fortress-monasteries.",
     "organization": "group",
     "size": "",
     "tags": "group, organized, hardy, skilled",
-    "qualities": "<p>Barrier Pass keeps a softer variant (HP 6, Armor 3 from bronze shields and mail) armed to subdue: bronze mace d8 (close, forceful), mancatcher d6 (reach, grabby), or bola d6 (thrown, grabby, awkward).</p>",
+    "qualities": "",
     "count": 3,
     "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.uGh38GPx9hdbQ0XH",
     "notes": "",
@@ -34,7 +34,7 @@
     "width": 1,
     "height": 1,
     "depth": 1,
-    "name": "Guardian",
+    "name": "Guardian (Whitefang)",
     "actorLink": false,
     "disposition": -1,
     "texture": {
@@ -63,17 +63,6 @@
         "rollFormula": ""
       },
       "_key": "!actors.items!33Tx0FhrgXcTwtlC.lQW1iQZP4Zx90wqk"
-    },
-    {
-      "_id": "65ScDcozxAhjH4HB",
-      "name": "Ensnare a foe (mancatcher or bola)",
-      "type": "monsterMove",
-      "img": "icons/creatures/tentacles/tentacles-octopus-black-pink.webp",
-      "system": {
-        "description": "",
-        "rollFormula": ""
-      },
-      "_key": "!actors.items!33Tx0FhrgXcTwtlC.65ScDcozxAhjH4HB"
     },
     {
       "_id": "zA7BSSHtY31Jh2ck",

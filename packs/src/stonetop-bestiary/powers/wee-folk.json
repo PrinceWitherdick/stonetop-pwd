@@ -1,5 +1,5 @@
 {
-  "name": "Wee Folk",
+  "name": "Wee Folk (Guardian)",
   "type": "monster",
   "img": "systems/stonetop-pwd/assets/icons/bestiary/fae.svg",
   "system": {
@@ -17,14 +17,14 @@
         "rollFormula": "d6-2"
       },
       "instinct": {
-        "value": "to guard, to provide, or to make mischief"
+        "value": "to guard against old evil"
       }
     },
-    "concept": "Tiny winged fae — guardians, workers, or cruel little hooligans.",
+    "concept": "Tiny winged fae who stand guard against old evil.",
     "organization": "horde",
     "size": "tiny",
     "tags": "horde, tiny, fae, magical, stealthy, organized",
-    "qualities": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae nature}</strong>. Armor 2 vs. iron. Each band leans toward a role: <strong>guardians</strong> (guard against old evil), <strong>workers</strong> (prepare for lean times), or <strong>hooligans</strong> (amuse themselves at others' expense).</p>",
+    "qualities": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae nature}</strong>. Armor 2 vs. iron.</p>",
     "count": 6,
     "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.aThMYefGFmE0mG73",
     "notes": "",
@@ -34,7 +34,7 @@
     "width": 1,
     "height": 1,
     "depth": 1,
-    "name": "Wee Folk",
+    "name": "Wee Folk (Guardian)",
     "actorLink": false,
     "disposition": -1,
     "texture": {
@@ -77,7 +77,7 @@
     },
     {
       "_id": "VS3NCwAZcMhtGHar",
-      "name": "Guardian: cause slumber with their darts, or make a brave, defiant stand",
+      "name": "Cause slumber with their darts",
       "type": "monsterMove",
       "img": "icons/skills/movement/figure-running-gray.webp",
       "system": {
@@ -87,26 +87,15 @@
       "_key": "!actors.items!rL761LrHFjJcfArG.VS3NCwAZcMhtGHar"
     },
     {
-      "_id": "3TVq4qmeSL56ni6n",
-      "name": "Worker: accomplish great feats together, or swarm a threat",
+      "_id": "ChSrJSoKPXlo7VVb",
+      "name": "Make a brave, defiant stand",
       "type": "monsterMove",
       "img": "icons/svg/sword.svg",
       "system": {
         "description": "",
         "rollFormula": ""
       },
-      "_key": "!actors.items!rL761LrHFjJcfArG.3TVq4qmeSL56ni6n"
-    },
-    {
-      "_id": "D7t755t6J9nyQIyl",
-      "name": "Hooligan: rile up beasts or spirits, or play pranks",
-      "type": "monsterMove",
-      "img": "icons/svg/sword.svg",
-      "system": {
-        "description": "",
-        "rollFormula": ""
-      },
-      "_key": "!actors.items!rL761LrHFjJcfArG.D7t755t6J9nyQIyl"
+      "_key": "!actors.items!rL761LrHFjJcfArG.ChSrJSoKPXlo7VVb"
     }
   ],
   "effects": [],

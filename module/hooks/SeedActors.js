@@ -2,6 +2,7 @@ import { BESTIARY_PACK } from "../system-id.js";
 import { getSetting, setSetting } from "../settings.js";
 import { info, error } from "../utils/logger.js";
 import { compendiumRefTail, seededSourceKeys } from "../migration/compat.js";
+import { addNewPackDocs, seededWorldData } from "./added-pack-docs.js";
 import { BESTIARY_ROOT_NAME, BESTIARY_FOLDER_COLOR, planBestiaryFolderTree } from "./bestiary-seed-core.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { progressSlice, SEED_FOLDER_PHASE, SEED_BULK_CREATE_FRACTION } from "../utils/progress-slice.js";
@@ -58,6 +59,45 @@ export async function seedBestiaryActorsOnce({ onProgress } = {}) {
 		// Leave `bestiaryActorsSeeded` unset so the next load retries rather than
 		// stranding a half-imported tree.
 	}
+}
+
+/**
+ * Monsters the pack gained after worlds had already imported theirs, by pack id. The import is latched
+ * (`bestiaryActorsSeeded`), so without a line here a new one never reaches an established world's sidebar.
+ *
+ * One batch per release, each under a sweep key of its own (added-pack-docs.js says why).
+ * tests/hooks/added-monsters.test.js fails when the pack ships a stat block that is in no batch.
+ *
+ * The first batch is the stat blocks that print several kinds of one creature, each kind under its own
+ * instinct (Book II pp.25, 33, 114, 261, 280). Each was one blended actor; it is now an actor per kind,
+ * named "<Creature> (<Kind>)" so they sort together in the flat list. The actor that was already there
+ * kept its id and became the first kind (migration/bestiary-refresh.js renames a world's copy of it);
+ * these are the others.
+ */
+export const ADDED_MONSTERS = [
+	{ sweep: "monstersAdded-2026-12", ids: [
+		"UVK3vwGz0MsNlrej", // Monk (Empty Sky)
+		"srecxBGukmcktu94", // Monk (Unmoved Mountain)
+		"r6d2vn7HBi9gZIsF", // Monk (White Crystal)
+		"55yufwS4qUdk82Ad", // Guardian (Barrier Pass)
+		"qidtRGHje8jjFHba", // The Guard (Loyalist)
+		"jQCB6d2iNghuZebo", // The Guard (New Recruit)
+		"nROlmYjnnYISKeTj", // Caravan Guard (Craven)
+		"somthS7ZpetvgE9B", // Judge of Aratis (Ambitious)
+		"xsS3z9rNQiGTnX2K", // Judge of Aratis (Circumspect)
+		"bC0gzV7QCKf60CHH", // Wee Folk (Worker)
+		"aROMPNNep81Gj1Rw", // Wee Folk (Hooligan)
+		// Added to the pack after the first import with no batch to carry it.
+		"BanditManmarchHd", // Bandit (South Manmarch)
+	] },
+];
+
+/** Put the monsters of every batch this world has not had yet into its Actors sidebar. Returns the names. */
+export function addNewMonsters() {
+	return addNewPackDocs({
+		batches: ADDED_MONSTERS, seededSetting: "bestiaryActorsSeeded", packId: BESTIARY_PACK_ID,
+		collection: () => game.actors, create: data => Actor.createDocuments(data), noun: "monster", sidebar: "Actors",
+	});
 }
 
 // One-time collapse of the seeded world Bestiary's actor subfolders. The tree was originally
@@ -161,14 +201,8 @@ async function importBestiaryActors(pack, { onProgress } = {}) {
 	const data = [];
 	for (const d of docs) {
 		if (alreadySeeded.has(compendiumRefTail(d.uuid))) continue;
-		// fromCompendium prepares the doc for world creation (drops the id, stamps
-		// `_stats.compendiumSource`); keep sort so the authored order is preserved.
-		const obj = game.actors.fromCompendium(d, { clearSort: false });
 		const pf = d.folder?.id ?? null;
-		obj.folder = (pf && worldFolderId.has(pf)) ? worldFolderId.get(pf) : rootId;
-		// GM-only content: players must not find the monster sheets in their Actors sidebar.
-		obj.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-		data.push(obj);
+		data.push(seededWorldData(game.actors, d, (pf && worldFolderId.has(pf)) ? worldFolderId.get(pf) : rootId));
 	}
 	if (!data.length) return [];
 	onProgress?.({ fraction: SEED_BULK_CREATE_FRACTION, detail: `Creating ${data.length} monster sheets` });

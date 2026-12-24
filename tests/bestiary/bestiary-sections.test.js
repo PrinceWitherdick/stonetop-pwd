@@ -69,8 +69,8 @@ describe("bestiarySectionForFolder", () => {
 });
 
 describe("the shipped bestiary against the browser's facets", () => {
-	it("holds 213 monsters, every one of them in a known section", () => {
-		expect(monsters).toHaveLength(213);
+	it("holds 224 monsters, every one of them in a known section", () => {
+		expect(monsters).toHaveLength(224);
 		const unplaced = monsters
 			.filter(d => !bestiarySectionForFolder(folderNameFor(d)))
 			.map(d => d.name);
@@ -83,7 +83,7 @@ describe("the shipped bestiary against the browser's facets", () => {
 			const key = bestiarySectionForFolder(folderNameFor(d));
 			counts[key] = (counts[key] ?? 0) + 1;
 		}
-		expect(counts).toEqual({ peoples: 36, regions: 67, powers: 82, makers: 28 });
+		expect(counts).toEqual({ peoples: 43, regions: 67, powers: 86, makers: 28 });
 	});
 
 	it("uses only organization values the Numbers chips offer", () => {

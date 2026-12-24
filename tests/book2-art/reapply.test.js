@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { reapplyBook2ArtOnVersionChange, reapplyBook2Art, handleImportedJournalArt } from "../../module/book2-art/reapply.js";
+import { reapplyBook2ArtOnVersionChange, reapplyBook2Art, handleImportedJournalArt, withMonsterKinds } from "../../module/book2-art/reapply.js";
 import { BOOK2_ART_APPLY_MANIFEST } from "../../module/book2-art/manifest.js";
 import { clearArtBrowseCache, DURABLE_ART_DIRS } from "../../module/book2-art/browse.js";
 import { managedHash } from "../../module/hooks/journal-sync-core.js";
@@ -13,7 +13,9 @@ const JRN_SOURCE = (entryId) => `Compendium.stonetop-pwd.stonetop-journal.Journa
 
 const VERSION = "9.9.9";
 const ROOT = "stonetop-book-art";
-const { monsters, locations, settingOverviewMaps = [], gmDiagrams = [], treasures = [], steadings = [], people = [] } = BOOK2_ART_APPLY_MANIFEST;
+const { monsters: printed, locations, settingOverviewMaps = [], gmDiagrams = [], treasures = [], steadings = [], people = [] } = BOOK2_ART_APPLY_MANIFEST;
+// As the pass itself reads them: a row for every kind of a creature the book illustrates once.
+const monsters = withMonsterKinds(printed);
 
 // `utils/logger.js` captures the console writer when it is first evaluated, so a later spy on
 // `console.warn` would never see the call. Mock the seam the code actually uses.

@@ -103,15 +103,18 @@ export function supersededValues(history, current) {
 }
 
 /**
- * The bestiary's former values: `{ [actorId]: { paths: { [path]: hash[] }, items: { [itemId]: { [path]: hash[] } } } }`.
+ * The bestiary's former values: `{ [actorId]: { paths: { [path]: hash[] }, items: { [itemId]: { [path]: hash[] } },
+ * retired?: { [itemId]: nameHash[] } } }`.
  * A historical stat block is a version of the current one with the same id; its moves, of the current
- * move with the same id, else the same name. A value equal to the current one is never listed. PURE.
+ * move with the same id, else the same name. A value equal to the current one is never listed. A move that
+ * is a version of no current one is `retired`, under every name it shipped with. PURE.
  *
  * @param {object[]} history  every historical version of every stat block
  * @param {object[]} current  the bestiary pack's stat blocks now
  * @param {{actor: string[], move: string[]}} paths  the fields compared (bestiary-refresh.js)
  */
 export function bestiarySuperseded(history, current, paths) {
+	const RETIRED = "retired";
 	const byId = new Map(current.map(e => [e._id, e]));
 	const sets = new Map(); // key -> Set(hash), key = `${actorId}|${itemId ?? ""}|${path}`
 	const add = (key, value) => {
@@ -124,13 +127,18 @@ export function bestiarySuperseded(history, current, paths) {
 		for (const path of paths.actor) add(`${entry._id}||${path}`, valueAt(doc, path));
 		for (const move of doc.items ?? []) {
 			const now = (entry.items ?? []).find(m => m._id === move._id) ?? (entry.items ?? []).find(m => m.name === move.name);
-			if (!now) continue;
+			if (!now) { add(`${entry._id}|${move._id}|${RETIRED}`, move.name); continue; }
 			for (const path of paths.move) add(`${entry._id}|${now._id}|${path}`, valueAt(move, path));
 		}
 	}
 	const out = {};
 	for (const [key, hashes] of [...sets].sort(([a], [b]) => a.localeCompare(b))) {
 		const [actorId, itemId, path] = key.split("|");
+		if (path === RETIRED) {
+			out[actorId] ??= { paths: {}, items: {} };
+			(out[actorId].retired ??= {})[itemId] = [...hashes].sort();
+			continue;
+		}
 		const entry = byId.get(actorId);
 		const source = itemId ? entry.items.find(m => m._id === itemId) : entry;
 		const nowHash = valueHash(valueAt(source, path), { top: false });

@@ -1,5 +1,5 @@
 {
-  "name": "Monk",
+  "name": "Monk (Whitefang)",
   "type": "monster",
   "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
   "system": {
@@ -33,7 +33,7 @@
     "width": 1,
     "height": 1,
     "depth": 1,
-    "name": "Monk",
+    "name": "Monk (Whitefang)",
     "actorLink": false,
     "disposition": -1,
     "texture": {
@@ -42,37 +42,26 @@
   },
   "items": [
     {
-      "_id": "IE3fdmUbOl4C8sKQ",
-      "name": "Remain unperturbed",
+      "_id": "IKNYuhEJ5LxKd0TR",
+      "name": "Demonstrate their willpower",
       "type": "monsterMove",
       "img": "icons/svg/sword.svg",
       "system": {
         "description": "",
         "rollFormula": ""
       },
-      "_key": "!actors.items!EDaesIZe2McJdVG7.IE3fdmUbOl4C8sKQ"
+      "_key": "!actors.items!EDaesIZe2McJdVG7.IKNYuhEJ5LxKd0TR"
     },
     {
-      "_id": "IEoBBhaFSFzOt6zL",
-      "name": "Send their mind forth into the spirit world, their body insensate",
+      "_id": "lTo4DiADM9CNTKgx",
+      "name": "Take an extreme, unyielding position, stance, or course of action",
       "type": "monsterMove",
       "img": "icons/svg/sword.svg",
       "system": {
         "description": "",
         "rollFormula": ""
       },
-      "_key": "!actors.items!EDaesIZe2McJdVG7.IEoBBhaFSFzOt6zL"
-    },
-    {
-      "_id": "Ik8unAGmE9JjDZqn",
-      "name": "Perform a feat of extreme athleticism or endurance",
-      "type": "monsterMove",
-      "img": "icons/svg/sword.svg",
-      "system": {
-        "description": "",
-        "rollFormula": ""
-      },
-      "_key": "!actors.items!EDaesIZe2McJdVG7.Ik8unAGmE9JjDZqn"
+      "_key": "!actors.items!EDaesIZe2McJdVG7.lTo4DiADM9CNTKgx"
     },
     {
       "_id": "1yAGxBTc15hgsm0B",

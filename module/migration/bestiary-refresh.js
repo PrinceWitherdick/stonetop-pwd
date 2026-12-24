@@ -11,21 +11,29 @@
 // still holds a value the pack itself shipped at some earlier commit (listed by
 // scripts/gen-superseded-fields.js from git history), so a GM's edit to a monster is never touched.
 // A monster is matched to its pack entry by the compendium source the seed stamped on it, and its
-// moves by id (the seed keeps them), else by name. Moves are only corrected: one the GM deleted is
-// not put back, and one they added is never matched. The one exception is a move the pack RETIRED
-// because the book never printed it (RETIRED_BESTIARY_MOVES), taken off a copy still holding it as shipped. Current HP is play, not the stat block: it moves
-// with max HP only on a monster that is unhurt.
+// moves by id (the seed keeps them), else by name. One the GM deleted is not put back, and one they
+// added is never matched. The exception is a stat block that RETIRED a move (see monsterRefresh): a copy
+// still holding it as shipped loses it, and gains the moves that came in its place. Current HP is play,
+// not the stat block: it moves with max HP only on a monster that is unhurt.
 
-import { BESTIARY_PACK } from "../system-id.js";
-import { compendiumSourceOf } from "../utils/foundry-compat.js";
+import { BESTIARY_PACK, SYSTEM_ID } from "../system-id.js";
+import { compendiumSourceOf, deletionUpdate } from "../utils/foundry-compat.js";
 import {
 	valueHash, sameValue, valueAt as at, compendiumSourceParts, loadGenerated, SUPERSEDED_FORMAT,
 } from "./superseded-values.js";
 import { hashString, stableStringify } from "../hooks/journal-sync-core.js";
 import { SweepFailures } from "./sweep-failures.js";
 
-/** The stat-block fields refreshed on a monster. Not `hp.value`, which is play (see above). */
+/**
+ * The stat-block fields refreshed on a monster. Not `hp.value`, which is play (see above).
+ *
+ * The NAME is one of them, on the sheet and on its token. A stat block that printed several kinds of one
+ * creature was split into an actor per kind (the Monk, the Guard: see ADDED_MONSTERS in hooks/SeedActors.js),
+ * and the actor that was there became one of the kinds. Its world copy has to become that kind too, or
+ * the browser lists "The Guard" beside "The Guard (Loyalist)" with nothing to say which guard the first is.
+ */
 export const MONSTER_PATHS = [
+	"name", "prototypeToken.name",
 	"system.attributes.hp.max", "system.attributes.armor.value", "system.attributes.armor.source",
 	"system.attributes.damage.value", "system.attributes.damage.rollFormula", "system.attributes.instinct.value",
 	"system.concept", "system.organization", "system.size", "system.tags", "system.qualities", "system.count",
@@ -64,28 +72,27 @@ export function bestiarySourceId(actor) {
 }
 
 /**
- * Moves the pack once shipped and no longer does, because the book never printed them, by pack _id:
- * each `{ _id, name }` as it shipped. A seeded copy still holding one under that id AND that name is
- * a copy nobody touched, and loses it; a renamed one is the GM's and stays.
- *
- * The Crinwin's "Choke with sinewy fingers" was written for the hand-made reference Crinwin. Its
- * printed moves are three: mimic noises, hide or vanish, snatch and dart away (Book I p.390,
- * Book II p.61), and its choking is already its Damage line ("claws, rocks, choking d6 (hand)").
- */
-export const RETIRED_BESTIARY_MOVES = {
-	F0SuxRtw6dqB6Nvh: [{ _id: "HwT4Rew3fxkzRx6m", name: "Choke with sinewy fingers" }],
-};
-
-/**
  * What refreshing one seeded monster writes: `{ actor, items }`, the actor update and the embedded
- * move updates, plus `deletes` (move ids) when a retired move is still held as shipped; or null. PURE.
+ * move updates, plus `deletes` (move ids) when a retired move is still held as shipped, and `creates`
+ * (the pack's own move data) for the moves that came to the stat block in its place; or null. PURE.
+ *
+ * A RETIRED MOVE is one the pack once shipped on this stat block and no longer does, under its id or its
+ * name (`former.retired`, generated from the history). The book never printed it (the Crinwin's "Choke
+ * with sinewy fingers"), or prints it for another KIND of the creature, which has an actor of its own
+ * (ADDED_MONSTERS in hooks/SeedActors.js). A copy still holding it under that id AND a name it shipped with is a copy
+ * nobody touched, and loses it; a renamed one is the GM's and stays.
+ *
+ * A MOVE IS ADDED ONLY ON THE PASS THAT RETIRES ONE. Splitting the Monk took three moves off the actor
+ * that became the Whitefang monk and gave it two of its own, and a copy that only lost the three would
+ * be a monk with one move. The retiring pass is the one moment a copy is known to be as shipped, and it
+ * happens once: after it the retired moves are gone, so a move the GM later deletes is not put back,
+ * which is this file's rule for moves.
  *
  * @param {object} held     the world monster
  * @param {object} entry    its pack entry, items included
- * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths } }`
- * @param {Array<{_id: string, name: string}>} [retired]  RETIRED_BESTIARY_MOVES[entry._id]
+ * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths }, retired: { [itemId]: nameHash[] } }`
  */
-export function monsterRefresh(held, entry, former = {}, retired = RETIRED_BESTIARY_MOVES[entry?._id] ?? []) {
+export function monsterRefresh(held, entry, former = {}) {
 	if (!held || !entry) return null;
 	const actor = fieldRefresh(held, entry, MONSTER_PATHS, former.paths) ?? {};
 	// An unhurt monster stays unhurt at its new size; a hurt one keeps its wounds, and only comes down
@@ -101,15 +108,90 @@ export function monsterRefresh(held, entry, former = {}, retired = RETIRED_BESTI
 	const deletes = [];
 	for (const move of held.items ?? []) {
 		const id = move._id ?? move.id;
-		const gone = retired.find(r => r._id === id && r.name === move.name);
-		if (gone && !packMoves.some(m => m._id === id)) { deletes.push(id); continue; }
+		if (former.retired?.[id]?.includes(statHash(move.name))) { deletes.push(id); continue; }
 		const source = packMoves.find(m => m._id === id) ?? packMoves.find(m => m.name === move.name);
 		if (!source) continue;
 		const update = fieldRefresh(move, source, MONSTER_MOVE_PATHS, former.items?.[source._id]);
 		if (update) items.push({ _id: id, ...update });
 	}
+	const creates = [];
+	if (deletes.length) {
+		const kept = (held.items ?? []).filter(move => !deletes.includes(move._id ?? move.id));
+		for (const move of packMoves) {
+			if (kept.some(k => (k._id ?? k.id) === move._id || k.name === move.name)) continue;
+			// A move renamed in the pack under its old id is matched above by id; the rest are new.
+			creates.push(structuredClone(move));
+		}
+	}
 	if (!Object.keys(actor).length && !items.length && !deletes.length) return null;
-	return { actor: Object.keys(actor).length ? actor : null, items, ...(deletes.length ? { deletes } : {}) };
+	return { actor: Object.keys(actor).length ? actor : null, items, ...(deletes.length ? { deletes } : {}), ...(creates.length ? { creates } : {}) };
+}
+
+/**
+ * A monster's moves in the order the book prints them: the pack's order for every move the pack has
+ * (matched by id, else by name), then any the GM added, as they stood. PURE.
+ *
+ * A move the refresh adds lands at the END of the actor's items, which is where Foundry puts anything
+ * new, so the Whitefang monk's own two moves came after the one it kept and the sheet (which lists
+ * moves as they are stored, on purpose) no longer read as the stat block does.
+ *
+ * @param {object[]} held  the monster's moves, as data
+ * @param {object[]} pack  the pack entry's moves
+ * @returns {object[]} `held`, reordered
+ */
+export function movesInBookOrder(held, pack) {
+	const left = [...held];
+	const ordered = [];
+	for (const move of pack) {
+		let at = left.findIndex(m => m._id === move._id);
+		if (at < 0) at = left.findIndex(m => m.name === move.name);
+		if (at >= 0) ordered.push(...left.splice(at, 1));
+	}
+	return [...ordered, ...left];
+}
+
+/**
+ * Take a monster's retired moves off and put the moves that came in their place on, in the book's order.
+ *
+ * An actor's items cannot be reordered in place, so every move from the first one out of place on is taken
+ * off with the retired and put back as it is, under its own id: nothing that points at a move (the live
+ * armor boost's `moveId`) is left dangling, and whatever the GM wrote on a move goes back with it. The
+ * pack's go on under the pack's ids, so the next refresh matches them by id like the rest.
+ *
+ * Between the delete and the create those moves are nowhere but here, and a dropped connection would
+ * lose them, the GM's own included. So they are written down on the actor first, and `putBackMoves`
+ * finishes the job on the next load.
+ */
+async function swapMoves(actor, { deletes, creates }, packMoves) {
+	const kept = actor.items.filter(i => i.type === "monsterMove" && !deletes.includes(i.id)).map(i => i.toObject());
+	const ordered = movesInBookOrder([...kept, ...creates], packMoves);
+	let stay = 0;
+	while (stay < kept.length && ordered[stay]._id === kept[stay]._id) stay++;
+	const out = ordered.slice(stay);
+	await actor.update({ [MOVES_OUT_PATH]: out });
+	await actor.deleteEmbeddedDocuments("Item", [...deletes, ...kept.slice(stay).map(m => m._id)]);
+	await actor.createEmbeddedDocuments("Item", out, { keepId: true });
+	await actor.update(deletionUpdate(MOVES_OUT_PATH));
+}
+
+/** Where `swapMoves` writes down the moves it has taken off, for as long as they are off. */
+const MOVES_OUT_FLAG = "movesOut";
+const MOVES_OUT_PATH = `flags.${SYSTEM_ID}.${MOVES_OUT_FLAG}`;
+
+/**
+ * Put back the moves an interrupted `swapMoves` left off a monster. With a retired move still on it the
+ * delete never happened, so nothing is missing and the refresh simply runs again.
+ *
+ * @returns {Promise<boolean>} whether the monster was written to
+ */
+async function putBackMoves(actor, retired = {}) {
+	const out = actor.flags?.[SYSTEM_ID]?.[MOVES_OUT_FLAG];
+	if (!Array.isArray(out)) return false;
+	const untouched = actor.items.some(i => retired[i.id]?.includes(statHash(i.name)));
+	const missing = untouched ? [] : out.filter(move => !actor.items.some(i => i.id === move._id));
+	if (missing.length) await actor.createEmbeddedDocuments("Item", missing, { keepId: true });
+	await actor.update(deletionUpdate(MOVES_OUT_PATH));
+	return true;
 }
 
 /**
@@ -132,19 +214,21 @@ export async function refreshSeededMonsters({ actors = globalThis.game?.actors ?
 		formatKey: "SUPERSEDED_FORMAT", expected: SUPERSEDED_FORMAT, exportName: "SUPERSEDED_BESTIARY",
 		stale: "the superseded-bestiary data is out of date; seeded monsters are left as they are",
 	});
-	const ids = [...new Set(seeded.map(s => s.id))].filter(id => former[id] || RETIRED_BESTIARY_MOVES[id]);
+	const ids = [...new Set(seeded.map(s => s.id))].filter(id => former[id]);
 	if (!ids.length) return 0;
 	const entries = await (getEntries ?? readPack)(ids);
 	const byId = new Map(entries.map(e => [e._id, e]));
 	let written = 0;
 	const failures = new SweepFailures("refreshing seeded monsters");
 	for (const { actor, id } of seeded) {
-		const r = monsterRefresh(actor, byId.get(id), former[id] ?? {});
-		if (!r) continue;
 		await failures.attempt(actor.name, async () => {
+			const putBack = await putBackMoves(actor, former[id]?.retired);
+			const r = monsterRefresh(actor, byId.get(id), former[id] ?? {});
+			if (!r) { if (putBack) written += 1; return; }
 			if (r.actor) await actor.update(r.actor);
 			if (r.items.length) await actor.updateEmbeddedDocuments("Item", r.items);
-			if (r.deletes?.length) await actor.deleteEmbeddedDocuments("Item", r.deletes);
+			if (r.creates) await swapMoves(actor, r, byId.get(id).items);
+			else if (r.deletes) await actor.deleteEmbeddedDocuments("Item", r.deletes);
 			written += 1;
 		});
 	}
