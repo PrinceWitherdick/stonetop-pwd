@@ -216,7 +216,7 @@
           first-session walkthroughs are finished it can't be brought back by unticking, so the
           box is locked and the label says why. --}}
     <label class="stonetop-welcome-dontshow"{{#if dontShowLocked}} data-tooltip="Both first-session walkthroughs are finished, so this guide no longer opens by itself. Reopen it any time from the signpost in your hotbar."{{/if}}>
-      <input type="checkbox" class="stonetop-welcome-dontshow-input" {{#if dontShowAgain}}checked{{/if}}{{#if dontShowLocked}} disabled{{/if}}>
+      <input type="checkbox" class="stonetop-check stonetop-welcome-dontshow-input" {{#if dontShowAgain}}checked{{/if}}{{#if dontShowLocked}} disabled{{/if}}>
       {{#if dontShowLocked}}Won't show again: first session finished{{else}}Don't show this again{{/if}}
     </label>
     <span class="stonetop-welcome-nav-btns">

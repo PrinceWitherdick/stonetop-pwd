@@ -837,7 +837,7 @@ export function restFollowersHtml(bodies, { legend, gain, food = null }) {
 		${notes.map(note => `<p class="stonetop-homestead-note">${_esc(note)}</p>`).join("")}
 		<ul class="stonetop-rest-follower-list">
 			${bodies.map(b => `<li><label class="stonetop-rest-follower"${b.healable === false ? ` data-tooltip="${_esc(game.i18n.localize("stonetop.specialMoves.recover.followerNeedsGm"))}"` : ""}>
-				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${foodData(b)}${b.healable === false ? " disabled" : ""}>
+				<input type="checkbox" class="stonetop-check stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${foodData(b)}${b.healable === false ? " disabled" : ""}>
 				<span>${_esc(b.name)} <span class="stonetop-supply-purse-left">(${b.from}/${b.max} HP &rarr; ${gain(b)})</span></span>
 			</label></li>`).join("")}
 		</ul>
@@ -12349,7 +12349,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					+ `${game.i18n.format("stonetop.invocations.noticeNeedsSun", { name: escHtml(sunNotice) })}</p>`;
 				if (canEmpower) {
 					const loc = key => escHtml(game.i18n.localize(key));
-					content += `<label class="stonetop-invoke-empower"><input type="checkbox" class="stonetop-invoke-check" name="empower"> `
+					content += `<label class="stonetop-invoke-empower"><input type="checkbox" class="stonetop-check stonetop-invoke-check" name="empower"> `
 						+ `<span>${loc("stonetop.invocations.empowerLabel")}</span></label>`
 						+ `<div class="stonetop-empower-effect">${empoweredHtml}</div>`;
 					// Which one, asked here because the move asks it here: only a roll pays it, so only
@@ -12371,7 +12371,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (canInvoke && partners.length) {
 					const loc = key => escHtml(game.i18n.localize(key));
 					const opts = list => list.map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join("");
-					content += `<label class="stonetop-invoke-burn-twice"><input type="checkbox" class="stonetop-invoke-check" name="burnTwice"${prices.length ? "" : " disabled"}> `
+					content += `<label class="stonetop-invoke-burn-twice"><input type="checkbox" class="stonetop-check stonetop-invoke-check" name="burnTwice"${prices.length ? "" : " disabled"}> `
 						+ `<span>${loc("stonetop.invocations.burnTwiceLabel")}</span></label>`;
 					content += prices.length
 						? `<div class="stonetop-burn-twice-fields">`

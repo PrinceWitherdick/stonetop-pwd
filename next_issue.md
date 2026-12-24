@@ -56,8 +56,8 @@ same rig, steps t10-t50, world cleaned and shut down):**
 - *Person placed before the stamp.* No code: the unstamped writer only ever existed uncommitted (12-11 to 12-12),
   so no released world holds such a Person. A test world's can be fixed by clearing its stats.
 
-Still open: disabled Recover checkboxes look the same as enabled ones (the shared checkbox skin); the note says
-why they cannot be ticked.
+Closed 2026-12-24: disabled Recover checkboxes looked the same as enabled ones. `.stonetop-rest-follower-check` is
+now in the shared skin's `:disabled` list, so they fade. Nothing here is still open.
 
 ## Where things stand
 

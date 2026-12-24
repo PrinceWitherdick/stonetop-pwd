@@ -25,7 +25,7 @@
 			{{#each plan.requirements as |req|}}
 			<li class="steading-plan-req{{#if req.done}} is-done{{/if}}" data-req-index="{{@index}}">
 				<label>
-					<input type="checkbox" class="steading-plan-check" data-plan-tick {{#if req.done}}checked{{/if}} {{#unless ../../canEdit}}disabled{{/unless}}>
+					<input type="checkbox" class="stonetop-check steading-plan-check" data-plan-tick {{#if req.done}}checked{{/if}} {{#unless ../../canEdit}}disabled{{/unless}}>
 					<span class="steading-plan-req-text">{{req.text}}</span>
 				</label>
 			</li>

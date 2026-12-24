@@ -523,7 +523,8 @@ rule paints every such field, `.stonetop :is(input, select, textarea)[aria-inval
 
 - **Checkbox**: the SVG-skinned box, `--st-check-size` square (15px × scale). Use
   `class="stonetop-check"`. A checkbox with a class that is not in the master selector list falls
-  back to the browser's own box, and `tests/styles/checkbox-skin-coverage.test.js` will say so.
+  back to the browser's own box, and `tests/styles/checkbox-skin-coverage.test.js` will say so. The
+  shared class also fades a disabled box, so a box with a class of its own carries both.
 - **Radio**: native with `accent-color: var(--st-accent-fill)`, or the drawn 13px slate ring whose
   checked state is `radial-gradient(circle, var(--st-accent-fill) 0 44%, transparent 48%)`.
 - **Game marks** are glyphs, not form controls in disguise: ◇ diamonds for load and uses, ○

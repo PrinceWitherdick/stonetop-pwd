@@ -4918,6 +4918,7 @@ input.stonetop-name-field {
 .road-pack-animal,
 .undeath-forced-miss,
 .undeath-tether-destroyed,
+.undeath-effect-check,
 .stonetop-identify-adv,
 .stonetop-rest-follower-check,
 .stonetop-camp-extra-check,
@@ -5021,6 +5022,7 @@ input.stonetop-name-field {
 .road-pack-animal:checked,
 .undeath-forced-miss:checked,
 .undeath-tether-destroyed:checked,
+.undeath-effect-check:checked,
 .stonetop-identify-adv:checked,
 .stonetop-rest-follower-check:checked,
 .stonetop-camp-extra-check:checked,
@@ -5090,6 +5092,8 @@ input.stonetop-name-field {
 	opacity: 0.35;
 	cursor: default;
 }
+/* Its label stops offering a click too. The words keep their strength: they are still worth reading. */
+label:has(.stonetop-check:disabled) { cursor: default; }
 
 /* Pick-budget badge for repeat-scaling markOptions moves (Veteran Crew, Beast of
    Legend, Well Versed …): "{used} / {max} chosen". Greens when the budget is fully
@@ -17748,6 +17752,8 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	font-size: var(--st-fs-base);
 	cursor: pointer;
 }
+/* Centred on the line box alone, the tick sits up to 1.5px below its words' capitals. */
+.undeath-toggle > input { position: relative; top: -0.5px; }
 
 .undeath-pick-label {
 	margin: 4px 0 0;
@@ -17790,6 +17796,13 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	font-size: var(--st-fs-base);
 	line-height: 1.35;
 	cursor: pointer;
+}
+/* On the capitals of the label's first line; at the top of the row it sits up to 3px high. 1lh is read
+   off the input's own leading, which is the row's line only once inherited. */
+.undeath-effect-label > .undeath-effect-check {
+	font-size: inherit;
+	line-height: inherit;
+	margin: calc((1lh - var(--st-check-size)) / 2 - var(--st-caps-lift) * 0.4) 0 0;
 }
 
 .undeath-effect-select,
@@ -18567,7 +18580,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
 .vtt .stonetop.character.stonetop-past-death.window-app .window-content
 	:is(.stonetop-item-check, .stonetop-lore-option-check, .stonetop-move-mark-check,
 	    .stonetop-onboarding-check, .stonetop-bg-action-check,
-	    .stonetop-arcanum-unlock-check):disabled {
+	    .stonetop-arcanum-unlock-check, .steading-plan-check):disabled {
 	opacity: 1;
 }
 
@@ -28813,13 +28826,21 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
    pays for it) indented under it. */
 .stonetop-invoke-dialog .stonetop-invoke-burn-twice {
 	display: flex;
-	align-items: baseline;
+	align-items: flex-start;
 	gap: 6px;
 	margin: 8px 0 0;
 	cursor: pointer;
 }
 
-.stonetop-invoke-dialog .stonetop-invoke-burn-twice input { flex: none; }
+/* On the capitals of the label's first line, since the label wraps: on the baseline the box sits 2.5px
+   high. 1lh is read off the input's own leading, which is the row's line only once inherited. Under
+   half the caps lift: in Signika at roots 14-18px, half or more of it left the box up to 1.3px high. */
+.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check {
+	flex: none;
+	font-size: inherit;
+	line-height: inherit;
+	margin: calc((1lh - var(--st-check-size)) / 2 - var(--st-caps-lift) * 0.4) 0 0;
+}
 
 .stonetop-invoke-dialog .stonetop-burn-twice-fields {
 	display: flex;
@@ -42656,7 +42677,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 1 1 100%; min-width: 0; margin: 0; cursor: pointer;
 	font-family: var(--font-stonetop); font-size: var(--st-fs-xs); line-height: 1.35;
 }
-.stonetop-expedition-dialog .stonetop-exp-home-reset-check { flex: 0 0 auto; margin: 0; }
+/* Lifted onto its words' capitals: centred on the line box, it sits about 1px low (tick-rows-centre.mjs). */
+.stonetop-expedition-dialog .stonetop-exp-home-reset-check { flex: 0 0 auto; margin: 0; position: relative; top: -0.75px; }
 .stonetop-expedition-dialog .stonetop-exp-home-reset-sub {
 	font-size: var(--st-fs-2xs); color: var(--st-text-muted); font-style: italic;
 }
