@@ -1,0 +1,207 @@
+// @vitest-environment happy-dom
+// The move editor, sending a move to chat (sentMoveSaver): a Send panel in place of the resource
+// track and the bonuses, and "Send to chat" in the footer.
+//
+// What breaks it quietly: a kept move sent with "save changes" losing the track and bonuses this
+// window never showed; a new move kept where the players can read ahead; and an unkept one leaving
+// an Item behind.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import Handlebars from "handlebars";
+import { readRepo } from "../fakes/css.js";
+
+vi.mock("../../module/utils/playbook-actors.js", async importOriginal => ({ ...(await importOriginal()), partyCharacters: vi.fn(() => []) }));
+vi.mock("../../module/actors/character/deaths-door-actor.js", () => ({ isOutOfPlaySafe: vi.fn(actor => !!actor?.dead) }));
+const flow = vi.hoisted(() => ({ sendMoveToChat: vi.fn(async () => ({ id: "card" })) }));
+vi.mock("../../module/sent-moves/sent-move-flow.js", () => flow);
+
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { partyCharacters } from "../../module/utils/playbook-actors.js";
+import { CustomMoveDialog, sentMoveSaver, worldMoveSaver } from "../../module/actors/character/dialogs/CustomMoveDialog.js";
+import { reopenCustomMove } from "../../module/dialogs/authoring-restore.js";
+
+const INPUT = {
+	name: "Cross the Ford", description: "When you wade the ford, roll +CON.", rollType: "con",
+	results: { success: "Dry.", partial: "Soaked.", failure: "Swept off." },
+};
+const bram = { id: "bram", name: "Bram" };
+const wren = { id: "wren", name: "Wren" };
+
+const saved = { game: globalThis.game, Item: globalThis.Item, CONST: globalThis.CONST, Handlebars: globalThis.Handlebars };
+beforeEach(() => {
+	vi.clearAllMocks();
+	globalThis.game = { ...saved.game, user: { isGM: true }, settings: { get: () => false } };
+	globalThis.CONST = { ...saved.CONST, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OBSERVER: 2 } };
+	globalThis.Item = { create: vi.fn(async data => ({ ...data, uuid: "Item.new" })) };
+	globalThis.Handlebars ??= { helpers: {} };
+	globalThis.Handlebars.helpers ??= {};
+	globalThis.Handlebars.helpers.statLabel ??= k => String(k).toUpperCase();
+	partyCharacters.mockReturnValue([wren, bram, { id: "cora", name: "Cora", dead: true }]);
+});
+afterEach(() => { Object.assign(globalThis, saved); });
+
+describe("sending from the editor", () => {
+	it("keeps a new move as a world move only the GM can read, and sends that", async () => {
+		await sentMoveSaver().send(null, INPUT, { keep: true, recipients: [bram] });
+		const created = Item.create.mock.calls[0][0];
+		expect(created).toMatchObject({ name: "Cross the Ford", type: "move", ownership: { default: 0 } });
+		expect(created.system.rollType).toBe("con");
+		expect(created.flags[SYSTEM_ID].custom).toBe(true);
+		expect(flow.sendMoveToChat).toHaveBeenCalledWith(expect.objectContaining({ uuid: "Item.new" }), { recipients: [bram] });
+	});
+
+	it("sends an unkept one as plain data, and leaves no Item behind", async () => {
+		await sentMoveSaver().send(null, INPUT, { keep: false });
+		expect(Item.create).not.toHaveBeenCalled();
+		const [source, how] = flow.sendMoveToChat.mock.calls[0];
+		expect(source.name).toBe("Cross the Ford");
+		expect(source.system.moveResults.partial.value).toBe("Soaked.");
+		expect(source.uuid).toBeUndefined();
+		expect(how).toEqual({ recipients: [] });
+	});
+
+	// The window shows neither, so a save from it must not write them.
+	it("saves a kept move's edits without touching its track or bonuses", async () => {
+		const item = { uuid: "Item.ford", system: { resource: { max: 3 }, hpBonus: 2, requirement: { note: "Brave" } }, update: vi.fn(async () => {}) };
+		await sentMoveSaver().send(item, INPUT, { keep: true });
+		const written = item.update.mock.calls[0][0];
+		expect(Object.keys(written)).toEqual(["name", "system"]);
+		expect(Object.keys(written.system).sort()).toEqual(["description", "moveResults", "noXpOnMiss", "rollType"]);
+		expect(flow.sendMoveToChat).toHaveBeenCalledWith(item, { recipients: [] });
+	});
+
+	it("sends a kept move changed for this once, and leaves the move as it was", async () => {
+		const item = { uuid: "Item.ford", system: {}, update: vi.fn() };
+		await sentMoveSaver().send(item, { ...INPUT, name: "Cross the Ford, at night" }, { keep: false });
+		expect(item.update).not.toHaveBeenCalled();
+		expect(flow.sendMoveToChat.mock.calls[0][0].name).toBe("Cross the Ford, at night");
+	});
+});
+
+describe("the window, sending", () => {
+	it("walks the move, its roll and Send, and opens a kept move on Send", () => {
+		const fresh = new CustomMoveDialog(sentMoveSaver()).getData();
+		expect(fresh.sendMode).toBe(true);
+		expect(fresh.sections.map(s => s.key)).toEqual(["move", "roll", "send"]);
+		expect(fresh.activeTab).toBe("move");
+		expect(fresh.active.count).toBe("1 / 3");
+		expect(new CustomMoveDialog(sentMoveSaver()).title).toBe("Send a Move to Chat");
+
+		const kept = new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }).getData();
+		expect(kept.activeTab).toBe("send");
+		expect(kept.atLast).toBe(true);
+	});
+
+	it("offers every character still in play, by name, none ticked", () => {
+		const { recipients } = new CustomMoveDialog(sentMoveSaver()).getData();
+		expect(recipients).toEqual([
+			{ id: "bram", name: "Bram", field: "forActor-bram" },
+			{ id: "wren", name: "Wren", field: "forActor-wren" },
+		]);
+	});
+
+	it("leaves the ordinary editor as it was", () => {
+		const data = new CustomMoveDialog(worldMoveSaver()).getData();
+		expect(data.sendMode).toBe(false);
+		expect(data.sections.map(s => s.key)).toEqual(["move", "roll", "resource", "bonuses"]);
+		expect(data.recipients).toEqual([]);
+	});
+});
+
+/** custom-move.hbs, rendered over a dialog's own data. */
+function render(dialog) {
+	const hb = Handlebars.create();
+	hb.registerHelper("localize", k => game.i18n.localize(String(k)));
+	hb.registerHelper("eq", (a, b) => a === b);
+	const host = document.createElement("div");
+	host.innerHTML = hb.compile(readRepo("templates/dialogs/custom-move.hbs"))({ ...dialog.getData(), uid: 7 });
+	return host;
+}
+
+describe("the window's form, sending", () => {
+	it("has the Send panel and button, and nothing that needs a sheet", () => {
+		const form = render(new CustomMoveDialog(sentMoveSaver()));
+		expect([...form.querySelectorAll(".stonetop-custom-move-section")].map(s => s.dataset.tab)).toEqual(["move", "roll", "send"]);
+		expect(form.querySelector(".stonetop-custom-move-save").textContent.trim()).toBe("Send to chat");
+		for (const name of ["requires", "resourceMax", "hpBonus"]) expect(form.querySelector(`[name=${name}]`), name).toBeNull();
+		// The miss rule moves to the roll panel, once.
+		expect(form.querySelectorAll("[name=noXpOnMiss]")).toHaveLength(1);
+		expect(form.querySelector('section[data-tab="roll"] [name=noXpOnMiss]')).not.toBeNull();
+	});
+
+	it("ticks nobody, keeps by default, and labels the group for a screen reader", () => {
+		const form = render(new CustomMoveDialog(sentMoveSaver()));
+		const boxes = [...form.querySelectorAll(".stonetop-sent-move-for-list input")];
+		expect(boxes.map(b => [b.name, b.checked])).toEqual([["forActor-bram", false], ["forActor-wren", false]]);
+		expect(form.querySelector("[name=keep]").checked).toBe(true);
+		const group = form.querySelector('[role="group"]');
+		expect(form.querySelector(`#${group.getAttribute("aria-labelledby")}`).textContent).toBe("Who is it for?");
+		expect(form.querySelector("[name=keep]").closest("label").textContent.trim()).toBe("Keep this move to send again");
+	});
+
+	it("asks a kept move whether to save its changes", () => {
+		const form = render(new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }));
+		expect(form.querySelector("[name=keep]").closest("label").textContent.trim()).toBe("Save these changes to the move");
+		expect(form.querySelector('section[data-tab="send"]').hidden).toBe(false);
+		expect(form.querySelector('section[data-tab="move"]').hidden).toBe(true);
+	});
+
+	it("leaves the ordinary editor's form as it was", () => {
+		const form = render(new CustomMoveDialog(worldMoveSaver()));
+		expect([...form.querySelectorAll(".stonetop-custom-move-section")].map(s => s.dataset.tab)).toEqual(["move", "roll", "resource", "bonuses"]);
+		expect(form.querySelector(".stonetop-custom-move-save").textContent.trim()).toBe(game.i18n.localize("stonetop.character.moves.custom.save"));
+		expect(form.querySelector('section[data-tab="bonuses"] [name=noXpOnMiss]')).not.toBeNull();
+		expect(form.querySelector("[name=requires]")).not.toBeNull();
+	});
+});
+
+describe("the window's Send button", () => {
+	it("sends the form to whoever is ticked, with the keep choice, then closes", async () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => {}) };
+		dialog.close = vi.fn();
+		const form = render(dialog);
+		form.querySelector("[name=name]").value = "Cross the Ford";
+		form.querySelector("[name=rollType]").value = "con";
+		form.querySelector("[name=forActor-wren]").checked = true;
+		form.querySelector("[name=keep]").checked = false;
+		await dialog._save(form);
+		const [item, input, how] = dialog._saver.send.mock.calls[0];
+		expect(item).toBeNull();
+		expect(input).toMatchObject({ name: "Cross the Ford", rollType: "con" });
+		expect(how).toEqual({ keep: false, recipients: [{ id: "wren", name: "Wren", field: "forActor-wren" }] });
+		expect(dialog.close).toHaveBeenCalled();
+	});
+
+	it("sends nothing without a name, and gives the button back", async () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver(), { item: { name: "", system: {} } });
+		dialog._saver = { ...dialog._saver, send: vi.fn() };
+		dialog.close = vi.fn();
+		const form = render(dialog);
+		form.querySelector(".stonetop-custom-move-save").disabled = true;
+		await dialog._save(form);
+		expect(dialog._saver.send).not.toHaveBeenCalled();
+		expect(form.querySelector(".stonetop-custom-move-save").disabled).toBe(false);
+		expect(dialog._activeTab).toBe("move");
+	});
+});
+
+describe("across a reload", () => {
+	it("comes back as the send window, for a GM only, apart from the same move's editor", async () => {
+		const item = { uuid: "Item.ford", isOwner: true, name: "Ford", system: {} };
+		vi.stubGlobal("fromUuid", async uuid => (uuid === "Item.ford" ? item : null));
+		const left = new CustomMoveDialog(sentMoveSaver(), { item });
+		expect(left.restoreKey).toBe("customMove:sentMove||Item.ford");
+		expect(left.restoreKey).not.toBe(new CustomMoveDialog(worldMoveSaver(), { item }).restoreKey);
+
+		const back = await reopenCustomMove(left.restoreKey);
+		expect(back).toBeInstanceOf(CustomMoveDialog);
+		expect(back._send).toBe(true);
+		back._takeRestoredView({ tab: "roll", fields: { name: "Ford", "forActor-bram": true } });
+		expect(back._activeTab).toBe("roll");
+		expect(back._restoredFields).toEqual({ name: "Ford", "forActor-bram": true });
+
+		game.user.isGM = false;
+		expect(await reopenCustomMove(left.restoreKey)).toBeNull();
+		vi.unstubAllGlobals();
+	});
+});

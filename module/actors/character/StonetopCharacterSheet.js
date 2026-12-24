@@ -7707,10 +7707,15 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			if (stat === "fortunes") return this._rollLoveLetterFortunes(item);
 
-			const rollable = this._makeSyntheticRollable(item);
-			const prompted = await this._promptRollOptions({ rollable, title: item.name, moveItem: item });
+			return this._promptThenRoll(item, this._makeSyntheticRollable(item));
+		}
+
+		// Ask the roll prompt for a move, then roll it. `carried` rides to onRoll as it is. False when
+		// either was backed out of, so nothing posted.
+		async _promptThenRoll(item, rollable, { shiftKey = false, carried = null } = {}) {
+			const prompted = await this._promptRollOptions({ shiftKey, rollable, title: item.name, moveItem: item });
 			if (!prompted) return false;
-			const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, prompted);
+			const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { ...prompted, ...carried });
 			return !!handled && handled !== "cancel";
 		}
 
@@ -7743,6 +7748,23 @@ export function createStonetopCharacterSheetClass(Base) {
 				...(terms.conditionNotes.length ? { conditionNotes: terms.conditionNotes } : {}),
 			});
 			return true;
+		}
+
+		// Roll a move this character does not hold: one the GM sent to chat (sent-moves/sent-move-flow.js),
+		// handed over as an unsaved Item whose parent is this actor. The standard prompt and engine, as a
+		// love letter's roll, and never _resolveMoveRollPrompts, whose name-keyed branches belong to the
+		// book's moves. `messageFlags` stamps the roll's card. False when nothing was rolled here; a move
+		// that asks its stat answers true once the chooser is up, which rolls from there.
+		async rollBorrowedMove(item, { shiftKey = false, messageFlags = null } = {}) {
+			if (!item || !this.isEditable) return false;
+			const rollable = this._makeSyntheticRollable(item);
+			if (!rollable) return false;
+			const carried = { borrowed: item, messageFlags };
+			if (normalizeRollType(item.system?.rollType) === "ask") {
+				this._promptStatChoice(item, rollable, undefined, { shiftKey, carried });
+				return true;
+			}
+			return this._promptThenRoll(item, rollable, { shiftKey, carried });
 		}
 
 		// The detached stand-in for a move row's rollable title (utils/move-rollable.js#moveRollable): null
@@ -8041,7 +8063,9 @@ export function createStonetopCharacterSheetClass(Base) {
 		//
 		// `rows` are the ALT_STAT_GRANTS rows that opened it: the one that granted the stat picked may owe
 		// the card a line (Penitent's "the GM asks who you wronged back then"), passed as a condition note.
-		_promptStatChoice(item, rollable, statKeys = _STAT_KEYS, { shiftKey = false, grants = [], rows = [] } = {}) {
+		//
+		// `carried` rides to onRoll as it is: a move this character does not hold, and its card's stamp (rollBorrowedMove).
+		_promptStatChoice(item, rollable, statKeys = _STAT_KEYS, { shiftKey = false, grants = [], rows = [], carried = null } = {}) {
 			const stats = this.actor.system?.stats ?? {};
 			const buttons = {};
 			for (const key of statKeys) {
@@ -8061,7 +8085,7 @@ export function createStonetopCharacterSheetClass(Base) {
 						}
 						const prompted = await this._promptRollOptions({ shiftKey, title: item.name, moveItem: item });
 						if (!prompted) return;
-						await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted });
+						await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted, ...carried });
 					},
 					label: `${label} (${sign(value)})`,
 				};

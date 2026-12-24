@@ -251,6 +251,17 @@ export function createStonetopItemClass(BaseItem) {
 			const signed  = String(this.system?.signed ?? "").trim();
 			const signoff = signed ? `<p class="stonetop-move-signoff">${escHtml(signed)}</p>` : "";
 
+			// Stamp the move's identity on the message so a chat-card handler can tell WHICH
+			// move a card came from. The header text can't be trusted for this: an "ask"
+			// or alt-stat roll renders as "Know Things with WIS". Stored under the base name.
+			// Merged rather than assigned, so an existing producer (the attack flow, a sent
+			// move) keeps its own payload.
+			const priorFlags = options.messageFlags ?? {};
+			const messageFlags = {
+				...priorFlags,
+				[STONETOP_SCOPE]: { move: this.name, ...(priorFlags[STONETOP_SCOPE] ?? {}) },
+			};
+
 			if (descriptionOnly) {
 				// Tickable here too, and for the same reason it is everywhere else: ONE rule for
 				// every move, wherever its printed list is shown. This is the path a move takes
@@ -290,7 +301,7 @@ export function createStonetopItemClass(BaseItem) {
 						<div class="stonetop-chat-move-description">${lead}${body}${signoff}</div>${options.actions ?? ""}
 					</div>`,
 					speaker: ChatMessage.getSpeaker({ actor }),
-					flags: { [STONETOP_SCOPE]: { move: this.name } },
+					flags: messageFlags,
 				});
 			}
 
@@ -312,17 +323,6 @@ export function createStonetopItemClass(BaseItem) {
 			const moveName = (isStatChoice || usingAltStat)
 				? `${this.name} with ${options.statOverride.toUpperCase()}`
 				: this.name;
-
-			// Stamp the move's identity on the message so a chat-card handler can tell WHICH
-			// move a roll card came from. The header text can't be trusted for this: an "ask"
-			// or alt-stat roll renders as "Know Things with WIS". Stored under the base name.
-			// Merged rather than assigned, so an existing producer (the attack flow) keeps its
-			// own payload.
-			const priorFlags = options.messageFlags ?? {};
-			const messageFlags = {
-				...priorFlags,
-				[STONETOP_SCOPE]: { move: this.name, ...(priorFlags[STONETOP_SCOPE] ?? {}) },
-			};
 
 			// "On a 10+, pick 2" needs something to pick. A move prints its options in its own
 			// text, so they are made tickable exactly where they are printed — the same treatment

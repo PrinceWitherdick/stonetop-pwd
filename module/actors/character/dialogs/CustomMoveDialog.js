@@ -4,6 +4,7 @@ import { customMoveDescriptionToPlainText } from "../../../utils/custom-move-tex
 import { buildCustomMoveData } from "../../../utils/custom-move-data.js";
 import { createWorldItem } from "../../../utils/world-item.js";
 import { applyGuideRail, guideRailStep } from "../../../utils/guide-rail.js";
+import { partyInPlay } from "../../../utils/characters-in-play.js";
 import { CUSTOM_MOVE_RESTORE_KIND, authoringRestoreKey, fieldsFromView, trackFormFields } from "../../../dialogs/authoring-restore.js";
 
 /**
@@ -41,6 +42,52 @@ export function worldMoveSaver() {
 }
 
 /**
+ * A "saver" for a move the GM SENDS TO CHAT for the table to make (sent-moves/sent-move-flow.js). The
+ * window then has a Send panel in place of the resource track and bonuses, which need a sheet to sit
+ * on: who the move is for, and whether to keep it. A kept move is a world `move` Item like
+ * worldMoveSaver's, GM-only so the players cannot read ahead; an unkept one goes out as plain data.
+ */
+export function sentMoveSaver() {
+	return {
+		restoreAs: { saver: "sentMove" },
+		/**
+		 * Having this is what puts the window in its send mode.
+		 *
+		 * @param {Item|null} item      the saved move being sent, or null for a new one
+		 * @param {object}    input     the form's raw fields
+		 * @param {object}    how
+		 * @param {boolean}   how.keep        save it (a new move), or save these edits (a saved one)
+		 * @param {object[]}  how.recipients  the characters it is for; none for everyone
+		 */
+		async send(item, input, { keep = true, recipients = [] } = {}) {
+			const built = buildCustomMoveData(input, { requirement: item?.system?.requirement });
+			// Only what this window shows is written: a saved move's resource track and bonuses stay.
+			const shown = {
+				name: built.name,
+				system: {
+					description: built.system.description,
+					rollType: built.system.rollType,
+					moveResults: built.system.moveResults,
+					noXpOnMiss: built.system.noXpOnMiss,
+				},
+			};
+			let source = shown;
+			if (item && keep) {
+				await item.update(shown);
+				source = item;
+			} else if (!item && keep) {
+				source = await Item.create({
+					...built, type: "move",
+					ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+				}) ?? shown;
+			}
+			const { sendMoveToChat } = await import("../../../sent-moves/sent-move-flow.js");
+			return sendMoveToChat(source, { recipients });
+		},
+	};
+}
+
+/**
  * Authoring dialog for a custom "Other" move. Creates or edits a `move` item
  * (moveType "other", flagged stonetop-pwd.custom) through a caller-supplied
  * `saver`, so the same UI drives both the actor-embedded on-sheet flow and the
@@ -68,6 +115,16 @@ const SECTIONS = [
 	{ key: "bonuses",  titleKey: "sectionBonusesTitle",  icon: "fa-shield-heart" },
 ];
 
+// A move being sent to chat (sentMoveSaver): the Send panel in place of the last two.
+const SEND_SECTIONS = [
+	SECTIONS[0],
+	SECTIONS[1],
+	{ key: "send", titleKey: "sectionSendTitle", icon: "fa-paper-plane" },
+];
+
+/** The form field a character's "for" tick is saved under. */
+const FOR_FIELD = "forActor-";
+
 const sectionTitle = (s) => game.i18n.localize(`stonetop.character.moves.custom.${s.titleKey}`);
 
 export class CustomMoveDialog extends StonetopDialog {
@@ -92,9 +149,12 @@ export class CustomMoveDialog extends StonetopDialog {
 		this._item = item;
 		this._seed = item ? null : seed;
 		this._onSaved = onSaved;
+		// A move being sent to chat (sentMoveSaver) walks its own panels.
+		this._send = !!saver?.send;
+		this._sections = this._send ? SEND_SECTIONS : SECTIONS;
 		// Which rail panel is showing. Switching is client-side (see _selectTab), so this
-		// only seeds the first render.
-		this._activeTab = SECTIONS[0].key;
+		// only seeds the first render. A saved move being sent is already written: it opens on Send.
+		this._activeTab = this._send && item ? "send" : this._sections[0].key;
 	}
 
 	static get defaultOptions() {
@@ -130,10 +190,11 @@ export class CustomMoveDialog extends StonetopDialog {
 	_takeRestoredView(view) {
 		if (this._restoredFields) return;
 		this._restoredFields = fieldsFromView(view?.fields);
-		if (SECTIONS.some(s => s.key === view?.tab)) this._activeTab = view.tab;
+		if (this._sections.some(s => s.key === view?.tab)) this._activeTab = view.tab;
 	}
 
 	get title() {
+		if (this._send) return game.i18n.localize("stonetop.sentMove.windowTitle");
 		return game.i18n.localize(this._item
 			? "stonetop.character.moves.custom.editTitle"
 			: "stonetop.character.moves.custom.createTitle");
@@ -151,9 +212,16 @@ export class CustomMoveDialog extends StonetopDialog {
 			{ value: "ask", label: game.i18n.localize("stonetop.character.moves.custom.rollAsk"), selected: rollType === "ask" },
 		];
 		const res = sys.resource ?? {};
-		const activeIndex = Math.max(0, SECTIONS.findIndex(s => s.key === this._activeTab));
+		const sections = this._sections;
+		const activeIndex = Math.max(0, sections.findIndex(s => s.key === this._activeTab));
 		return {
 			isEdit: !!this._item,
+			// Sent to chat: the Send panel, "Send to chat" in the footer, nothing that needs a sheet.
+			sendMode: this._send,
+			bannerSub: game.i18n.localize(this._send ? "stonetop.sentMove.bannerSub" : "stonetop.character.moves.custom.bannerSub"),
+			saveIcon: this._send ? "fa-paper-plane" : "fa-check",
+			saveLabel: game.i18n.localize(this._send ? "stonetop.sentMove.send" : "stonetop.character.moves.custom.save"),
+			recipients: this._send ? this._recipientRows() : [],
 			// Per-window suffix for the field ids, so two open dialogs (a create beside an edit) never
 			// point a label at the other window's field.
 			uid: this.appId,
@@ -162,16 +230,16 @@ export class CustomMoveDialog extends StonetopDialog {
 			// Left rail + banner. Only the first-render active state comes from here;
 			// switching panels afterwards is client-side, so nothing typed is lost.
 			activeTab: this._activeTab,
-			sections: SECTIONS.map((s, i) => ({
+			sections: sections.map((s, i) => ({
 				key: s.key, icon: s.icon, title: sectionTitle(s), selected: i === activeIndex,
 			})),
 			active: {
-				icon:  SECTIONS[activeIndex].icon,
-				title: sectionTitle(SECTIONS[activeIndex]),
+				icon:  sections[activeIndex].icon,
+				title: sectionTitle(sections[activeIndex]),
 				count: this._countLabel(activeIndex),
 			},
 			atFirst: activeIndex === 0,
-			atLast:  activeIndex === SECTIONS.length - 1,
+			atLast:  activeIndex === sections.length - 1,
 			name: source?.name ?? "",
 			description: customMoveDescriptionToPlainText(sys.description),
 			requires: sys.requirement?.note ?? "",
@@ -198,7 +266,14 @@ export class CustomMoveDialog extends StonetopDialog {
 
 	// Banner "N / M" for the active panel.
 	_countLabel(index) {
-		return `${index + 1} / ${SECTIONS.length}`;
+		return `${index + 1} / ${this._sections.length}`;
+	}
+
+	// The Send panel's "who is it for" ticks: the party still in play, none ticked (everyone).
+	_recipientRows() {
+		return partyInPlay()
+			.sort((a, b) => String(a.name).localeCompare(String(b.name)))
+			.map(a => ({ id: a.id, name: a.name, field: `${FOR_FIELD}${a.id}` }));
 	}
 
 	activateListeners(html) {
@@ -231,7 +306,7 @@ export class CustomMoveDialog extends StonetopDialog {
 
 	// Walk the rail one panel at a time (Back/Next), stopping at the ends.
 	_step(root, delta) {
-		const next = guideRailStep(SECTIONS, this._activeTab, delta);
+		const next = guideRailStep(this._sections, this._activeTab, delta);
 		if (next) this._selectTab(root, next.key);
 	}
 
@@ -239,10 +314,11 @@ export class CustomMoveDialog extends StonetopDialog {
 	// count) and the Back/Next disabled state to match. Purely DOM — the form is never
 	// re-rendered, so switching panels preserves everything already filled in.
 	_selectTab(root, key) {
-		const index = SECTIONS.findIndex(s => s.key === key);
+		const sections = this._sections;
+		const index = sections.findIndex(s => s.key === key);
 		if (index < 0) return;
 		this._activeTab = key;
-		const active = SECTIONS[index];
+		const active = sections[index];
 
 		applyGuideRail(root, {
 			key, dataKey: "tab",
@@ -255,7 +331,7 @@ export class CustomMoveDialog extends StonetopDialog {
 			titleSelector: ".stonetop-custom-move-banner-title", title: sectionTitle(active),
 			countSelector: ".stonetop-custom-move-banner-count",
 			backSelector: ".stonetop-custom-move-back", nextSelector: ".stonetop-custom-move-next",
-			index, total: SECTIONS.length,
+			index, total: sections.length,
 		});
 	}
 
@@ -267,7 +343,7 @@ export class CustomMoveDialog extends StonetopDialog {
 			// The name field lives on the first rail panel, which may not be the one showing
 			// when Save is pressed — swing back to it so the focus call lands on a visible
 			// field instead of silently doing nothing inside a hidden panel.
-			this._selectTab(root, SECTIONS[0].key);
+			this._selectTab(root, this._sections[0].key);
 			root.querySelector("[name=name]")?.focus();
 			// Nothing was saved, so the latched Save button is offered again.
 			const save = root.querySelector(".stonetop-custom-move-save");
@@ -294,7 +370,12 @@ export class CustomMoveDialog extends StonetopDialog {
 			armorBonus: val("[name=armorBonus]"),
 			loadBonus: val("[name=loadBonus]"),
 		};
-		if (this._item) await this._saver.update(this._item, input);
+		if (this._send) {
+			await this._saver.send(this._item, input, {
+				keep: !!root.querySelector("[name=keep]")?.checked,
+				recipients: this._recipientRows().filter(row => root.querySelector(`[name="${row.field}"]`)?.checked),
+			});
+		} else if (this._item) await this._saver.update(this._item, input);
 		else await this._saver.create(input);
 		this._onSaved?.();
 		this.close();

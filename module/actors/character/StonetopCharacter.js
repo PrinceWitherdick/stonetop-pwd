@@ -5866,10 +5866,14 @@ export class StonetopCharacter {
 	// #promptRoll, from rollOffers below): the keys left ticked. Null from a caller that asked no
 	// window, which takes none: a line the player never saw is never spent. `offered` is those lines
 	// as the window was handed them (the sheet's _promptRollOptions), so they are not worked out twice.
-	async onRoll(event, { statOverride = null, situational = 0, weaponSlug = null, rollMode = null, takenOffers = null, offered = null, asIfTotal = null, conditionNotes = null } = {}) {
+	//
+	// `borrowed` is a move this character does not hold: a move sent to chat, built as an unsaved Item
+	// with this actor as its parent (sent-moves/sent-move-flow.js). It rolls as any held move does.
+	// `messageFlags` is a caller's stamp for the roll's card.
+	async onRoll(event, { statOverride = null, situational = 0, weaponSlug = null, rollMode = null, takenOffers = null, offered = null, asIfTotal = null, conditionNotes = null, borrowed = null, messageFlags = null } = {}) {
 		const itemId = event.currentTarget.closest(".item")?.dataset.itemId;
-		if (!itemId) return false;
-		const item = this._actor.items.get(itemId);
+		if (!itemId && !borrowed) return false;
+		const item = borrowed ?? this._actor.items.get(itemId);
 		const stat = statOverride ?? normalizeRollType(item?.system?.rollType);
 		if (!stat) return false;
 
@@ -5933,7 +5937,8 @@ export class StonetopCharacter {
 		const rollOptions = {
 			rollMode: normalizeRollMode(rollMode ?? this.rollMode),
 			// `forward` from what the roll is owed, added once it is claimed (_foldOwed).
-			modifier, forward: 0, ongoing, statOverride: stat, ...(attackExtra ?? {}), ...(aimed ?? {}),
+			modifier, forward: 0, ongoing, statOverride: stat,
+			...(messageFlags ? { messageFlags } : {}), ...(attackExtra ?? {}), ...(aimed ?? {}),
 			// A move made "as if you rolled" a total (Death's Door's last move, deaths-door.js#makeLastMove):
 			// no dice, the total on the card (roll-engine.js#rollStat), and why, named. An "ask" move (Defy
 			// Danger) keeps its whole text and its own name then: no stat was picked, since none is added.

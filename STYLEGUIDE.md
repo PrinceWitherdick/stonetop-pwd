@@ -439,7 +439,7 @@ Four skins. Pick one; do not restate its colours in a new rule.
   move's card (`.stonetop-chat-move`) is not one, so the skin's button rules name both
   (`:is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button`). Their row is `.card-buttons.stonetop-roll-actions`;
   on such a card it wraps, and a long label wraps inside its button, since these say whole sentences.
-  All are tan. An icon-and-label
+  All are tan but a sent move's Roll, which is the one thing its card is for. An icon-and-label
   button on a card takes its face from `cardButtonFace` (`utils/chat.js`), which wraps the label in
   `.stonetop-chip-text`. Give no card button a fractional `line-height`: it lifts a bare label off its icon.
 - Core gives every button in a V1 window `width: 100%`, `line-height: 28px` and

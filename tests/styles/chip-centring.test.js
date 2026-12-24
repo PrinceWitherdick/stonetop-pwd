@@ -457,6 +457,7 @@ describe("chips with an icon or a count trim their label element", () => {
 		expect(buttons.length).toBeGreaterThanOrEqual(5);
 		for (const button of buttons) expect(button, button.slice(0, 80)).toMatch(/>\$\{cardButtonFace\(/);
 		for (const [file, face] of [
+			["module/sent-moves/sent-move-rules.js", "cardButtonFace(icon, sentMoveButtonLabel("],
 			["module/actors/character/StonetopCharacterSheet.js", 'cardButtonFace("fa-mortar-pestle"'],
 			["module/actors/character/would-be-hero-cards.js", 'cardButtonFace("fa-star", localize("stonetop.wouldBeHero.rescuedButton"))'],
 			["module/actors/character/arcana-seeker-moves.js", 'cardButtonFace("fa-triangle-exclamation"'],

@@ -65,6 +65,7 @@ import { confirmOutcome } from "../utils/ask-with-buttons.js";
 import { playbookSlug } from "../utils/playbook-actors.js";
 import { rollDieOfFate } from "../utils/die-of-fate.js";
 import { LoveLetterDialog } from "../dialogs/LoveLetterDialog.js";
+import { openSendMove } from "../sent-moves/sent-move-flow.js";
 import { StonetopArcanaInspireDialog } from "../item/StonetopArcanaInspireDialog.js";
 import { StonetopBrowserDialog } from "../dialogs/StonetopBrowserDialog.js";
 import { findVisibleJournal, SETTING_OVERVIEW_JOURNAL } from "../utils/seeded-journals.js";
@@ -635,6 +636,8 @@ export async function onReady() {
 	// Open the love-letter authoring dialog (GM-only; Book I p.568). Wired to the
 	// "Write a Love Letter" hotbar macro and callable from the console.
 	game.stonetop.openLoveLetter    = () => LoveLetterDialog.open();
+	// Write a move and send it to chat for the table to make (GM only; sent-moves/sent-move-flow.js).
+	game.stonetop.sendMove          = () => openSendMove();
 	// Roll a learned move from its uuid — the entry point the move hotbar macros call
 	// (drag a move off a character sheet onto the hotbar; see hooks/HotbarDrop.js).
 	game.stonetop.rollMoveMacro     = rollMoveFromUuid;

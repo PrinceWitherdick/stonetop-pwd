@@ -212,6 +212,7 @@ import { registerCreateHazardRestore } from "./module/hazards/create-hazard-rest
 import { registerTimelineEntryRestore } from "./module/dialogs/timeline-entry-restore.js";
 import { registerStruggleHooks } from "./module/struggle/struggle-flow.js";
 import { registerPcAskHooks, wirePcAskCard } from "./module/pc-asks/pc-ask-flow.js";
+import { registerSentMoveHooks, registerSentMoveMenu, wireSentMoveCard } from "./module/sent-moves/sent-move-flow.js";
 import { registerFightTab } from "./module/fight/fight-boot.js";
 import { wireRollBoosts, BOOST_QUERY, handleBoostQuery, BLESSING_QUERY, handleBlessingQuery, onUpdateActorDoorPlusOnes } from "./module/actors/character/roll-boosts.js";
 import { reconcileTierEffects } from "./module/actors/character/tier-effects.js";
@@ -390,6 +391,7 @@ Hooks.once("init", () => {
 	registerCampaignActorMenu();
 	registerPrintActorMenu();
 	registerHomebrewPlaybookMenu();
+	registerSentMoveMenu();
 	registerMissingPlaybookNotice();
 	registerMovePossessionGrants();
 	registerPlaybookLibrary();
@@ -3147,6 +3149,9 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 	// Aid, Interfere and Persuade (vs. PCs): the other person's answer, drawn where the move asks
 	// for it (pc-asks/pc-ask-flow.js).
 	wirePcAskCard(message, html);
+	// A move the GM sent to chat: who has made it, and the button for whoever it is for
+	// (sent-moves/sent-move-flow.js).
+	wireSentMoveCard(message, html);
 	// A GM move card, drawn or clicked off the GM Toolkit or the expedition rail: its "Share with
 	// Players", for a GM while the card is still whispered (gm-toolkit/random-gm-move.js).
 	wireGmMoveShare(message, html);
@@ -3190,6 +3195,8 @@ registerStruggleHooks();
 // -- AID, INTERFERE, PERSUADE (VS. PCS) -----------------------
 // On every client: an answer posted to one of these cards (or deleted) redraws the card it answers.
 registerPcAskHooks();
+// A move sent to chat: a card made from it (or deleted) redraws it, on every client.
+registerSentMoveHooks();
 registerFollowerBalkHooks();
 
 // -- CLASH: A COUNTER-ATTACK THE 10+ AVOIDED ------------------
