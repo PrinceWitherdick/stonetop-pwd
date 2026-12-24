@@ -470,6 +470,21 @@ Four skins. Pick one; do not restate its colours in a new rule.
   when its own paragraph named a book before it. Nothing wires a click: one capture-phase listener serves
   the whole client.
 
+### A decision the sheet is waiting on
+
+Something the rules leave to the reader, which the sheet can set for them but must never block on
+(a stat block the book prints with "Armor 1 to 3", a card of tick boxes), is a **strip of lines**,
+one per decision: `.stonetop-monster-choices` is the first, between the monster sheet's header and
+its tabs. It wears the gold caution rule down its left edge and no fill, as every flagged-not-blocked
+note does. Each line is a question in bold, the book's own words under it where they need saying,
+then a `.stonetop-field-btns` row: the list or text box, and Inline buttons that name the outcome
+("Set its Armor"), with "Leave as printed" last to dismiss the line for good. A line goes away once
+it is answered or dismissed, and the strip with its last line. The exception is a line the book has
+settled again in play (`repeat`, a vortex's size): it stays, open on its last answer, and its last
+button reads "Stop asking". Setting one line redraws the sheet, so what is picked or typed on the
+others is kept and drawn back. Do not ask in a dialog as the thing
+is created: nobody is there when a seed or a fight creates it.
+
 ### Buttons beside a field
 
 Any row with a button next to an input or select is a **`.stonetop-field-btns`** row; the buttons

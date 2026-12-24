@@ -63,8 +63,10 @@ describe("bestiary stat blocks", () => {
 			tags: "horde, stealthy, cautious, devious",
 			attributes: {
 				hp: { value: 3, max: 3 },
-				// "Armor up to 2 (hides, shields)", recorded as the Plains bandit's "up to 2" is.
-				armor: { value: 1, source: "hides, shields (up to 2)" },
+				// "Armor up to 2 (hides, shields)", recorded as the Plains bandit's "up to 2" is: the
+				// printed range as the caption, and the low end as the number until the sheet's
+				// "Choices to make" strip is told what they carry (data/monster-choices.js).
+				armor: { value: 0, source: "hides, shields (up to 2)" },
 				damage: { value: "spear d6 (close, thrown) or sling d6 (near, awkward, reload)", rollFormula: "d6" },
 				instinct: { value: "to survive at the expense of others" },
 			},

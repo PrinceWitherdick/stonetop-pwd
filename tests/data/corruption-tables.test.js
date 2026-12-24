@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { GIFTS, MARKS, EMANATION_BASE, bumpDamage, applyCorruption } from "../../module/data/corruption-tables.js";
+import { GIFTS, MARKS, EMANATION_BASE, applyCorruption } from "../../module/data/corruption-tables.js";
+import { bumpDamage } from "../../module/data/bump-damage.js";
 
 describe("GIFTS / MARKS catalogs", () => {
 	it("are each a full 1d12 with unique ids and labels", () => {

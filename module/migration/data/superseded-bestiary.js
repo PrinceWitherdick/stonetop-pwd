@@ -5,7 +5,7 @@
 export const SUPERSEDED_FORMAT = 1;
 
 export const SUPERSEDED_BESTIARY = {
-	"05mh4Ag0uKxRVY8j": {"paths":{"system.entry":["34e5afbb5a6a44ac"]},"items":{}}, // Hillfolk Rider
+	"05mh4Ag0uKxRVY8j": {"paths":{"system.attributes.armor.value":["ed2546d8e4fa6648"],"system.entry":["34e5afbb5a6a44ac"]},"items":{}}, // Hillfolk Rider
 	"0E5ih40SJt6W1nDp": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["37262d52476d4509","9b55e0da69fcb93a"],"system.qualities":["2bcd04205299a32c"]},"items":{"fJ3RPZUU5SdJuvZu":{"img":["f99e66800d55a5fc"]}}}, // Clockwork Spider
 	"0ZKo6trYa54afrSZ": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","b1e8f7fcdcdc9995"],"system.qualities":["daf711b7735272f3"]},"items":{}}, // Hollow Fae
 	"1C0Jhihrg28bX7Ry": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["54628677183100ed","9b55e0da69fcb93a"],"system.qualities":["06a88fd2fe6c25c8"]},"items":{}}, // The Quiet Twins
@@ -31,19 +31,20 @@ export const SUPERSEDED_BESTIARY = {
 	"6RhD3Vrdb3B9GXTA": {"paths":{"system.entry":["3006ac987ac25de3","a53e29dd3296cd1a"]},"items":{"zVxOuTGRJSIL286Z":{"img":["7cf47f9b83df3cea"]}}}, // Hennain
 	"7asroHGGJFfVbq74": {"paths":{"system.entry":["fba6bbcd21fff89a"]},"items":{}}, // Adept
 	"7GtbWc7kafUVk6dI": {"paths":{"system.entry":["3006ac987ac25de3","a53e29dd3296cd1a"]},"items":{"BjlrTEzq1GqE1Z12":{"img":["7cf47f9b83df3cea"]}}}, // Glasbren
-	"7ID9ieGRtwH4QoE8": {"paths":{"system.entry":["4a04e91f73be7409"]},"items":{}}, // Spirit-talker
+	"7ID9ieGRtwH4QoE8": {"paths":{"system.attributes.armor.value":["ed2546d8e4fa6648"],"system.entry":["4a04e91f73be7409"]},"items":{}}, // Spirit-talker
 	"89ZjFUUS1I9bP2MH": {"paths":{"system.entry":["00d88a5d34e6fd61","9b55e0da69fcb93a"]},"items":{"lVA2EfHmWqGlFK42":{"img":["ac42d357268b8d4d"]}}}, // Star-Mole
 	"8KHfTcPYblTJRpV1": {"paths":{"system.entry":["75dab4fdbd610800","9620a1797c77dea9"]},"items":{"EnGEGTq6bRl68aoM":{"img":["c7194771a342f89c"],"system.rollFormula":["9b55e0da69fcb93a"]},"XOMK2oWGB8J9seTb":{"img":["c7194771a342f89c"]}}}, // Earth Vortex
 	"8nNyWAoSsT3VXRx5": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","fd8b4c03edaaa1f4"],"system.qualities":["0a3f814fc8db8d1d"]},"items":{"CMVWW4cSMZbLkOIO":{"img":["c7194771a342f89c"]}}}, // Kleztigr
 	"8T8jqS04adlc5107": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["7b9dd961837917b1","9b55e0da69fcb93a"],"system.qualities":["42d88afd2b727156"]},"items":{}}, // Phantom Rider
 	"9kcSzC3uPavigsyF": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["482b57815a9c50f7","9b55e0da69fcb93a"],"system.qualities":["bc2502e0a185a0c9"]},"items":{"CPfpYWGEdpl3PMxE":{"img":["7cf47f9b83df3cea"]},"fvN8MpkjzSZl2gE4":{"img":["c7194771a342f89c"]}}}, // Draventao
 	"9wN9UhM3IORfcw0J": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","dbd484a1257d2efb"],"system.qualities":["321c42e9f70afc77"]},"items":{}}, // Anan Gllo
-	"aAknV9EMnUjJvRL3": {"paths":{"system.entry":["4942a825075c7a6d"]},"items":{}}, // Adventurer
+	"aAknV9EMnUjJvRL3": {"paths":{"system.attributes.armor.value":["508c6d5b50db4c54"],"system.entry":["4942a825075c7a6d"]},"items":{}}, // Adventurer
 	"anJdI79iSTgmf0JB": {"paths":{"system.entry":["a0072e2fb72eeccd"]},"items":{"NH1CMIoYPmCFu2gG":{"system.rollFormula":["9b55e0da69fcb93a"]}}}, // War-chariot
 	"aQJLVwGdeHskspzS": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["4069be70ba40a127","9b55e0da69fcb93a"],"system.qualities":["ab29ed98ca13ce91"]},"items":{"vGLWF5dJCxzuJ4mQ":{"img":["c7194771a342f89c"]},"Xp1qUYvQXdhpjcfC":{"img":["7cf47f9b83df3cea"]}}}, // Prenysbyrd
 	"ASyoP5BXGukeIrG5": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","d59248283d39b211"],"system.qualities":["562b6afd317c1ce6"]},"items":{"CE0aSf7ulgk2BpSe":{"img":["c7194771a342f89c"]}}}, // Mountain Ape
 	"aWbHPmGW9htXdyUN": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.attributes.damage.value":["60548986f6a653fc"],"system.entry":["33a0cfded72a9478","9b55e0da69fcb93a"],"system.qualities":["14f92c37db12b4fc"]},"items":{}}, // Jellied Horror
 	"B0W8jT7lRFLJK4ds": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["01dd87aae7d8b833","9b55e0da69fcb93a"],"system.qualities":["f9b293bd3e74f992"]},"items":{"BVGHREcQCmeVKfhh":{"img":["c7194771a342f89c"]}}}, // The Gwraig Wen
+	"BanditManmarchHd": {"paths":{"system.attributes.armor.value":["ed2546d8e4fa6648"]},"items":{}}, // Bandit (South Manmarch)
 	"baV7yiVwXMTKa49B": {"paths":{"system.entry":["75dab4fdbd610800","9620a1797c77dea9"]},"items":{"ycqAXhBqM4LBrodX":{"system.rollFormula":["9b55e0da69fcb93a"]}}}, // Lightning Vortex
 	"BCA8xC2gsvHO43ou": {"paths":{"system.entry":["9b55e0da69fcb93a","dee7817fbe835dd1"]},"items":{"dh7kF2MB1qAzPUDh":{"img":["ac42d357268b8d4d"]},"Sd1ggc27CFuwgQpI":{"img":["c7194771a342f89c"]},"SfqeG9rO4CCQ0nEQ":{"img":["c7194771a342f89c"]}}}, // Servant of Daagon
 	"BgPtjVOTWvJBYE7z": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["8cdd49c2642e6b9e","9b55e0da69fcb93a"],"system.qualities":["feed009c02447df6"]},"items":{"A1syzX4Pdp8mQpcG":{"system.rollFormula":["9b55e0da69fcb93a"]}}}, // Iron Hound
@@ -111,7 +112,7 @@ export const SUPERSEDED_BESTIARY = {
 	"ktS8JqsS9RThoLIJ": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["404dff5b32944f58","9b55e0da69fcb93a"],"system.qualities":["277017fa8bff1cc4"]},"items":{"2n1THjytihCct8Aj":{"img":["c7194771a342f89c"]}}}, // Gingkara
 	"KYNQ2Ekdv3JzJUc7": {"paths":{"system.entry":["0a5d72db833a47bd","9b55e0da69fcb93a"]},"items":{}}, // Ice Drake
 	"L9dlnvkyRdbLZCEI": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","b2ccb50d56c0b061"],"system.qualities":["9011eeb37dbc5f39"]},"items":{}}, // Luglfsk
-	"lfKTKPxpxxExPr8B": {"paths":{"system.entry":["3bad9e3d0abe6b22"]},"items":{}}, // Bandit
+	"lfKTKPxpxxExPr8B": {"paths":{"system.attributes.armor.value":["ed2546d8e4fa6648"],"system.entry":["3bad9e3d0abe6b22"]},"items":{}}, // Bandit
 	"LLdvSUypBNDeKI5Z": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","f6cd786576b70fb8"],"system.qualities":["a67ee1e47c6f4910"]},"items":{}}, // Khyagseng
 	"lUuc66QokgbxU7X2": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["66ec45f387f6785d","9b55e0da69fcb93a"],"system.qualities":["0f1f33cb4767afb6"]},"items":{}}, // Shade
 	"MFsosEI9EtAc7cbE": {"paths":{"system.entry":["1649bf7c09fcadcc","9b55e0da69fcb93a"]},"items":{}}, // Caribou
@@ -165,8 +166,8 @@ export const SUPERSEDED_BESTIARY = {
 	"uMjVv3GGJowiNCka": {"paths":{"system.entry":["9b55e0da69fcb93a","d72c79770636917c"]},"items":{}}, // Wild Horse
 	"uP9zE6MDiS3TwIWF": {"paths":{"system.entry":["3a473c8c9eca0f22","9b55e0da69fcb93a"]},"items":{}}, // Grochslon
 	"usjzCbvuSsDykZeY": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["5b18d192125be4df","9b55e0da69fcb93a"],"system.qualities":["b0d5ce1ee643d38b"]},"items":{}}, // Mantle Wraiths
-	"V5DQxuoMBLOw1qEW": {"paths":{"system.entry":["71783153ba48d1c3","8dc1b976ae51b076"]},"items":{}}, // Thraulgwyn Raider
-	"Vb5tyDtljq9QiGwW": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","e53eefb4a6ff50b4"],"system.qualities":["025496ae0db66f32"]},"items":{"unfauqcYTQGdXu4A":{"img":["0ac3887c7302bd8c"]}}}, // Bhoka
+	"V5DQxuoMBLOw1qEW": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.attributes.armor.value":["ed2546d8e4fa6648"],"system.entry":["71783153ba48d1c3","8dc1b976ae51b076"]},"items":{}}, // Thraulgwyn Raider
+	"Vb5tyDtljq9QiGwW": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.attributes.instinct.value":["a3df2f48a2ad30ed"],"system.entry":["9b55e0da69fcb93a","e53eefb4a6ff50b4"],"system.qualities":["025496ae0db66f32","9bc49d009c8d2c1e"]},"items":{},"retired":{"g9m9OaWEelLlTqTk":["aa6c571773c5c535"],"PGJE3QSAGj8oZBIf":["bc63ceacd6f586db"],"Rx4uxy6I94N6Q6c5":["5eecf545847518f3"],"unfauqcYTQGdXu4A":["0129bf0ac0c03a0b"],"YXzD2TuTvxi7rFbT":["71f0233359b12c97"]}}, // Bhoka
 	"vrBvnCJHlzn4ed8L": {"paths":{"system.entry":["aa8c5229fae71e16"]},"items":{}}, // Skirmisher
 	"W3OCTba3AGj13THE": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["46944c213c8735d5","9b55e0da69fcb93a"],"system.qualities":["01ec0c97691506dc","7169ad54857c0280"]},"items":{"xiXIvt7e86VInv1A":{"img":["7cf47f9b83df3cea"]}}}, // Blush-of-Dawn
 	"w4bnUheymDzA7cxr": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["4fe13a9efdec2532","9b55e0da69fcb93a"],"system.qualities":["00eb3a496d52086f"]},"items":{"HPx0HqyChCaPBSDl":{"img":["7cf47f9b83df3cea"]}}}, // Fire Drake
@@ -184,13 +185,14 @@ export const SUPERSEDED_BESTIARY = {
 	"yllCLAsqWbqNYgTd": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","a3e2c72d1e5a181d"],"system.qualities":["798e231058b81bca"]},"items":{}}, // Thrall
 	"yoHXsBjzR8AVHzXj": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","e17510fc66ac0cd0"],"system.qualities":["a824f2ffde22f06d"]},"items":{"KbOVVXPPOG47cAjR":{"img":["c7194771a342f89c"]}}}, // Nailadd
 	"yutvCMDSx2HQ6Ery": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["5d08ce717b7e348c","9b55e0da69fcb93a"],"system.qualities":["67ba2903a5db4e20"]},"items":{}}, // False Adept
+	"Yybkf0saCMZRKEYf": {"paths":{"system.qualities":["31b27b6ca6e2b771"],"system.tags":["fadd7a9d4631f01c"]},"items":{},"retired":{"9fwqssjiWNJMmhQl":["9df5b056cf1b90b0"],"AxtuUpuuTiiQLK5U":["4b2fbd25465307e2"],"QF6LtEFtTFzL3i8w":["27fe47a0058f054f"]}}, // Tulpa
 	"zNH67lRb1oL8rXA0": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["27f863c20083119b","9b55e0da69fcb93a"],"system.qualities":["e061b7a5fb5f47f6"]},"items":{}}, // Wraith
 	"zWFuS69kPihbwlKp": {"paths":{"system.attributes.armor.source":["9b55e0da69fcb93a"],"system.entry":["9b55e0da69fcb93a","9d637273f41f1ec1"],"system.qualities":["643cb76becc3df2b"]},"items":{}}, // Llamudwr
 };
 
 // What the pack held when this was generated, so data older than the pack is caught.
 export const BESTIARY_FINGERPRINTS = {
-	"05mh4Ag0uKxRVY8j": "61fd04ad3e62386e",
+	"05mh4Ag0uKxRVY8j": "806686f84f9defec",
 	"0E5ih40SJt6W1nDp": "cfe270747eb64263",
 	"0ZKo6trYa54afrSZ": "5b8b639da5b901eb",
 	"1C0Jhihrg28bX7Ry": "cb05717486f249ed",
@@ -218,7 +220,7 @@ export const BESTIARY_FINGERPRINTS = {
 	"6RhD3Vrdb3B9GXTA": "6c65f794b35c948f",
 	"7asroHGGJFfVbq74": "40c2bb69347dabff",
 	"7GtbWc7kafUVk6dI": "16d0830902ec0b71",
-	"7ID9ieGRtwH4QoE8": "3162f8490ce9fba1",
+	"7ID9ieGRtwH4QoE8": "35186a288e6b93ef",
 	"7N8fP6LjUroJDeEZ": "aa0a1bfb2e5d3fe4",
 	"7U161MCE7WecX9kF": "e31314891135c792",
 	"82BOSSkHFrbVJDtZ": "435c9694f91d59c1",
@@ -231,7 +233,7 @@ export const BESTIARY_FINGERPRINTS = {
 	"9h3AbAG1DBQTrtOG": "bdf35bb2191e153b",
 	"9kcSzC3uPavigsyF": "21c0b5c3ef066204",
 	"9wN9UhM3IORfcw0J": "4c11b9b1f15efa52",
-	"aAknV9EMnUjJvRL3": "274c64b892cefd51",
+	"aAknV9EMnUjJvRL3": "9de0191b4337fb00",
 	"anJdI79iSTgmf0JB": "f7dae2a418483492",
 	"aQJLVwGdeHskspzS": "5829615671827705",
 	"aROMPNNep81Gj1Rw": "6d99da885b4f79ab",
@@ -239,7 +241,7 @@ export const BESTIARY_FINGERPRINTS = {
 	"aWbHPmGW9htXdyUN": "3fc31ff5874c570c",
 	"B0W8jT7lRFLJK4ds": "9f1a60ff02b59a95",
 	"b1nCTG0uwf7dLQmx": "058f80d68b4a1fa4",
-	"BanditManmarchHd": "c0a287d48f24627f",
+	"BanditManmarchHd": "12c9f7dacc626f0b",
 	"baV7yiVwXMTKa49B": "3c973ae20bfb1223",
 	"bC0gzV7QCKf60CHH": "bac7060b7a269a8e",
 	"BCA8xC2gsvHO43ou": "b1fcad12867e84a0",
@@ -318,7 +320,7 @@ export const BESTIARY_FINGERPRINTS = {
 	"ktS8JqsS9RThoLIJ": "67f1786b84bd8c4d",
 	"KYNQ2Ekdv3JzJUc7": "a08b82a9747c0a68",
 	"L9dlnvkyRdbLZCEI": "8e12315a1edbd1ef",
-	"lfKTKPxpxxExPr8B": "214d81a19c371c7e",
+	"lfKTKPxpxxExPr8B": "7db3d36f432385ea",
 	"LLdvSUypBNDeKI5Z": "4d45183f8c81c58c",
 	"lUuc66QokgbxU7X2": "d884aa9f41f4a8cd",
 	"mB7CMIPDbB8gzHas": "501725b125233312",
@@ -384,8 +386,8 @@ export const BESTIARY_FINGERPRINTS = {
 	"uP9zE6MDiS3TwIWF": "8e51a622d76b8154",
 	"usjzCbvuSsDykZeY": "2ee88dfccac56f20",
 	"UVK3vwGz0MsNlrej": "dd0f14d155313512",
-	"V5DQxuoMBLOw1qEW": "3a87311c9a1653c8",
-	"Vb5tyDtljq9QiGwW": "9fa2e97cddb53a1f",
+	"V5DQxuoMBLOw1qEW": "33cceb0804b2aced",
+	"Vb5tyDtljq9QiGwW": "1cb9e4c922d99cc7",
 	"vnQAPYvwlQX0MEdD": "2e0c0c238de45659",
 	"vrBvnCJHlzn4ed8L": "a8db1127dfbe6668",
 	"W3OCTba3AGj13THE": "e8aa94ee01275087",
@@ -411,7 +413,7 @@ export const BESTIARY_FINGERPRINTS = {
 	"yllCLAsqWbqNYgTd": "057e0bff9711ed70",
 	"yoHXsBjzR8AVHzXj": "c753c2ff99a493c9",
 	"yutvCMDSx2HQ6Ery": "70adc14132b57426",
-	"Yybkf0saCMZRKEYf": "c7a1d97fcc1500a3",
+	"Yybkf0saCMZRKEYf": "fde81fb333479ffd",
 	"zNH67lRb1oL8rXA0": "564649a6a1776e4b",
 	"zWFuS69kPihbwlKp": "83f8e37af3ced737",
 };

@@ -14,14 +14,17 @@ import { findMonsterTag, monsterDisplayTags, normalizeMonsterTag as _normalizeTa
 import { getHoverDescriptionSetting, getOpenSheetsInEditMode, isFightTabEnabled } from "../../settings.js";
 import { parseArmorBoost, armorBoostLabel } from "../../utils/monster-armor-boost.js";
 import { outnumberBonus, pileOnBonus, numbersClauses, groupCasualties, casualtyNote, wireFightingInNumbers } from "../../data/follower-build.js";
-import { postListCard } from "../../utils/chat.js";
+import { postListCard, rolledTotalCard } from "../../utils/chat.js";
 import { localize, format } from "../../utils/i18n.js";
-import { deletionEntry, enrichHTML, compendiumSourceOf } from "../../utils/foundry-compat.js";
+import { deletionEntry, enrichHTML, compendiumSourceOf, privateMessageModeOptions } from "../../utils/foundry-compat.js";
 import { withSheetSizeMemory, sizeOnceOnOpen } from "../../utils/sheet-size.js";
 import { mountTabRail } from "../../utils/tab-rail.js";
 import { stripJournalArt } from "../../book2-art/world-journal-art.js";
 import { condemnedContext } from "../character/condemn.js";
 import { SYSTEM_ID } from "../../system-id.js";
+import { bestiarySourceId } from "../../migration/bestiary-refresh.js";
+import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, optionForFace } from "./monster-choice-plan.js";
+import { onePress } from "../../utils/one-press.js";
 
 // Per-organization damage die (Book I, "Dangers", pp.396-398), read off the worksheet's own table
 // so the sheet and the builder cannot disagree on it.
@@ -101,6 +104,8 @@ export function createStonetopMonsterSheetClass(Base) {
 	return class StonetopMonsterSheet extends withSheetSizeMemory(Base) {
 		_editMode = false;
 		_initialHeightApplied = false;
+		// What is picked, ticked or typed on the "Choices to make" strip and not set yet, by choice key.
+		_choiceDrafts = {};
 
 		constructor(...args) {
 			super(...args);
@@ -367,6 +372,81 @@ export function createStonetopMonsterSheetClass(Base) {
 			if (this.rendered) this.render(false);
 		}
 
+		/** The bestiary entry the monster was made from, which its open decisions are listed under. */
+		_choicePackId() {
+			return bestiarySourceId(this.actor) ?? (this.actor.pack ? this.actor.id : null);
+		}
+
+		_pendingChoice(row) {
+			return pendingChoices(this._choicePackId(), this.actor).find(c => c.key === row?.dataset.choice);
+		}
+
+		/** What one line of the strip holds now: an option id, option ids, or the words typed. */
+		_rowAnswer(choice, row) {
+			if (choice.kind === "text") return row.querySelector(".stonetop-monster-choice-text")?.value;
+			if (choice.kind === "many") return [...row.querySelectorAll(".stonetop-monster-choice-tick:checked")].map(el => el.value);
+			return row.querySelector(".stonetop-monster-choice-pick")?.value;
+		}
+
+		/** Keep what the GM has put on a line, so a redraw before they set it does not blank it. */
+		_draftChoice(row) {
+			const choice = this._pendingChoice(row);
+			if (choice) this._choiceDrafts[choice.key] = this._rowAnswer(choice, row);
+		}
+
+		/**
+		 * Answer one line of the strip, or dismiss it ("Leave as printed"). The answer and the fields
+		 * it wrote are kept on the actor, so the line is not asked again and the per-version refresh
+		 * leaves those fields as the GM set them. On a token's sheet this writes to that token alone.
+		 */
+		async _answerChoice(row, leave = false) {
+			const choice = this._pendingChoice(row);
+			if (!choice) return;
+			const flag = `flags.${SYSTEM_ID}.${CHOICES_FLAG}.${choice.key}`;
+			if (leave) {
+				await this.actor.update({ [flag]: dismissedAnswer(this.actor, choice) });
+				delete this._choiceDrafts[choice.key];
+				return;
+			}
+			const plan = planChoice(this.actor.toObject(), choice, this._rowAnswer(choice, row));
+			if (plan.error) { ui.notifications?.warn?.(plan.error); return; }
+			await this.actor.update({ ...plan.update, [flag]: plan.stored });
+			delete this._choiceDrafts[choice.key];
+			if (plan.moves.length) await this.actor.createEmbeddedDocuments("Item", plan.moves);
+		}
+
+		/**
+		 * "Pick or roll": roll the choice's die where the GM can see it, and set the row to what it
+		 * landed on. Nothing is written until they press the row's own button, so a roll they dislike
+		 * is a roll they can pick over.
+		 */
+		async _rollChoice(row) {
+			const choice = this._pendingChoice(row);
+			if (!choice?.die) return;
+			const landed = new Set();
+			const cast = async () => {
+				const roll = await new Roll(`1${choice.die}`).evaluate();
+				await roll.toMessage({ flavor: rolledTotalCard(roll, this.actor.name, choice.label), speaker: ChatMessage.getSpeaker({ actor: this.actor }) }, privateMessageModeOptions());
+				const option = optionForFace(choice, roll.total);
+				if (option) landed.add(option.id);
+				return roll.total;
+			};
+			// Rolled on a line of its own: inside `choice.again?.includes(…)` it would never be rolled at
+			// all for a choice with no `again`, which is most of them.
+			const face = await cast();
+			const again = choice.again?.includes(face);
+			// "Roll again twice": two more, each kept only if it lands on a row of its own.
+			for (let tries = 0; again && landed.size < 2 && tries < 12; tries++) await cast();
+			if (!landed.size) return;
+			this._choiceDrafts[choice.key] = choice.kind === "many" ? [...landed] : [...landed][0];
+			// The sheet may have been redrawn while the dice rolled; the row to set is the one on screen.
+			const shown = row.isConnected === false
+				? this.element?.[0]?.querySelector(`[data-choice="${choice.key}"]`) : row;
+			const pick = shown?.querySelector(".stonetop-monster-choice-pick");
+			if (pick) pick.value = [...landed][0];
+			for (const tick of shown?.querySelectorAll(".stonetop-monster-choice-tick") ?? []) tick.checked = landed.has(tick.value);
+		}
+
 		async getData() {
 			const context = await super.getData();
 			const system = context.system ??= this.actor.system;
@@ -374,6 +454,10 @@ export function createStonetopMonsterSheetClass(Base) {
 			const st = context.stonetop;
 
 			st.editMode    = this._editMode;
+			// The decisions the book leaves open on this stat block ("Armor 1 to 3", "pick or roll"),
+			// until each is answered or dismissed. Only where the sheet can write the answer: a
+			// compendium preview has nothing to set. See data/monster-choices.js.
+			st.choices = this.isEditable ? choiceRows(this._choicePackId(), this.actor, this._choiceDrafts) : [];
 			// Instinct as a sentence ("To covet"); the book writes it lowercase. Display only, as on
 			// the NPC sheet. tests/actors/instinct-display.test.js.
 			st.instinctDisplay = capitalizeFirst(String(system?.attributes?.instinct?.value ?? "").trim());
@@ -662,7 +746,26 @@ export function createStonetopMonsterSheetClass(Base) {
 
 			if (!this.isEditable) return;
 
+			// The strip's list, boxes and text field are not fields of the actor. Core submits the
+			// whole sheet on any change that reaches the form, which would redraw the strip under
+			// the GM between picking and pressing; the change stops here.
+			const strip = html[0].querySelector(".stonetop-monster-choices");
+			strip?.addEventListener("change", ev => ev.stopPropagation());
+			strip?.addEventListener("input", ev => this._draftChoice(ev.target.closest("[data-choice]")));
+
 			html[0].addEventListener("click", async ev => {
+				// The "Choices to make" strip: set an answer, roll for one, or leave it as printed.
+				const choiceBtn = ev.target.closest(".stonetop-monster-choice-set, .stonetop-monster-choice-roll, .stonetop-monster-choice-leave");
+				if (choiceBtn) {
+					ev.preventDefault();
+					const row = choiceBtn.closest("[data-choice]");
+					// One latch for the whole strip: a second press would add the same moves again, and two
+					// lines set at once would each work from the damage line as it stood before the other.
+					await onePress(this, "monsterChoice", () => (choiceBtn.classList.contains("stonetop-monster-choice-roll")
+						? this._rollChoice(row)
+						: this._answerChoice(row, choiceBtn.classList.contains("stonetop-monster-choice-leave"))), { control: choiceBtn });
+					return;
+				}
 				if (ev.target.closest(".stonetop-monster-add-move")) {
 					if (!this._editMode) return;
 					await this.actor.createEmbeddedDocuments("Item", [{

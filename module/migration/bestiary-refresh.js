@@ -23,6 +23,7 @@ import {
 } from "./superseded-values.js";
 import { hashString, stableStringify } from "../hooks/journal-sync-core.js";
 import { SweepFailures } from "./sweep-failures.js";
+import { decidedPaths } from "../actors/monster/monster-choice-plan.js";
 
 /**
  * The stat-block fields refreshed on a monster. Not `hp.value`, which is play (see above).
@@ -79,7 +80,8 @@ export function bestiarySourceId(actor) {
  * A RETIRED MOVE is one the pack once shipped on this stat block and no longer does, under its id or its
  * name (`former.retired`, generated from the history). The book never printed it (the Crinwin's "Choke
  * with sinewy fingers"), or prints it for another KIND of the creature, which has an actor of its own
- * (ADDED_MONSTERS in hooks/SeedActors.js). A copy still holding it under that id AND a name it shipped with is a copy
+ * (ADDED_MONSTERS in hooks/SeedActors.js), or prints it as one of several to pick, and the sheet asks
+ * (data/monster-choices.js). A copy still holding it under that id AND a name it shipped with is a copy
  * nobody touched, and loses it; a renamed one is the GM's and stays.
  *
  * A MOVE IS ADDED ONLY ON THE PASS THAT RETIRES ONE. Splitting the Monk took three moves off the actor
@@ -94,7 +96,11 @@ export function bestiarySourceId(actor) {
  */
 export function monsterRefresh(held, entry, former = {}) {
 	if (!held || !entry) return null;
-	const actor = fieldRefresh(held, entry, MONSTER_PATHS, former.paths) ?? {};
+	// A field the GM decided is theirs even where it lands on a value the pack once shipped: an
+	// Adventurer given "armor and a shield" holds Armor 2, which was the pack's own guess before the
+	// choice existed. See actors/monster/monster-choice-plan.js.
+	const decided = decidedPaths(held);
+	const actor = fieldRefresh(held, entry, MONSTER_PATHS.filter(path => !decided.has(path)), former.paths) ?? {};
 	// An unhurt monster stays unhurt at its new size; a hurt one keeps its wounds, and only comes down
 	// to a smaller max it would otherwise sit above (MonsterModel does not clamp).
 	const maxPath = "system.attributes.hp.max";

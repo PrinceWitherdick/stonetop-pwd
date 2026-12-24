@@ -33240,6 +33240,100 @@ li.question-bullet::before {
 	flex-direction: column;
 }
 
+/* ── Choices to make ─────────────────────────────────────────────────────────────────────
+   What the book leaves open on a stat block ("Armor 1 to 3 (skill, armor, and/or shield)",
+   "pick or roll 1d6"), between the header and the tabs: one line per decision until it is set or
+   dismissed (module/data/monster-choices.js, templates/actor/monster.hbs).
+
+   The gold caution rule down its left edge and nothing louder, as every "flagged, never
+   blocked" note in the system wears: this is a reminder under which the stat block already
+   works as printed, not a gate in front of it. No fill, so it reads as part of the page on the
+   dark pages and in high contrast alike.
+
+   Each line's controls are a `.stonetop-field-btns` row, which is what sizes the buttons to the
+   list or the text box beside them; nothing here gives a button a height. The row wraps, so the
+   two or three buttons drop under a long list on a narrow sheet. */
+.stonetop-monster-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 8px 0 4px;
+	padding: 6px 10px 8px;
+	border-left: 3px solid var(--st-on-dark-caution, var(--st-gold-text));
+}
+
+.stonetop-monster-choices-head {
+	margin: 0;
+	border: 0;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-base);
+	font-weight: 600;
+	color: var(--st-text);
+}
+
+.stonetop-monster-choices-lead,
+.stonetop-monster-choice-hint {
+	margin: 0;
+	font-size: var(--st-fs-xs);
+	color: var(--st-text-secondary);
+}
+
+.stonetop-monster-choice {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.stonetop-monster-choice-label {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	font-weight: 600;
+	color: var(--st-text);
+}
+
+.stonetop-monster-choice-max {
+	font-weight: 400;
+	color: var(--st-text-secondary);
+}
+
+.stonetop-monster-choice-row {
+	flex-wrap: wrap;
+}
+
+/* The list or the text box takes the row's slack and the buttons keep their words. A floor
+   on it, so a narrow sheet wraps the buttons under the field instead of crushing it. */
+.stonetop-monster-choice-row > :is(select, input) {
+	flex: 1 1 14em;
+	min-width: 0;
+}
+
+/* `line-height: normal` and 5px of padding, so a row of buttons with no field beside it (the
+   tick-box kind) comes out the height the others are stretched to by their list or text box.
+   Core's 28px button line made that one row 5px taller than the rest. Padding, not a height:
+   beside a field the shared rule still sizes the button to the field. */
+.stonetop-monster-choice-row > button {
+	padding-block: 5px;
+	line-height: normal;
+	white-space: nowrap;
+}
+
+/* The tick-box kind: one option per line, the box and its words centred on each other. A row of
+   entries is spaced by `gap`, and core's margin under a label is taken off. */
+.stonetop-monster-choice-ticks {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.stonetop-monster-choice-option {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text);
+}
+
 /* The two tab panels (Stat Block, Write-up) under the header. The window still scrolls as one
    unit through .window-content, as it did before there were tabs: nearly every creature fits
    its window, so a scrollport per tab would buy nothing, and keeping one scroller leaves

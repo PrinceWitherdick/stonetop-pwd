@@ -145,6 +145,50 @@
 			</div>
 		</header>
 
+		{{!-- CHOICES TO MAKE: what the book leaves open on this stat block ("Armor 1 to 3 (skill,
+		      armor, and/or shield)", "pick or roll 1d6"), one line each until it is answered or
+		      dismissed (module/data/monster-choices.js). Over both tabs, because a decision about the
+		      stat block is not a tab's business. It never blocks anything: the sheet under it is the
+		      stat block as printed, and "Leave as printed" takes a line away for good. A line the book
+		      has settled again in play (a vortex's size) stays once answered, until "Stop asking".
+
+		      Each line is a `.stonetop-field-btns` row, so its buttons take the field's height. The
+		      tick-box kind has no field, and its buttons size as inline buttons do anywhere. --}}
+		{{#if stonetop.choices.length}}
+		<section class="stonetop-monster-choices" aria-label="{{localize "stonetop.monster.choicesHeading"}}">
+			<h3 class="stonetop-monster-choices-head"><i class="fas fa-list-check" aria-hidden="true"></i> {{localize "stonetop.monster.choicesHeading"}}</h3>
+			<p class="stonetop-monster-choices-lead">{{localize "stonetop.monster.choicesLead"}}</p>
+			{{#each stonetop.choices}}
+			<div class="stonetop-monster-choice" data-choice="{{this.key}}">
+				<p class="stonetop-monster-choice-label">{{this.label}}{{#if this.max}} <span class="stonetop-monster-choice-max">({{localize "stonetop.monster.choiceMax" max=this.max}})</span>{{/if}}</p>
+				{{#if this.hint}}<p class="stonetop-monster-choice-hint">{{this.hint}}</p>{{/if}}
+				{{#if this.isMany}}
+				<div class="stonetop-monster-choice-ticks">
+					{{#each this.options}}
+					<label class="stonetop-monster-choice-option"><input type="checkbox" class="stonetop-check stonetop-monster-choice-tick" value="{{this.id}}"{{#if this.chosen}} checked{{/if}}> <span>{{this.label}}</span></label>
+					{{/each}}
+				</div>
+				{{/if}}
+				<div class="stonetop-monster-choice-row stonetop-field-btns">
+					{{#if this.isOne}}
+					<select class="stonetop-cf-input stonetop-monster-choice-pick" aria-label="{{this.label}}">
+						{{#each this.options}}<option value="{{this.id}}"{{#if this.chosen}} selected{{/if}}>{{this.label}}</option>{{/each}}
+					</select>
+					{{/if}}
+					{{#if this.isText}}
+					<input type="text" class="stonetop-cf-input stonetop-monster-choice-text" value="{{this.value}}" aria-label="{{this.label}}" placeholder="{{this.placeholder}}">
+					{{/if}}
+					{{#if this.die}}
+					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-roll"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "stonetop.monster.choiceRoll" die=this.die}}</button>
+					{{/if}}
+					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-set"><i class="fas fa-check" aria-hidden="true"></i> {{this.commit}}</button>
+					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-leave">{{#if this.answered}}{{localize "stonetop.monster.choiceStop"}}{{else}}{{localize "stonetop.monster.choiceLeave"}}{{/if}}</button>
+				</div>
+			</div>
+			{{/each}}
+		</section>
+		{{/if}}
+
 		{{!-- Two tabs under the header. STAT BLOCK (the stat block and its moves) is where the
 		      sheet opens, and the window's opening height is fitted to it (see
 		      _applyInitialHeight). NOTES leads with the codex Details, then the GM's own. --}}
