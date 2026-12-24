@@ -126,11 +126,12 @@ describe("markPosterMapScenes", () => {
 		const { placed, store } = await run([vicinity, worldsEnd, village, marshedge]);
 
 		// Vicinity: seven places, three edge arrows, four region and road captions. World's End:
-		// eleven places, one arrow, six captions. Village: four roads out, the wood, the water,
-		// the fields and the wall that wraps them.
-		expect(placed).toBe(40);
+		// eleven places, one arrow, seven captions (the Golden Oak is the one it draws but does not
+		// letter). Village: four roads out, the wood, the water, the fields and the wall that wraps
+		// them.
+		expect(placed).toBe(41);
 		expect(vicinity.created).toHaveLength(14);
-		expect(worldsEnd.created).toHaveLength(18);
+		expect(worldsEnd.created).toHaveLength(19);
 		expect(village.created).toHaveLength(8);
 		// Marshedge is a poster map with no measured label position on it, and gets nothing.
 		expect(marshedge.created).toHaveLength(0);
@@ -138,7 +139,7 @@ describe("markPosterMapScenes", () => {
 		// be revisited is a map whose pins can never be brought up to a later design.
 		expect(Object.keys(store).sort()).toEqual(["stonetop-village", "vicinity", "worlds-end"]);
 		expect(store.vicinity).toHaveLength(14);
-		expect(store["worlds-end"]).toHaveLength(18);
+		expect(store["worlds-end"]).toHaveLength(19);
 		expect(store["stonetop-village"]).toHaveLength(8);
 	});
 
@@ -269,8 +270,8 @@ describe("markPosterMapScenes", () => {
 
 		const worldsEnd = fakeScene("worlds-end");
 		const later = await run([fakeScene("vicinity"), worldsEnd], { store });
-		expect(later.placed).toBe(18);
-		expect(worldsEnd.created).toHaveLength(18);
+		expect(later.placed).toBe(19);
+		expect(worldsEnd.created).toHaveLength(19);
 	});
 
 	it("recognises a pin whose flag was lost, by its label and its glyph", async () => {
