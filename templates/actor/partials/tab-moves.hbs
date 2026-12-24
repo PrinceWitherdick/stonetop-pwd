@@ -65,9 +65,9 @@
 			      sheet remembers which are open across its re-renders (`data-fold`). The rows are
 			      not `.item`: a spent letter is not dragged to the hotbar to roll again. --}}
 			{{#if stonetop.pastLoveLetters.length}}
-			<details class="stonetop-love-letter-fold stonetop-love-letter-archive" data-fold="archive"{{#if stonetop.pastLoveLettersOpen}} open{{/if}}>
-				<summary class="stonetop-love-letter-fold-summary stonetop-love-letter-archive-summary">
-					<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+			<details class="stonetop-fold stonetop-love-letter-archive" data-fold="archive"{{#if stonetop.pastLoveLettersOpen}} open{{/if}}>
+				<summary class="stonetop-fold-summary stonetop-love-letter-archive-summary">
+					<i class="fas fa-caret-down stonetop-fold-caret" aria-hidden="true"></i>
 					{{localize "stonetop.character.moves.loveLetter.pastTitle"}}
 					<span class="stonetop-love-letter-archive-count">{{stonetop.pastLoveLetters.length}}</span>
 				</summary>
@@ -76,9 +76,9 @@
 				<ol class="stonetop-love-letter-archive-list">
 				{{#each stonetop.pastLoveLetters}}
 					<li class="stonetop-item stonetop-love-letter is-past" data-item-id="{{this.ownedId}}">
-						<details class="stonetop-love-letter-fold stonetop-love-letter-past" data-fold="{{this.ownedId}}"{{#if open}} open{{/if}}>
-							<summary class="stonetop-love-letter-fold-summary">
-								<i class="fas fa-caret-down stonetop-love-letter-fold-caret" aria-hidden="true"></i>
+						<details class="stonetop-fold stonetop-love-letter-past" data-fold="{{this.ownedId}}"{{#if open}} open{{/if}}>
+							<summary class="stonetop-fold-summary">
+								<i class="fas fa-caret-down stonetop-fold-caret" aria-hidden="true"></i>
 								<strong class="stonetop-item-name">{{this.name}}</strong>
 								{{#if outcome.rolled}}<span class="stonetop-love-letter-outcome-chip stonetop-love-letter-outcome-chip--{{outcome.tier}}">{{outcome.tierLabel}}</span>
 								{{else if outcome.read}}<span class="stonetop-love-letter-resolved-badge">{{localize "stonetop.character.moves.loveLetter.readBadge"}}</span>

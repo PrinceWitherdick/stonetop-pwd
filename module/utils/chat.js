@@ -251,6 +251,16 @@ export function springRollCardBody(total, tier, label, line, formula, dieFaces =
 	</div>${resultLegend ? `<div class="stonetop-roll-card-results">${resultLegend}</div>` : ""}`;
 }
 
+
+/**
+ * Redraw a card in this client's log, if it has drawn it (`logged`, set by core's ChatLog): updateMessage
+ * on one it has not would post it at the foot of the log, out of order.
+ */
+export function redrawLoggedCard(message) {
+	if (!message?.logged) return;
+	try { globalThis.ui?.chat?.updateMessage?.(message); } catch { /* the log is not drawn on this client */ }
+}
+
 /**
  * A pill for a roll card's title row that names the KIND of roll — e.g. a "Damage"
  * badge so a damage-roll card (which has no 2d6 hit tier) reads distinctly from a

@@ -9951,7 +9951,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
 /* The same window's All letters fold (GM): every sent letter by character, each a row like a
    draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
-   (.stonetop-love-letter-fold-*) and its tier chip, whose inks here are the window's own. */
+   (.stonetop-fold-*) and its tier chip, whose inks here are the window's own. */
 .stonetop-love-letter-all-recipient { margin: 8px 0 4px; font-size: var(--st-fs-sm); }
 .stonetop-love-letter-all-name { flex: 1 1 auto; min-width: 0; }
 /* A sent letter in those lists (love-letter-lists.hbs): a native <details>. SHUT, it is a row,
@@ -10954,24 +10954,25 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    archive itself (one quiet line on the sheet's own ground, so its ink is the sheet's muted
    text, not the letter's) and, inside it, each letter as a one-line strip of the same paper
    that opens onto the letter and its outcome. Both start shut; the sheet reopens the ones the
-   reader left open (StonetopCharacterSheet: .stonetop-love-letter-fold's toggle handler). */
-.stonetop-love-letter-fold-summary {
+   reader left open (StonetopCharacterSheet: .stonetop-fold's toggle handler). */
+/* The fold's own skin, a caret that turns, shared with the GM Toolkit's letters and kept moves. */
+.stonetop-fold-summary {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	cursor: pointer;
 	list-style: none;
 }
-.stonetop-love-letter-fold-summary::-webkit-details-marker { display: none; }
-.stonetop-love-letter-fold-caret {
+.stonetop-fold-summary::-webkit-details-marker { display: none; }
+.stonetop-fold-caret {
 	flex: none;
 	width: 0.8em;
 	font-size: var(--st-fs-xs);
 	opacity: 0.6;
 	transition: transform var(--st-duration);
 }
-.stonetop-love-letter-fold-summary:hover .stonetop-love-letter-fold-caret { opacity: 1; }
-.stonetop-love-letter-fold:not([open]) > .stonetop-love-letter-fold-summary > .stonetop-love-letter-fold-caret {
+.stonetop-fold-summary:hover .stonetop-fold-caret { opacity: 1; }
+.stonetop-fold:not([open]) > .stonetop-fold-summary > .stonetop-fold-caret {
 	transform: rotate(-90deg);
 }
 .stonetop-love-letter-archive-summary {
@@ -10994,7 +10995,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .tab.moves .stonetop-item.stonetop-love-letter.is-past::before { top: 0.3rem; bottom: 0.3rem; }
 .stonetop-love-letter-past .stonetop-item-name { font-weight: normal; }
 .stonetop-love-letter-past[open] .stonetop-item-name { font-weight: bold; }
-.stonetop-love-letter-past[open] > .stonetop-love-letter-fold-summary {
+.stonetop-love-letter-past[open] > .stonetop-fold-summary {
 	margin-bottom: 6px;
 	padding-bottom: 4px;
 	border-bottom: 1px solid var(--tc-rule);

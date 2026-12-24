@@ -21,7 +21,7 @@ import {
 import { cardCountedTier, cardTotal, outcomeTier } from "../../utils/counted-tier.js";
 import { TIER_KEYS, TIER_LABELS, pickLeadText } from "../../utils/move-results.js";
 import { normalizePickPools, tierPickCounts } from "../../utils/move-picks.js";
-import { normalizeRollType, ROLL_LABELS_BY_TYPE } from "../../utils/roll-types.js";
+import { normalizeRollType, rollTypeLabel } from "../../utils/roll-types.js";
 import { speakerActor } from "../../utils/speaker-actor.js";
 import { isActingPrimaryGM, primaryGM } from "../../utils/primary-gm.js";
 import { latestMoveCard } from "./know-things.js";
@@ -201,9 +201,6 @@ export function allLoveLetters(actors = globalThis.game?.actors ?? []) {
 	return groups;
 }
 
-// The stat a letter rolled, as the Moves tab's roll chip spells it.
-const statLabel = stat => ROLL_LABELS_BY_TYPE[stat] ?? String(stat ?? "").toUpperCase();
-
 /**
  * The outcome as the Moves tab prints it, or null for a letter with none recorded:
  * { rolled, tier, tierLabel, total, statLabel, text, picks, at } for a roll, else
@@ -228,7 +225,7 @@ export function loveLetterOutcomeView(item) {
 		tier: outcome.tier,
 		tierLabel: TIER_LABELS[outcome.tier],
 		total: outcome.total ?? null,
-		statLabel: statLabel(letter.stat),
+		statLabel: rollTypeLabel(letter.stat),
 		text: lead && prose ? `${lead}. ${prose}` : lead || prose,
 		picks: Array.isArray(outcome.picks) ? outcome.picks.map(String) : [],
 		at,

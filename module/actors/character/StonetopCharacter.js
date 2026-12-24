@@ -9605,9 +9605,6 @@ function _rollLabelForMove(name, rollType, data = {}) {
 		const match = String(data.description ?? "").match(/roll\s+\+([A-Za-z][A-Za-z ]*)/i);
 		if (match) return match[1].trim();
 	}
-	// "ask" = choose a stat each time → label it "ANY" for every move type (basic,
-	// expedition, and player-authored custom "other" moves alike).
-	if (normalizedRollType === "ask") return "ANY";
 	return ROLL_LABELS_BY_TYPE[normalizedRollType] ?? null;
 }
 

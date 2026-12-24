@@ -30,7 +30,7 @@ import {weaponMetaFromNote} from "../data/weapon-from-note.js";
 import {weaponMeta, isClashWeapon, isLetFlyWeapon, isMeleeWeapon, weaponTraitText, weaponArmorBits, grantedWeaponForMove, MOVE_GRANTED_WEAPONS, UNARMED_META, MELEE_RANGES, ALL_IN_THE_WRIST, withWristThrow, BRONZE_WEAPONS, bronzeMeta, weaponMaterial, EXTRA_ARROWS_SLUG} from "../data/weapons.js";
 import {escHtml, joinNames, stripHtmlToText} from "../utils/strings.js";
 import {setTooltip} from "../utils/set-tooltip.js";
-import {stonetopChatCard, rollFormulaChip, damageMark, damageBadge, damageKeywordsHtml, optionKey, whisperGm, cardNoticeHtml, canUserWriteCard, whisperedAs} from "../utils/chat.js";
+import {stonetopChatCard, rollFormulaChip, damageMark, damageBadge, damageKeywordsHtml, optionKey, whisperGm, cardNoticeHtml, canUserWriteCard, whisperedAs, redrawLoggedCard} from "../utils/chat.js";
 import {rollDamage, multiDieFaces, sign, damageRollFormula, damageConditionPills, conditionsRowHtml, classifyResult, messageOfRoll} from "../utils/roll-engine.js";
 import {cardCountedTier, outcomeTier, CRITICAL_TOTAL} from "../utils/counted-tier.js";
 import {mitigateDamage, resolvePiercing, applyDamageToActor, damageRowActor, damageRowActorAt, composeDamageFormula, seedBonus, damageSeedBonus, foeAttacks, fictionTagsIn, hardestAttackIndex} from "../utils/damage.js";
@@ -3378,7 +3378,7 @@ export function registerCounterAvoidedHooks() {
 		if (!attack || !("avoided" in attack)) return;
 		for (const card of globalThis.game?.messages ?? []) {
 			if (!card.logged || card.getFlag?.(SCOPE, "damage")?.counterOf !== message.id) continue;
-			try { globalThis.ui?.chat?.updateMessage?.(card); } catch { /* the log is not drawn on this client */ }
+			redrawLoggedCard(card);
 		}
 	});
 }

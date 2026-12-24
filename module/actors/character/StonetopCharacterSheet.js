@@ -105,6 +105,7 @@ import {normalizeRollType} from "../../utils/roll-types.js";
 import {moveRollable} from "../../utils/move-rollable.js";
 import {escHtml, isDefaultImg, normalizePlaybookGlyphs, composeInstinct, stripHtmlToText} from "../../utils/strings.js";
 import {partyCharacters, playerOf} from "../../utils/playbook-actors.js";
+import {wireOpenFolds} from "../../utils/open-folds.js";
 import { playbookAvatar, isHomebrewPlaybookItem, isHomebrewPublished, homebrewPlaybookBySlug, homebrewPlaybookInserts } from "../../playbooks/playbook-catalog.js";
 import { INSERT_FORM_DEFAULTS } from "../../playbooks/homebrew-bundle.js";
 import { carriedCopyOf } from "../../playbooks/homebrew-missing.js";
@@ -1425,7 +1426,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		// by both the sidebar move groups and the Arcana sections — both use a custom
 		// toggle (not <details>) so the content keeps contributing layout, and both
 		// track COLLAPSED ids (default expanded). `getSet` returns the live Set to
-		// mutate; `persist` writes it back. (Native <details> folds use _wireDetailsFolds.)
+		// mutate; `persist` writes it back. (Native <details> folds use wireOpenFolds.)
 		//
 		// `tracksExpanded` flips which half of the state the Set holds, for a fold that defaults
 		// SHUT rather than open (the gear rows' write-ups): the id goes in when the fold is
@@ -1445,28 +1446,6 @@ export function createStonetopCharacterSheetClass(Base) {
 				onToggle?.(wrap, collapsed);
 			};
 			html.find(summarySel).on("click", ev => toggle(ev.currentTarget));
-		}
-
-		// Remember which native <details> folds (`selector`, each named by `data-<key>`) are open
-		// across re-renders: <details> already updates the DOM, so only the state is recorded (no
-		// re-render), for the next render to honour. `getSet` returns the live Set of OPEN ids;
-		// `persist`, if given, writes it back. Guarded by tests/styles/follower-card-folds.test.js.
-		_wireDetailsFolds(html, selector, { key, getSet, persist = null }) {
-			html.find(selector).on("toggle", ev => {
-				const fold = ev.currentTarget;
-				const id   = fold.dataset[key];
-				if (!id) return;
-				const open = getSet();
-				// A fold only the pencil holds open (withFolds) fires that same parse-time toggle, but
-				// the player did not open it: recorded, it would outlive the pencil.
-				if (fold.open && "forcedOpen" in fold.dataset) return;
-				// Nothing to record when the set already agrees: a fold rendered open fires a toggle
-				// as it is parsed.
-				if (fold.open === open.has(id)) return;
-				if (fold.open) open.add(id);
-				else           open.delete(id);
-				persist?.();
-			});
 		}
 
 		static get defaultOptions() {
@@ -6257,10 +6236,10 @@ export function createStonetopCharacterSheetClass(Base) {
 			//
 			// Each fold opens and shuts on its own: opening one never closes its neighbours
 			// (the user's call; an accordion that did was taken out).
-			this._wireDetailsFolds(html, ".stonetop-crew-collapsible", {
-				key:     "section",
-				getSet:  () => (this._openCrewSections ??= new Set()),
-				persist: () => this._persistCrewSections(),
+			wireOpenFolds(html[0], this._openCrewSections ??= new Set(), {
+				selector: ".stonetop-crew-collapsible",
+				key:      "section",
+				persist:  () => this._persistCrewSections(),
 			});
 
 			// And the caret that folds a whole follower card down to its header strip —
@@ -6769,10 +6748,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 
 			// The Past letters fold and each letter in it, remembered for this sheet's life.
-			this._wireDetailsFolds(html, ".stonetop-love-letter-fold", {
-				key:    "fold",
-				getSet: () => (this._openLoveLetterFolds ??= new Set()),
-			});
+			wireOpenFolds(html[0], this._openLoveLetterFolds ??= new Set(), { selector: ".stonetop-fold", key: "fold" });
 			// Love letters (Book I p.568). "Read letter" opens the letter in a reader modal;
 			// resolving from there rolls/posts it like any move, then moves it to Past letters
 			// (single-use, but never deleted: the GM can Resend it). Edit, delete and resend are

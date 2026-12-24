@@ -318,7 +318,7 @@ describe("Preparation on spring's handed-over Seasons Change", () => {
 		const at = sheet.indexOf("data-action='ask-hopeful'");
 		const body = sheet.slice(at, at + 7000);
 		expect(body).toContain("offers: [stormMiss, ...prepOffers]");
-		expect(body).toContain("preparationRollOffers(partyCharacters().filter(a => !isOutOfPlaySafe(a)))");
+		expect(body).toContain("preparationRollOffers(partyInPlay())");
 		expect(body).toContain("modifier: (prompted.situational ?? 0) + (prepTaken ? 1 : 0)");
 		const claim = body.indexOf("await claimPreparationOffer(prepPicked)");
 		const card = body.indexOf("await postSeasonsRollPrompt(");

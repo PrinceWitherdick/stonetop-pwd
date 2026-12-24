@@ -1,5 +1,6 @@
 import { loveLetterDrafts } from "./love-letters.js";
 import { allLoveLetters } from "./love-letter-outcome.js";
+import { wireOpenFolds } from "../../utils/open-folds.js";
 
 /**
  * What templates/dialogs/partials/love-letter-lists.hbs draws: the GM's drafts, newest first, then
@@ -67,22 +68,7 @@ export function loveLetterLists(actors = globalThis.game?.actors ?? [], { open =
 /** A sent letter's fold in the lists (templates/dialogs/partials/love-letter-lists.hbs). */
 export const LETTER_FOLD_SELECTOR = ".stonetop-love-letter-entry";
 
-/**
- * Remember which letters the GM has unfolded, in `open`, for the next draw to honour: the toolkit
- * repaints whenever a letter changes anywhere, and a native <details> forgets it was open.
- *
- * Listened for in the CAPTURE phase on the host's root, because `toggle` does not bubble; one
- * listener then covers every fold under it. Bind it once per root. A fold drawn open fires a toggle as it is parsed, which agrees with the set and is
- * left alone.
- */
+/** Remember which letters the GM has unfolded: the toolkit repaints whenever a letter changes anywhere. */
 export function wireLetterFolds(root, open) {
-	if (!root?.addEventListener || !open) return;
-	root.addEventListener("toggle", (ev) => {
-		const fold = ev.target;
-		if (!fold?.matches?.(LETTER_FOLD_SELECTOR)) return;
-		const id = fold.dataset.letter;
-		if (!id || fold.open === open.has(id)) return;
-		if (fold.open) open.add(id);
-		else open.delete(id);
-	}, true);
+	wireOpenFolds(root, open, { selector: LETTER_FOLD_SELECTOR, key: "letter" });
 }

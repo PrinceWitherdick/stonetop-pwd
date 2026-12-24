@@ -2,7 +2,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { asArray, getPlayerCharacters, playsCharacter, whisperFor } from "../utils/playbook-actors.js";
 import { isOutOfPlay } from "../actors/character/deaths-door-actor.js";
 import { pickPersonOnMap } from "../dialogs/RelationshipLinkDialog.js";
-import { moveChatCard } from "../utils/chat.js";
+import { moveChatCard, redrawLoggedCard } from "../utils/chat.js";
 import { MOVE_TIERS_CLASS, TIER_KEYS } from "../utils/move-results.js";
 import { markXpReceipt } from "../utils/roll-engine.js";
 import { adjustXp } from "../utils/xp.js";
@@ -260,7 +260,7 @@ export async function answerPcAsk(message, choice, tier = null) {
 	let given = false;
 	try {
 		// Another client may have answered while this card sat on screen.
-		if (answerTo(message)) { redraw(message); return; }
+		if (answerTo(message)) { redrawLoggedCard(message); return; }
 		const target = game.actors?.get?.(ask.targetId) ?? null;
 		if (!target) {
 			ui.notifications?.warn?.(`${ask.targetName || "That character"} is no longer in this world.`);
@@ -321,10 +321,6 @@ export async function answerPcAsk(message, choice, tier = null) {
 	}
 }
 
-function redraw(message) {
-	try { ui.chat?.updateMessage?.(message); } catch { /* the log is not drawn on this client */ }
-}
-
 /** The asking card an answer card points at, when it is in this client's log. */
 function askedBy(answerMessage) {
 	const to = readAnswer(answerMessage)?.to;
@@ -383,12 +379,7 @@ async function takeBackGift(target, ask, choice, xp = 0) {
  * card it answers. Registered once, at module scope in stonetop.js.
  */
 export function registerPcAskHooks() {
-	// Only a card this client has drawn (`logged`, set by core's ChatLog): updateMessage on one it
-	// has not would post it at the foot of the log, out of order.
-	const redrawAsked = answerMessage => {
-		const asked = askedBy(answerMessage);
-		if (asked?.logged) redraw(asked);
-	};
+	const redrawAsked = answerMessage => redrawLoggedCard(askedBy(answerMessage));
 	Hooks.on("createChatMessage", redrawAsked);
 	Hooks.on("deleteChatMessage", (answerMessage, _options, userId) => {
 		redrawAsked(answerMessage);
@@ -400,7 +391,7 @@ export function registerPcAskHooks() {
 	Hooks.on("userConnected", () => {
 		if (!game.user?.isGM) return;
 		for (const message of game.messages ?? []) {
-			if (message.logged && readAsk(message) && !answerTo(message)) redraw(message);
+			if (message.logged && readAsk(message) && !answerTo(message)) redrawLoggedCard(message);
 		}
 	});
 }

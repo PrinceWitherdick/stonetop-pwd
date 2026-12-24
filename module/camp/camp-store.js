@@ -14,7 +14,7 @@ import { ANIMAL_COMPANION_MOVE } from "../actors/character/animal-companion.js";
 // that stamp and read that time can sit hours apart on their own clocks.
 import { deletionTarget, serverNow } from "../utils/foundry-compat.js";
 import { asArray, playsCharacter } from "../utils/playbook-actors.js";
-import { postMoveToChat, rolledTotalCard } from "../utils/chat.js";
+import { postMoveToChat, redrawLoggedCard, rolledTotalCard } from "../utils/chat.js";
 import { capitalizeFirst } from "../utils/strings.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import {
@@ -970,7 +970,7 @@ export function refreshCampCards(campId = null) {
 	for (const message of messages.slice(-CARD_REFRESH_WINDOW)) {
 		const card = message?.getFlag?.(SYSTEM_ID, CAMP_CARD_FLAG);
 		if (!card || (campId && card.campId !== campId)) continue;
-		ui.chat?.updateMessage?.(message);
+		redrawLoggedCard(message);
 	}
 }
 

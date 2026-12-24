@@ -26,7 +26,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { escHtml } from "../utils/strings.js";
 import { format, localize } from "../utils/i18n.js";
-import { stonetopChatCard } from "../utils/chat.js";
+import { redrawLoggedCard, stonetopChatCard } from "../utils/chat.js";
 import { resolveSync } from "../utils/foundry-compat.js";
 import { BALK_REASONS, BALK_RULE } from "./follower-text.js";
 import { askWithButtons } from "../utils/ask-with-buttons.js";
@@ -170,7 +170,7 @@ export async function answerFollowerBalk(message, choice, character) {
 	const slug = balk.loyaltySlug ?? balk.slug ?? "";
 	const spendFailed = () => {
 		globalThis.ui?.notifications?.warn?.(format(`${KEY}.spendFailed`, { name: balk.name }));
-		redrawBalk(message);
+		redrawLoggedCard(message);
 		return false;
 	};
 	let line;
@@ -191,7 +191,7 @@ export async function answerFollowerBalk(message, choice, character) {
 	// No answer card (a hook refused it, or the create failed): no claim was made, so nothing is spent or rolled.
 	if (!mine?.id) {
 		globalThis.ui?.notifications?.warn?.(format(`${KEY}.answerFailed`, { name: balk.name }));
-		redrawBalk(message);
+		redrawLoggedCard(message);
 		return false;
 	}
 	const first = balkAnswerFor(message);
@@ -218,16 +218,11 @@ export async function answerFollowerBalk(message, choice, character) {
 	return true;
 }
 
-function redrawBalk(message) {
-	try { globalThis.ui?.chat?.updateMessage?.(message); } catch { /* the log is not drawn on this client */ }
-}
-
 /** Redraw a balk card when its answer card arrives or is deleted (deleting it reopens the question). */
 export function registerFollowerBalkHooks() {
 	const redrawAsked = answer => {
 		const to = readAnswer(answer)?.to;
-		const asked = to ? globalThis.game?.messages?.get?.(to) : null;
-		if (asked?.logged) redrawBalk(asked);
+		if (to) redrawLoggedCard(globalThis.game?.messages?.get?.(to));
 	};
 	Hooks.on("createChatMessage", redrawAsked);
 	Hooks.on("deleteChatMessage", redrawAsked);
