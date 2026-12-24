@@ -327,6 +327,7 @@
         "expeditions": "Expeditions",
         "sites": "Sites",
           "letters": "Love letters",
+          "customMoves": "Moves",
         "wonder": "I Wonder..."
       },
       "prep": {
@@ -335,6 +336,7 @@
         "countExpeditions": "{count} to run",
         "countSites": "{count} written up",
           "countLetters": "{count} to send or waiting on a player",
+          "countCustomMoves": "{count} kept to send",
         "aboutView": "About this view"
       },
       "moves": {
@@ -583,6 +585,19 @@
         "add": "New letter",
         "emptyTitle": "No love letters yet",
         "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
+      },
+      "customMoves": {
+        "lead": "Moves of your own, sent to chat for the players to make.",
+        "intro": "A custom move is one you wrote for a moment in play: crossing the flooded ford, waking in the barrow. Send one to chat and whoever it is for rolls it from the card as their own character, with their own modifiers and XP on a miss. Nothing is added to a sheet, and a move can be sent as often as you like. Players can't see this list. To give a character a move to keep, drag it from the Items sidebar onto their sheet.",
+        "add": "New move",
+        "emptyTitle": "No custom moves yet",
+        "empty": "Write a move for a moment in play and send it to chat. The players it is for roll it from the card, and it never has to go on a sheet. Moves you keep are listed here to send again.",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteTitle": "Delete {name}?",
+        "deleteText": "{name} will be gone from this list and from the Items sidebar. Cards already sent to chat keep their own copy and still work.",
+        "deleteYes": "Delete the move",
+        "deleteNo": "Keep it"
       },
       "threats": {
         "intro": "Ongoing problems that will trouble Stonetop if left unchecked (Book I, Threats). Written up here for your eyes only. Drag a card onto a scene to pin it to the map.",

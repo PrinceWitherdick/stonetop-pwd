@@ -293,7 +293,7 @@ describe("StonetopGmToolkitSheet", () => {
 			},
 		});
 		const { views } = (await sheet.getData()).stonetop.prep;
-		expect(views.map(v => [v.key, v.count])).toEqual([["encounters", 2], ["expeditions", 0], ["sites", 0], ["letters", 0]]);
+		expect(views.map(v => [v.key, v.count])).toEqual([["encounters", 2], ["expeditions", 0], ["sites", 0], ["letters", 0], ["custommoves", 0]]);
 		expect(views[0].countTip).toBe("2 to run");
 	});
 
@@ -313,9 +313,9 @@ describe("StonetopGmToolkitSheet", () => {
 			let rendered = true;
 			Object.defineProperty(sheet, "rendered", { get: () => rendered });
 			sheet.render = vi.fn();
-			sheet._wireLoveLetterSync();
-			sheet._wireLoveLetterSync();
-			expect(hooks.size).toBe(6);   // 3 item hooks, createActor, deleteActor, updateActor
+			sheet._wirePrepListSync();
+			sheet._wirePrepListSync();
+			expect(hooks.size).toBe(9);   // letters: 3 item hooks, createActor, deleteActor, updateActor; kept moves: 3 item hooks
 			const fire = (name, doc) => { for (const h of [...hooks.values()]) if (h.name === name) h.fn(doc); };
 			const letter = { flags: { [STONETOP_SCOPE]: { loveLetter: true } } };
 			fire("updateItem", { flags: {} });
@@ -329,7 +329,7 @@ describe("StonetopGmToolkitSheet", () => {
 			rendered = false;
 			vi.advanceTimersByTime(150);
 			expect(sheet.render).toHaveBeenCalledTimes(1);
-			sheet._unwireLoveLetterSync();
+			sheet._unwirePrepListSync();
 			expect(hooks.size).toBe(0);
 		} finally {
 			globalThis.Hooks = prior;

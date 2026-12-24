@@ -44,6 +44,7 @@ import {
 	prepViewsContext, syncPrepSwitcher, wirePrepSwitcherKeys, wirePrepIntros,
 } from "./gm-prep-views.js";
 import { gmLoveLettersContext, wireGmLoveLetters, watchLoveLetters, wireLetterFolds } from "./gm-letters-tab.js";
+import { gmCustomMovesContext, wireGmCustomMoves, watchSendableMoves, wireCustomMoveFolds } from "./gm-custom-moves-tab.js";
 import { localizedHomefrontSections } from "../../gm-toolkit/homefront-view.js";
 import { localizedRunningReference } from "../../gm-toolkit/gm-agenda-view.js";
 import { readCurrentSeason, currentSeasonView, isCurrentSeasonChange } from "../../seasons/current-season.js";
@@ -259,8 +260,8 @@ export function createStonetopGmToolkitSheetClass(Base) {
 				this._wirePrepPageSync();
 				// The Homefront tab's "now" mark, kept in step with the steading's clock.
 				this._wireSeasonSync();
-				// The Prep tab's Love letters view, kept in step with letters on every character.
-				this._wireLoveLetterSync();
+				// The Prep tab's Love letters and Custom moves views, kept in step with what they list.
+				this._wirePrepListSync();
 			}
 			// Anything half-typed in the "I wonder..." tab, saved before the repaint takes the box
 			// away. Those two fields save on blur, and the sync above redraws this sheet on every
@@ -285,7 +286,7 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			await this._flushGmExpeditionEdits();
 			this._unwirePrepPageSync();
 			this._unwireSeasonSync();
-			this._unwireLoveLetterSync();
+			this._unwirePrepListSync();
 			this._unwireGmPrepMasonry();
 			return super.close(options);
 		}
@@ -337,24 +338,25 @@ export function createStonetopGmToolkitSheetClass(Base) {
 		}
 
 		/**
-		 * Re-render when a love letter is written, sent, answered or deleted on any character, so the
-		 * Prep tab's Love letters view and its pill follow it. A letter is an item on its RECIPIENT's
-		 * sheet, and a sheet is only told about its own document, so without this a letter the player
+		 * Re-render when something a Prep tab view lists is written, changed or deleted: a love letter on
+		 * any character, or a kept custom move in the world, so the view and its pill follow it. Neither is
+		 * this sheet's document, and a sheet is only told about its own, so without this a letter the player
 		 * has just answered would sit marked Waiting here until something else repainted the sheet.
 		 *
 		 * Registered on first render and dropped on close, as the season sync is, and debounced like
-		 * it: a resolve writes the letter twice, and a burst costs one repaint.
+		 * it, across every list: a resolve writes the letter twice, and a burst costs one repaint.
 		 */
-		_wireLoveLetterSync() {
-			if (this._unwatchLoveLetters) return;
+		_wirePrepListSync() {
+			if (this._unwatchPrepLists) return;
 			const rerender = foundry.utils.debounce(() => { if (this.rendered) this.render(false); }, 100);
-			this._unwatchLoveLetters = watchLoveLetters(() => { if (this.rendered) rerender(); });
+			const onChange = () => { if (this.rendered) rerender(); };
+			this._unwatchPrepLists = [watchLoveLetters, watchSendableMoves].map(watch => watch(onChange));
 		}
 
-		/** Drop the love-letter hooks. */
-		_unwireLoveLetterSync() {
-			this._unwatchLoveLetters?.();
-			this._unwatchLoveLetters = null;
+		/** Drop those hooks. */
+		_unwirePrepListSync() {
+			for (const unwatch of this._unwatchPrepLists ?? []) unwatch();
+			this._unwatchPrepLists = null;
 		}
 
 		// The gear goes, a "Stonetop" shortcut takes its place. Sheet configuration picks an
@@ -491,6 +493,8 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			// that hold them (gm-letters-tab.js). SYNC, and before the switcher, whose pill counts it.
 			// The letters the GM has unfolded stay open through the repaints (wireLetterFolds).
 			context.stonetop.loveLetters = gmLoveLettersContext(undefined, { open: this._openLoveLetters ??= new Set() });
+			// And its Custom moves view: the world's kept moves (gm-custom-moves-tab.js), the same way.
+			context.stonetop.customMoves = gmCustomMovesContext(undefined, { open: this._openCustomMoves ??= new Set() });
 
 			// The Prep tab's view switcher, AFTER the gather because its counts are read off what
 			// the builders just put on the context — live encounters, live expeditions, sites,
@@ -556,6 +560,9 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			// The Love letters view: New letter, and its rows (gm-letters-tab.js).
 			wireGmLoveLetters(html[0]);
 			wireLetterFolds(html[0], this._openLoveLetters ??= new Set());
+			// The Custom moves view: New move, and each move's Send, Edit and Delete (gm-custom-moves-tab.js).
+			wireGmCustomMoves(html[0]);
+			wireCustomMoveFolds(html[0], this._openCustomMoves ??= new Set());
 			// This sheet's own two buttons. Both are delegated rather than bound per element,
 			// because both are re-emitted whenever their tab re-renders and either may be absent
 			// (the import button depends on which diagrams this world already has).

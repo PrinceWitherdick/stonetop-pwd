@@ -1,13 +1,15 @@
-// THE PREP TAB'S VIEW SWITCHER — Encounters, Expeditions, Sites and Love letters, four panes behind
-// one rail button on the GM Toolkit.
+// THE PREP TAB'S VIEW SWITCHER — Encounters, Expeditions, Sites, Love letters and Custom moves, panes
+// behind one rail button on the GM Toolkit.
 //
 // WHY ONE BUTTON AND NOT THREE. Encounters and Expeditions are the same card over the same engine
 // (gm-bundle-tab.js), and Sites had been folded in at the foot of Expeditions under a full card list,
 // where a world with a season's worth of trips put it a long scroll from anywhere. Three rail buttons
 // for what a GM thinks of as one job — getting tonight ready — spent the rail on a distinction the
 // cards already draw, and the fold under Expeditions hid the one pane a trip is FOR. So the rail
-// says "Prep" and the tab itself says which kind of prep. Love letters joined them as the fourth: a
+// says "Prep" and the tab itself says which kind of prep. Love letters joined them: a
 // letter is written between sessions, for the next one (Book I p.568), which is prep by any measure.
+// So did Custom moves: a move written ahead for the table to make from chat (sent-moves/).
+// Its key is `custommoves`, since `moves` is the rail's GM Moves tab.
 //
 // A SECOND CORE TAB GROUP, NOT A HANDLER OF OUR OWN. The sheet declares it as the second entry of
 // its `tabs` option (StonetopGmToolkitSheet.js#defaultOptions), so AppV1 builds the controller once
@@ -51,7 +53,7 @@ export const PREP_SWITCHER_SELECTOR = ".stonetop-gm-prep-switcher";
 export const PREP_PANES_SELECTOR = ".stonetop-gm-prep-panes";
 
 /**
- * The four views, in switcher order. Encounters first because it is the one the tab opens on
+ * The views, in switcher order. Encounters first because it is the one the tab opens on
  * (`initial` in the sheet's `tabs` option reads this list's head): it was the rail button the Prep
  * button replaced, and an encounter is the prep a GM makes every session rather than every trip.
  *
@@ -63,6 +65,7 @@ export const PREP_VIEWS = Object.freeze([
 	Object.freeze({ key: "expeditions", labelKey: "stonetop.gmToolkit.tabs.expeditions", countKey: "stonetop.gmToolkit.prep.countExpeditions" }),
 	Object.freeze({ key: "sites",       labelKey: "stonetop.gmToolkit.tabs.sites",       countKey: "stonetop.gmToolkit.prep.countSites" }),
 	Object.freeze({ key: "letters",     labelKey: "stonetop.gmToolkit.tabs.letters",     countKey: "stonetop.gmToolkit.prep.countLetters" }),
+	Object.freeze({ key: "custommoves", labelKey: "stonetop.gmToolkit.tabs.customMoves", countKey: "stonetop.gmToolkit.prep.countCustomMoves" }),
 ]);
 
 /** The view the Prep tab opens on. */
@@ -75,7 +78,8 @@ export const PREP_INITIAL_VIEW = PREP_VIEWS[0].key;
  * the foot of its pane, and a pill that counted it would tell a GM there was more still to run than
  * there is. Every site counts, because a site has no "done" — it is a place, and it is still there
  * after the party has been. Love letters count the drafts not sent yet and the sent letters still
- * waiting on their player (loveLetterLists' `live`): an answered letter is history too.
+ * waiting on their player (loveLetterLists' `live`): an answered letter is history too. Every kept
+ * move counts: a sent move is not used up, so each is still there to send.
  *
  * Read off the context rather than off the actor, so the number is the one the pane under it was
  * drawn from. A structural write re-renders the sheet, which re-runs this.
@@ -86,6 +90,7 @@ export function prepViewCounts(stonetop = {}) {
 		expeditions: stonetop.expeditions?.active?.length ?? 0,
 		sites:       stonetop.sites?.length ?? 0,
 		letters:     stonetop.loveLetters?.live ?? 0,
+		custommoves: stonetop.customMoves?.total ?? 0,
 	};
 }
 

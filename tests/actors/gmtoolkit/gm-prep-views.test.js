@@ -7,7 +7,7 @@ import {
 	prepViewCounts, prepViewsContext, syncPrepSwitcher, wirePrepSwitcherKeys, wirePrepIntros,
 } from "../../../module/actors/gmtoolkit/gm-prep-views.js";
 
-// The GM Toolkit's Prep tab: one rail button over four views (Encounters, Expeditions, Sites, Love letters),
+// The GM Toolkit's Prep tab: one rail button over five views (Encounters, Expeditions, Sites, Love letters, Custom moves),
 // chosen by a switcher at the top of the tab that is a second core tab group nested inside the
 // rail's Prep panel.
 //
@@ -22,9 +22,10 @@ const CSS      = readCss();
 const SHEET_JS = read("module/actors/gmtoolkit/StonetopGmToolkitSheet.js");
 
 const NO_LETTERS = { drafts: [], allLetters: [], allLettersCount: 0, total: 0, live: 0 };
+const NO_MOVES = { moves: [], total: 0 };
 
 /** The Prep tab, rendered through every real partial over a context shaped like the sheet's. */
-function renderPrep({ active, encounters = [], expeditions = [], sites = [], loveLetters = NO_LETTERS, hasSteading = true } = {}) {
+function renderPrep({ active, encounters = [], expeditions = [], sites = [], loveLetters = NO_LETTERS, customMoves = NO_MOVES, hasSteading = true } = {}) {
 	const hb = systemHandlebars();
 	// As Foundry's: named arguments make it a format.
 	hb.registerHelper("localize", (k, opts) => (Object.keys(opts?.hash ?? {}).length
@@ -35,11 +36,13 @@ function renderPrep({ active, encounters = [], expeditions = [], sites = [], lov
 	hb.registerHelper("and", (...a) => a.slice(0, -1).every(Boolean));
 	hb.registerHelper("not", v => !v);
 	hb.registerHelper("concat", (...a) => a.slice(0, -1).join(""));
+	// stonetop.js's, which lays a move's text out with its tier ladder: here the text alone.
+	hb.registerHelper("moveBody", description => String(description ?? ""));
 	const stonetop = {
 		canEdit: true, editMode: false, isGM: true, hasSteading, edit: {}, struggle: null,
 		encounters:  { active: encounters,  completed: [] },
 		expeditions: { active: expeditions, completed: [] },
-		sites, loveLetters,
+		sites, loveLetters, customMoves,
 	};
 	stonetop.prep = prepViewsContext(stonetop, active, "app-7");
 	const host = document.createElement("div");
@@ -48,8 +51,9 @@ function renderPrep({ active, encounters = [], expeditions = [], sites = [], lov
 }
 
 describe("the Prep tab's views", () => {
-	it("are the bundle, site and love-letter views, in switcher order, opening on Encounters", () => {
-		expect(PREP_VIEWS.map(v => v.key)).toEqual(["encounters", "expeditions", "sites", "letters"]);
+	// `custommoves`, never `moves`: that is the rail's GM Moves tab, and `.tab.moves` the character sheet's.
+	it("are the bundle, site, love-letter and custom-move views, in switcher order, opening on Encounters", () => {
+		expect(PREP_VIEWS.map(v => v.key)).toEqual(["encounters", "expeditions", "sites", "letters", "custommoves"]);
 		expect(PREP_INITIAL_VIEW).toBe("encounters");
 		expect(PREP_GROUP).toBe("prep");
 		// The rail's group is `_tabs[0]`, read by name all over the system; this one is next.
@@ -66,17 +70,19 @@ describe("the Prep tab's views", () => {
 			sites: [1, 2],
 			// Drafts and letters waiting on a player; an answered letter is history.
 			loveLetters: { total: 7, live: 4 },
-		})).toEqual({ encounters: 3, expeditions: 1, sites: 2, letters: 4 });
+			// Every kept move: one sent is still there to send again.
+			customMoves: { moves: [1, 2, 3], total: 3 },
+		})).toEqual({ encounters: 3, expeditions: 1, sites: 2, letters: 4, custommoves: 3 });
 		// A context the builders have not filled (no steading, a failed pack load) counts nothing
 		// rather than throwing out of getData.
-		expect(prepViewCounts({})).toEqual({ encounters: 0, expeditions: 0, sites: 0, letters: 0 });
-		expect(prepViewCounts()).toEqual({ encounters: 0, expeditions: 0, sites: 0, letters: 0 });
+		expect(prepViewCounts({})).toEqual({ encounters: 0, expeditions: 0, sites: 0, letters: 0, custommoves: 0 });
+		expect(prepViewCounts()).toEqual({ encounters: 0, expeditions: 0, sites: 0, letters: 0, custommoves: 0 });
 	});
 
 	it("localize each segment, and say what its number counts", () => {
-		const { views, label } = prepViewsContext({ sites: [1], loveLetters: { live: 2 } }, "encounters", "x");
-		expect(views.map(v => v.label)).toEqual(["Encounters", "Expeditions", "Sites", "Love letters"]);
-		expect(views.map(v => v.countTip)).toEqual(["0 to run", "0 to run", "1 written up", "2 to send or waiting on a player"]);
+		const { views, label } = prepViewsContext({ sites: [1], loveLetters: { live: 2 }, customMoves: { total: 3 } }, "encounters", "x");
+		expect(views.map(v => v.label)).toEqual(["Encounters", "Expeditions", "Sites", "Love letters", "Moves"]);
+		expect(views.map(v => v.countTip)).toEqual(["0 to run", "0 to run", "1 written up", "2 to send or waiting on a player", "3 kept to send"]);
 		expect(label).toBe("Prep views");
 		expect(game.i18n.localize("stonetop.gmToolkit.tabs.prep")).toBe("Prep");
 	});
@@ -156,7 +162,7 @@ describe("the Prep tab, rendered", () => {
 	it("puts every pane on the switcher's group, as siblings, under the class each engine scopes to", () => {
 		const host = renderPrep();
 		const panes = [...host.querySelectorAll(PREP_PANES_SELECTOR + " .tab[data-tab]")];
-		expect(panes.map(p => p.dataset.tab)).toEqual(["encounters", "expeditions", "sites", "letters"]);
+		expect(panes.map(p => p.dataset.tab)).toEqual(["encounters", "expeditions", "sites", "letters", "custommoves"]);
 		expect(panes.every(p => p.dataset.group === "prep")).toBe(true);
 		expect(panes.every(p => p.parentElement.matches(PREP_PANES_SELECTOR))).toBe(true);
 		// The engines' `panel` selectors (gm-encounters-tab.js / gm-expeditions-tab.js) and the
@@ -177,10 +183,10 @@ describe("the Prep tab, rendered", () => {
 		expect(nav.getAttribute("aria-label")).toBe("Prep views");
 		expect(nav.classList.contains("sheet-tabs")).toBe(false);
 		const buttons = [...nav.querySelectorAll("[data-tab]")];
-		expect(buttons.map(b => b.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
+		expect(buttons.map(b => b.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
 		expect(buttons.every(b => b.getAttribute("type") === "button" && b.getAttribute("role") === "tab")).toBe(true);
-		expect(buttons.map(b => b.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
-		expect(buttons.map(b => b.getAttribute("tabindex"))).toEqual(["-1", "0", "-1", "-1"]);
+		expect(buttons.map(b => b.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false", "false"]);
+		expect(buttons.map(b => b.getAttribute("tabindex"))).toEqual(["-1", "0", "-1", "-1", "-1"]);
 		for (const button of buttons) {
 			const pane = host.querySelector(`#${button.getAttribute("aria-controls")}`);
 			expect(pane?.dataset.tab).toBe(button.dataset.tab);
@@ -286,6 +292,44 @@ describe("the Prep tab, rendered", () => {
 		expect(item).toMatch(/max-width: 400px/);
 	});
 
+	// The fifth view: the kept moves, each a fold with its roll and its three buttons, or the empty
+	// state with the one button. `.tab.custommoves`, never `.tab.moves` (the rail's and the sheet's).
+	it("gives Custom moves a fold per kept move, or the empty state with its New move", () => {
+		const customMoves = {
+			total: 2,
+			moves: [
+				{ id: "ford", name: "Cross the Ford", chip: "+CON", description: "<p>Roll +CON.</p>", moveResults: null, open: true },
+				{ id: "wade", name: "Wade <the> Marsh", chip: "No roll", description: "", moveResults: null, open: false },
+			],
+		};
+		const hbPane = host => host.querySelector(".tab.custommoves");
+		const pane = hbPane(renderPrep({ active: "custommoves", customMoves }));
+		expect(pane.classList.contains("active")).toBe(true);
+		expect(pane.classList.contains("moves")).toBe(false);
+		const folds = [...pane.querySelectorAll(".stonetop-gm-custom-moves-list > li > details.stonetop-gm-custom-move")];
+		expect(folds.map(f => [f.dataset.moveId, f.open])).toEqual([["ford", true], ["wade", false]]);
+		expect(folds[0].querySelector(".stonetop-move-roll-chip").textContent).toBe("+CON");
+		expect(folds[1].querySelector(".stonetop-gm-custom-move-name").textContent).toBe("Wade <the> Marsh");
+		expect([...folds[0].querySelectorAll("[data-custom-move-act]")].map(b => [b.dataset.customMoveAct, b.textContent.trim(), b.classList.contains("stonetop-inline-btn")]))
+			.toEqual([["send", "Send to chat", true], ["edit", "Edit", true], ["delete", "Delete", true]]);
+		expect(folds[0].querySelector('[data-custom-move-act="delete"]').classList.contains("stonetop-inline-btn--danger")).toBe(true);
+		expect(folds[0].querySelector('[data-custom-move-act="edit"] i').className).toContain("fa-pencil");
+		// One New move: on the bar while there are moves, in the empty state when there are none.
+		expect(pane.querySelectorAll(".stonetop-gm-custom-move-add-btn")).toHaveLength(1);
+		expect(pane.querySelector(".stonetop-gm-pane-bar .stonetop-gm-custom-move-add-btn")).not.toBeNull();
+
+		const empty = hbPane(renderPrep({ active: "custommoves" }));
+		expect(empty.querySelector(".stonetop-gm-prep-empty--custommoves")).not.toBeNull();
+		expect(empty.querySelectorAll(".stonetop-gm-custom-move-add-btn")).toHaveLength(1);
+		expect(empty.querySelector(".stonetop-gm-pane-bar .stonetop-gm-custom-move-add-btn")).toBeNull();
+	});
+
+	it("gives Custom moves the Moves tab's glyph on the segment and the empty state, and the file exists", () => {
+		expect(CSS).toMatch(/\.stonetop-gm-prep-view\[data-tab="custommoves"\]\s*\{\s*--st-prep-icon:\s*url\('[^']*tabs\/move\.svg'\)/);
+		expect(CSS).toMatch(/\.stonetop-gm-prep-empty--custommoves\s*\{\s*--st-prep-icon:\s*url\('[^']*tabs\/move\.svg'\)/);
+		expect(read("assets/icons/tabs/move.svg")).toContain("<svg");
+	});
+
 	// A data-tab with no glyph row gets a mask with no image: a solid block, and nothing logged.
 	it("gives Love letters its envelope glyph on the segment and the empty state, and the file exists", () => {
 		expect(CSS).toMatch(/\.stonetop-gm-prep-view\[data-tab="letters"\]\s*\{\s*--st-prep-icon:\s*url\('[^']*tabs\/love-letter\.svg'\)/);
@@ -307,8 +351,8 @@ describe("the switcher, between renders", () => {
 		const nav = renderPrep().querySelector(PREP_SWITCHER_SELECTOR);
 		syncPrepSwitcher(nav, "sites");
 		const buttons = [...nav.querySelectorAll("[data-tab]")];
-		expect(buttons.map(b => b.getAttribute("aria-selected"))).toEqual(["false", "false", "true", "false"]);
-		expect(buttons.map(b => b.getAttribute("tabindex"))).toEqual(["-1", "-1", "0", "-1"]);
+		expect(buttons.map(b => b.getAttribute("aria-selected"))).toEqual(["false", "false", "true", "false", "false"]);
+		expect(buttons.map(b => b.getAttribute("tabindex"))).toEqual(["-1", "-1", "0", "-1", "-1"]);
 		expect(() => syncPrepSwitcher(null, "sites")).not.toThrow();
 	});
 
@@ -330,11 +374,11 @@ describe("the switcher, between renders", () => {
 		expect(document.activeElement).toBe(button("expeditions"));
 
 		press("encounters", "ArrowLeft");
-		expect(activate).toHaveBeenLastCalledWith("letters");
-		press("letters", "ArrowRight");
+		expect(activate).toHaveBeenLastCalledWith("custommoves");
+		press("custommoves", "ArrowRight");
 		expect(activate).toHaveBeenLastCalledWith("encounters");
 		press("expeditions", "End");
-		expect(activate).toHaveBeenLastCalledWith("letters");
+		expect(activate).toHaveBeenLastCalledWith("custommoves");
 		press("letters", "Home");
 		expect(activate).toHaveBeenLastCalledWith("encounters");
 
@@ -363,7 +407,8 @@ describe("the switcher's stylesheet", () => {
 		for (const prop of [/border: 0/, /background: transparent/, /box-shadow: none/, /width: auto/, /min-height: 0/, /margin: 0/]) {
 			expect(seg).toMatch(prop);
 		}
-		expect(seg).toMatch(/flex: 1 1 0/);
+		// As wide as its label needs plus a share of the rest: five equal segments clipped "Love letters".
+		expect(seg).toMatch(/flex: 1 1 auto/);
 	});
 
 	// Tokens only, so dark and high contrast re-point it: no literal colour in the active state.

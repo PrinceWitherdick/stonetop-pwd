@@ -29,6 +29,17 @@ A custom move can also be written straight onto a character: **Create a move** a
 
 By default only the GM can add custom moves; turn off the world setting **Custom Moves: GM Only** to let players write their own. A threat's player move can be turned into a custom move with **Give to players** (see [Threats and Hazards](Threats-and-Hazards#tracking-a-threat)).
 
+### Sending a move to chat
+
+For a move that belongs to one moment (crossing the flooded ford, waking in the barrow) and has no business on anyone's sheet, the GM can send it to chat instead. On the GM Toolkit's **Prep** tab, under **Moves**, press **New move**. Write the move and its roll as above, then on the **Send** section:
+
+- **Who is it for?** Tick the characters it is for, or leave them all unticked to send it to everyone.
+- **Keep this move to send again** saves it to the **Moves** list. Kept moves are hidden from the players. Untick it for a true one-off.
+
+**Send to chat** posts the move as a card. Whoever it is for presses **Roll** on the card and rolls it as their own character, with their own stat, modifiers and XP on a miss; the roll is a card of their own, and nothing is added to their sheet. The sent card lists who has rolled so far and can be rolled again. A move with no roll but a list to pick from offers **Make this move** instead, which posts the list for that player to tick. The GM can press the button too, to roll for someone who is away.
+
+To send a kept move again, press **Send to chat** on it in the **Moves** list, or right-click it in the Items sidebar. Any world move made with **Create Item > Move** is in the list as well, and a kept move can still be dragged onto a sheet if it turns out to matter. A love letter is the other tool: private, for one character, and waiting on their sheet until they answer it (see [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters)).
+
 ## Treasures and inventory items
 
 **Inventory Item** and **Treasure** use the same form as a character's **Add item** (column, weight, armor, tags, uses, Value), plus an image. A treasure adds a **Write-up**, a section on **Identifying it**, and **Lands unidentified** so the player sees only its name and ◇ until they work it out. Only the GM can see a treasure until it's dragged onto a character. See [Arcana for GMs](Arcana-for-GMs#artifacts).

@@ -1,0 +1,55 @@
+{{!-- CUSTOM MOVES: one of the Prep tab's views (gm-toolkit-tab-prep.hbs): every move the GM has
+      written and kept, each a fold that reads the move and sends it to chat for the table to make.
+      module/actors/gmtoolkit/gm-custom-moves-tab.js wires its buttons and says what keeps it current.
+
+      A PANE OF THE PREP TAB'S OWN GROUP, `data-group="prep"`, like the others. Its key is
+      `custommoves`, never `moves`: `.tab.moves` is the rail's GM Moves tab and the character sheet's
+      Moves tab, and their rules and listeners would reach in here.
+
+      NO PENCIL ON THE PANE: nothing here is typed into. A move is written in its window. --}}
+<div class="tab custommoves{{#if stonetop.prep.panes.custommoves.active}} active{{/if}}" data-group="prep" data-tab="custommoves"
+     id="{{stonetop.prep.panes.custommoves.id}}" role="tabpanel" aria-labelledby="{{stonetop.prep.panes.custommoves.tabId}}">
+	<section class="sheet-tab stonetop-gm-custom-moves">
+
+		{{> "stonetop.gm-prep-pane-bar" kind="stonetop-gm-custom-move"
+		    lead=(localize "stonetop.gmToolkit.customMoves.lead")
+		    intro=(localize "stonetop.gmToolkit.customMoves.intro")
+		    pane=stonetop.prep.panes.custommoves
+		    label=(localize "stonetop.gmToolkit.customMoves.add")
+		    bare=(not stonetop.customMoves.total)}}
+
+		{{#if stonetop.customMoves.total}}
+		<ul class="stonetop-gm-custom-moves-list">
+			{{#each stonetop.customMoves.moves}}
+			<li><details class="stonetop-fold stonetop-gm-custom-move" data-move-id="{{this.id}}"{{#if this.open}} open{{/if}}>
+				<summary class="stonetop-fold-summary stonetop-gm-custom-move-summary">
+					<i class="fas fa-caret-down stonetop-fold-caret" aria-hidden="true"></i>
+					<span class="stonetop-gm-custom-move-name">{{this.name}}</span>
+					<span class="stonetop-move-roll-chip">{{this.chip}}</span>
+				</summary>
+				<div class="stonetop-gm-custom-move-body">
+					{{#if this.description}}<div class="stonetop-item-description">{{{moveBody this.description this.moveResults}}}</div>{{/if}}
+					<div class="stonetop-gm-custom-move-actions">
+						<button type="button" class="stonetop-inline-btn" data-custom-move-act="send">
+							<i class="fas fa-paper-plane" aria-hidden="true"></i> {{localize "stonetop.sentMove.send"}}
+						</button>
+						<button type="button" class="stonetop-inline-btn" data-custom-move-act="edit">
+							<i class="fas fa-pencil" aria-hidden="true"></i> {{localize "stonetop.gmToolkit.customMoves.edit"}}
+						</button>
+						<button type="button" class="stonetop-inline-btn stonetop-inline-btn--danger" data-custom-move-act="delete">
+							<i class="fas fa-trash" aria-hidden="true"></i> {{localize "stonetop.gmToolkit.customMoves.delete"}}
+						</button>
+					</div>
+				</div>
+			</details></li>
+			{{/each}}
+		</ul>
+		{{else}}
+		{{> "stonetop.gm-prep-empty" view="custommoves" kind="stonetop-gm-custom-move"
+		    title=(localize "stonetop.gmToolkit.customMoves.emptyTitle")
+		    text=(localize "stonetop.gmToolkit.customMoves.empty")
+		    label=(localize "stonetop.gmToolkit.customMoves.add")}}
+		{{/if}}
+
+	</section>
+</div>

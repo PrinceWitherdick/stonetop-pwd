@@ -9969,8 +9969,10 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 /* The drafts, one outline button each, stacked. */
 /* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down). */
 .stonetop-love-letter-drafts-list,
-.stonetop-love-letter-archive-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.stonetop-love-letter-drafts-list > li { margin: 0; }
+.stonetop-love-letter-archive-list,
+.stonetop-gm-custom-moves-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stonetop-love-letter-drafts-list > li,
+.stonetop-gm-custom-moves-list > li { margin: 0; }
 .stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
 /* The same window's All letters fold (GM): every sent letter by character, each a row like a
    draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
@@ -9985,18 +9987,22 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    left, and its row become the card's header over a rule. The paper's tokens are declared with the
    sheet card's and the reader window's, in every palette. Which letters are open is the host's to
    keep (love-letter-lists.js#wireLetterFolds). */
-.stonetop-love-letter-entry {
+.stonetop-love-letter-entry,
+.stonetop-gm-custom-move {
 	border: 1px solid rgb(var(--st-ink-rgb) / 0.25);
 	border-radius: var(--st-radius-sm);
 }
-.stonetop-love-letter-entry-summary {
+.stonetop-love-letter-entry-summary,
+.stonetop-gm-custom-move-summary {
 	padding: 6px 14px 6px 10px;
 	border-radius: var(--st-radius-sm);
 	line-height: 1.4;
 	transition: background-color var(--st-duration);
 }
-.stonetop-love-letter-entry:not([open]) > .stonetop-love-letter-entry-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
-.stonetop-love-letter-entry-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+.stonetop-love-letter-entry:not([open]) > .stonetop-love-letter-entry-summary:hover,
+.stonetop-gm-custom-move:not([open]) > .stonetop-gm-custom-move-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
+.stonetop-love-letter-entry-summary:focus-visible,
+.stonetop-gm-custom-move-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
 
 /* The card. Its numbers are the sheet card's, so the two read as the same sheet of paper; the 400px
    cap is .stonetop-move-group .stonetop-item's. No top margin, so it lines up with a shut tile beside
@@ -10060,13 +10066,15 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    toolkit's 770px pane. 18rem fits two from about 600px, grows to the cap, and grows with the
    reader's font size, so large text wraps sooner. Tops aligned, so a shut tile beside an open card
    stays a tile. */
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list {
+.stonetop-love-letter-all .stonetop-love-letter-drafts-list,
+.stonetop-gm-custom-moves-list {
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: flex-start;
 	column-gap: 16px;
 }
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
+.stonetop-love-letter-all .stonetop-love-letter-drafts-list > li,
+.stonetop-gm-custom-moves-list > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
 
 /* WAITING and ANSWERED, told apart at a glance (loveLetterLists#sections). A letter still open keeps
    full ink and its envelope, and its badge is read in the body ink rather than the muted one; an
@@ -10076,6 +10084,30 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-love-letter-entry.is-answered:not([open]) { border-color: rgb(var(--st-ink-rgb) / 0.14); }
 .stonetop-love-letter-entry.is-answered:not([open]) .stonetop-love-letter-all-name { color: var(--st-text-muted); }
 .stonetop-love-letter-answered-mark { color: var(--st-tier-success-text); }
+
+/* The GM Toolkit's Custom moves view (gm-toolkit-tab-custom-moves.hbs): the kept moves, each a
+   native <details> on the letters' fold skin (.stonetop-fold-*). Laid out as the sent letters
+   are, a wrapping row of card-width items, so a shut move is a short tile and an open one a card: the
+   row and the shut tile are declared with the letters', above. The page's own paper, not the letter's:
+   a move is not a letter. */
+.stonetop-gm-custom-moves-list { margin: 4px 0 0; }
+.stonetop-gm-custom-move-summary { padding: 6px 10px; }
+.stonetop-gm-custom-move-name { flex: 1 1 auto; min-width: 0; }
+.stonetop-gm-custom-move-summary .stonetop-move-roll-chip { flex: none; }
+.stonetop-gm-custom-move[open] {
+	margin: 0 0 12px;
+	background: var(--st-card-fill);
+}
+.stonetop-gm-custom-move[open] > .stonetop-gm-custom-move-summary {
+	border-bottom: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius-sm) var(--st-radius-sm) 0 0;
+	font-weight: bold;
+}
+.stonetop-gm-custom-move-body { padding: 8px 10px 10px; }
+/* The shared description's 20px indent lines it up under a move card's name; here it sits flush. */
+.stonetop-gm-custom-move-body .stonetop-item-description { padding-left: 0; margin-top: 0; }
+.stonetop-gm-custom-move-body .stonetop-item-description > :first-child { margin-top: 0; }
+.stonetop-gm-custom-move-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 
 /* The move editor's Send panel (custom-move.hbs, sendMode): who the move is for, a tick each. */
 .stonetop-sent-move-for-list {
@@ -48054,10 +48086,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	display: block;
 }
 
-/* THE SWITCHER — a segmented strip, three equal segments, each an icon, a label and a count of
-   what is live in that view. Equal rather than content-width so the three read as one control
-   with three positions, the way a GM thinks of them, rather than as three buttons that happen to
-   share a row; and so the active segment does not shift the other two when the counts change.
+/* THE SWITCHER — a segmented strip, one segment per view, each an icon, a label and a count of
+   what is live in that view. The segments fill the strip, each as wide as its own label needs plus
+   an equal share of what is left: equal segments clip the longest label at the sheet's default width.
 
    THE STRIP IS A WELL, the segments sit in it. A faint card fill and one hairline make the
    control's edge; the ACTIVE segment is a slate wash with a slate rule along its foot, which is
@@ -48088,17 +48119,17 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* Core's button rules are a full-width block with a border, a fill, a 28px line box and a glow
    on hover; every one of them is stated away here rather than left to win in some theme. */
 .stonetop-gm-prep-switcher .stonetop-gm-prep-view {
-	flex: 1 1 0;
+	flex: 1 1 auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 7px;
+	gap: 6px;
 	width: auto;
 	min-width: 0;
 	height: auto;
 	min-height: 0;
 	margin: 0;
-	padding: 6px 10px;
+	padding: 6px 8px;
 	border: 0;
 	border-radius: var(--st-radius-sm);
 	background: transparent;
@@ -48215,6 +48246,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-view[data-tab="sites"]       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
 /* Love letters wear the envelope their hotbar macro does, its backing square punched transparent. */
 .stonetop-gm-prep-view[data-tab="letters"]     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
+/* Custom moves wear the glyph the Moves tab does on every rail. */
+.stonetop-gm-prep-view[data-tab="custommoves"] { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/move.svg'); }
 
 :root.stonetop-less-motion .stonetop-gm-prep-switcher .stonetop-gm-prep-view { transition: none; }
 
@@ -50974,6 +51007,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-empty--expeditions { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/direction-signs.svg'); }
 .stonetop-gm-prep-empty--sites       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
 .stonetop-gm-prep-empty--letters     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
+.stonetop-gm-prep-empty--custommoves { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/move.svg'); }
 
 /* An <h3>, stated in full: core and the sheet both give headings a rule and margins of their own. */
 .stonetop-gm-prep-empty-title {
