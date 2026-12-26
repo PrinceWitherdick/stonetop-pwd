@@ -8,7 +8,8 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { playsCharacter } from "../utils/playbook-actors.js";
 import { partyInPlay } from "../utils/characters-in-play.js";
-import { redrawLoggedCard } from "../utils/chat.js";
+import { redrawAnsweredCard } from "../utils/chat.js";
+import { onePress } from "../utils/one-press.js";
 import { pickPersonOnMap } from "../dialogs/RelationshipLinkDialog.js";
 import { contextMenuEntry, itemOfSidebarRow } from "../utils/foundry-compat.js";
 import { format, localize } from "../utils/i18n.js";
@@ -123,36 +124,33 @@ async function pickRoller(rollers, snapshot) {
 	return id ? rollers.find(actor => actor.id === id) ?? null : null;
 }
 
-/** Sent cards being made on this client, so a double click makes the move once. */
-const making = new Set();
-
 /**
  * Make a sent move as one of this user's characters: its roll through the character's own roll, or,
- * for a move that rolls nothing, its text as their card with the list tickable.
+ * for a move that rolls nothing, its text as their card with the list tickable. A double click makes
+ * it once.
  */
 export async function makeSentMove(message, { shiftKey = false } = {}) {
 	const sent = readSent(message);
 	const act = sent ? sentMoveAct(sent.system) : null;
-	if (!act || !message?.id || making.has(message.id)) return;
-	making.add(message.id);
-	try {
-		const rollers = rollersHere(sent);
-		if (!rollers.length) return void ui.notifications?.warn?.(localize(`${KEY}.notYours`));
-		const actor = await pickRoller(rollers, sent);
-		if (!actor) return;
-		// Never saved: an Item in memory, with the character as its parent, is all a roll reads.
-		const item = new Item.implementation(sentMoveItemData(sent, foundry.utils.randomID(16)), { parent: actor });
-		const messageFlags = { [SYSTEM_ID]: { [SENT_MOVE_ROLL_FLAG]: { to: message.id } } };
-		if (act === "make") await item.roll({ descriptionOnly: true, messageFlags });
-		else if (typeof actor.sheet?.rollBorrowedMove === "function") await actor.sheet.rollBorrowedMove(item, { shiftKey, messageFlags });
-		// A sheet that is not ours: the plain roll, without the sheet's prompts.
-		else await item.roll({ messageFlags });
-	} catch (err) {
-		console.error("Stonetop | could not make that move:", err);
-		ui.notifications?.error?.(localize(`${KEY}.failed`));
-	} finally {
-		making.delete(message.id);
-	}
+	if (!act || !message?.id) return;
+	await onePress(message, "makeSentMove", async () => {
+		try {
+			const rollers = rollersHere(sent);
+			if (!rollers.length) return void ui.notifications?.warn?.(localize(`${KEY}.notYours`));
+			const actor = await pickRoller(rollers, sent);
+			if (!actor) return;
+			// Never saved: an Item in memory, with the character as its parent, is all a roll reads.
+			const item = new Item.implementation(sentMoveItemData(sent, foundry.utils.randomID(16)), { parent: actor });
+			const messageFlags = { [SYSTEM_ID]: { [SENT_MOVE_ROLL_FLAG]: { to: message.id } } };
+			if (act === "make") await item.roll({ descriptionOnly: true, messageFlags });
+			else if (typeof actor.sheet?.rollBorrowedMove === "function") await actor.sheet.rollBorrowedMove(item, { shiftKey, messageFlags });
+			// A sheet that is not ours: the plain roll, without the sheet's prompts.
+			else await item.roll({ messageFlags });
+		} catch (err) {
+			console.error("Stonetop | could not make that move:", err);
+			ui.notifications?.error?.(localize(`${KEY}.failed`));
+		}
+	});
 }
 
 /**
@@ -160,10 +158,7 @@ export async function makeSentMove(message, { shiftKey = false } = {}) {
  * who has made it. Registered once, at module scope in stonetop.js.
  */
 export function registerSentMoveHooks() {
-	const redrawSent = made => {
-		const to = readRoll(made)?.to;
-		if (to) redrawLoggedCard(game.messages?.get?.(to));
-	};
+	const redrawSent = made => redrawAnsweredCard(readRoll(made));
 	Hooks.on("createChatMessage", redrawSent);
 	Hooks.on("deleteChatMessage", redrawSent);
 }

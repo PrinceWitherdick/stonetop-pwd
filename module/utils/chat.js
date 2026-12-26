@@ -272,6 +272,15 @@ export function redrawLoggedCard(message) {
 }
 
 /**
+ * Redraw the card another card answers. `flag` is the answering card's own flag, whose `to` is the id of
+ * the card it answers; null for a card that answers nothing. Called when the answer is posted AND when it
+ * is deleted, since the card it answers says who has answered.
+ */
+export function redrawAnsweredCard(flag) {
+	if (flag?.to) redrawLoggedCard(globalThis.game?.messages?.get?.(flag.to));
+}
+
+/**
  * A pill for a roll card's title row that names the KIND of roll — e.g. a "Damage"
  * badge so a damage-roll card (which has no 2d6 hit tier) reads distinctly from a
  * move roll at a glance. `kind` becomes the colour modifier class. Shared by the

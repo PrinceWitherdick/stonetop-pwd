@@ -26,7 +26,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { escHtml } from "../utils/strings.js";
 import { format, localize } from "../utils/i18n.js";
-import { redrawLoggedCard, stonetopChatCard } from "../utils/chat.js";
+import { redrawAnsweredCard, redrawLoggedCard, stonetopChatCard } from "../utils/chat.js";
 import { resolveSync } from "../utils/foundry-compat.js";
 import { BALK_REASONS, BALK_RULE } from "./follower-text.js";
 import { askWithButtons } from "../utils/ask-with-buttons.js";
@@ -220,10 +220,7 @@ export async function answerFollowerBalk(message, choice, character) {
 
 /** Redraw a balk card when its answer card arrives or is deleted (deleting it reopens the question). */
 export function registerFollowerBalkHooks() {
-	const redrawAsked = answer => {
-		const to = readAnswer(answer)?.to;
-		if (to) redrawLoggedCard(globalThis.game?.messages?.get?.(to));
-	};
+	const redrawAsked = answer => redrawAnsweredCard(readAnswer(answer));
 	Hooks.on("createChatMessage", redrawAsked);
 	Hooks.on("deleteChatMessage", redrawAsked);
 }

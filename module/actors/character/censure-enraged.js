@@ -17,6 +17,7 @@ import { wireOptionTicks } from "../../utils/picked-option-button.js";
 import { speakerActor } from "../../utils/speaker-actor.js";
 import { format, localize } from "../../utils/i18n.js";
 import { ownsLearnedMoveNamed } from "./owns-move.js";
+import { onePress } from "../../utils/one-press.js";
 import { CENSURE } from "./condemn.js";
 import { recordCensureEnraged, forgetCensureEnraged } from "../../fight/hero-moves.js";
 
@@ -24,9 +25,6 @@ import { recordCensureEnraged, forgetCensureEnraged } from "../../fight/hero-mov
 export const CENSURE_ENRAGED_CARD_FLAG = "censureEnraged";
 
 const READOUT = "stonetop-censure-enraged-readout";
-
-/** The cards whose enraged tick is being answered on this client, so a quick re-tick does not ask twice. */
-const _answering = new Set();
 
 /** Whether an option's text is Censure's enraged reaction. */
 export function optionIsEnraged(text) {
@@ -53,9 +51,9 @@ async function whoWasCensured(judge) {
  * @param {{who?: Function, record?: Function}} [deps]  injectable for tests
  */
 export async function enragedTicked(message, judge, { who = whoWasCensured, record = recordCensureEnraged } = {}) {
-	if (!ownsLearnedMoveNamed(judge, CENSURE) || _answering.has(message.id)) return false;
-	_answering.add(message.id);
-	try {
+	if (!ownsLearnedMoveNamed(judge, CENSURE)) return false;
+	// A quick re-tick of the same card does not ask twice.
+	return (await onePress(message, "censureEnraged", async () => {
 		const people = await who(judge);
 		if (!people.length) {
 			globalThis.ui?.notifications?.info?.(localize("stonetop.fight.heroMoves.censureEnraged.nobody"));
@@ -64,9 +62,7 @@ export async function enragedTicked(message, judge, { who = whoWasCensured, reco
 		if (!await record(judge, people, message.id)) return false;
 		await message.setFlag(SYSTEM_ID, CENSURE_ENRAGED_CARD_FLAG, { names: people.map(person => person.name) });
 		return true;
-	} finally {
-		_answering.delete(message.id);
-	}
+	})) ?? false;
 }
 
 /** The enraged option unticked: let go of what this card recorded, if no roll has used it yet. */

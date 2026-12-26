@@ -439,9 +439,12 @@ Four skins. Pick one; do not restate its colours in a new rule.
   move's card (`.stonetop-chat-move`) is not one, so the skin's button rules name both
   (`:is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button`). Their row is `.card-buttons.stonetop-roll-actions`;
   on such a card it wraps, and a long label wraps inside its button, since these say whole sentences.
-  All are tan but a sent move's Roll, which is the one thing its card is for. An icon-and-label
-  button on a card takes its face from `cardButtonFace` (`utils/chat.js`), which wraps the label in
-  `.stonetop-chip-text`. Give no card button a fractional `line-height`: it lifts a bare label off its icon.
+  All are tan but a sent move's Roll, which is the one thing its card is for. A button in a posted
+  move's action row takes its face from `cardButtonFace` (`utils/chat.js`), which wraps the label in
+  `.stonetop-chip-text`, because that row's `line-height: 1.3` lifts a bare label off its icon. A roll card's
+  button keeps its label bare: on core's leading the flex row centres it within 1px in every sheet font, and the
+  wrap measures no better (in Libre Caslon, half a pixel worse). Give no other card button a fractional
+  `line-height`.
 - Core gives every button in a V1 window `width: 100%`, `line-height: 28px` and
   `transition: all 0.5s`. The shared classes undo all three; a hand-rolled button has to as well.
 - **Outside any window** (a layer of ours over the canvas, such as the relationship map's bars on a

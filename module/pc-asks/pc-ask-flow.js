@@ -2,13 +2,14 @@ import { SYSTEM_ID } from "../system-id.js";
 import { asArray, getPlayerCharacters, playsCharacter, whisperFor } from "../utils/playbook-actors.js";
 import { isOutOfPlay } from "../actors/character/deaths-door-actor.js";
 import { pickPersonOnMap } from "../dialogs/RelationshipLinkDialog.js";
-import { moveChatCard, redrawLoggedCard } from "../utils/chat.js";
+import { moveChatCard, redrawAnsweredCard, redrawLoggedCard } from "../utils/chat.js";
 import { MOVE_TIERS_CLASS, TIER_KEYS } from "../utils/move-results.js";
 import { markXpReceipt } from "../utils/roll-engine.js";
 import { adjustXp } from "../utils/xp.js";
 import { XP_MARK_FLAG, XP_UNDONE_FLAG } from "../utils/undo-xp-mark.js";
 import { speakerActor } from "../utils/speaker-actor.js";
 import { escHtml } from "../utils/strings.js";
+import { onePress } from "../utils/one-press.js";
 import { currentChatMode } from "../utils/foundry-compat.js";
 import {
 	AID_MOVE, INTERFERE_MOVE, PERSUADE_PC_MOVE, PC_ANSWER_FLAG, PC_ASK_FLAG,
@@ -235,9 +236,6 @@ function firstPrintedList(html) {
 	return null;
 }
 
-/** Answers in flight on this client, by asking card, so a double click answers once. */
-const answering = new Set();
-
 /** The answers that give something (a held mode, XP), and so must be given once whoever presses. */
 const GIVING_CHOICES = new Set(["advantage", "anyway", "agree"]);
 
@@ -253,10 +251,15 @@ const GIVING_CHOICES = new Set(["advantage", "anyway", "agree"]);
  */
 export async function answerPcAsk(message, choice, tier = null) {
 	const ask = readAsk(message);
-	if (!ask || !message?.id || answering.has(message.id)) return;
+	if (!ask || !message?.id) return;
 	if (!offersChoice(ask.move, choice, tier)) return;
 	if (!userMayAnswer(ask, message)) return;
-	answering.add(message.id);
+	// A double click answers once.
+	await onePress(message, "answerPcAsk", () => recordAnswer(message, ask, choice));
+}
+
+/** answerPcAsk's work, once the answer is one this user may give. */
+async function recordAnswer(message, ask, choice) {
 	let mine = null;
 	let given = false;
 	try {
@@ -317,15 +320,7 @@ export async function answerPcAsk(message, choice, tier = null) {
 		ui.notifications?.error?.("That answer could not be recorded. See the console for details.");
 		// A claim whose giving failed is taken back, reopening the question; it gave nothing to withdraw.
 		if (mine?.id && !given) await mine.delete?.().catch(e => console.error("Stonetop | could not take back a failed answer:", e));
-	} finally {
-		answering.delete(message.id);
 	}
-}
-
-/** The asking card an answer card points at, when it is in this client's log. */
-function askedBy(answerMessage) {
-	const to = readAnswer(answerMessage)?.to;
-	return to ? game.messages?.get?.(to) ?? null : null;
 }
 
 /**
@@ -380,7 +375,7 @@ async function takeBackGift(target, ask, choice, xp = 0) {
  * card it answers. Registered once, at module scope in stonetop.js.
  */
 export function registerPcAskHooks() {
-	const redrawAsked = answerMessage => redrawLoggedCard(askedBy(answerMessage));
+	const redrawAsked = answerMessage => redrawAnsweredCard(readAnswer(answerMessage));
 	Hooks.on("createChatMessage", redrawAsked);
 	Hooks.on("deleteChatMessage", (answerMessage, _options, userId) => {
 		redrawAsked(answerMessage);

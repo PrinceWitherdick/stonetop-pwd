@@ -106,8 +106,11 @@ export function sentMoveRollers(snapshot, { characters = [], isGM = false, plays
  * `read` returns a message's sentMoveRoll flag; `who` its speaker's `{ id, name }`.
  */
 export function findSentMoveRolls(messages, sentId, read, who) {
-	if (!sentId) return [];
-	return [...(messages ?? [])].filter(message => read(message)?.to === sentId).map(message => who(message));
+	const rolls = [];
+	if (!sentId) return rolls;
+	// Walked in place, as pc-ask-rules.js#findPcAnswer does: this runs every time a sent card is drawn.
+	for (const message of messages ?? []) if (read(message)?.to === sentId) rolls.push(who(message));
+	return rolls;
 }
 
 /** Whether every character in `rollers` has already made the move (and there is at least one). */
