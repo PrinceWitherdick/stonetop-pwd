@@ -115,25 +115,6 @@ import { linkFollowerTokens, LINK_FOLLOWER_TOKENS_SWEEP } from "../migration/lin
 import { fillRecruitedNpcs, RECRUITED_NPC_STATS_SWEEP } from "../migration/recruited-npc-stats.js";
 import { countOf, plural } from "../utils/plural.js";
 
-const _EOS_MACRO_NAME   = "End of Session";
-const _EOS_MACRO_IMG    = "systems/stonetop-pwd/assets/icons/macros/truce.svg";
-const _EOS_MACRO_SCRIPT = "game.stonetop?.openEndOfSession?.()";
-const _EOS_HOTBAR_SLOT  = 10;
-
-// The Chronicle hotbar macro (slot 6): compiles the recorded Introductions + Spring
-// Burst answers and expedition log into the shared "The Chronicle" journal and opens it
-// (GM-only; re-running it is safe: a section or Q&A pair edited in the journal is left as the
-// GM wrote it, and only what still matches what the compiler last wrote follows the source). Sits
-// straight after the _SYSTEM_MACROS a new world gets and, like End of Session, is handled
-// separately from that set (placed, never re-snapped). Like every system macro it is found by
-// its command as well as its name, so it won't collide with a user macro of the same name. It was
-// slot 9 until Seasons Change and Weather left new worlds' bars, and 7 until Write a Love Letter
-// did; a world that already has it placed keeps it where it is.
-const _CHRONICLE_MACRO_NAME   = "The Chronicle";
-const _CHRONICLE_MACRO_IMG    = "systems/stonetop-pwd/assets/icons/macros/bookmarklet.svg";
-const _CHRONICLE_MACRO_SCRIPT = "game.stonetop?.saveChronicle?.()";
-const _CHRONICLE_HOTBAR_SLOT  = 6;
-
 // The "(TEST ONLY) Populate World" dev macro, added to the Macro Directory but never
 // the hotbar. Its body is the create-test-characters dev script — that file is the single
 // source of truth, fetched at runtime (see _ensureTestPopulateMacro). It SHIPS: it is
@@ -163,9 +144,8 @@ const _RETIRED_BROWSER_MACROS = [
 ];
 
 // The ordered system hotbar macros, in their canonical order. The single source of truth
-// for both _ensureHotbarMacro (places any that are missing) and _reorderSystemMacros (snaps
-// them into this order). Chronicle (7) / End of Session (10, the key marked 0) are handled
-// separately below because they are placed but never re-snapped. "Browse Stonetop" reads
+// for both _ensureHotbarMacro (places any that are missing, in the order listed) and
+// _reorderSystemMacros (snaps them into these slots). "Browse Stonetop" reads
 // GM-hidden compendia and the GM's own NPC notes — a GM-only block places these, so they
 // never reach a player's hotbar.
 //
@@ -173,6 +153,9 @@ const _RETIRED_BROWSER_MACROS = [
 // the fiction points at, not just the GM, so it is created readable by everyone and placed
 // on each player's own hotbar at `playerSlot` (see _ensurePlayerHotbarMacros). A player's
 // bar is otherwise empty of system macros, so it starts at slot 1 rather than the GM's 4.
+//
+// `snap: false` marks one that is placed but never re-snapped, so a bump of the layout version
+// leaves it wherever its owner has it.
 //
 // `legacy` marks the ones a new world no longer gets: Seasons Change and Weather, which the
 // time banner across the top of the screen opens (seasons/time-banner.js), and Write a Love
@@ -203,6 +186,13 @@ const _SYSTEM_MACROS = [
 	// direction-signs.
 	{ name: "Seasons Change",      img: "systems/stonetop-pwd/assets/icons/macros/spring.svg",           command: "game.stonetop?.openSeasonsChange?.()", slot: 8, legacy: true },
 	{ name: "Weather",             img: "systems/stonetop-pwd/assets/icons/macros/sun-cloud.svg",        command: "game.stonetop?.openWeather?.()",        slot: 9, legacy: true },
+	// Compiles the recorded Introductions + Spring Burst answers and expedition log into the shared
+	// "The Chronicle" journal and opens it. Safe to run again: a section or Q&A pair edited in the
+	// journal is left as the GM wrote it, and only what still matches what the compiler last wrote
+	// follows the source.
+	{ name: "The Chronicle",       img: "systems/stonetop-pwd/assets/icons/macros/bookmarklet.svg",      command: "game.stonetop?.saveChronicle?.()",      slot: 6, snap: false },
+	// The key marked 0.
+	{ name: "End of Session",      img: "systems/stonetop-pwd/assets/icons/macros/truce.svg",            command: "game.stonetop?.openEndOfSession?.()",   slot: 10, snap: false },
 ];
 
 // Bump to re-snap the system macros into their canonical slots once, on every client
@@ -1464,17 +1454,8 @@ export async function _ensureSystemMacros() {
 	await bestEffort("dangling hotbar slot sweep", _clearDanglingHotbarSlots);
 	// Place any missing system macros at their default slots (existing placements
 	// are left alone, so a manual rearrangement sticks). Their fixed starting order
-	// — 1 Welcome · 2 Run an Expedition · 3 Die of Fate · 4 Browse Stonetop ·
-	// 5 Relationship Map · 6 The Chronicle · 10 End of Session, plus the legacy
-	// 7 Write a Love Letter · 8 Seasons Change · 9 Weather in an older world that already has them — is
-	// applied for the _SYSTEM_MACROS set per layout version by _reorderSystemMacros, below;
-	// Chronicle and End of Session are placed (but not reordered) after them.
-	const placed = [
-		..._SYSTEM_MACROS,
-		{ name: _CHRONICLE_MACRO_NAME, img: _CHRONICLE_MACRO_IMG, command: _CHRONICLE_MACRO_SCRIPT, slot: _CHRONICLE_HOTBAR_SLOT },
-		{ name: _EOS_MACRO_NAME, img: _EOS_MACRO_IMG, command: _EOS_MACRO_SCRIPT, slot: _EOS_HOTBAR_SLOT },
-	];
-	for (const macro of placed) {
+	// is _SYSTEM_MACROS's, applied once per layout version by _reorderSystemMacros, below.
+	for (const macro of _SYSTEM_MACROS) {
 		await bestEffort(`"${macro.name}" hotbar macro`, () => _ensureHotbarMacro(macro));
 	}
 	await bestEffort("system hotbar re-snap", _reorderSystemMacros);
@@ -1569,9 +1550,9 @@ export async function ensurePlayerHotbarMacros() {
 	}
 }
 
-// Snap the system macros into their canonical order (the _SYSTEM_MACROS slots; a legacy
-// macro the world never had is simply absent from the set), then leave the arrangement alone
-// so the GM is free to rearrange the hotbar. Guarded by a per-client layout version
+// Snap the system macros into their canonical order (the _SYSTEM_MACROS slots, less
+// the `snap: false` ones; a legacy macro the world never had is simply absent from the set),
+// then leave the arrangement alone so the GM is free to rearrange the hotbar. Guarded by a per-client layout version
 // (the hotbar is per-user): it runs once per layout, so bumping _HOTBAR_LAYOUT_VERSION
 // re-snaps everyone once (e.g. when Seasons Change was inserted) but later manual moves
 // at the same version are left alone.
@@ -1584,6 +1565,7 @@ async function _reorderSystemMacros() {
 	if (getSetting("systemHotbarLayoutVersion") >= _HOTBAR_LAYOUT_VERSION) return;
 
 	const macros = _SYSTEM_MACROS
+		.filter(o => o.snap !== false)
 		.map(o => ({ macro: _findSystemMacro(o), slot: o.slot }))
 		.filter(o => o.macro);
 
