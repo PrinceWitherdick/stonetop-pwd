@@ -458,8 +458,9 @@ Four skins. Pick one; do not restate its colours in a new rule.
   (a printed page) or `.stonetop-text-link` (anywhere else, e.g. the character Notes tab's "Steading's
   Notes tab"). Same look: inline, bold, the sentence's own font and ink, no underline, and NO tooltip: the
   words say where it goes. A citation darkens on hover unless the partial is passed `quiet=true`
-  (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put one in a flex
-  row: the row's gap would split the sentence around it.
+  (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put a sentence that holds
+  one in a flex row: the row's gap would split the words around it. `.stonetop-text-link` alone in a row of
+  buttons, with no sentence round it, is fine (the Tutorial's Skip this step).
 - **A name in a running list that opens its own window of actions** (a wound's name on the sheet's
   wounds line, `.stonetop-wound-open`) is a `<span role="button" tabindex="0">`, not a `<button>`: a
   button is one box and never splits across lines, and the list is running text that a narrow sheet
@@ -672,6 +673,24 @@ preview (`.stonetop-cs-*`, `.stonetop-cf-*`): those rules, and the Die of Fate t
 scoped to `.stonetop-cs-host`, which every window that draws them lists in its `classes` (Create a
 Site, the expedition window, the world's Die of Fate tables window). Add the class to a new host;
 don't copy the rules under its own root, and don't borrow another window's root class for them.
+
+**The Tutorial** (`module/tutorial/`) wears the guide shell without the nav's Back and Next: its
+rail lists lessons under an eyebrow per seat (`.stonetop-tutorial-seat`), and its main column is a
+list of numbered steps (`.stonetop-tutorial-steps`). Only the current step shows its words and
+buttons. A step's mark is its number, blue while it is the one to do and a green tick once done; the
+bold title and the tick's `role="img"` label say the same without the colour. The current step has
+one primary (`.stonetop-cta`: **Show me**, or **Carry on** on a step that is only read), a lesser
+**Show me** as an Inline button beside **Carry on**, and **Skip this step** as a quiet line of
+italic words (`.stonetop-text-link` with `.stonetop-tutorial-skip`), never a second box. Its foot is a
+`.stonetop-guide-nav--end` of secondary buttons.
+
+**The Tutorial's ring** (`.stonetop-tutorial-ring`) is the one mark this system draws over other
+people's chrome: round a button on any sheet, in core's sidebar or on the map. It is on `<body>`,
+`position: fixed` at `--st-z-above-windows`, and takes no pointer events, so the button under it
+is what gets pressed. Two lines (`--st-blue-text` inside `--st-page`) so one of them shows on
+every page tone and on a map. Being outside `.stonetop`, it gates its own pulse on
+`:root:not(.stonetop-less-motion)`. Do not reuse it for emphasis elsewhere; a row that needs
+pointing out inside our own window uses `flashHighlight`.
 
 Character creation and level-up have their own chrome (`.stonetop-onboarding-*`,
 `.stonetop-levelup-*`): a slate header band with progress dots, an uppercase slate step title, an

@@ -231,6 +231,7 @@ export class WelcomeDialog extends Application {
 		html.find('[data-action="setting-overview"]').on("click", () => this._openSettingOverview());
 		html.find('[data-action="agenda-principles"]').on("click", () => this._openSettingOverview("Agenda & Principles"));
 		html.find('[data-action="foundry-basics"]').on("click", () => FoundryBasicsDialog.open());
+		html.find('[data-action="tutorial"]').on("click", () => game.stonetop?.openTutorial?.());
 		html.find('[data-action="introductions"]').on("click", () => this._openIntroductions());
 		html.find('[data-action="spring-burst"]').on("click", () => this._openSpringBurst());
 		html.find('[data-action="configure-players"]').on("click", () => this._openPlayerConfig());

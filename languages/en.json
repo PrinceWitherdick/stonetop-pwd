@@ -5615,6 +5615,29 @@
     },
     "tutorial": {
       "title": "Tutorial",
+      "lessonsLabel": "Lessons",
+      "done": "done",
+      "seats": {
+        "player": "For Players",
+        "gm": "For the GM"
+      },
+      "showMe": "Show me",
+      "carryOn": "Carry on",
+      "skip": "Skip this step",
+      "restart": "Start this lesson again",
+      "finished": "Lesson finished.",
+      "next": "Next: {title}",
+      "notShown": "That isn't on screen yet. The step before it may still be to do. If the lesson can't go on, skip this step.",
+      "lacks": {
+        "ground": {
+          "gm": "This lesson is played on a practice ground: a plain map, with a practice character and a Sparring Partner for everyone at the table. Nothing in your game is rolled on, hit or changed, and one button puts it all away again.",
+          "player": "This lesson is played on a practice ground, which the GM sets out. Nothing in your game is rolled on, hit or changed there."
+        },
+        "fight": {
+          "gm": "This lesson needs a fight on the Practice Field. Start one here, or play Running a Fight and start it by hand.",
+          "player": "This lesson needs a fight on the Practice Field, and only the GM can start one."
+        }
+      },
       "actions": {
         "open": "Open the Tutorial",
         "setOut": "Set Out the Practice Ground",
@@ -5653,6 +5676,286 @@
         "concept": "A villager with a padded stave and a great deal of patience.",
         "move": "Rap them with the stave",
         "moveText": "Deal your damage to whoever left themselves open."
+      },
+      "lessons": {
+        "sheet": {
+          "title": "Your Character Sheet",
+          "aim": "Open a sheet, roll on it, and read what comes back.",
+          "steps": {
+            "open": {
+              "title": "Open your practice character",
+              "text": "A ready-made Heavy, yours alone to practise on. Show me opens the sheet. Your own character opens the same way, from the Actors sidebar."
+            },
+            "stat": {
+              "title": "Roll a stat",
+              "text": "Your six stats are on the Moves page. Click one to roll 2d6 plus that stat."
+            },
+            "move": {
+              "title": "Roll a basic move",
+              "text": "The Basic Moves are listed beside your own moves. Click a move's name to roll it: Defy Danger, say. If it asks which stat, pick the one that fits what you are doing."
+            },
+            "card": {
+              "title": "Read the card",
+              "text": "Every roll lands in chat. 10 or more is a full success. 7 to 9 is a success with a cost or a complication. 6 or less is a miss: the GM makes a move, and you mark XP. The card says which it was and marks the XP for you."
+            },
+            "debility": {
+              "title": "Mark a debility",
+              "text": "Weakened, dazed and miserable are ticked beside your stats. Hover each to read what it does. Tick one, then untick it."
+            },
+            "vitals": {
+              "title": "Your vitals",
+              "text": "Damage, HP, Armor, XP and Level sit with your stats. Hover a label to read what it means. Click your damage die to roll it. When your XP reaches the cost of a level, a level-up icon appears beside Level."
+            },
+            "details": {
+              "title": "Turn to Details",
+              "text": "Your background, instinct, appearance, origin, lore and relationships."
+            },
+            "notes": {
+              "title": "Turn to Notes",
+              "text": "Your plans and your own notes, kept with the character."
+            },
+            "preferences": {
+              "title": "Turn to Preferences",
+              "text": "This page is yours, not the character's: text size, font, page colour and high contrast, and how you like to roll. Change any of it at any time. A GM's own Preferences are on the GM Toolkit instead, so a GM skips this step."
+            }
+          }
+        },
+        "fight": {
+          "title": "A Fight",
+          "aim": "Step up to a foe, Clash, deal damage, then shoot from range with a target.",
+          "steps": {
+            "field": {
+              "title": "Go to the Practice Field",
+              "text": "The Practice Field is in the bar of maps at the top of the screen. Your practice character stands on the left of your lane, and your Sparring Partner on the right."
+            },
+            "tab": {
+              "title": "Find the Fight tab",
+              "text": "Stonetop has no turns and no initiative. The Fight tab, where Foundry's Combat tab used to be, shows who is fighting whom. It also opens in a window of its own, titled Combat, while a fight is on."
+            },
+            "engage": {
+              "title": "Step up to your Sparring Partner",
+              "text": "Drag your token until it stands next to your Sparring Partner. A line joins the two of you: you are fighting. You can also drag your row onto theirs on the Fight tab."
+            },
+            "ring": {
+              "title": "Click your token",
+              "text": "Left-click your own token, with no keys held. Buttons appear round it: your moves on one side and your damage die on the other. Each does what the same click on your sheet does."
+            },
+            "clash": {
+              "title": "Clash",
+              "text": "Press Clash. Nobody is targeted, so it is aimed at whoever you are fighting. It is dealt with the sword you carry."
+            },
+            "damage": {
+              "title": "Roll your damage",
+              "text": "On a 7 or more, the card has a Roll your damage button: press it, and Roll damage again in the window that opens. On a miss there is no damage to roll, and your Sparring Partner strikes back instead: that card's Apply damage is yours to press. Clash again until you land one."
+            },
+            "apply": {
+              "title": "The GM applies it",
+              "text": "Damage to a foe is the GM's to apply: in play, your GM presses Apply damage on the card. On the Practice Field it is applied for you. The card that follows says what the foe took: your damage, less its Armor. A blow that lands on you is yours to apply, with the same button."
+            },
+            "target": {
+              "title": "Step back and target with T",
+              "text": "Drag your token a few squares away. Now hover the pointer over your Sparring Partner and press T. Markers appear on its corners: it is your target, and a dashed arrow shows you are shooting at it. T on it again lets it go. (A GM's own targets aim the GM's rolls but draw no arrow.)"
+            },
+            "letFly": {
+              "title": "Let Fly",
+              "text": "Click your token again and press Let Fly. It asks whether the shot is easy or tricky: an easy one just deals your damage, a tricky one is rolled. Your target is who it hits."
+            },
+            "defend": {
+              "title": "Defend",
+              "text": "Press Defend. On a hit you hold Readiness, shown over your token, to spend while you stand your ground: to take a blow for somebody, or to strike back."
+            },
+            "door": {
+              "title": "When it goes badly",
+              "text": "At 0 HP a character is at Death's Door, and a window opens for their player to make that roll. Start this lesson again at any time to put you and your Sparring Partner back on your feet."
+            }
+          }
+        },
+        "gear": {
+          "title": "Gear, Camp and Recovery",
+          "aim": "Find what you carry, pick it up and put it down, and make camp.",
+          "steps": {
+            "inventory": {
+              "title": "Turn to Inventory",
+              "text": "Everything your character owns and carries is on this page."
+            },
+            "carry": {
+              "title": "Pick something up",
+              "text": "Tick the rope. You set out with a few undefined ◆, so the sheet asks whether you had it all along, which spends one of them: that is Have What You Need. Your sword and crossbow are ticked already, further down: a weapon you own but do not carry is not in your hand when you Clash or Let Fly."
+            },
+            "load": {
+              "title": "Read your load",
+              "text": "Your load is counted for you as you tick. A heavier load costs you in a fight and on the road, and some moves need a light one."
+            },
+            "add": {
+              "title": "Add an item",
+              "text": "Press the add button to look through the gear lists, or to write in something of your own. You can also drag an item onto the sheet from the Items sidebar."
+            },
+            "camp": {
+              "title": "Make Camp",
+              "text": "Make Camp is among the Expedition Moves, beside your own moves. Press it to open a camp: who eats, who keeps watch, and who rests. A practice camp is yours alone."
+            },
+            "recover": {
+              "title": "Recover",
+              "text": "Recover, Convalesce and Level Up are on the Special Moves page, each with a button. A move that is not open to you right now says why."
+            }
+          }
+        },
+        "runFight": {
+          "title": "Running a Fight",
+          "aim": "Start a fight, set a foe on a hero, deal its damage, and end it.",
+          "steps": {
+            "field": {
+              "title": "Go to the Practice Field",
+              "text": "Everyone's practice character and Sparring Partner stand there, a lane each."
+            },
+            "start": {
+              "title": "Start a fight",
+              "text": "On the Fight tab, press Start a fight. The window lists who is on the map, heroes and foes. Tick who is in it and press the button at the bottom, which counts both sides. If a fight is already on here, end it first."
+            },
+            "lineUp": {
+              "title": "Line everyone up",
+              "text": "Line everyone up puts whoever is not yet fighting anybody into two lines, heroes on the left and foes on the right."
+            },
+            "send": {
+              "title": "Send a foe at a hero",
+              "text": "Drag a foe's row onto a hero's row on the Fight tab, and its token steps up next to them on the map. A line joins the two."
+            },
+            "foeRing": {
+              "title": "Click the foe's token",
+              "text": "Left-click your own Sparring Partner's token. A monster's buttons are the attacks its stat block rolls, aimed at whoever it is fighting."
+            },
+            "foeDamage": {
+              "title": "Deal its damage",
+              "text": "Press its damage button. You do not roll to hit for a monster: it deals damage when a player's roll, or the fiction, says it does."
+            },
+            "apply": {
+              "title": "Apply it to the hero",
+              "text": "Apply damage on the card takes the hero's Armor off and their HP down. Beside it, Ignores armor is yours to tick when the fiction says armor cannot stop the blow."
+            },
+            "menu": {
+              "title": "Right-click a row",
+              "text": "A row's right-click menu moves a fighter to the other side, marks them out of the fight, merges or splits a group, and opens their sheet."
+            },
+            "end": {
+              "title": "End the fight",
+              "text": "End the fight takes everyone out of it. Tokens stay where they are."
+            }
+          }
+        },
+        "toolkit": {
+          "title": "The GM Toolkit",
+          "aim": "Turn through the GM's own sheet, a page at a time.",
+          "steps": {
+            "open": {
+              "title": "Open the GM Toolkit",
+              "text": "The Toolkit is the GM's character, so it is in the Actors sidebar and nobody else can see it. Its pages are the icons down the edge of the window; hover one for its name."
+            },
+            "homefront": {
+              "title": "Homefront",
+              "text": "The GM playbook's Homefront page, for when the party is home: what folk are doing this season, questions to ask, aftermath and downtime. Nothing here rolls or is stored."
+            },
+            "moves": {
+              "title": "GM Moves",
+              "text": "Your move lists: GM Moves, Exploration and Homefront. The line under a move's name opens what the book says about it."
+            },
+            "post": {
+              "title": "Post a move",
+              "text": "Click a move's name to post it to chat, whispered to the GMs. Its card has a Share with Players button. The die beside a heading draws one move from that list at random."
+            },
+            "threats": {
+              "title": "Threats and Dangers",
+              "text": "Your threats on their trackers, your hazards, and the book's guidance on writing both. Drag a card onto a map to pin it there."
+            },
+            "prep": {
+              "title": "Prep",
+              "text": "Everything you prepare ahead of the night: encounters, expeditions, sites, love letters and moves of your own."
+            },
+            "prepViews": {
+              "title": "The switcher",
+              "text": "The switcher across the top of Prep picks which of the five you are looking at, each with a count of what is waiting. Every view starts with its own New button."
+            },
+            "wonder": {
+              "title": "I Wonder...",
+              "text": "Your list of open questions, and what the players said they wish for."
+            },
+            "loop": {
+              "title": "Core Loop",
+              "text": "The GM playbook's two flowcharts, with your agenda and principles."
+            },
+            "preferences": {
+              "title": "Preferences",
+              "text": "Your own text size and other settings, and the switches that show or hide parts of the system for the whole table."
+            }
+          }
+        },
+        "steading": {
+          "title": "The Steading and the Seasons",
+          "aim": "Find your way round the village's own sheet and the bar that keeps its time.",
+          "steps": {
+            "real": {
+              "title": "This one is real",
+              "text": "There is no practice steading: this lesson opens your own. It only turns pages, and nothing changes unless you change it yourself."
+            },
+            "open": {
+              "title": "Open the steading",
+              "text": "The steading is an actor like any other, and every player owns it. The button with its name, in the header of this sheet and of the GM Toolkit, opens it too."
+            },
+            "overview": {
+              "title": "Overview",
+              "text": "The village at a glance: its size, Fortunes, Surplus, Population, Prosperity and Defenses, across the top, with its assets and places of interest."
+            },
+            "moves": {
+              "title": "Homefront Moves",
+              "text": "The steading's own moves, rolled from here with its own stats. Seasons Change is the one that turns the year."
+            },
+            "people": {
+              "title": "Residents",
+              "text": "Who lives here, and the neighbors beyond. Each person is an actor of their own: click a name to open their sheet, or drag a person in from the Actors sidebar."
+            },
+            "improvements": {
+              "title": "Improvements",
+              "text": "What the village could build, and what it has. Ticking one records it and applies what it gives."
+            },
+            "notes": {
+              "title": "Notes",
+              "text": "Notes the whole table can read and add to."
+            },
+            "banner": {
+              "title": "The time bar",
+              "text": "The bar across the top of the screen shows the weather, the season and the year, for everyone."
+            },
+            "season": {
+              "title": "Seasons Change",
+              "text": "Click the season on the bar for its menu. Next Season makes the Seasons Change move for the table. Leave it be until the season really turns: it is your campaign's own clock."
+            }
+          }
+        },
+        "expedition": {
+          "title": "Expeditions",
+          "aim": "Open the planner and walk its steps, from the idea to the review.",
+          "steps": {
+            "open": {
+              "title": "Open the planner",
+              "text": "Plan an Expedition is prep, for before the session. Opening it writes nothing: a plan is kept only once you name it or fill something in, and then it is listed in the GM Toolkit, under Prep, in Expeditions."
+            },
+            "rail": {
+              "title": "The steps",
+              "text": "The steps run down the left: the expedition, Chart a Course, the route, points of interest and legs, encounters, Die of Fate tables, who they will meet, and the review. Click any of them to go straight there."
+            },
+            "chart": {
+              "title": "Chart a Course",
+              "text": "Click Chart a Course on the rail. This is where the destination is chosen and the requirements the players must meet are set."
+            },
+            "review": {
+              "title": "Review",
+              "text": "Click Review, the last step. It shows the plan as it stands; anything left blank is simply not there. From here a plan is run at the table."
+            },
+            "run": {
+              "title": "Run it",
+              "text": "At the table, the Run an Expedition macro on your hotbar walks the same trip: charting the course, the journey leg by leg, making camp, and coming home."
+            }
+          }
+        }
       }
     }
   }

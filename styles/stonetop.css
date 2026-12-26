@@ -36859,18 +36859,155 @@ th:has(> .stonetop-roll-table-btn) {
 	border-top: 1px solid var(--st-card-rule);
 }
 
+/* ── The Tutorial ──────────────────────────────────────────────────────────────
+   module/tutorial/TutorialWindow.js: the lessons down the shared guide rail, the lesson being played
+   beside it as numbered steps, and the ring a step's Show me draws round the real button
+   (module/tutorial/tutorial-ring.js). Full-bleed, like the Welcome guide: the rail and the lesson
+   fill the space above a pinned foot and scroll on their own, by the Welcome guide's own rules
+   below and the rail dialogs' (.stonetop-guide-main). */
+
+/* Whose lessons these are, over each run of them on the rail: an eyebrow, not a heading to read. */
+.stonetop-tutorial-seat {
+	margin: 14px 8px 6px;
+	padding: 0;
+	border: none;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-2xs);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--st-quiet-ink);
+}
+.stonetop-tutorial-seat:first-child { margin-top: 0; }
+
+.stonetop-tutorial-steps {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Its number or its tick, then its words: both stand on the title's line, however long the
+   words under it run. */
+.stonetop-tutorial-step {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+	border-top: 1px solid rgb(var(--st-ink-rgb) / 0.08);
+}
+.stonetop-tutorial-step:first-child { border-top: none; }
+
+/* Blue is a numbered step waiting on the reader and green one done (STYLEGUIDE section 3); the
+   tick and the bold title say the same without the colour. */
+.stonetop-tutorial-mark {
+	flex: none;
+	width: 1.6em;
+	text-align: right;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--st-text-secondary);
+}
+.stonetop-tutorial-step.is-current .stonetop-tutorial-mark { color: var(--st-blue-text); }
+.stonetop-tutorial-step.is-done .stonetop-tutorial-mark { color: var(--st-green-text); }
+
+.stonetop-tutorial-body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+/* A step done, or one still to come, steps back for the one being played. */
+.stonetop-tutorial .stonetop-tutorial-step-title {
+	margin: 0;
+	padding: 0;
+	border: none;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-base);
+	font-weight: 400;
+	color: var(--st-text-secondary);
+}
+.stonetop-tutorial .stonetop-tutorial-step.is-current .stonetop-tutorial-step-title {
+	font-size: var(--st-fs-md);
+	font-weight: 700;
+	color: var(--st-text);
+}
+
+.stonetop-tutorial .stonetop-tutorial-text { margin: 0; }
+
+/* A row of buttons, each as wide as its words. */
+.stonetop-tutorial-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Skipping is there, and quiet: a line of words (.stonetop-text-link takes the button's box off),
+   not a button beside Show me. */
+.stonetop-tutorial button.stonetop-tutorial-skip {
+	flex: none;
+	font-size: var(--st-fs-xs);
+	font-style: italic;
+	font-weight: 400;
+	color: var(--st-text-secondary);
+	transition: color var(--st-duration-sm);
+}
+.stonetop-tutorial button.stonetop-tutorial-skip:is(:hover, :focus-visible) { color: var(--st-text); }
+
+/* What a lesson can't be played without and the button that puts it right, and the lesson's end:
+   a boxed well, the card recipe. */
+.stonetop-tutorial-note {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 14px;
+	border: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius);
+	background: var(--st-card-fill);
+}
+.stonetop-tutorial .stonetop-tutorial-note p { margin: 0; }
+.stonetop-tutorial-note--finished p > i { color: var(--st-green-text); }
+
+/* The ring round the button a step asks for. It lies over whatever holds the button, a sheet,
+   Foundry's own sidebar or the map, and takes no click, so the button itself is pressed. Two
+   lines, the step blue inside the page tone, so one of them shows on parchment, on the dark pages
+   and on any map. It is on <body>, outside the Reduce Motion blanket, so it gates its own pulse;
+   the rule below is the still look (tests/styles/reduced-motion-exits.test.js). */
+.stonetop-tutorial-ring {
+	position: fixed;
+	z-index: var(--st-z-above-windows);
+	box-sizing: border-box;
+	border: 3px solid var(--st-blue-text);
+	border-radius: var(--st-radius-lg);
+	outline: 2px solid var(--st-page);
+	pointer-events: none;
+}
+:root:not(.stonetop-less-motion) .stonetop-tutorial-ring {
+	animation: stonetop-tutorial-ring 1.2s ease-in-out infinite alternate;
+}
+@keyframes stonetop-tutorial-ring {
+	to { opacity: 0.45; }
+}
+
 /* ── Welcome / first-session guide ─────────────────────────────────────────── */
 
 /* Full-bleed flex column: the rail + panel split fills the space above a pinned
    footer, mirroring the Expedition / Make-a-Monster steppers. */
-.stonetop-welcome-dialog .window-content {
+.stonetop-welcome-dialog .window-content,
+.stonetop-tutorial-window .window-content {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 }
 
-.stonetop-welcome {
+.stonetop-welcome,
+.stonetop-tutorial {
 	display: flex;
 	flex-direction: column;
 	flex: 1 1 auto;
@@ -37720,6 +37857,7 @@ ul.stonetop-welcome-points li::before {
 .stonetop-love-letter-dialog .stonetop-guide-main,
 .stonetop-improvement-builder .stonetop-guide-main,
 .stonetop-intro-questions-app .stonetop-guide-main,
+.stonetop-tutorial-window .stonetop-guide-main,
 .deaths-door-choices-main {
 	flex: 1 1 auto;
 	min-width: 0;

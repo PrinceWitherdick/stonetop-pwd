@@ -19,7 +19,9 @@ If a fight starts on the map you're looking at, the Fight tab also opens in a wi
 
 ## Lines on the map
 
-While a fight is on, the map shows who is engaged with whom: a solid line between two tokens in melee, a dashed arrow from someone shooting to their target, and a small **×N** disc on a token that several are fighting. Move your token next to a foe to engage it; target a foe from range to shoot at it.
+While a fight is on, the map shows who is engaged with whom: a solid line between two tokens in melee, a dashed arrow from someone shooting to their target, and a small **×N** disc on a token that several are fighting. Move your token next to a foe to engage it; target a foe from range to shoot at it: hover the pointer over its token and press `T` (`T` again lets it go).
+
+New to all this? **A Fight**, in [The Tutorial](The-Tutorial), walks you through it on a practice field.
 
 ## Buttons around your token
 

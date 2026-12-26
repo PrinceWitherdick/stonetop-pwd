@@ -56,6 +56,7 @@ import { refreshWeatherFx } from "../seasons/current-weather.js";
 import { postFxMasterSuggestionOnce } from "../seasons/fxmaster-suggestion.js";
 import { postAttackFxSuggestionOnce } from "../combat/attack-fx-suggestion.js";
 import { WelcomeDialog } from "../dialogs/WelcomeDialog.js";
+import { openTutorial } from "../tutorial/TutorialWindow.js";
 import { FoundryBasicsDialog } from "../dialogs/FoundryBasicsDialog.js";
 import { CharacterCreationDialog } from "../actors/character/dialogs/CharacterCreationDialog.js";
 import { creationFlowOpen, holdCreationFlow, holdGreetingUntilIdle, registerCreationFlowCleanup } from "../actors/character/creation-flow.js";
@@ -192,6 +193,10 @@ const _SYSTEM_MACROS = [
 	// journal is left as the GM wrote it, and only what still matches what the compiler last wrote
 	// follows the source.
 	{ name: "The Chronicle",       img: "systems/stonetop-pwd/assets/icons/macros/bookmarklet.svg",      command: "game.stonetop?.saveChronicle?.()",      slot: 6, snap: false },
+	// On everybody's bar: the lessons are a player's as much as a GM's (module/tutorial/). Slot 7 is
+	// the legacy Write a Love Letter's in an older world, so it is listed after that one and takes the
+	// first free slot there; a re-snap would set the two on one slot. The picture is a practice target.
+	{ name: "Tutorial",            img: "systems/stonetop-pwd/assets/icons/macros/tutorial.svg",         command: "game.stonetop?.openTutorial?.()",       slot: 7, snap: false, shared: true, playerSlot: 3 },
 	// The key marked 0.
 	{ name: "End of Session",      img: "systems/stonetop-pwd/assets/icons/macros/truce.svg",            command: "game.stonetop?.openEndOfSession?.()",   slot: 10, snap: false },
 ];
@@ -545,6 +550,8 @@ export async function onReady() {
 	// reopens through `reopenExpedition` instead, in the mode it was in (walkthrough-resume.js).
 	game.stonetop.openExpedition    = () => ExpeditionDialog.open({ mode: "run" });
 	game.stonetop.reopenExpedition  = () => ExpeditionDialog.open();
+	// In Plan mode, for the Tutorial's expedition lesson (tutorial/tutorial-play.js).
+	game.stonetop.planExpedition    = () => ExpeditionDialog.open({ mode: "plan" });
 	// The open walkthrough folds the write in first, so the Toolkit's cards are relabelled from it.
 	game.stonetop.onExpeditionLog   = (value, userId) => {
 		ExpeditionDialog.onLogChanged(value, userId);
@@ -566,6 +573,7 @@ export async function onReady() {
 	// settings.js itself; its onChange handlers call this whenever one of those switches moves.
 	game.stonetop.refreshWeatherFx  = () => refreshWeatherFx();
 	game.stonetop.openWelcome       = () => WelcomeDialog.open();
+	game.stonetop.openTutorial      = () => openTutorial();
 	game.stonetop.openFoundryBasics = () => FoundryBasicsDialog.open();
 	// Open the player-facing creation intro for any character on demand (it normally only
 	// auto-pops on the owning player's client). NOT a preview: its button runs the real creation
@@ -1525,7 +1533,7 @@ function _findSystemMacro({ name, command, img }) {
 		?? (img ? game.macros.find(m => m.name === name && m.img === img) : undefined);
 }
 
-// Place the shared system macros (currently just the Die of Fate) on a PLAYER's hotbar.
+// Place the shared system macros on a PLAYER's hotbar.
 // The player never creates the Macro — a player-created copy would be a second document
 // owned by them alone, one per player — so this only slots the world macro the GM's pass
 // already made, and only once it is actually theirs to run: a world whose GM has not
@@ -2521,6 +2529,7 @@ function _buildStartupWelcomeContent() {
 				<div class="row stonetop-startup-card__section">
 					<h3 class="cell__subtitle">For Players</h3>
 					<ul>
+						<li>A Tutorial you play with the real sheet and map, on a practice field that touches nothing in your game.</li>
 						<li>Guided, resumable character creation, and a step-by-step level-up wizard.</li>
 						<li>Move rolls with modifiers, advantage or disadvantage, and hit tiers worked out for you, including Clash and Let Fly resolved from the chat card.</li>
 						<li>Armor, load, followers, and the Seeker's arcana tracked on the sheet.</li>
@@ -2546,6 +2555,9 @@ function _buildStartupWelcomeContent() {
 			<div class="row stonetop-startup-card__actions">
 				<button type="button" class="stonetop-startup-open-welcome">
 					<i class="fas fa-feather" aria-hidden="true"></i> Open the First-Session Guide
+				</button>
+				<button type="button" class="stonetop-startup-open-tutorial">
+					<i class="fas fa-graduation-cap" aria-hidden="true"></i> Open the Tutorial
 				</button>
 			</div>
 			<div class="row row--border stonetop-startup-card__footer">

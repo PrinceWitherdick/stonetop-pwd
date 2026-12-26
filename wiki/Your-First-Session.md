@@ -30,7 +30,7 @@ Most updates open no window at all. When an update changes some of the journals 
 - **Automatic Token Rotation** is switched off in a brand-new world.
 - **Tinted folders.** The four top-level journal folders get their own colours so you can tell the trees apart: **Bestiary** (brick red), **Lore** (violet), **Places** (dusty blue) and **Reference** (ochre). The Bestiary actor folder uses the same red, and the treasure folders are gold. A folder you have tinted yourself is left alone.
 - **Hidden monsters.** The imported monster actors are owned by the GM only, so players never see them in their sidebar.
-- **Hotbar macros.** Your hotbar gets the system macros: **Welcome to Stonetop** (slot 1), **Run an Expedition** (2), **Die of Fate** (3), **Browse Stonetop** (4), **Relationship Map** (5), **The Chronicle** (6) and **End of Session** (10). (Love letters are written from the GM Toolkit's Prep tab; a world made before 1.9.0 keeps its **Write a Love Letter** macro wherever it already sits on your hotbar.) Each player's hotbar gets **Die of Fate** in slot 1 and **Relationship Map** in slot 2. Once a macro is placed you can move it anywhere and it stays there.
+- **Hotbar macros.** Your hotbar gets the system macros: **Welcome to Stonetop** (slot 1), **Run an Expedition** (2), **Die of Fate** (3), **Browse Stonetop** (4), **Relationship Map** (5), **The Chronicle** (6), **Tutorial** (7) and **End of Session** (10). (Love letters are written from the GM Toolkit's Prep tab; a world made before 1.9.0 keeps its **Write a Love Letter** macro wherever it already sits on your hotbar.) Each player's hotbar gets **Die of Fate** in slot 1, **Relationship Map** in slot 2 and **Tutorial** in slot 3 (see [The Tutorial](The-Tutorial)). Once a macro is placed you can move it anywhere and it stays there.
 
 ### The cards in chat
 
@@ -38,7 +38,7 @@ A few one-time cards appear in chat. The welcome card goes to everyone; the rest
 
 | Card | When it appears | Its button |
 | --- | --- | --- |
-| **Welcome to Stonetop** | Once, on the first load. Lists what the system does and where to buy the books. | **Open the First-Session Guide** (GM only; hidden for players) |
+| **Welcome to Stonetop** | Once, on the first load. Lists what the system does and where to buy the books. | **Open the First-Session Guide** (GM only; hidden for players) and **Open the Tutorial** (everyone) |
 | **Import Your Book Art** | Once you are past the Welcome guide, if you have never imported book art. | **Import Book Art** |
 | **Finish Your Art Import** | If an earlier import left some pictures missing. | **Import the missing N** |
 | **Rebuild Book Art** | If finer portraits and token squares can be cut from art you already imported (no PDFs needed). | **Rebuild N pictures** |
@@ -56,7 +56,7 @@ A rail down the left side lists the steps. Click any of them to jump there, or u
 
 | Rail entry | What it does |
 | --- | --- |
-| **Getting started** | The premise of the game, a **New to Foundry?** link, and **Open Setting Overview**. |
+| **Getting started** | The premise of the game, a **New to Foundry?** link, **Open the Tutorial** (see [The Tutorial](The-Tutorial)), and **Open Setting Overview**. |
 | **Import the book art** (marked optional) | Explains the art importer and offers **Import Book Art** (or **Import Book Art Again** if this world found art you already imported). When finer portraits can be cut from art on disk, a **Build N more portraits from art you already have** button appears too. |
 | **Third-party playbooks** (marked optional) | For a community or homebrew playbook someone wants to play: add it before characters are made, so it is in the playbook picker. **Add a Playbook** asks whether you have it as a PDF (one made with the community Stonetop playbook template is read in and reviewed) or will type it in, then opens the Playbook Builder. Players can pick it while the eye at the top of the Builder is open. See [Homebrew Playbooks](Homebrew-Playbooks). |
 | **Review the setting** | Suggests 10 to 15 minutes with the Setting Overview, then questions. **Open Setting Overview**. |

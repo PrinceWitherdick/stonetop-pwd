@@ -3,6 +3,7 @@
 **Start here**
 - [Installing and Recommended Modules](Installing-and-Recommended-Modules)
 - [Import Book Art](Import-Book-Art)
+- [The Tutorial](The-Tutorial)
 - [Hidden Tricks](Hidden-Tricks)
 - [FAQ and Troubleshooting](FAQ-and-Troubleshooting)
 

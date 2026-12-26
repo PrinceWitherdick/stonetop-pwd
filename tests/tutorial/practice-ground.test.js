@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readRepo } from "../fakes/css.js";
 import { READY_HERO, SPARRING_PARTNER, readySelections } from "../../module/tutorial/practice-ground.js";
+import { clearLeft } from "../../module/tutorial/tutorial-play.js";
 
 // The practice character is built from the Heavy as the items compendium ships it, by the names
 // READY_HERO spells out. A background, possession or weapon renamed in the pack would leave the
@@ -61,5 +62,25 @@ describe("the Sparring Partner", () => {
 		expect(SPARRING_PARTNER.hp).toBeGreaterThan(3 * (10 - SPARRING_PARTNER.armor));
 		const [, bonus = "0"] = /\+(\d+)$/.exec(SPARRING_PARTNER.damage) ?? [];
 		expect(1 + Number(bonus)).toBeGreaterThan(2);
+	});
+});
+
+describe("where a window Show me opened stands clear of the Tutorial", () => {
+	const tutorial = { left: 120, right: 680 };
+
+	it("is to its right, short of the sidebar, when there is room", () => {
+		expect(clearLeft(tutorial, 600, 1300, 1600)).toBe(692);
+	});
+
+	it("is to its left when only that side has room", () => {
+		expect(clearLeft({ left: 900, right: 1460 }, 700, 1500, 1600)).toBe(188);
+	});
+
+	it("is over the sidebar when neither side has room short of it", () => {
+		expect(clearLeft(tutorial, 800, 1300, 1600)).toBe(692);
+	});
+
+	it("is nowhere when the screen is too narrow for both", () => {
+		expect(clearLeft(tutorial, 1000, 1300, 1600)).toBeNull();
 	});
 });

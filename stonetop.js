@@ -199,6 +199,7 @@ import { RECRUITED_NPC_STATS_QUERY, handleRecruitedNpcStatsQuery } from "./modul
 import { registerFollowerFateQueries } from "./module/actors/character/follower-fate-pick.js";
 import { wireCampCard } from "./module/camp/camp-flow.js";
 import { PRACTICE_QUERY, onPracticeQuery, registerPracticeGround } from "./module/tutorial/practice-ground.js";
+import { listenForPlay } from "./module/tutorial/tutorial-play.js";
 import { registerSharedRouteHooks, wireSharedRouteCard } from "./module/dialogs/SharedRouteWindow.js";
 import { registerCampWindowRestore } from "./module/camp/CampWindow.js";
 import { registerTimelineWindowRestore } from "./module/dialogs/TimelineWindow.js";
@@ -1035,8 +1036,10 @@ Hooks.on("updateActor", onUpdateCondemned);
 registerTimelineWatch();
 // -- THE TUTORIAL ------------------------------------------------
 // Its practice ground's cards are marked as they are posted and its own cards get their buttons
-// (module/tutorial/practice-ground.js).
+// (module/tutorial/practice-ground.js); what is played is heard once the game is ready, on every
+// client, and ticks a step only while that client has the Tutorial open (module/tutorial/tutorial-play.js).
 registerPracticeGround();
+Hooks.once("ready", listenForPlay);
 // And the aggregate timeline window, if it was open when this client reloaded (utils/window-restore.js).
 registerTimelineWindowRestore();
 // And a Create a Site walkthrough, on the step it was left on with its answers (sites/create-site-restore.js).
@@ -1470,6 +1473,8 @@ function _chatProseTreatment(message, html) {
 function _chatWireStartupWelcome(message, html) {
 	const btn = html.querySelector(".stonetop-startup-open-welcome");
 	if (!btn) return;
+	// The Tutorial's button is everybody's: its lessons are a player's as much as a GM's.
+	html.querySelector(".stonetop-startup-open-tutorial")?.addEventListener("click", () => game.stonetop?.openTutorial?.());
 	if (!game.user.isGM) { btn.style.display = "none"; return; }
 	btn.addEventListener("click", () => game.stonetop?.openWelcome?.());
 }

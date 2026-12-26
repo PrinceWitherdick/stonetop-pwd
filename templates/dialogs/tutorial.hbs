@@ -1,0 +1,108 @@
+{{!-- The Tutorial (module/tutorial/TutorialWindow.js): the lessons down the shared guide rail, and
+      the one being played beside it as numbered steps. Only the current step shows its words and
+      buttons; the rest are their titles, so the window stays short beside the sheet being learnt.
+      Every word is prepared by the window (getData), so nothing here reads the language file. --}}
+<div class="stonetop-tutorial">
+
+  <div class="stonetop-guide-split">
+
+    <nav class="stonetop-guide-toc" aria-label="{{localize 'stonetop.tutorial.lessonsLabel'}}">
+      {{#each this.groups}}
+      <h3 class="stonetop-tutorial-seat">{{this.label}}</h3>
+      <ol class="stonetop-guide-toc-list">
+        {{#each this.lessons}}
+        <li class="stonetop-guide-toc-item{{#if this.active}} is-active{{/if}}">
+          <button type="button" class="stonetop-guide-toc-btn" data-action="lesson" data-lesson="{{this.id}}"{{#if this.active}} aria-current="true"{{/if}}>
+            <i class="fas {{this.icon}} stonetop-guide-toc-icon" aria-hidden="true"></i>
+            <span class="stonetop-guide-toc-text">{{this.title}}</span>
+            {{#if this.done}}<i class="fas fa-check stonetop-guide-toc-done" aria-hidden="true"></i><span class="stonetop-guide-toc-done-label">{{localize "stonetop.tutorial.done"}}</span>{{/if}}
+          </button>
+        </li>
+        {{/each}}
+      </ol>
+      {{/each}}
+    </nav>
+
+    <div class="stonetop-guide-main stonetop-tutorial-main">
+      <div class="stonetop-guide-banner">
+        <i class="fas {{this.lesson.icon}} stonetop-guide-banner-icon" aria-hidden="true"></i>
+        <div class="stonetop-guide-banner-info">
+          <div class="stonetop-guide-banner-title">{{this.lesson.title}}</div>
+          <div class="stonetop-guide-banner-sub">{{this.lesson.aim}}</div>
+        </div>
+      </div>
+
+      {{#if this.lesson.lacks}}
+      <section class="stonetop-tutorial-note">
+        <p>{{this.lesson.lacks.text}}</p>
+        <div class="stonetop-tutorial-actions">
+          <button type="button" class="stonetop-cta" data-action="remedy" data-remedy="{{this.lesson.lacks.remedy.key}}"{{#if this.busy}} disabled{{/if}}>
+            <i class="fas {{this.lesson.lacks.remedy.icon}}" aria-hidden="true"></i> <span class="stonetop-chip-text">{{this.lesson.lacks.remedy.label}}</span>
+          </button>
+        </div>
+      </section>
+      {{else}}
+
+      <ol class="stonetop-tutorial-steps">
+        {{#each this.lesson.steps}}
+        <li class="stonetop-tutorial-step{{#if this.done}} is-done{{/if}}{{#if this.current}} is-current{{/if}}"{{#if this.current}} aria-current="step"{{/if}}>
+          {{#if this.done}}<span class="stonetop-tutorial-mark" role="img" aria-label="{{localize 'stonetop.tutorial.done'}}"><i class="fas fa-check" aria-hidden="true"></i></span>{{else}}<span class="stonetop-tutorial-mark">{{this.number}}</span>{{/if}}
+          <div class="stonetop-tutorial-body">
+            <h4 class="stonetop-tutorial-step-title">{{this.title}}</h4>
+            {{#if this.current}}
+            <p class="stonetop-tutorial-text">{{this.text}}</p>
+            <div class="stonetop-tutorial-actions">
+              {{#if this.reading}}
+              <button type="button" class="stonetop-cta" data-action="carryOn">
+                <i class="fas fa-check" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.tutorial.carryOn"}}</span>
+              </button>
+              {{/if}}
+              {{#if this.canShow}}
+              <button type="button" class="{{#if this.reading}}stonetop-inline-btn{{else}}stonetop-cta{{/if}}" data-action="showMe">
+                <i class="fas fa-location-crosshairs" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.tutorial.showMe"}}</span>
+              </button>
+              {{/if}}
+              {{#unless this.reading}}
+              <button type="button" class="stonetop-text-link stonetop-tutorial-skip" data-action="carryOn">{{localize "stonetop.tutorial.skip"}}</button>
+              {{/unless}}
+            </div>
+            {{/if}}
+          </div>
+        </li>
+        {{/each}}
+      </ol>
+
+      {{#if this.lesson.finished}}
+      <section class="stonetop-tutorial-note stonetop-tutorial-note--finished">
+        <p><i class="fas fa-circle-check" aria-hidden="true"></i> {{localize "stonetop.tutorial.finished"}}</p>
+        {{#if this.lesson.next}}
+        <div class="stonetop-tutorial-actions">
+          <button type="button" class="stonetop-cta" data-action="lesson" data-lesson="{{this.lesson.next.id}}">
+            <i class="fas fa-arrow-right" aria-hidden="true"></i> <span class="stonetop-chip-text">{{this.lesson.next.label}}</span>
+          </button>
+        </div>
+        {{/if}}
+      </section>
+      {{/if}}
+
+      {{/if}}
+    </div>
+
+  </div>
+
+  {{#if this.foot}}
+  <div class="stonetop-guide-nav stonetop-guide-nav--end">
+    {{#if this.begun}}
+    <button type="button" data-action="restart"{{#if this.busy}} disabled{{/if}}>
+      <i class="fas fa-rotate-left" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.tutorial.restart"}}</span>
+    </button>
+    {{/if}}
+    {{#if this.putAway}}
+    <button type="button" data-action="putAway" data-tooltip="{{localize 'stonetop.tutorial.ground.putAwayHint'}}"{{#if this.busy}} disabled{{/if}}>
+      <i class="fas fa-flag" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.tutorial.ground.putAwayButton"}}</span>
+    </button>
+    {{/if}}
+  </div>
+  {{/if}}
+
+</div>
