@@ -46,6 +46,7 @@ import { askGroupSize, groupSizeQuestions } from "./group-size.js";
 import { gatherAround, makeGroupToken, settleNewcomers } from "./group-scale.js";
 import { lineUpPositions } from "./line-up.js";
 import { StartFightDialog } from "./StartFightDialog.js";
+import { campaignActors, isPractice } from "../tutorial/practice.js";
 
 const KEY = "stonetop.fight.startWindow";
 const TOKEN = "token:";
@@ -230,16 +231,17 @@ async function gatherStartWindow(scene, combat) {
 		inFight: inFight.has(t.id),
 		group: groupInfoOf(`Actor.${t.actorId}`, t.actor.type, t.actor.system),
 	}));
+	// On the Tutorial's practice field nobody is brought in from the campaign: who stands there is who fights there.
+	if (isPractice(scene)) return { sceneTokens, pcsElsewhere: [], people: [], monsters: [] };
 	const here = new Set(tokens.map(t => t.actorId));
 	const pcsElsewhere = getPlayerCharacters()
 		.filter(a => !here.has(a.id))
 		.map(a => ({ uuid: a.uuid, actorId: a.id, name: a.name, img: a.img, note: personNote(a) }));
-	const people = actors
-		.filter(a => a.type === "npc" && !here.has(a.id))
+	const people = campaignActors("npc", actors)
+		.filter(a => !here.has(a.id))
 		.map(a => ({ uuid: a.uuid, name: a.name, img: a.img, note: personNote(a), disposition: a.prototypeToken?.disposition ?? null, master: masterOf(a.id) }))
 		.sort((a, b) => a.name.localeCompare(b.name));
-	const worldMonsters = [...(game.actors ?? [])].filter(a => a.type === "monster");
-	const monsters = worldMonsters.map(a => ({ uuid: a.uuid, name: a.name, img: a.img, note: monsterNote(a.system), fromPack: false, group: groupInfoOf(a.uuid, a.type, a.system, { placed: false }) }));
+	const monsters = campaignActors("monster", actors).map(a => ({ uuid: a.uuid, name: a.name, img: a.img, note: monsterNote(a.system), fromPack: false, group: groupInfoOf(a.uuid, a.type, a.system, { placed: false }) }));
 	// The bestiary entries the world has no copy of. The index is enough to list them; a pick is
 	// imported only if it is chosen (utils/deployable-actor.js), and never twice.
 	// Through the shared index, so this field list and every other reader's widen one another instead of refetching.

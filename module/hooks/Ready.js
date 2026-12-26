@@ -1,5 +1,6 @@
 import { runStartupMigrations } from "./PbtaSheetConfig.js";
 import { theGmToolkit, createGmToolkit, isGmToolkitData, GM_TOOLKIT_DEFAULT_IMG } from "../actors/gmtoolkit/gm-toolkit-actor.js";
+import { isPractice } from "../tutorial/practice.js";
 import { openRelationshipMap } from "../dialogs/RelationshipMapWindow.js";
 import { openTimelineWindow } from "../dialogs/TimelineWindow.js";
 import { openPrint } from "../print/open-print.js";
@@ -1267,7 +1268,8 @@ function _isMyCharacter(actor) {
 // before I log in has moved the greeting with it (and the primary GM drops the stale flag; see
 // registerAutoOpenForCleanup). `creatorId` is who created it, when this runs from createActor.
 export function _maybeOpenCharacterCreation(actor, { creatorId = null } = {}) {
-	if (actor?.type !== "character") return;
+	// A practice character is handed over ready-made, never created by its learner (tutorial/practice-ground.js).
+	if (actor?.type !== "character" || isPractice(actor)) return;
 	if (!_isMyCharacter(actor)) return;
 	const mintedForMe = actor.getFlag?.(STONETOP_SCOPE, "autoOpenFor") === game.user.id;
 

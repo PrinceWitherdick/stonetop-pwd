@@ -107,7 +107,7 @@ function buttonAmount(btn) {
 export async function inspireAllies(message, marshal, amount, {
 	pick = pickPersonOnMap, party = partyCharacters, share = shareInspiration, scope = SYSTEM_ID,
 } = {}) {
-	const allies = (party({ exclude: marshal?.id }) ?? []).filter(a => a?.type === "character" && a.id !== marshal?.id);
+	const allies = (party({ exclude: marshal?.id, beside: marshal }) ?? []).filter(a => a?.type === "character" && a.id !== marshal?.id);
 	if (!allies.length) {
 		globalThis.ui?.notifications?.info?.(localize(`${KEY}.noAllies`));
 		return false;

@@ -11,6 +11,7 @@ import { canPrint } from "./print-access.js";
 import { PrintWindow } from "./PrintWindow.js";
 import { PRINT_KINDS } from "./print-document.js";
 import { followerCardMemo } from "../actors/character/follower-masters.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 const NOTHING_TO_PRINT = "There is nothing here that you can print.";
 
@@ -20,7 +21,7 @@ const NOTHING_TO_PRINT = "There is nothing here that you can print.";
  * since a shipped arcanum is printed from its compendium without being brought into the world.
  */
 async function printGroups(user = globalThis.game?.user) {
-	const actors = (globalThis.game?.actors?.contents ?? []).filter(a => canPrint(a, user));
+	const actors = campaignActors().filter(a => canPrint(a, user));
 	const byName = (a, b) => String(a.name).localeCompare(String(b.name));
 	// One walk of the world's characters for every NPC's "is a follower" (followerCardMemo).
 	const context = { followerCard: followerCardMemo(), user };

@@ -29,6 +29,7 @@ import { readInventoryItemData, splitInventoryNote } from "../../utils/inventory
 import { artifactVisibility } from "../character/artifact-identify.js";
 import { ContentPickerDialog, pickContentOption } from "../../dialogs/content-picker.js";
 import { STEADING_DEFAULTS, StonetopSteading } from "./StonetopSteading.js";
+import { campaignActors } from "../../tutorial/practice.js";
 
 /** The message flag that latches a card's trade: `{ mode, actorId, name }`. */
 export const TRADE_ITEM_FLAG = "tradeItemSettled";
@@ -73,12 +74,15 @@ function holds(actor, slug) {
 	return inventoryOf(actor).addedSpecial.includes(slug) || linesOf(actor, slug).length > 0;
 }
 
+/** The characters this user owns, out of `actors`. */
+const ownedCharacters = actors => campaignActors("character", actors).filter(actor => actor.isOwner);
+
 /**
  * Who a trade can land on: characters `user` owns; for a sale, only those holding the item.
  * @param {"buy"|"sell"} mode
  */
 export function tradeCandidates(mode, slug, actors = globalThis.game?.actors?.contents ?? []) {
-	const owned = [...actors].filter(actor => actor?.type === "character" && actor.isOwner);
+	const owned = ownedCharacters(actors);
 	return mode === "sell" ? owned.filter(actor => holds(actor, slug)) : owned;
 }
 
@@ -394,8 +398,7 @@ function isTradeableArtifact(item) {
  * can say why it is not offered.
  */
 export function tradeArtifactCandidates(actors = globalThis.game?.actors?.contents ?? [], { viewerIsGM = !!globalThis.game?.user?.isGM } = {}) {
-	return [...actors]
-		.filter(actor => actor?.type === "character" && actor.isOwner)
+	return ownedCharacters(actors)
 		.flatMap(actor => [...(actor.items ?? [])].filter(isTradeableArtifact)
 			.map(item => ({ actor, item, ...artifactTradeValue(item, { viewerIsGM }) })));
 }

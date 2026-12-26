@@ -35,6 +35,7 @@ import { findNamedActor } from "../marked-people.js";
 import { wireGrowableFields, refitGrowableFields } from "../../../utils/growable-fields.js";
 import { applyGuideRail } from "../../../utils/guide-rail.js";
 import { PERSON_ACTOR_TYPES } from "../../../utils/actor-types.js";
+import { campaignActors } from "../../../tutorial/practice.js";
 
 // Actor types a roster row can name: PERSON_ACTOR_TYPES (utils/actor-types.js), the same three for
 // every roster. A steading is a place rather than somebody who can be denounced, so it is not
@@ -286,7 +287,7 @@ export class RosterDialog extends StonetopDialog {
 	 * Subclasses narrow it: the Judge's excludes the Judge.
 	 */
 	_rosterPool() {
-		return [...(game.actors ?? [])].filter(a => PERSON_ACTOR_TYPES.has(a.type));
+		return campaignActors(PERSON_ACTOR_TYPES);
 	}
 
 	/**

@@ -34,6 +34,13 @@ export function repoPath(rel) {
 	return path.resolve(ROOT, rel);
 }
 
+/** Every module source, repo-relative. */
+export function moduleFiles(rel = "module") {
+	return fs.readdirSync(repoPath(rel), { withFileTypes: true }).flatMap(e => e.isDirectory()
+		? moduleFiles(`${rel}/${e.name}`)
+		: e.name.endsWith(".js") ? [`${rel}/${e.name}`] : []);
+}
+
 /**
  * Does this repo-relative path exist on disk?
  *

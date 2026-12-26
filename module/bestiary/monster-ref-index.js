@@ -13,6 +13,7 @@ import { CREATURE_LINK_DENYLIST } from "./creature-link-denylist.js";
 import { BESTIARY_PACK } from "../system-id.js";
 import { escapeRegExp } from "../utils/strings.js";
 import { ensurePackIndex } from "../utils/pack-index.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 const PACK_ID = BESTIARY_PACK;
 const ENTRY_SUFFIX = /\s*\(Bestiary\)\s*$/i;
@@ -107,7 +108,7 @@ export async function buildMonsterRefIndex() {
 		}
 	} catch (_e) { /* pack unavailable — fall back to world actors only */ }
 
-	for (const a of globalThis.game?.actors ?? []) {
+	for (const a of campaignActors("monster")) {
 		_addActorLike({ name: a.name, type: a.type, uuid: a.uuid, concept: a.system?.concept }, map, 10, packNames);
 	}
 

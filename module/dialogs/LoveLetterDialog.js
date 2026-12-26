@@ -8,6 +8,7 @@ import {
 import { docOrNewKey } from "../utils/window-restore.js";
 import { readFormFields, trackFormFields } from "./authoring-restore.js";
 import { LOVE_LETTER_RESTORE_KIND } from "./love-letter-restore.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 /** The form fields a reload carries back, by `name`. */
 const FORM_FIELDS = [
@@ -110,7 +111,7 @@ export class LoveLetterDialog extends StonetopDialog {
 		if (!game.user?.isGM) {
 			return void ui.notifications.warn(game.i18n.localize("stonetop.character.moves.loveLetter.gmOnly"));
 		}
-		if (!game.actors.some(a => a.type === "character")) {
+		if (!campaignActors("character").length) {
 			return void ui.notifications.warn(game.i18n.localize("stonetop.character.moves.loveLetter.noRecipients"));
 		}
 		return new LoveLetterDialog().render(true);

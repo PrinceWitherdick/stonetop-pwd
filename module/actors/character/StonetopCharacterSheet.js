@@ -135,6 +135,7 @@ import {knowThingsRollOptions, latestMoveCard} from "./know-things.js";
 import {enigmaForItem, enigmaHeld, gainEnigma, spendEnigma, ENIGMA_MAX, WANDERING_ENIGMA} from "./enigma.js";
 import {readInventoryItemData} from "../../utils/inventory-item-data.js";
 import {getStonetopSteadingActor} from "../../utils/world.js";
+import { isPractice } from "../../tutorial/practice.js";
 import {openChroniclePageForActor} from "../../utils/chronicle.js";
 import {getDragEventData, deletionEntry, enrichHTML, imagePopout, renderTemplate, currentChatMode} from "../../utils/foundry-compat.js";
 import { enrichWriteup } from "../../utils/enrich-writeup.js";
@@ -4769,7 +4770,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				ev.stopPropagation();
 				if (!this.isEditable) return;
 				const called = new Set(toughLoveHeld(this.actor).map(entry => entry.id));
-				const others = partyCharacters({ exclude: this.actor.id }).filter(actor => !called.has(actor.id));
+				const others = partyCharacters({ exclude: this.actor.id, beside: this.actor }).filter(actor => !called.has(actor.id));
 				if (!others.length) {
 					ui.notifications?.info(localize("stonetop.fight.heroMoves.toughLove.nobody"));
 					return;
@@ -10029,6 +10030,12 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		_onRequisition() {
+			// The assets are the campaign's steading's, and one taken would stay marked out after the
+			// practice ground is put away (tutorial/practice.js).
+			if (isPractice(this.actor)) {
+				ui.notifications.info(localize("stonetop.tutorial.ground.noRequisition"));
+				return;
+			}
 			const steading = this._stonetopCharacter?.getSteadingActor();
 			if (!steading) {
 				ui.notifications.warn("This character isn't linked to a steading.");
@@ -10609,7 +10616,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		async _piety() {
 			if (!this.isEditable || !ownsLearnedMoveNamed(this.actor, PIETY)) return;
 			await holdBlessing(this.actor);
-			const party = partyCharacters({ exclude: this.actor.id });
+			const party = partyCharacters({ exclude: this.actor.id, beside: this.actor });
 			if (!party.length) return;
 			const ids = await pickPersonOnMap({
 				options: party.map(actor => ({ id: actor.id, name: actor.name, actor })),
@@ -16103,6 +16110,8 @@ export function createStonetopCharacterSheetClass(Base) {
 		 * the old one (_fillExistingBackgroundNeighbor).
 		 */
 		async _applyBackgroundNeighbors(backgroundSetup, selections, { previousTraits = {} } = {}) {
+			// A practice character's neighbors are nobody's: the steading is the campaign's (tutorial/practice.js).
+			if (isPractice(this.actor)) return;
 			const additions = this._backgroundSetupNeighbors(backgroundSetup, selections);
 			if (!additions.length) return;
 			const previousByName = new Map((backgroundSetup?.neighbors ?? [])

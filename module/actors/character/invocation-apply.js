@@ -396,7 +396,7 @@ export function partyFollowers(characters, { actors = globalThis.game?.actors ??
  * Actor they were made from, and are two patients.
  */
 export async function chooseBathPatient(lightbearer, {
-	targets = globalThis.game?.user?.targets ?? [], party = () => partyCharacters(), followers = partyFollowers, pick = pickPersonOnMap,
+	targets = globalThis.game?.user?.targets ?? [], party = () => partyCharacters({ beside: lightbearer }), followers = partyFollowers, pick = pickPersonOnMap,
 } = {}) {
 	const seen = new Set();
 	const key = actor => actor.uuid ?? actor.id;

@@ -108,6 +108,8 @@ export class CampWindow extends LiveDocumentWindow {
 		const actorOf = id => game.actors?.get(id);
 		const seated  = new Set(members.map(m => m.actorId));
 		this._seated  = seated;
+		// Whoever could be at this fire: the party, or for a practice camp the practice ground's own.
+		const party   = partyCharacters({ beside: host });
 		return campWindowView({
 			state:    stateOfCamp(this._camp),
 			hostName: host?.name ?? "",
@@ -124,12 +126,12 @@ export class CampWindow extends LiveDocumentWindow {
 			// A sheet opens for anyone with at least Limited on the character, which is what core asks.
 			viewable: members.filter(m => actorOf(m.actorId)?.testUserPermission?.(user, "LIMITED")).map(m => m.actorId),
 			addable:  user?.isGM
-				? partyCharacters().filter(a => canCamp(a) && !seated.has(a.id)).map(a => ({ id: a.id, name: personOptionLabel(a) }))
+				? party.filter(a => canCamp(a) && !seated.has(a.id)).map(a => ({ id: a.id, name: personOptionLabel(a) }))
 				: [],
 			// The undo for Bring someone, so it is in the same hands.
 			sendsAway: !!user?.isGM,
 			// Followers whose PC is out of play, still travelling with the party (audit ROAD-13).
-			orphans:  orphanedPartyFollowers(partyCharacters(), { outOfPlay: isOutOfPlaySafe }),
+			orphans:  orphanedPartyFollowers(party, { outOfPlay: isOutOfPlaySafe }),
 		});
 	}
 

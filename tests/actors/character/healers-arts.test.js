@@ -11,6 +11,7 @@ import {
 import { createStonetopCharacterSheetClass, GUIDED_CHARACTER_MOVES } from "../../../module/actors/character/StonetopCharacterSheet.js";
 import { buildLiveCharacter } from "../../fakes/LiveCharacter.js";
 import { supplyPursesFor } from "../../../module/actors/character/supply-cost.js";
+import { practiceFlags } from "../../../module/tutorial/practice.js";
 import { readRepo as read } from "../../fakes/css.js";
 
 const move = (name, learned = true) => ({ type: "move", name, flags: learned ? {} : { "stonetop-pwd": { learned: false } } });
@@ -136,6 +137,14 @@ describe("who can tend a Recover", () => {
 		const log = { currentId: "t1", list: [{ id: "t1", setOut: { year: 1 }, party: [{ id: "bram" }, { id: "along" }] }] };
 		expect(recoverCarerActors([home, along], { id: "bram" }, { log }).map(a => a.id)).toEqual(["along"]);
 		expect(recoverCarerActors([home, along], { id: "stayer" }, { log }).map(a => a.id)).toEqual(["home"]);
+	});
+
+	// The Tutorial's practice characters Recover too, and the campaign's Stock is not theirs to be offered.
+	it("keeps the campaign's carers and the practice ground's apart", () => {
+		const ours = carer({ id: "ours" });
+		const theirs = { ...carer({ id: "theirs" }), flags: practiceFlags("hero", "u1") };
+		expect(recoverCarerActors([ours, theirs], { id: "bram" }).map(a => a.id)).toEqual(["ours"]);
+		expect(recoverCarerActors([ours, theirs], { id: "h", flags: practiceFlags("hero", "u2") }).map(a => a.id)).toEqual(["theirs"]);
 	});
 });
 

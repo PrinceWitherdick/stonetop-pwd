@@ -38,6 +38,7 @@ import { isActingPrimaryGM } from "../../utils/primary-gm.js";
 import { moveChatCard } from "../../utils/chat.js";
 import { escHtml } from "../../utils/strings.js";
 import { format, localize } from "../../utils/i18n.js";
+import { sameGround } from "../../tutorial/practice.js";
 
 const KEY = "stonetop.upWithPeople";
 
@@ -245,7 +246,7 @@ export async function toggleNpcRapport(hero, scope = SYSTEM_ID) {
 export function conversationPartners(hero, { actors = globalThis.game?.actors } = {}) {
 	const all = [...(actors?.contents ?? actors ?? [])];
 	const rows = all
-		.filter(actor => actor?.id !== hero?.id && (actor?.type === "character" || (actor?.type === "npc" && actor.visible !== false)))
+		.filter(actor => actor?.id !== hero?.id && sameGround(actor, hero) && (actor?.type === "character" || (actor?.type === "npc" && actor.visible !== false)))
 		.map(actor => ({ id: actor.id, name: actor.name, actor }));
 	rows.push({ id: SOMEONE_ELSE, name: localize(`${KEY}.someoneElse`), hint: localize(`${KEY}.someoneElseHint`), actor: null });
 	return rows;

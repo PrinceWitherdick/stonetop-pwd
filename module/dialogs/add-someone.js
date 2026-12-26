@@ -13,6 +13,7 @@ import { takenSpots } from "../relmap/relmap-store.js";
 import { readGraph } from "../relmap/relmap-doc.js";
 import { pickPersonToAdd } from "./RelationshipLinkDialog.js";
 import { PICKED_ASIDE } from "./PersonPickerDialog.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 /**
  * What a view of a board hands "Add someone".
@@ -77,8 +78,8 @@ export async function addSomeone(view, { pick = pickPersonToAdd, create = create
 	// the Actors sidebar shows them and so the same people they could drag on. Every actor in the world
 	// reaches every client, so without this a player's chooser named and pictured the NPCs the GM is
 	// keeping back, and let them seat one on a shared board.
-	const actors = (game.actors?.contents ?? [])
-		.filter(actor => PERSON_TYPES.has(actor.type) && !already.has(actor.uuid) && actor.visible !== false);
+	const actors = campaignActors(PERSON_TYPES)
+		.filter(actor => !already.has(actor.uuid) && actor.visible !== false);
 	if (!actors.length) {
 		if (canCreate) return makeSomeone(view, { create });
 		view.notify("info", localize("stonetop.relmap.everyoneAdded"));

@@ -91,6 +91,7 @@ import {partyInPlay} from "../../utils/characters-in-play.js";
 import { countOf, plural } from "../../utils/plural.js";
 import {readSharedRoute, sharedRouteChip, sharedRouteChipHtml} from "../../utils/shared-route.js";
 import {openSharedRoute} from "../../dialogs/SharedRouteWindow.js";
+import { isPractice } from "../../tutorial/practice.js";
 
 /**
  * What the member-photo WINDOW shows, given the path a member actually wears.
@@ -1246,7 +1247,7 @@ export function createStonetopSteadingSheetClass(Base) {
 					const data = getDragEventData(ev);
 					if (data?.type !== "Actor" || !data.uuid) return;
 					const actor = await fromUuid(data.uuid);
-					if (!actor) return;
+					if (!actor || isPractice(actor)) return;
 					if (actor.type === "character") {
 						await this._onDropPlayerCharacter(actor);
 					} else if (actor.type === "npc") {

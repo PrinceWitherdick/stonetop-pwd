@@ -16,6 +16,7 @@ import { buildMoveTierResults, parseTierInput } from "../../utils/move-results.j
 import { clampInt } from "../../utils/clamp-int.js";
 import { personOptionLabel } from "../../utils/people-groups.js";
 import { deletionUpdate, serverNow } from "../../utils/foundry-compat.js";
+import { campaignActors } from "../../tutorial/practice.js";
 
 export const LOVE_LETTER_FLAG = "loveLetter";
 export const LOVE_LETTER_RESOLVED_FLAG = "loveLetterResolved";
@@ -202,8 +203,7 @@ export function loveLetterDrafts(actors = game.actors) {
 // { id, name, selected } rows. `name` says who plays them ("Pim (Alex)"), so two similar
 // names, or a table that knows characters by their players, can tell them apart.
 export function loveLetterRecipientOptions(selectedId = null) {
-	return game.actors
-		.filter(a => a.type === "character")
+	return campaignActors("character")
 		.map(a => ({ id: a.id, name: personOptionLabel(a), selected: a.id === selectedId }));
 }
 

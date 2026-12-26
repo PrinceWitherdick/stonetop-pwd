@@ -25,6 +25,7 @@ import { canOpenTokenizer, openTokenizer } from "./portrait-tokenizer.js";
 import { isDefaultImg } from "./strings.js";
 import { format, localize } from "./i18n.js";
 import { PERSON_ACTOR_TYPES } from "./actor-types.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 /**
  * Where the followers a player character keeps store their portraits.
@@ -102,8 +103,7 @@ export function usedActorPortraits(exclude = null) {
 			// say it is spoken for, and naming one of them is enough to go and find it.
 			used[src] ??= String(who ?? "").trim() || "someone else";
 		};
-		for (const actor of game.actors?.contents ?? []) {
-			if (!actor || !PERSON_ACTOR_TYPES.has(actor.type)) continue;
+		for (const actor of campaignActors(PERSON_ACTOR_TYPES)) {
 			if (excludeId && actor.id === excludeId) continue;
 			claim(actor.img, actor.name);
 			if (actor.type === "character") claimFollowerPortraits(actor, claim);

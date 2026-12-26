@@ -9,6 +9,7 @@ import { hasLeftPlay } from "../../../campaign/left-play.js";
 import { shippedPlaybookInfo, homebrewPickerRows, isHomebrewPlaybookItem, isHomebrewPublished } from "../../../playbooks/playbook-catalog.js";
 import { escHtml } from "../../../utils/strings.js";
 import { touchesFlag } from "../../../utils/touches-flag.js";
+import { campaignActors } from "../../../tutorial/practice.js";
 
 /**
  * The player a character belongs to: whoever holds it as their assigned character, else the
@@ -167,9 +168,10 @@ export class PlaybookPickerDialog extends StonetopDialog {
 		const homebrew = homebrewPickerRows({ isGM: !!game.user?.isGM });
 		const allPlaybooks = [...this._playbooks, ...homebrew];
 		// Read fresh each render rather than cached with the playbooks: another player may pick
-		// while this one is choosing. Display only; nothing is written.
+		// while this one is choosing. Display only; nothing is written. Every practice character is a
+		// Heavy, and none of them takes the playbook.
 		const holders = playbookHolders({
-			actors:         game.actors,
+			actors:         campaignActors("character"),
 			users:          game.users,
 			excludeActorId: this._actorId,
 			playbooks:      allPlaybooks,

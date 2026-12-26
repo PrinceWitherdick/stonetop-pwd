@@ -9,6 +9,8 @@ import {
 } from "./camp-store.js";
 import { askWithButtons, confirmLeavingOwnCamp } from "./camp-ask.js";
 import { openCampWindow } from "./CampWindow.js";
+import { isPractice, sameGround } from "../tutorial/practice.js";
+import { whisperFor } from "../utils/playbook-actors.js";
 
 /**
  * THE WAYS INTO A CAMP: the Make Camp move on a character's sheet, and the Join button on the card
@@ -36,7 +38,8 @@ export async function openMakeCamp(actor) {
 		ui.notifications?.warn?.(`Only ${actor.name}'s player or the GM can bring ${actor.name} to a camp.`);
 		return null;
 	}
-	const others = openCamps().filter(camp => camp.hostId !== actor.id);
+	// A practice character's camp is no fire of the party's, nor the party's one of theirs (tutorial/practice.js).
+	const others = openCamps().filter(camp => camp.hostId !== actor.id && sameGround(game.actors?.get(camp.hostId), actor));
 	const choice = others.length ? await chooseCamp(actor, others) : { host: true };
 	if (!choice) return null;
 	if (choice.host) {
@@ -78,6 +81,8 @@ export async function postCampJoinCard(host, { campId, hostId }) {
 	return ChatMessage.create({
 		content: stonetopChatCard("Make Camp", campJoinCardBody(host.name), "stonetop-camp-join-card"),
 		speaker: ChatMessage.getSpeaker({ actor: host }),
+		// The table is not asked to a practice camp: its card goes to whoever plays its host, and the GMs.
+		...(isPractice(host) ? { whisper: whisperFor(host) } : {}),
 		flags:   { [SYSTEM_ID]: { [CAMP_CARD_FLAG]: { campId, hostId } } },
 	});
 }
@@ -105,7 +110,7 @@ export function wireCampCard(message, html) {
 	const button = slot.querySelector(".stonetop-camp-join");
 	if (!button) return;
 	const sitting = campActors(camp.campId).some(actor => playsCharacter(actor));
-	if (sitting || (game.user?.isGM && !myCampCharacters().length)) {
+	if (sitting || (game.user?.isGM && !myCampCharacters(game.actors?.get(camp.hostId)).length)) {
 		button.innerHTML = `<i class="fas fa-campground" aria-hidden="true"></i> Open the camp`;
 	}
 	button.addEventListener("click", async ev => {
@@ -128,7 +133,7 @@ async function joinFromCard(camp) {
 		refreshCampCards();
 		return null;
 	}
-	const mine = myCampCharacters();
+	const mine = myCampCharacters(game.actors?.get(camp.hostId));
 	const seatedIds = new Set(campActors(camp.campId).map(actor => actor.id));
 	if (mine.some(actor => seatedIds.has(actor.id))) return openCampWindow(camp.campId, camp.hostId);
 	if (!mine.length) {

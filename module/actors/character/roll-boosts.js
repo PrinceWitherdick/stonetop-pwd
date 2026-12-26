@@ -68,6 +68,7 @@ import { deathsDoorRollMarker } from "./deaths-door-actor.js";
 import { ownsLearnedMoveNamed, ownedMove } from "./owns-move.js";
 import { heldOnTrack, learnedTrack, takeBackHeld } from "./MoveResources.js";
 import { STRUGGLE_MESSAGE_FLAG } from "../../struggle/struggle-rules.js";
+import { sameGround } from "../../tutorial/practice.js";
 
 const KEY = "stonetop.rollBoosts";
 
@@ -258,7 +259,7 @@ export function boostOffers({ message, roller, helpers = [], user, ownersOf = ow
 	const struggle = isStruggleRoll(message, scope);
 	// This user's helpers first: on a player's client that is their own character, so the item scans
 	// below run for one sheet rather than every character in the world, on every render of the card.
-	const mine = helpers.filter(h => h?.type === "character" && (anyone ? ownersOf(h).some(o => o.active) : actsForHelper(user, ownersOf(h))));
+	const mine = helpers.filter(h => h?.type === "character" && sameGround(h, roller) && (anyone ? ownersOf(h).some(o => o.active) : actsForHelper(user, ownersOf(h))));
 	const offers = [];
 	for (const source of BOOST_SOURCES) {
 		const { move, cost, on, held: holds, notInStruggle, onSteading, onePerRoll, stacks } = SOURCES[source];

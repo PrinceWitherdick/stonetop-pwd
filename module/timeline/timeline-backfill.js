@@ -25,6 +25,7 @@ import { readSeasonLog, seasonForTimestamp } from "./timeline-seasons.js";
 import { findTimelineJournal } from "./timeline-store.js";
 import { recordMilestones } from "./timeline-record.js";
 import { LEVELUP_TITLE_KEY, levelUpKey } from "./timeline-milestones.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 /** The flag on the Timeline journal that says the backfill has run in this world. */
 export const BACKFILL_FLAG = "timelineBackfill";
@@ -96,8 +97,7 @@ export async function backfillLevelUpsOnce() {
 
 	const log = readSeasonLog(getStonetopSteadingActor());
 	const writes = [];
-	for (const actor of game.actors?.contents ?? []) {
-		if (actor.type !== "character") continue;
+	for (const actor of campaignActors("character")) {
 		const milestones = levelUpsFromLedger(getLedgerEntries(actor)).map(({ level, timestamp }) => {
 			const when = seasonForTimestamp(log, timestamp);
 			return levelUpMilestone(level, { season: when?.season ?? "", year: when?.year ?? 1, createdAt: timestamp });

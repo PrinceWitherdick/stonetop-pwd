@@ -5612,6 +5612,11 @@
         "chipClick": "Click to change what it's for, or let it go.",
         "dropButton": "It no longer applies"
       }
+    },
+    "tutorial": {
+      "ground": {
+        "noRequisition": "A practice character can't Requisition: the assets belong to your real steading."
+      }
     }
   }
 }

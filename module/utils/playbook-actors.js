@@ -7,6 +7,7 @@ import { WBH_PLAYBOOK_NAME, WBH_HERO_FLAG, heroDisplayName } from "../actors/cha
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { touchesFlag, touchesKey } from "./touches-flag.js";
 import { playbookSlug } from "./playbook-slug.js";
+import { actorsBeside, campaignActors, isPractice, practiceOf } from "../tutorial/practice.js";
 
 // Lives one module down, and is re-exported from here because this is where callers look
 // for it and twenty of them already import it by this path. It had to move: the Would-Be
@@ -74,9 +75,13 @@ export function characterFullName(actor) {
 	return title && name ? `${name} ${title}` : name;
 }
 
-/** Every world actor that is a player character (a `character` with a playbook). */
-export function getPlayerCharacters() {
-	return (game.actors?.contents ?? []).filter(a => a.type === "character" && playbookSlug(a));
+/**
+ * Every world actor that is a player character (a `character` with a playbook). Never the Tutorial's
+ * practice characters (tutorial/practice.js), here or in the two lists below: they are nobody's PC.
+ * Unless `beside` is one: then it is who shares the practice ground with them, for a move aimed at somebody.
+ */
+export function getPlayerCharacters({ beside = null } = {}) {
+	return actorsBeside(beside, "character").filter(playbookSlug);
 }
 
 /**
@@ -85,9 +90,14 @@ export function getPlayerCharacters() {
  * when any exist. The fallback to all characters keeps the section populated while a GM
  * preps, before players have been assigned. Shared so the NPC and character sheets can
  * never disagree about who counts as the party.
+ *
+ * `beside` is the character whose move or camp is asking, which keeps a practice character's to the
+ * practice ground (getPlayerCharacters).
  */
-export function partyCharacters({ exclude = null } = {}) {
-	const chars = (game.actors?.contents ?? []).filter(a => a.type === "character" && a.id !== exclude);
+export function partyCharacters({ exclude = null, beside = null } = {}) {
+	const chars = actorsBeside(beside, "character").filter(a => a.id !== exclude);
+	// Everybody on the practice ground is there to practise with, a GM's own character too.
+	if (isPractice(beside)) return chars;
 	const owned = chars.filter(a => a.hasPlayerOwner);
 	return owned.length ? owned : chars;
 }
@@ -99,9 +109,7 @@ export function partyCharacters({ exclude = null } = {}) {
  */
 export function charactersOwnedBy(userId) {
 	const owner = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
-	return (game.actors?.contents ?? []).filter(
-		a => a.type === "character" && (a.ownership?.[userId] ?? 0) >= owner,
-	);
+	return campaignActors("character").filter(a => (a.ownership?.[userId] ?? 0) >= owner);
 }
 
 /** A world collection (`game.users`, `game.actors`) as a plain array, whatever shape it arrives in. */
@@ -117,9 +125,14 @@ export function asArray(users) {
  * A table that lets the party read each other's sheets gives every player ownership of every
  * character, and a GM owns them all, so ownership cannot say whose row is whose. The assigned
  * character can, when there is one; a player with none assigned plays what they own.
+ *
+ * A practice character is played by whoever it was made for, a GM included, and never becomes
+ * anybody's assigned one (tutorial/practice-ground.js).
  */
 export function playsCharacter(actor, user = game.user) {
 	if (!actor || !user) return false;
+	const learner = practiceOf(actor)?.of;
+	if (learner) return learner === user.id;
 	if (user.character) return user.character.id === actor.id;
 	return !user.isGM && !!actor.testUserPermission?.(user, "OWNER");
 }

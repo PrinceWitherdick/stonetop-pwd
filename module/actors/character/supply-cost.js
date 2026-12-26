@@ -1,6 +1,7 @@
 import { PROVISIONS_SLUG } from "./provisions.js";
 import { asArray } from "../../utils/playbook-actors.js";
 import { clampInt } from "../../utils/clamp-int.js";
+import { sameGround } from "../../tutorial/practice.js";
 
 /**
  * WHAT CAN PAY A USE OF SUPPLIES — and, just as importantly, what cannot, and why.
@@ -241,6 +242,8 @@ export function otherSupplyPayers(patient, actors, purpose, { usesPerSupply } = 
 	};
 	for (const actor of asArray(actors)) {
 		if (actor?.type !== "character" || !actor.id || actor.id === patient?.id) continue;
+		// The campaign's supplies are not spent on a practice character, nor the reverse (tutorial/practice.js).
+		if (!sameGround(actor, patient)) continue;
 		let purses = null;
 		try {
 			const character = actor.typedActor;

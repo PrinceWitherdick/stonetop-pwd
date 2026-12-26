@@ -39,10 +39,11 @@ export function answerTo(message) {
 /**
  * Everyone this character could aim the move at: the other player characters, less whoever has left
  * play (deaths-door-actor.js#isOutOfPlay, a Ghost lost to the Final Consequence included). A Ghost or a
- * Revenant still in play is somebody you can help or get in the way of.
+ * Revenant still in play is somebody you can help or get in the way of. A practice character aims at
+ * the practice ground's only.
  */
 export function aimableCharacters(actor) {
-	return getPlayerCharacters().filter(other => other.id !== actor?.id && !isOutOfPlay(other));
+	return getPlayerCharacters({ beside: actor }).filter(other => other.id !== actor?.id && !isOutOfPlay(other));
 }
 
 const allUsers = () => asArray(game.users);

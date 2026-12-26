@@ -14,6 +14,7 @@ import { ANIMAL_COMPANION_MOVE } from "../actors/character/animal-companion.js";
 // that stamp and read that time can sit hours apart on their own clocks.
 import { deletionTarget, serverNow } from "../utils/foundry-compat.js";
 import { asArray, playsCharacter } from "../utils/playbook-actors.js";
+import { sameGround } from "../tutorial/practice.js";
 import { postMoveToChat, redrawLoggedCard, rolledTotalCard } from "../utils/chat.js";
 import { capitalizeFirst } from "../utils/strings.js";
 import { touchesFlag } from "../utils/touches-flag.js";
@@ -466,9 +467,12 @@ export function isCampWriter(actor) {
  */
 export { playsCharacter };
 
-/** The living characters this user plays and can write, which are the ones they can bring to a camp. */
-export function myCampCharacters() {
-	return characters().filter(a => canCamp(a) && a.isOwner && playsCharacter(a));
+/**
+ * The living characters this user plays and can write, which are the ones they can bring to `host`'s
+ * camp: a practice character to a practice camp only, and the party's to the party's (tutorial/practice.js).
+ */
+export function myCampCharacters(host) {
+	return characters().filter(a => canCamp(a) && a.isOwner && playsCharacter(a) && sameGround(a, host));
 }
 
 /**
