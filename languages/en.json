@@ -5614,8 +5614,45 @@
       }
     },
     "tutorial": {
+      "title": "Tutorial",
+      "actions": {
+        "open": "Open the Tutorial",
+        "setOut": "Set Out the Practice Ground",
+        "askGround": "Ask the GM to set it out",
+        "fetchKit": "Get my practice character",
+        "startFight": "Start the Practice Fight",
+        "askFight": "Ask the GM to start it"
+      },
+      "asks": {
+        "setOut": "{name} would like to play the Tutorial, which needs the practice ground set out.",
+        "startFight": "{name} would like to play the Tutorial's fight lesson, which needs a fight on the Practice Field."
+      },
       "ground": {
-        "noRequisition": "A practice character can't Requisition: the assets belong to your real steading."
+        "name": "Tutorial Practice",
+        "field": "The Practice Field",
+        "building": "Setting out the practice ground...",
+        "setOut": "The practice ground is set out. Everyone has a practice character and a Sparring Partner on the Practice Field, and nothing done there touches your game.",
+        "failed": "The practice ground couldn't be changed. The console (F12) says why.",
+        "needsGm": "A GM has to be connected for that.",
+        "needsFightTab": "The fight lessons are played on the Fight tab, which is switched off in this world's settings.",
+        "noRequisition": "A practice character can't Requisition: the assets belong to your real steading.",
+        "putAway": "The practice ground is put away.",
+        "putAwayButton": "Put Away the Practice Ground",
+        "putAwayHint": "Deletes the Practice Field, every practice character and Sparring Partner, and the chat cards played there. Everyone keeps their place in the lessons.",
+        "putAwayTitle": "Put the practice ground away?",
+        "putAwayConfirm": "The Practice Field, every practice character and Sparring Partner, and the chat cards played there are deleted. Everyone keeps their place in the lessons, and nothing in your game changes.",
+        "putAwayYes": "Put it away",
+        "putAwayNo": "Keep it out"
+      },
+      "hero": {
+        "name": "{name}'s Practice Heavy"
+      },
+      "foe": {
+        "name": "{name}'s Sparring Partner",
+        "instinct": "To give you something to hit",
+        "concept": "A villager with a padded stave and a great deal of patience.",
+        "move": "Rap them with the stave",
+        "moveText": "Deal your damage to whoever left themselves open."
       }
     }
   }

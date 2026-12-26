@@ -198,6 +198,7 @@ import { FOLLOWER_NPC_HP_QUERY, handleFollowerNpcHpQuery } from "./module/actors
 import { RECRUITED_NPC_STATS_QUERY, handleRecruitedNpcStatsQuery } from "./module/actors/character/recruited-npc-stats.js";
 import { registerFollowerFateQueries } from "./module/actors/character/follower-fate-pick.js";
 import { wireCampCard } from "./module/camp/camp-flow.js";
+import { PRACTICE_QUERY, onPracticeQuery, registerPracticeGround } from "./module/tutorial/practice-ground.js";
 import { registerSharedRouteHooks, wireSharedRouteCard } from "./module/dialogs/SharedRouteWindow.js";
 import { registerCampWindowRestore } from "./module/camp/CampWindow.js";
 import { registerTimelineWindowRestore } from "./module/dialogs/TimelineWindow.js";
@@ -299,6 +300,8 @@ Hooks.once("init", () => {
 	if (CONFIG.queries) CONFIG.queries[INSPIRATION_QUERY] = (data, context) => handleInspirationQuery(data, context, INSPIRATION_DEPS);
 	// And Bolster's +1 from Preparation on a damage card the holder's player cannot write (preparation-damage.js).
 	if (CONFIG.queries) CONFIG.queries[PREPARATION_DAMAGE_QUERY] = (data, context) => handlePreparationDamageQuery(data, context, INSPIRATION_DEPS);
+	// And the Tutorial: a player's practice character and foe are made, and their foe mended, by the GM's client (tutorial/practice-ground.js).
+	if (CONFIG.queries) CONFIG.queries[PRACTICE_QUERY] = (data, context) => onPracticeQuery(data, context);
 	// And Bath of Healing Light, on a patient the Lightbearer's player does not own (invocation-apply.js).
 	if (CONFIG.queries) CONFIG.queries[BATH_QUERY] = (data, context) => handleBathQuery(data, context);
 	// And "you or an ally gain advantage" (Countermeasures, Sage Advice, Everything Burns, Work With What
@@ -1030,6 +1033,10 @@ Hooks.on("updateActor", onUpdateCondemned);
 // their thread by the client that made the change; a new character's page minted, a renamed one's
 // page renamed. See module/timeline/timeline-watch.js.
 registerTimelineWatch();
+// -- THE TUTORIAL ------------------------------------------------
+// Its practice ground's cards are marked as they are posted and its own cards get their buttons
+// (module/tutorial/practice-ground.js).
+registerPracticeGround();
 // And the aggregate timeline window, if it was open when this client reloaded (utils/window-restore.js).
 registerTimelineWindowRestore();
 // And a Create a Site walkthrough, on the step it was left on with its answers (sites/create-site-restore.js).

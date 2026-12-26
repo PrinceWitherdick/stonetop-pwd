@@ -2174,7 +2174,7 @@ async function rollAndPostDamage(actor, { move, weapon, targets, damage, ignores
 		// ended or moved on, and a group's blow must not turn into a lone one then (fight/group-hits.js).
 		// Nobody strikes a hazard's blow, so it says nothing either way.
 		const attackerGroup = selfHarm || !actor || !applyable.length ? null : attackerIsGroup(actor, resolveSync(applyable[0].uuid)?.parent ?? globalThis.canvas?.scene ?? null);
-		await postDamageResultsCard(actor, { move, weapon, ownPiercing, results, damage, selfHarm, ownPrice, notices, foeUuid, groupBlow, followerBlow, attackerGroup, counterOf, memberKey, speaker, armorIgnoredOnTheFly: manifestTouch, material, concealed, audience });
+		await postDamageResultsCard(actor, { move, moveKey: fx?.moveKey ?? "", weapon, ownPiercing, results, damage, selfHarm, ownPrice, notices, foeUuid, groupBlow, followerBlow, attackerGroup, counterOf, memberKey, speaker, armorIgnoredOnTheFly: manifestTouch, material, concealed, audience });
 		// The blow on the map, as its card lands. `fx` is the caller saying this was a weapon's blow at
 		// all: a move's own number (rollOptionDamage, rollMoveDamageAt) passes none and draws nothing.
 		// Never awaited, and it cannot throw: everything before it is already spent.
@@ -2803,7 +2803,7 @@ function appendRowBox(message, actions, { row, standIn, target, several, gate, d
 	});
 }
 
-function postDamageResultsCard(actor, { move, weapon, ownPiercing, results, damage, selfHarm = false, ownPrice = false, notices = "", foeUuid = "", groupBlow = false, followerBlow = false, attackerGroup = null, counterOf = "", memberKey = "", speaker = null, armorIgnoredOnTheFly = false, material = null, concealed = false, audience = null }) {
+function postDamageResultsCard(actor, { move, moveKey = "", weapon, ownPiercing, results, damage, selfHarm = false, ownPrice = false, notices = "", foeUuid = "", groupBlow = false, followerBlow = false, attackerGroup = null, counterOf = "", memberKey = "", speaker = null, armorIgnoredOnTheFly = false, material = null, concealed = false, audience = null }) {
 	// Several targets is the book's own rule now that the roller is asked who a blow hits
 	// (fight/fight-targets.js), so the note says when it applies rather than calling it an abstraction.
 	const multiWarn = results.length > 1 && !weapon?.area
@@ -2887,6 +2887,8 @@ function postDamageResultsCard(actor, { move, weapon, ownPiercing, results, dama
 		flags: { [SCOPE]: { damage: {
 			// No attacker for a hazard: nobody to strike back at, credit a kill to, or remember for Payback.
 			move, attackerUuid: actor?.uuid ?? "",
+			// The attack move's key, as the roll card carries it (attackFlagEnvelope): `move` is the name as printed.
+			...(moveKey ? { moveKey } : {}),
 			// A manifest Ghost's touch "can harm the living (ignores armor)" (manifest.js): written as the GM's on-the-fly
 			// tick is (setArmorIgnoredOnTheFly), so the card opens with that box ticked and it can still come back off.
 			weapon: weapon ? { name: weapon.name, piercing: ownPiercing, ignoresArmor: weapon.ignoresArmor || armorIgnoredOnTheFly } : null,
@@ -3820,6 +3822,21 @@ function applyInTurn(message, damage) {
 	return inCardTurn(message, () => applyOwedDamage(message, damage));
 }
 
+/**
+ * Apply a card's owed damage with no press at all, in the card's turn like any press. For a blow
+ * nobody at the table is there to apply: one on the Tutorial's practice foe, which is the GM's to
+ * press and whose learner may be playing alone (tutorial/practice-ground.js). The primary GM's
+ * client only, as only its own press counts (`applyGate`).
+ *
+ * @param {ChatMessage} message  a damage card
+ * @returns {Promise<boolean>}  whether any row was applied
+ */
+export function applyDamageCard(message) {
+	const damage = message?.getFlag?.(SCOPE, "damage");
+	if (!isActingPrimaryGM() || !damage?.results?.length) return Promise.resolve(false);
+	return applyInTurn(message, damage);
+}
+
 /** A player's press on a card the GM authored: the GM's client applies it. Whether any row landed. */
 async function askGMToApply(message) {
 	const gm = game.users?.activeGM;
@@ -4103,6 +4120,8 @@ async function applyOwedRows(message, damage, record) {
 	await ChatMessage.create(whisperedAs({
 		content: stonetopChatCard(`${current.move}: damage applied`, `<div class="card-content"><ul class="stonetop-homestead-chat-list">${lines.join("")}</ul></div>`, "stonetop-attack-applied-card"),
 		speaker: { alias: "Stonetop" },
+		// Nobody speaks this card, so it says who it is about: the practice ground's go when it does (tutorial/practice-ground.js).
+		flags: { [SCOPE]: { about: nextApplied.slice(before).map(row => row.uuid) } },
 	}, message));
 	// After the latch and the card: the HP is written and said, so this is only the map catching up.
 	playHitReactions(reactions, { whispered: (message.whisper?.length ?? 0) > 0 });
@@ -4854,6 +4873,8 @@ async function sayFoeDown(fallen) {
 		content: stonetopChatCard(format("stonetop.fight.attackNotes.foeDownTitle", { names }),
 			`<div class="card-content"><p>${escHtml(format("stonetop.fight.attackNotes.foeDown", { names }))}</p></div>`, "stonetop-suffer-waiting-card"),
 		speaker: { alias: "Stonetop" },
+		// As on the "damage applied" card (applyOwedRows).
+		flags: { [SCOPE]: { about: fallen.map(t => t?.document?.uuid ?? t?.uuid).filter(Boolean) } },
 	});
 	return null;
 }

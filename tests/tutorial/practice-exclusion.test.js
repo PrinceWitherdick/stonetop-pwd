@@ -103,7 +103,8 @@ const REVIEWED = {
 	"module/dialogs/catalog/MonsterSource.js": 1,
 	"module/journal/StonetopBestiaryPageSheet.js": 1,
 	"module/things-below/corrupt-being-dialog.js": 1,
-	// The two listers that say which ground (campaignActors, actorsBeside).
+	// The practice ground itself, and the two listers that say which ground (campaignActors, actorsBeside).
+	"module/tutorial/practice-ground.js": 1,
 	"module/tutorial/practice.js": 2,
 };
 
