@@ -5,6 +5,7 @@ import { buildCustomMoveData } from "../../../utils/custom-move-data.js";
 import { createWorldItem } from "../../../utils/world-item.js";
 import { applyGuideRail, guideRailStep } from "../../../utils/guide-rail.js";
 import { partyInPlay } from "../../../utils/characters-in-play.js";
+import { SENT_MOVE_FIELDS } from "../../../sent-moves/sent-move-rules.js";
 import { CUSTOM_MOVE_RESTORE_KIND, authoringRestoreKey, fieldsFromView, trackFormFields } from "../../../dialogs/authoring-restore.js";
 
 /**
@@ -48,6 +49,9 @@ export function worldMoveSaver() {
  * worldMoveSaver's, GM-only so the players cannot read ahead; an unkept one goes out as plain data.
  */
 export function sentMoveSaver() {
+	// The Item a new move was kept as. A card that would not post leaves the window open, and Send
+	// pressed again has to write to this one rather than keep a second copy.
+	let made = null;
 	return {
 		restoreAs: { saver: "sentMove" },
 		/**
@@ -64,25 +68,19 @@ export function sentMoveSaver() {
 			// Only what this window shows is written: a saved move's resource track and bonuses stay.
 			const shown = {
 				name: built.name,
-				system: {
-					description: built.system.description,
-					rollType: built.system.rollType,
-					moveResults: built.system.moveResults,
-					noXpOnMiss: built.system.noXpOnMiss,
-				},
+				system: Object.fromEntries(SENT_MOVE_FIELDS.map(key => [key, built.system[key]])),
 			};
-			let source = shown;
-			if (item && keep) {
-				await item.update(shown);
-				source = item;
-			} else if (!item && keep) {
-				source = await Item.create({
+			const kept = item ?? made;
+			if (keep && kept) await kept.update(shown);
+			else if (keep) {
+				made = await Item.create({
 					...built, type: "move",
 					ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-				}) ?? shown;
+				}) ?? null;
 			}
+			// Kept or not, the card reads only what this window shows (sentMoveSnapshot).
 			const { sendMoveToChat } = await import("../../../sent-moves/sent-move-flow.js");
-			return sendMoveToChat(source, { recipients });
+			return sendMoveToChat(shown, { recipients });
 		},
 	};
 }
@@ -276,6 +274,32 @@ export class CustomMoveDialog extends StonetopDialog {
 			.map(a => ({ id: a.id, name: a.name, field: `${FOR_FIELD}${a.id}` }));
 	}
 
+	/**
+	 * Who the form's ticks name: `{ recipients, gone }`, `gone` the names of those ticked who are no longer
+	 * among the rows (dead, retired or deleted since the window opened). Read off the ticks themselves:
+	 * a tick dropped for want of a row could leave none, which sends the move to everyone.
+	 */
+	_tickedRecipients(root) {
+		const rows = new Map(this._recipientRows().map(row => [row.field, row]));
+		const recipients = [];
+		const gone = [];
+		for (const box of root.querySelectorAll(`input[name^="${FOR_FIELD}"]`)) {
+			if (!box.checked) continue;
+			const row = rows.get(box.name);
+			if (row) recipients.push(row);
+			else gone.push(box.closest("label")?.textContent.trim() ?? "");
+		}
+		return { recipients, gone };
+	}
+
+	/** Save refused: say why, show the panel the answer is on, and offer the latched button again. */
+	_refuseSave(root, message, panel) {
+		ui.notifications.warn(message);
+		this._selectTab(root, panel);
+		const save = root.querySelector(".stonetop-custom-move-save");
+		if (save) save.disabled = false;
+	}
+
 	activateListeners(html) {
 		super.activateListeners(html);
 		const root = html[0];
@@ -339,15 +363,16 @@ export class CustomMoveDialog extends StonetopDialog {
 		const val = (sel) => StonetopDialog.readValue(root, sel);
 		const name = val("[name=name]").trim();
 		if (!name) {
-			ui.notifications.warn(game.i18n.localize("stonetop.character.moves.custom.nameRequired"));
-			// The name field lives on the first rail panel, which may not be the one showing
-			// when Save is pressed — swing back to it so the focus call lands on a visible
-			// field instead of silently doing nothing inside a hidden panel.
-			this._selectTab(root, this._sections[0].key);
+			// The name field lives on the first rail panel, which may not be the one showing when
+			// Save is pressed: swung back to, so the focus call lands on a visible field instead of
+			// silently doing nothing inside a hidden panel.
+			this._refuseSave(root, game.i18n.localize("stonetop.character.moves.custom.nameRequired"), this._sections[0].key);
 			root.querySelector("[name=name]")?.focus();
-			// Nothing was saved, so the latched Save button is offered again.
-			const save = root.querySelector(".stonetop-custom-move-save");
-			if (save) save.disabled = false;
+			return;
+		}
+		const { recipients, gone } = this._send ? this._tickedRecipients(root) : { recipients: [], gone: [] };
+		if (gone.length) {
+			this._refuseSave(root, game.i18n.format("stonetop.sentMove.goneRecipients", { names: gone.join(", ") }), "send");
 			return;
 		}
 		const input = {
@@ -373,7 +398,7 @@ export class CustomMoveDialog extends StonetopDialog {
 		if (this._send) {
 			await this._saver.send(this._item, input, {
 				keep: !!root.querySelector("[name=keep]")?.checked,
-				recipients: this._recipientRows().filter(row => root.querySelector(`[name="${row.field}"]`)?.checked),
+				recipients,
 			});
 		} else if (this._item) await this._saver.update(this._item, input);
 		else await this._saver.create(input);

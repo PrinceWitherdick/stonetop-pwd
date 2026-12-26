@@ -7,7 +7,7 @@
 // there, so nothing rolls and nothing says why), and the stamp dropped on the way to the card (the
 // sent card then never learns who rolled).
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createStonetopCharacterSheetClass } from "../../../module/actors/character/StonetopCharacterSheet.js";
 import { FakeActorBuilder } from "../../fakes/FakeActorBuilder.js";
 import { TestCharacterBuilder } from "../../fakes/TestCharacterBuilder.js";
@@ -108,11 +108,60 @@ describe("the sheet's roll for it", () => {
 	it("hands a move that asks its stat to the stat chooser, the move and stamp with it", async () => {
 		const item = borrowed("ask");
 		const s = sheet();
-		const choose = vi.spyOn(s, "_promptStatChoice").mockImplementation(() => {});
+		const choose = vi.spyOn(s, "_promptStatChoice").mockResolvedValue(true);
 		expect(await s.rollBorrowedMove(item, { shiftKey: true, messageFlags: STAMP })).toBe(true);
 		expect(choose).toHaveBeenCalledTimes(1);
 		expect(choose.mock.calls[0][0]).toBe(item);
 		expect(choose.mock.calls[0][3]).toEqual({ shiftKey: true, carried: { borrowed: item, messageFlags: STAMP } });
 		expect(promptRoll).not.toHaveBeenCalled();
+	});
+
+	// It used to answer as soon as the chooser was up, which let go of the sent card's latch
+	// (sent-move-flow.js#makeSentMove): a double click opened two choosers, and both could roll.
+	describe("asking its stat", () => {
+		let opened;
+		beforeEach(() => {
+			opened = [];
+			vi.stubGlobal("Dialog", class { constructor(data) { this.data = data; opened.push(this); } render() {} });
+			vi.stubGlobal("Handlebars", { helpers: { statLabel: k => k.toUpperCase() } });
+		});
+		afterEach(() => { vi.unstubAllGlobals(); });
+
+		/** The roll under way, and whether it has settled yet. */
+		const start = s => {
+			const state = { settled: false };
+			state.result = s.rollBorrowedMove(borrowed("ask"), { messageFlags: STAMP }).then(r => { state.settled = true; return r; });
+			return state;
+		};
+		const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+		it("is not done until the roll is, though the chooser has closed behind it", async () => {
+			let land;
+			const s = sheet({ onRoll: () => new Promise(resolve => { land = resolve; }) });
+			const state = start(s);
+			await tick();
+			expect(state.settled).toBe(false);
+			// As core's Dialog does: the button's callback, then the window's own close.
+			opened[0].data.buttons.wis.callback();
+			opened[0].data.close();
+			await tick();
+			expect(state.settled).toBe(false);
+			land(true);
+			expect(await state.result).toBe(true);
+			expect(s._stonetopCharacter.onRoll.mock.calls[0][1]).toMatchObject({ statOverride: "wis", messageFlags: STAMP });
+		});
+
+		it("is done, with nothing rolled, when the chooser is closed or the prompt after it is", async () => {
+			const s = sheet();
+			const closed = start(s);
+			opened[0].data.close();
+			expect(await closed.result).toBe(false);
+			promptRoll.mockResolvedValueOnce(null);
+			const backedOut = start(s);
+			opened[1].data.buttons.str.callback();
+			opened[1].data.close();
+			expect(await backedOut.result).toBe(false);
+			expect(s._stonetopCharacter.onRoll).not.toHaveBeenCalled();
+		});
 	});
 });

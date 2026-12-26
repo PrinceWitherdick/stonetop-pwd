@@ -46,7 +46,7 @@ describe("sending from the editor", () => {
 		expect(created).toMatchObject({ name: "Cross the Ford", type: "move", ownership: { default: 0 } });
 		expect(created.system.rollType).toBe("con");
 		expect(created.flags[SYSTEM_ID].custom).toBe(true);
-		expect(flow.sendMoveToChat).toHaveBeenCalledWith(expect.objectContaining({ uuid: "Item.new" }), { recipients: [bram] });
+		expect(flow.sendMoveToChat).toHaveBeenCalledWith(expect.objectContaining({ name: "Cross the Ford", system: expect.objectContaining({ rollType: "con" }) }), { recipients: [bram] });
 	});
 
 	it("sends an unkept one as plain data, and leaves no Item behind", async () => {
@@ -66,7 +66,20 @@ describe("sending from the editor", () => {
 		const written = item.update.mock.calls[0][0];
 		expect(Object.keys(written)).toEqual(["name", "system"]);
 		expect(Object.keys(written.system).sort()).toEqual(["description", "moveResults", "noXpOnMiss", "rollType"]);
-		expect(flow.sendMoveToChat).toHaveBeenCalledWith(item, { recipients: [] });
+		expect(flow.sendMoveToChat).toHaveBeenCalledWith(written, { recipients: [] });
+	});
+
+	// The window stays open on a failed send, and Send again used to keep a second copy.
+	it("keeps a new move once, however many times it takes to post", async () => {
+		const made = { uuid: "Item.new", update: vi.fn(async () => {}) };
+		Item.create.mockResolvedValue(made);
+		const saver = sentMoveSaver();
+		flow.sendMoveToChat.mockRejectedValueOnce(new Error("connection lost"));
+		await expect(saver.send(null, INPUT, { keep: true })).rejects.toThrow("connection lost");
+		await saver.send(null, { ...INPUT, name: "Ford the River" }, { keep: true });
+		expect(Item.create).toHaveBeenCalledTimes(1);
+		expect(made.update.mock.calls[0][0].name).toBe("Ford the River");
+		expect(flow.sendMoveToChat).toHaveBeenCalledTimes(2);
 	});
 
 	it("sends a kept move changed for this once, and leaves the move as it was", async () => {
@@ -170,6 +183,32 @@ describe("the window's Send button", () => {
 		expect(input).toMatchObject({ name: "Cross the Ford", rollType: "con" });
 		expect(how).toEqual({ keep: false, recipients: [{ id: "wren", name: "Wren", field: "forActor-wren" }] });
 		expect(dialog.close).toHaveBeenCalled();
+	});
+
+	// Dropped for want of a row, the one tick left nobody, and nobody means everyone.
+	it("sends nothing while somebody ticked is no longer in play, and says who", async () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => {}) };
+		dialog.close = vi.fn();
+		const warn = vi.fn();
+		vi.stubGlobal("ui", { notifications: { warn } });
+		const form = render(dialog);
+		form.querySelector("[name=name]").value = "Cross the Ford";
+		form.querySelector("[name=forActor-wren]").checked = true;
+		form.querySelector(".stonetop-custom-move-save").disabled = true;
+		partyCharacters.mockReturnValue([bram, { ...wren, dead: true }]);
+		await dialog._save(form);
+		expect(dialog._saver.send).not.toHaveBeenCalled();
+		expect(dialog.close).not.toHaveBeenCalled();
+		expect(warn.mock.calls[0][0]).toBe("No longer in the party: Wren. Untick them, then send the move.");
+		expect(form.querySelector(".stonetop-custom-move-save").disabled).toBe(false);
+		expect(dialog._activeTab).toBe("send");
+
+		form.querySelector("[name=forActor-wren]").checked = false;
+		form.querySelector("[name=forActor-bram]").checked = true;
+		await dialog._save(form);
+		expect(dialog._saver.send.mock.calls[0][2].recipients.map(r => r.id)).toEqual(["bram"]);
+		vi.unstubAllGlobals();
 	});
 
 	it("sends nothing without a name, and gives the button back", async () => {

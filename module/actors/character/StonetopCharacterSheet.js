@@ -7754,17 +7754,15 @@ export function createStonetopCharacterSheetClass(Base) {
 		// Roll a move this character does not hold: one the GM sent to chat (sent-moves/sent-move-flow.js),
 		// handed over as an unsaved Item whose parent is this actor. The standard prompt and engine, as a
 		// love letter's roll, and never _resolveMoveRollPrompts, whose name-keyed branches belong to the
-		// book's moves. `messageFlags` stamps the roll's card. False when nothing was rolled here; a move
-		// that asks its stat answers true once the chooser is up, which rolls from there.
+		// book's moves. `messageFlags` stamps the roll's card. False when nothing was rolled. Settles only
+		// once the roll is made or backed out of, the stat chooser included: the caller holds off a second
+		// press until then.
 		async rollBorrowedMove(item, { shiftKey = false, messageFlags = null } = {}) {
 			if (!item || !this.isEditable) return false;
 			const rollable = this._makeSyntheticRollable(item);
 			if (!rollable) return false;
 			const carried = { borrowed: item, messageFlags };
-			if (normalizeRollType(item.system?.rollType) === "ask") {
-				this._promptStatChoice(item, rollable, undefined, { shiftKey, carried });
-				return true;
-			}
+			if (normalizeRollType(item.system?.rollType) === "ask") return this._promptStatChoice(item, rollable, undefined, { shiftKey, carried });
 			return this._promptThenRoll(item, rollable, { shiftKey, carried });
 		}
 
@@ -8066,28 +8064,36 @@ export function createStonetopCharacterSheetClass(Base) {
 		// the card a line (Penitent's "the GM asks who you wronged back then"), passed as a condition note.
 		//
 		// `carried` rides to onRoll as it is: a move this character does not hold, and its card's stamp (rollBorrowedMove).
+		//
+		// Resolves once the chooser is done with: true when it rolled, false when it, the roll prompt or the
+		// roll was backed out of.
 		_promptStatChoice(item, rollable, statKeys = _STAT_KEYS, { shiftKey = false, grants = [], rows = [], carried = null } = {}) {
 			const stats = this.actor.system?.stats ?? {};
+			let settle;
+			const settled = new Promise(resolve => { settle = resolve; });
 			const buttons = {};
 			for (const key of statKeys) {
 				const value = stats[key]?.value ?? 0;
 				const label = Handlebars.helpers.statLabel(key);
 				const notes = altStatNotes(rows, key);
 				const noted = notes.length ? { conditionNotes: notes } : {};
+				// Offer the roll prompt once the stat is chosen, mirroring the inline roll
+				// path; Shift on the original click skips it, a cancel aborts the roll.
+				const roll = async () => {
+					if (!item) {
+						const prompted = await this._promptRollOptions({ shiftKey, rollable, title: `Roll +${key.toUpperCase()}` });
+						if (!prompted) return false;
+						await this._stonetopCharacter.onDirectStatRoll(key, { ...prompted, ...noted });
+						return true;
+					}
+					const prompted = await this._promptRollOptions({ shiftKey, title: item.name, moveItem: item });
+					if (!prompted) return false;
+					const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted, ...carried });
+					return !!handled && handled !== "cancel";
+				};
 				buttons[key] = {
-					// Offer the roll prompt once the stat is chosen, mirroring the inline roll
-					// path; Shift on the original click skips it, a cancel aborts the roll.
-					callback: async () => {
-						if (!item) {
-							const prompted = await this._promptRollOptions({ shiftKey, rollable, title: `Roll +${key.toUpperCase()}` });
-							if (!prompted) return;
-							await this._stonetopCharacter.onDirectStatRoll(key, { ...prompted, ...noted });
-							return;
-						}
-						const prompted = await this._promptRollOptions({ shiftKey, title: item.name, moveItem: item });
-						if (!prompted) return;
-						await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted, ...carried });
-					},
+					// Settled with the roll as it starts, so the window closing behind it changes nothing.
+					callback: () => { settle(roll()); return settled; },
 					label: `${label} (${sign(value)})`,
 				};
 			}
@@ -8123,7 +8129,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				content: `<p>Which stat are you rolling with?</p>${approachHtml}${whyHtml}`,
 				buttons,
 				render: bringDialogToFront,
+				close: () => settle(false),
 			}, { width: 480, classes: ["dialog", "stonetop", "stonetop-stat-picker-dialog"] }).render(true);
+			return settled;
 		}
 
 		/**

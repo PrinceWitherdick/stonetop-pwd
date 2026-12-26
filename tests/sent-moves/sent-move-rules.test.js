@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { bookMoveName } from "../../module/actors/character/owns-move.js";
 import {
-	SENT_MOVE_BUTTON_CLASS, SENT_MOVE_SLOT_CLASS,
+	SENT_MOVE_BUTTON_CLASS, SENT_MOVE_FIELDS, SENT_MOVE_SLOT_CLASS,
 	allHaveMade, findSentMoveRolls, sentMoveAct, sentMoveButtonLabel, sentMoveCardHtml, sentMoveItemData,
 	sentMoveRollChip, sentMoveRollers, sentMoveSlotHtml, sentMoveSnapshot,
 } from "../../module/sent-moves/sent-move-rules.js";
@@ -37,6 +37,8 @@ describe("what a card keeps of a move", () => {
 			system: { description: ford.system.description, rollType: "con", moveResults: results, noXpOnMiss: false },
 			for: [],
 		});
+		// The send window writes the same parts back to a kept move: one missing here is lost off the card.
+		expect(Object.keys(snap.system).sort()).toEqual([...SENT_MOVE_FIELDS].sort());
 		// A copy, so editing the move later does not change a card already sent.
 		expect(snap.system.moveResults).not.toBe(results);
 		expect(snap.system.moveResults.success).not.toBe(results.success);

@@ -28,8 +28,11 @@ export const SENT_MOVE_ROLL_FLAG = "sentMoveRoll";
 export const SENT_MOVE_SLOT_CLASS = "stonetop-sent-move";
 export const SENT_MOVE_BUTTON_CLASS = "stonetop-sent-move-make";
 
+/** The parts of a move the send window shows, writes back to a kept move, and puts on the card. */
+export const SENT_MOVE_FIELDS = ["description", "rollType", "moveResults", "noXpOnMiss"];
+
 /**
- * What a card keeps of a move. `source` is plain item data (`item.toObject()`), `recipients` the
+ * What a card keeps of a move: SENT_MOVE_FIELDS, each made safe to store. `source` is plain item data (`item.toObject()`), `recipients` the
  * characters it is for (none: everyone), names beside ids so the card outlives a renamed or deleted actor.
  */
 export function sentMoveSnapshot(source, { recipients = [] } = {}) {
