@@ -9967,12 +9967,13 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    under the pane bar, as one column. */
 .stonetop-love-letter-lists { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
 /* The drafts, one outline button each, stacked. */
-/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down). */
+/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down),
+   and fold tiles start from it. */
 .stonetop-love-letter-drafts-list,
 .stonetop-love-letter-archive-list,
-.stonetop-gm-custom-moves-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stonetop-fold-tiles { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stonetop-love-letter-drafts-list > li,
-.stonetop-gm-custom-moves-list > li { margin: 0; }
+.stonetop-fold-tiles > li { margin: 0; }
 .stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
 /* The same window's All letters fold (GM): every sent letter by character, each a row like a
    draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
@@ -9986,23 +9987,24 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    rather than stretched across the pane, with its rule, its drop shadow, the maroon edge down its
    left, and its row become the card's header over a rule. The paper's tokens are declared with the
    sheet card's and the reader window's, in every palette. Which letters are open is the host's to
-   keep (love-letter-lists.js#wireLetterFolds). */
-.stonetop-love-letter-entry,
-.stonetop-gm-custom-move {
+   keep (utils/open-folds.js).
+
+   The shut row is the FOLD TILE, shared with the Custom moves view: .stonetop-fold-tile on the
+   <details>, .stonetop-fold-tile-summary on its <summary>, in a .stonetop-fold-tiles list. Each view
+   draws its own open card. */
+.stonetop-fold-tile {
 	border: 1px solid rgb(var(--st-ink-rgb) / 0.25);
 	border-radius: var(--st-radius-sm);
 }
-.stonetop-love-letter-entry-summary,
-.stonetop-gm-custom-move-summary {
-	padding: 6px 14px 6px 10px;
+.stonetop-fold-tile-summary {
+	padding: 6px 10px;
 	border-radius: var(--st-radius-sm);
 	line-height: 1.4;
 	transition: background-color var(--st-duration);
 }
-.stonetop-love-letter-entry:not([open]) > .stonetop-love-letter-entry-summary:hover,
-.stonetop-gm-custom-move:not([open]) > .stonetop-gm-custom-move-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
-.stonetop-love-letter-entry-summary:focus-visible,
-.stonetop-gm-custom-move-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+.stonetop-fold-tile:not([open]) > .stonetop-fold-tile-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
+.stonetop-fold-tile-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+.stonetop-love-letter-entry-summary { padding-right: 14px; }
 
 /* The card. Its numbers are the sheet card's, so the two read as the same sheet of paper; the 400px
    cap is .stonetop-move-group .stonetop-item's. No top margin, so it lines up with a shut tile beside
@@ -10066,15 +10068,13 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    toolkit's 770px pane. 18rem fits two from about 600px, grows to the cap, and grows with the
    reader's font size, so large text wraps sooner. Tops aligned, so a shut tile beside an open card
    stays a tile. */
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list,
-.stonetop-gm-custom-moves-list {
+.stonetop-fold-tiles {
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: flex-start;
 	column-gap: 16px;
 }
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list > li,
-.stonetop-gm-custom-moves-list > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
+.stonetop-fold-tiles > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
 
 /* WAITING and ANSWERED, told apart at a glance (loveLetterLists#sections). A letter still open keeps
    full ink and its envelope, and its badge is read in the body ink rather than the muted one; an
@@ -10086,12 +10086,10 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-love-letter-answered-mark { color: var(--st-tier-success-text); }
 
 /* The GM Toolkit's Custom moves view (gm-toolkit-tab-custom-moves.hbs): the kept moves, each a
-   native <details> on the letters' fold skin (.stonetop-fold-*). Laid out as the sent letters
-   are, a wrapping row of card-width items, so a shut move is a short tile and an open one a card: the
-   row and the shut tile are declared with the letters', above. The page's own paper, not the letter's:
-   a move is not a letter. */
+   native <details> drawn as a fold tile (.stonetop-fold-tile, with the letters, above), so a shut move
+   is a short tile and an open one a card. The page's own paper, not the letter's: a move is not a
+   letter. */
 .stonetop-gm-custom-moves-list { margin: 4px 0 0; }
-.stonetop-gm-custom-move-summary { padding: 6px 10px; }
 .stonetop-gm-custom-move-name { flex: 1 1 auto; min-width: 0; }
 .stonetop-gm-custom-move-summary .stonetop-move-roll-chip { flex: none; }
 .stonetop-gm-custom-move[open] {

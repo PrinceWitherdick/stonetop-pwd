@@ -5,7 +5,7 @@
 // THE ONE LIST OF LETTERS (templates/dialogs/partials/love-letter-lists.hbs, built by
 // loveLetterLists): the writing window is the letter alone, and this is where what was written is
 // found again. A draft opens in the writing window, and a sent letter unfolds in place to be read, with its sign-off, its outcome, and a button onto the character's sheet at
-// the letter. Which letters are unfolded is the sheet's to remember (wireLetterFolds), because it
+// the letter. Which letters are unfolded is the sheet's to remember (wireOpenFolds), because it
 // repaints for every letter written anywhere. The letters themselves stay where they are kept, as
 // move items on the recipients' sheets; this view writes nothing.
 //
@@ -13,7 +13,7 @@
 // a sheet is only re-rendered for writes to its own document. `watchLoveLetters` is that missing
 // signal, hooked while the sheet is open, the shape the prep-page sync and the season sync take.
 import { isLoveLetter, openLoveLetterOnSheet } from "../character/love-letters.js";
-import { loveLetterLists, wireLetterFolds } from "../character/love-letter-lists.js";
+import { loveLetterLists } from "../character/love-letter-lists.js";
 import { LoveLetterDialog } from "../../dialogs/LoveLetterDialog.js";
 import { watchHooks } from "../../utils/watch-hooks.js";
 
@@ -27,9 +27,6 @@ export const LETTERS_ADD_SELECTOR = ".stonetop-gm-letter-add-btn";
 export function gmLoveLettersContext(actors, { open = null } = {}) {
 	return loveLetterLists(actors, { open });
 }
-
-/** Remember which letters the GM unfolds to read, across the sheet's repaints. */
-export { wireLetterFolds };
 
 /**
  * The view's buttons, delegated on the sheet's root and re-bound with it every render. Each is

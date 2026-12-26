@@ -1,6 +1,5 @@
 import { loveLetterDrafts } from "./love-letters.js";
 import { allLoveLetters } from "./love-letter-outcome.js";
-import { wireOpenFolds } from "../../utils/open-folds.js";
 
 /**
  * What templates/dialogs/partials/love-letter-lists.hbs draws: the GM's drafts, newest first, then
@@ -12,7 +11,7 @@ import { wireOpenFolds } from "../../utils/open-folds.js";
  *
  * Each sent letter carries what it takes to read it in place, opened like a fold: its text, its
  * sign-off, and what came of it (loveLetterOutcomeView, null while it waits). `open` is the host's
- * Set of letter ids the GM has unfolded (wireLetterFolds), so a redraw draws them as they were left.
+ * Set of letter ids the GM has unfolded (utils/open-folds.js), so a redraw draws them as they were left.
  *
  * `live` counts what still wants the GM: drafts not sent yet, and sent letters still waiting. The
  * toolkit's switcher pill reads it, as the other Prep views count only what is still to run.
@@ -63,12 +62,4 @@ export function loveLetterLists(actors = globalThis.game?.actors ?? [], { open =
 		drafts, sections, waiting, answered, waitingCount, answeredCount, allLettersCount,
 		total: drafts.length + allLettersCount, live: drafts.length + waitingCount,
 	};
-}
-
-/** A sent letter's fold in the lists (templates/dialogs/partials/love-letter-lists.hbs). */
-export const LETTER_FOLD_SELECTOR = ".stonetop-love-letter-entry";
-
-/** Remember which letters the GM has unfolded: the toolkit repaints whenever a letter changes anywhere. */
-export function wireLetterFolds(root, open) {
-	wireOpenFolds(root, open, { selector: LETTER_FOLD_SELECTOR, key: "letter" });
 }

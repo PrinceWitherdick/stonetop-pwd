@@ -407,6 +407,11 @@ its neighbours to match, leaving them half empty (`tests/styles/vitals-armor-cap
 - **"Add a row"** is a full-width dashed button: `.steading-list-add` (or one of its siblings) —
   `1px dashed var(--color-border-light)`, `--st-radius`, transparent, `--st-fs-xs`, a `fa-plus`
   then the label, hover `var(--st-on-dark-raised, hsl(210 10% 92%))`.
+- **A list of things to unfold** is a `.stonetop-fold` per entry (a native `<details>`, with
+  `.stonetop-fold-summary` and `.stonetop-fold-caret`), remembered through redraws by `data-fold` and
+  `wireOpenFolds` (`module/utils/open-folds.js`). Laid out as tiles side by side, as the GM Toolkit's
+  Love letters and Custom moves are, add `.stonetop-fold-tiles` to the list, `.stonetop-fold-tile` to
+  the `<details>` and `.stonetop-fold-tile-summary` to its summary; the open card is the view's own.
 
 ### Tables
 

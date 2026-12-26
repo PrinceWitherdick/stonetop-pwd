@@ -19,7 +19,8 @@ vi.mock("../../../module/dialogs/LoveLetterDialog.js", () => ({
 }));
 
 const { gmLoveLettersContext, wireGmLoveLetters, watchLoveLetters } = await import("../../../module/actors/gmtoolkit/gm-letters-tab.js");
-const { loveLetterLists, wireLetterFolds } = await import("../../../module/actors/character/love-letter-lists.js");
+const { loveLetterLists } = await import("../../../module/actors/character/love-letter-lists.js");
+const { wireOpenFolds } = await import("../../../module/utils/open-folds.js");
 
 function letter(id, flags) {
 	return { id, type: "move", name: `Letter ${id}`, flags: { [STONETOP_SCOPE]: { loveLetter: true, ...flags } }, system: {}, _stats: { createdTime: 1 } };
@@ -79,15 +80,15 @@ describe("the view's lists", () => {
 	});
 });
 
-describe("a letter's fold", () => {
-	// Both hosts redraw the list for every letter written anywhere, and a <details> forgets it was
+describe("a fold on the toolkit's Prep views", () => {
+	// A letter's or a kept move's. The toolkit redraws for every one written anywhere, and a <details> forgets it was
 	// open; `toggle` does not bubble, so the root listens in the capture phase.
 	it("is remembered open and shut by its host, through the list being swapped underneath", () => {
 		const root = document.createElement("div");
 		document.body.replaceChildren(root);
 		const open = new Set();
-		wireLetterFolds(root, open);
-		const draw = () => { root.innerHTML = `<details class="stonetop-love-letter-entry" data-letter="l1"><summary>x</summary>y</details>`; return root.firstChild; };
+		wireOpenFolds(root, open, { selector: ".stonetop-fold", key: "fold" });
+		const draw = () => { root.innerHTML = `<details class="stonetop-fold stonetop-love-letter-entry" data-fold="l1"><summary>x</summary>y</details>`; return root.firstChild; };
 		const fold = draw();
 		fold.open = true;
 		fold.dispatchEvent(new Event("toggle"));
@@ -96,8 +97,8 @@ describe("a letter's fold", () => {
 		again.open = false;
 		again.dispatchEvent(new Event("toggle"));
 		expect(open.size).toBe(0);
-		// Anything else that toggles in the host is not a letter.
-		root.innerHTML = `<details class="stonetop-other" data-letter="x" open></details>`;
+		// Anything else that toggles in the host is not one.
+		root.innerHTML = `<details class="stonetop-other" data-fold="x" open></details>`;
 		root.firstChild.dispatchEvent(new Event("toggle"));
 		expect(open.size).toBe(0);
 	});

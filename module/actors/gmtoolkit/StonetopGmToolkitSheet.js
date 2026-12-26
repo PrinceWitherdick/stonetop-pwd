@@ -43,8 +43,9 @@ import {
 	PREP_TAB_GROUP, PREP_INITIAL_VIEW, PREP_SWITCHER_SELECTOR, PREP_PANES_SELECTOR, PREP_RAIL_TAB, PREP_VIEWS,
 	prepViewsContext, syncPrepSwitcher, wirePrepSwitcherKeys, wirePrepIntros,
 } from "./gm-prep-views.js";
-import { gmLoveLettersContext, wireGmLoveLetters, watchLoveLetters, wireLetterFolds } from "./gm-letters-tab.js";
-import { gmCustomMovesContext, wireGmCustomMoves, watchSendableMoves, wireCustomMoveFolds } from "./gm-custom-moves-tab.js";
+import { gmLoveLettersContext, wireGmLoveLetters, watchLoveLetters } from "./gm-letters-tab.js";
+import { gmCustomMovesContext, wireGmCustomMoves, watchSendableMoves } from "./gm-custom-moves-tab.js";
+import { wireOpenFolds } from "../../utils/open-folds.js";
 import { localizedHomefrontSections } from "../../gm-toolkit/homefront-view.js";
 import { localizedRunningReference } from "../../gm-toolkit/gm-agenda-view.js";
 import { readCurrentSeason, currentSeasonView, isCurrentSeasonChange } from "../../seasons/current-season.js";
@@ -491,10 +492,12 @@ export function createStonetopGmToolkitSheetClass(Base) {
 
 			// The Prep tab's Love letters view: every letter in the world, read off the characters
 			// that hold them (gm-letters-tab.js). SYNC, and before the switcher, whose pill counts it.
-			// The letters the GM has unfolded stay open through the repaints (wireLetterFolds).
-			context.stonetop.loveLetters = gmLoveLettersContext(undefined, { open: this._openLoveLetters ??= new Set() });
+			// The letters the GM has unfolded stay open through the repaints (wireOpenFolds, in
+			// activateListeners): one set for both views, since a fold is known by its document's id.
+			this._openFolds ??= new Set();
+			context.stonetop.loveLetters = gmLoveLettersContext(undefined, { open: this._openFolds });
 			// And its Custom moves view: the world's kept moves (gm-custom-moves-tab.js), the same way.
-			context.stonetop.customMoves = gmCustomMovesContext(undefined, { open: this._openCustomMoves ??= new Set() });
+			context.stonetop.customMoves = gmCustomMovesContext(undefined, { open: this._openFolds });
 
 			// The Prep tab's view switcher, AFTER the gather because its counts are read off what
 			// the builders just put on the context — live encounters, live expeditions, sites,
@@ -559,10 +562,10 @@ export function createStonetopGmToolkitSheetClass(Base) {
 			wirePrepIntros(html[0], this._prepIntroOpen);
 			// The Love letters view: New letter, and its rows (gm-letters-tab.js).
 			wireGmLoveLetters(html[0]);
-			wireLetterFolds(html[0], this._openLoveLetters ??= new Set());
 			// The Custom moves view: New move, and each move's Send, Edit and Delete (gm-custom-moves-tab.js).
 			wireGmCustomMoves(html[0]);
-			wireCustomMoveFolds(html[0], this._openCustomMoves ??= new Set());
+			// Both views' folds, remembered across the repaints.
+			wireOpenFolds(html[0], this._openFolds ??= new Set(), { selector: ".stonetop-fold", key: "fold" });
 			// This sheet's own two buttons. Both are delegated rather than bound per element,
 			// because both are re-emitted whenever their tab re-renders and either may be absent
 			// (the import button depends on which diagrams this world already has).

@@ -19,10 +19,10 @@
 		    bare=(not stonetop.customMoves.total)}}
 
 		{{#if stonetop.customMoves.total}}
-		<ul class="stonetop-gm-custom-moves-list">
+		<ul class="stonetop-fold-tiles stonetop-gm-custom-moves-list">
 			{{#each stonetop.customMoves.moves}}
-			<li><details class="stonetop-fold stonetop-gm-custom-move" data-move-id="{{this.id}}"{{#if this.open}} open{{/if}}>
-				<summary class="stonetop-fold-summary stonetop-gm-custom-move-summary">
+			<li><details class="stonetop-fold stonetop-fold-tile stonetop-gm-custom-move" data-fold="{{this.id}}"{{#if this.open}} open{{/if}}>
+				<summary class="stonetop-fold-summary stonetop-fold-tile-summary stonetop-gm-custom-move-summary">
 					<i class="fas fa-caret-down stonetop-fold-caret" aria-hidden="true"></i>
 					<span class="stonetop-gm-custom-move-name">{{this.name}}</span>
 					<span class="stonetop-move-roll-chip">{{this.chip}}</span>

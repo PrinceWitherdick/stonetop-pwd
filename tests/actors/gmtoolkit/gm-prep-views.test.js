@@ -255,7 +255,7 @@ describe("the Prep tab, rendered", () => {
 		expect(answered.querySelector("summary .stonetop-love-letter-outcome-chip--success").textContent).toBe("Rolled 10+");
 		// Opened, it reads in place: sign-off, the roll, what was picked, and the way to the sheet.
 		expect(answered.open).toBe(true);
-		expect(answered.dataset.letter).toBe("r");
+		expect(answered.dataset.fold).toBe("r");
 		expect(answered.querySelector(".stonetop-move-signoff").textContent).toBe("XOXO");
 		expect(answered.querySelector(".stonetop-love-letter-outcome-picks li").textContent).toBe("The mill");
 		const toSheet = answered.querySelector(".stonetop-love-letter-entry-body .stonetop-love-letter-all-open");
@@ -285,7 +285,7 @@ describe("the Prep tab, rendered", () => {
 	// Sent letters, shut or open, share a line where there is room. Wrapping goes by the basis, so it
 	// must be well under the 400px cap: two 400px bases never fit the toolkit's pane.
 	it("lets sent letters share a line, wrapping on a basis under the card's cap", () => {
-		const list = ".stonetop-love-letter-all .stonetop-love-letter-drafts-list";
+		const list = ".stonetop-fold-tiles";
 		expect(declarations(CSS, list)).toMatch(/flex-wrap: wrap/);
 		const item = declarations(CSS, `${list} > li`);
 		expect(item).toMatch(/flex: 1 1 18rem/);
@@ -307,7 +307,7 @@ describe("the Prep tab, rendered", () => {
 		expect(pane.classList.contains("active")).toBe(true);
 		expect(pane.classList.contains("moves")).toBe(false);
 		const folds = [...pane.querySelectorAll(".stonetop-gm-custom-moves-list > li > details.stonetop-gm-custom-move")];
-		expect(folds.map(f => [f.dataset.moveId, f.open])).toEqual([["ford", true], ["wade", false]]);
+		expect(folds.map(f => [f.dataset.fold, f.open])).toEqual([["ford", true], ["wade", false]]);
 		expect(folds[0].querySelector(".stonetop-move-roll-chip").textContent).toBe("+CON");
 		expect(folds[1].querySelector(".stonetop-gm-custom-move-name").textContent).toBe("Wade <the> Marsh");
 		expect([...folds[0].querySelectorAll("[data-custom-move-act]")].map(b => [b.dataset.customMoveAct, b.textContent.trim(), b.classList.contains("stonetop-inline-btn")]))

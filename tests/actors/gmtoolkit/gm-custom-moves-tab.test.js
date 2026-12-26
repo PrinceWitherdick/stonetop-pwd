@@ -20,7 +20,7 @@ vi.mock("../../../module/actors/character/dialogs/CustomMoveDialog.js", () => ({
 }));
 
 const {
-	CUSTOM_MOVE_FOLD_SELECTOR, gmCustomMovesContext, watchSendableMoves, wireCustomMoveFolds, wireGmCustomMoves,
+	gmCustomMovesContext, watchSendableMoves, wireGmCustomMoves,
 } = await import("../../../module/actors/gmtoolkit/gm-custom-moves-tab.js");
 
 const custom = { [SYSTEM_ID]: { custom: true } };
@@ -65,13 +65,13 @@ function pane() {
 		<div class="tab letters"><button class="stonetop-gm-custom-move-add-btn" id="stray">stray</button></div>
 		<div class="tab custommoves">
 			<button class="stonetop-gm-custom-move-add-btn" id="add">New move</button>
-			<details class="stonetop-gm-custom-move" data-move-id="ford">
+			<details class="stonetop-gm-custom-move" data-fold="ford">
 				<summary>Cross the Ford</summary>
 				<button data-custom-move-act="send"><i></i> Send to chat</button>
 				<button data-custom-move-act="edit">Edit</button>
 				<button data-custom-move-act="delete">Delete</button>
 			</details>
-			<details class="stonetop-gm-custom-move" data-move-id="gone"><button data-custom-move-act="send" id="gone">Send</button></details>
+			<details class="stonetop-gm-custom-move" data-fold="gone"><button data-custom-move-act="send" id="gone">Send</button></details>
 		</div>`;
 	document.body.replaceChildren(root);
 	wireGmCustomMoves(root);
@@ -85,7 +85,7 @@ describe("the view's buttons", () => {
 		const root = pane();
 		press(root, "#add");
 		expect(flow.openSendMove).toHaveBeenLastCalledWith();
-		press(root, '[data-move-id="ford"] [data-custom-move-act="send"] i');
+		press(root, '[data-fold="ford"] [data-custom-move-act="send"] i');
 		expect(flow.openSendMove).toHaveBeenLastCalledWith(items[1]);
 		expect(flow.openSendMove).toHaveBeenCalledTimes(2);
 	});
@@ -117,23 +117,6 @@ describe("the view's buttons", () => {
 		expect(asked.title).toBe("Delete Cross the Ford?");
 		expect(asked.yes).toMatchObject({ label: "Delete the move", className: "stonetop-dialog-btn--danger" });
 		expect(asked.no.label).toBe("Keep it");
-	});
-});
-
-describe("which moves are unfolded", () => {
-	it("is kept in the sheet's set as the GM opens and shuts them", () => {
-		const root = document.createElement("div");
-		root.innerHTML = '<details class="stonetop-gm-custom-move" data-move-id="ford"><summary>x</summary></details><details data-move-id="other"></details>';
-		const open = new Set();
-		wireCustomMoveFolds(root, open);
-		const [fold, other] = root.querySelectorAll("details");
-		expect(fold.matches(CUSTOM_MOVE_FOLD_SELECTOR)).toBe(true);
-		const toggle = (el, to) => { el.open = to; el.dispatchEvent(new Event("toggle")); };
-		toggle(fold, true);
-		toggle(other, true);
-		expect([...open]).toEqual(["ford"]);
-		toggle(fold, false);
-		expect([...open]).toEqual([]);
 	});
 });
 

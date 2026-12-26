@@ -11,7 +11,6 @@
 import { isSendableMove, openSendMove, sendableMoves } from "../../sent-moves/sent-move-flow.js";
 import { sentMoveRollChip } from "../../sent-moves/sent-move-rules.js";
 import { format, localize } from "../../utils/i18n.js";
-import { wireOpenFolds } from "../../utils/open-folds.js";
 import { escHtml } from "../../utils/strings.js";
 import { watchHooks } from "../../utils/watch-hooks.js";
 
@@ -22,7 +21,7 @@ export const CUSTOM_MOVES_PANE_SELECTOR = ".tab.custommoves";
 export const CUSTOM_MOVES_ADD_SELECTOR = ".stonetop-gm-custom-move-add-btn";
 
 /** A move's fold. */
-export const CUSTOM_MOVE_FOLD_SELECTOR = ".stonetop-gm-custom-move";
+const CUSTOM_MOVE_FOLD_SELECTOR = ".stonetop-gm-custom-move";
 
 /** What the view draws, under `context.stonetop.customMoves`. `open` is the sheet's Set of unfolded moves. */
 export function gmCustomMovesContext(items, { open = null } = {}) {
@@ -35,11 +34,6 @@ export function gmCustomMovesContext(items, { open = null } = {}) {
 		open: !!open?.has?.(item.id),
 	}));
 	return { moves, total: moves.length };
-}
-
-/** Remember which moves the GM has unfolded, across the sheet's repaints. */
-export function wireCustomMoveFolds(root, open) {
-	wireOpenFolds(root, open, { selector: CUSTOM_MOVE_FOLD_SELECTOR, key: "moveId" });
 }
 
 /** Open the move editor on a saved move: all of it, the track and bonuses a sheet would use included. */
@@ -77,7 +71,7 @@ export function wireGmCustomMoves(root) {
 		const button = target.closest("[data-custom-move-act]");
 		if (!button) return;
 		ev.preventDefault();
-		const item = globalThis.game?.items?.get(button.closest(CUSTOM_MOVE_FOLD_SELECTOR)?.dataset.moveId);
+		const item = globalThis.game?.items?.get(button.closest(CUSTOM_MOVE_FOLD_SELECTOR)?.dataset.fold);
 		if (!item) return;
 		const act = button.dataset.customMoveAct;
 		if (act === "send") openSendMove(item);
