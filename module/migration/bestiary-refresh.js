@@ -19,7 +19,7 @@
 import { BESTIARY_PACK, SYSTEM_ID } from "../system-id.js";
 import { compendiumSourceOf, deletionUpdate } from "../utils/foundry-compat.js";
 import {
-	valueHash, sameValue, valueAt as at, compendiumSourceParts, loadGenerated, SUPERSEDED_FORMAT,
+	valueHash, sameValue, valueAt as at, matchingMove, compendiumSourceParts, loadGenerated, SUPERSEDED_FORMAT,
 } from "./superseded-values.js";
 import { hashString, stableStringify } from "../hooks/journal-sync-core.js";
 import { SweepFailures } from "./sweep-failures.js";
@@ -86,13 +86,14 @@ export function bestiarySourceId(actor) {
  *
  * A MOVE IS ADDED ONLY ON THE PASS THAT RETIRES ONE. Splitting the Monk took three moves off the actor
  * that became the Whitefang monk and gave it two of its own, and a copy that only lost the three would
- * be a monk with one move. The retiring pass is the one moment a copy is known to be as shipped, and it
- * happens once: after it the retired moves are gone, so a move the GM later deletes is not put back,
- * which is this file's rule for moves.
+ * be a monk with one move. That pass happens once: after it the retired moves are gone, so a move the
+ * GM later deletes is not put back, which is this file's rule for moves. And only a move that CAME in
+ * the retired ones' place is added (`former.came`, from the history: one never shipped beside them). A
+ * copy missing any other printed move once had it, so the GM deleted it.
  *
  * @param {object} held     the world monster
  * @param {object} entry    its pack entry, items included
- * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths }, retired: { [itemId]: nameHash[] } }`
+ * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths }, retired: { [itemId]: nameHash[] }, came: itemId[] }`
  */
 export function monsterRefresh(held, entry, former = {}) {
 	if (!held || !entry) return null;
@@ -115,7 +116,7 @@ export function monsterRefresh(held, entry, former = {}) {
 	for (const move of held.items ?? []) {
 		const id = move._id ?? move.id;
 		if (former.retired?.[id]?.includes(statHash(move.name))) { deletes.push(id); continue; }
-		const source = packMoves.find(m => m._id === id) ?? packMoves.find(m => m.name === move.name);
+		const source = matchingMove(packMoves, move);
 		if (!source) continue;
 		const update = fieldRefresh(move, source, MONSTER_MOVE_PATHS, former.items?.[source._id]);
 		if (update) items.push({ _id: id, ...update });
@@ -124,9 +125,8 @@ export function monsterRefresh(held, entry, former = {}) {
 	if (deletes.length) {
 		const kept = (held.items ?? []).filter(move => !deletes.includes(move._id ?? move.id));
 		for (const move of packMoves) {
-			if (kept.some(k => (k._id ?? k.id) === move._id || k.name === move.name)) continue;
-			// A move renamed in the pack under its old id is matched above by id; the rest are new.
-			creates.push(structuredClone(move));
+			// A move renamed in the pack under its old id is matched by id; the rest are new.
+			if (former.came?.includes(move._id) && !matchingMove(kept, move)) creates.push(structuredClone(move));
 		}
 	}
 	if (!Object.keys(actor).length && !items.length && !deletes.length) return null;
@@ -149,9 +149,8 @@ export function movesInBookOrder(held, pack) {
 	const left = [...held];
 	const ordered = [];
 	for (const move of pack) {
-		let at = left.findIndex(m => m._id === move._id);
-		if (at < 0) at = left.findIndex(m => m.name === move.name);
-		if (at >= 0) ordered.push(...left.splice(at, 1));
+		const held = matchingMove(left, move);
+		if (held) ordered.push(...left.splice(left.indexOf(held), 1));
 	}
 	return [...ordered, ...left];
 }

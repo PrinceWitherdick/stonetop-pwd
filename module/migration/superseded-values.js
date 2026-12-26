@@ -98,6 +98,16 @@ export const GEAR_FIELDS = {
 export const valueAt = (doc, path) => path.split(".").reduce((v, k) => v?.[k], doc);
 
 /**
+ * The move in `moves` that `move` is a version of: the one with its id, which seeding and the pack both
+ * keep, else the one with its name. The id is looked for in the whole list first, so a move renamed
+ * under its old id is not mistaken for another's. PURE.
+ */
+export function matchingMove(moves, move) {
+	const idOf = m => m._id ?? m.id;
+	return moves.find(m => idOf(m) === idOf(move)) ?? moves.find(m => m.name === move.name);
+}
+
+/**
  * The parts of a compendium source, `Compendium.<package>.<pack>.<Type>.<id>`: `{ pack, type, id }`,
  * or null for anything else. The package is not returned: a source stamped under an id this system
  * used to have is still this system's. PURE.

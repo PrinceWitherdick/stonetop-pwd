@@ -186,6 +186,17 @@ describe("the actor that was already in a world", () => {
 		expect(r.creates.every(m => m._id && m.type === "monsterMove")).toBe(true);
 	});
 
+	// Holding a retired move is no sign the rest of the copy is as it shipped: a printed move the GM had
+	// taken off came back with that pass.
+	it("puts back no printed move the GM deleted before that pass", () => {
+		const r = monsterRefresh({ ...held("The Guard"), items: [EX_CLAW.items[0], STAND_FIRM] }, EX_CLAW, former);
+		expect(r.deletes).toEqual([STAND_FIRM._id]);
+		expect(r).not.toHaveProperty("creates");
+		// The monk's own two still come, without the third it shipped with and the GM deleted.
+		const monk = { name: MONK.name, prototypeToken: { name: MONK.name }, system: MONK.system, items: SECT_MOVES };
+		expect(monsterRefresh(monk, MONK, MONK_FORMER).creates.map(m => m._id)).toEqual(MONK_FORMER.came);
+	});
+
 	// The added moves land at the end of the actor's items; the sheet lists moves as stored.
 	it("leaves the moves in the order the book prints them, the GM's own after", () => {
 		const [demonstrate, extreme, impossible] = MONK.items;
@@ -209,7 +220,7 @@ describe("the actor that was already in a world", () => {
 			deleteEmbeddedDocuments: async (_t, ids) => { calls.push(["delete", ids.length]); actor.items = actor.items.filter(i => !ids.includes(i.id)); },
 			createEmbeddedDocuments: async (_t, data, opts) => { calls.push(["create", data.map(d => d.name), opts]); actor.items.push(...data.map(item)); },
 		};
-		const written = await refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired } } });
+		const written = await refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired, came: MONK_FORMER.came } } });
 		expect(written).toBe(1);
 		expect(actor.items.map(i => i.name)).toEqual(MONK.items.map(i => i.name));
 		expect(actor.items.map(i => i.id)).toEqual(MONK.items.map(i => i._id));
@@ -217,7 +228,7 @@ describe("the actor that was already in a world", () => {
 		expect(calls.filter(c => c[0] !== "update")).toEqual([["delete", SECT_MOVES.length + 1], ["create", MONK.items.map(i => i.name), { keepId: true }]]);
 		// Already in order: a second pass writes nothing at all.
 		calls.length = 0;
-		expect(await refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired } } })).toBe(0);
+		expect(await refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired, came: MONK_FORMER.came } } })).toBe(0);
 		expect(calls).toEqual([]);
 	});
 
@@ -244,7 +255,7 @@ describe("the actor that was already in a world", () => {
 			deleteEmbeddedDocuments: async (_t, ids) => { refuse("delete"); actor.items = actor.items.filter(i => !ids.includes(i.id)); },
 			createEmbeddedDocuments: async (_t, data) => { refuse("create"); actor.items.push(...data.map(item)); },
 		};
-		const refresh = () => refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired } } });
+		const refresh = () => refreshSeededMonsters({ actors: [actor], getEntries: async () => [MONK], superseded: { [MONK._id]: { retired: MONK_FORMER.retired, came: MONK_FORMER.came } } });
 		await expect(refresh()).rejects.toThrow(/Monk/);
 		down = false;
 		expect(await refresh()).toBe(1);
@@ -281,6 +292,19 @@ describe("the actor that was already in a world", () => {
 		const { m } = bestiarySuperseded(was, now, paths);
 		expect(Object.keys(m.retired)).toEqual(["c"]);
 		expect(Object.keys(m.items)).toEqual(["a"]);
+		expect(m).not.toHaveProperty("came");
+	});
+
+	it("lists a move as having come in a retired one's place only when it never shipped beside one", () => {
+		const paths = { actor: ["name"], move: ["name"] };
+		const now = [{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Pray" }, { _id: "b", name: "Fast" }, { _id: "d", name: "Sing" }] }];
+		const was = [
+			{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Pray" }, { _id: "c", name: "Kick" }] },
+			{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Pray" }, { _id: "b", name: "Fast" }, { _id: "c", name: "Kick" }] },
+			// The version that dropped the kick says nothing about what stood beside it.
+			{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Pray" }, { _id: "b", name: "Fast" }, { _id: "d", name: "Sing" }] },
+		];
+		expect(bestiarySuperseded(was, now, paths).m.came).toEqual(["d"]);
 	});
 });
 
