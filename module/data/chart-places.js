@@ -106,6 +106,9 @@ export const CHART_PLACES = Object.freeze([
 	}),
 ]);
 
+/** The places as a sentence lists them. tests/dialogs/expedition-chart-places.test.js holds it to CHART_PLACES. */
+export const CHART_PLACE_NAMES = "Ferrier's Fen, the Frozen Wastes, the Labyrinth, the Ruined Tower and Tor's Fist";
+
 /** One charted place, or null. */
 export function chartPlace(id) {
 	return CHART_PLACES.find(place => place.id === id) ?? null;

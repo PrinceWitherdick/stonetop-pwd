@@ -35,7 +35,7 @@ vi.mock("../../module/dialogs/content-picker.js", async (importOriginal) => ({
 const { ExpeditionDialog } = await import("../../module/dialogs/ExpeditionDialog.js");
 const { CHART_GROUPS, chartPicked, chartGroupOf, chartEntryText, chartAuthoredItem } =
 	await import("../../module/dialogs/expedition-data.js");
-const { CHART_PLACES, chartHasLine, chartPlace } = await import("../../module/data/chart-places.js");
+const { CHART_PLACES, CHART_PLACE_NAMES, chartHasLine, chartPlace } = await import("../../module/data/chart-places.js");
 const { suggestedChartPlaces } = await import("../../module/utils/chart-place-suggest.js");
 const { journeyRoute } = await import("../../module/utils/travel-route.js");
 const { chartedLines } = await import("../../module/utils/chronicle-core.js");
@@ -415,6 +415,10 @@ describe("one requirement, said once", () => {
 });
 
 describe("what the step says about them", () => {
+	it("names every charted place, and no other, where it lists them", () => {
+		expect(CHART_PLACE_NAMES.split(/, | and /)).toEqual(CHART_PLACES.map(place => place.name.replace(/^The /, "the ")));
+	});
+
 	it("offers the control on Chart a Course, as a third group over the two headings", () => {
 		const html = render(dialog());
 		expect(html).toContain("Charted in Book II");

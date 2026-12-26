@@ -24,7 +24,7 @@ import { inTurn } from "../utils/turn-queue.js";
 import { countOf } from "../utils/plural.js";
 import { onePress } from "../utils/one-press.js";
 import { CHART_GROUPS, HOME_GROUP, chartPicked, chartEntryText, chartGroupOf } from "./expedition-data.js";
-import { CHART_PLACES, chartHasLine, chartLinesOwed, chartPlace } from "../data/chart-places.js";
+import { CHART_PLACES, CHART_PLACE_NAMES, chartHasLine, chartLinesOwed, chartPlace } from "../data/chart-places.js";
 import { watchHooks } from "../utils/watch-hooks.js";
 import { suggestedChartPlaces } from "../utils/chart-place-suggest.js";
 import { pickContentOption, pickOrWriteOption } from "./content-picker.js";
@@ -345,7 +345,7 @@ const _STEPS = [
 				<p>Then tell them as many <strong>requirements</strong> and <strong>challenges</strong> as make sense, based on the season, terrain, how well they know the area, and the threats that lurk there. Link them with <strong>&ldquo;and&rdquo;</strong>, or offer a merciful <strong>&ldquo;or.&rdquo;</strong></p>
 				<p>Add each one you present below, off the book's list or in your own words, and note what you actually told them. That becomes your narrative to-do list once they set out.</p>
 				<p>Two of the book's requirements want travel times. Pick the trip on <strong>The route</strong>, the next step, and they add themselves with the figures already worked out.</p>
-				<p><strong>Book II</strong> has already charted five places: Ferrier's Fen, the Frozen Wastes, the Labyrinth, the Ruined Tower and Tor's Fist. Bound for one of them, add its whole list at once below and take off what doesn't apply.</p>`,
+				<p><strong>Book II</strong> has already charted five places: ${CHART_PLACE_NAMES}. Bound for one of them, add its whole list at once below and take off what doesn't apply.</p>`,
 		qa:    {
 			kind:  "checklist",
 			key:   "chart",
@@ -1415,7 +1415,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 					placeholder: localize("stonetop.expedition.homeTodo.placeholder"),
 				}
 				: null,
-			qa:        this._qaContext(step.qa),
+			qa:        this._qaContext(step.qa, route),
 			// The Return Triumphant button, on the arriving-home step. GM-only, like the asset
 			// picker and for the same reason: the move writes to the steading sheet. It reports
 			// whether there is a steading to write to, so a world without one says so on the
@@ -1765,8 +1765,8 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	// prompt + answer; `checklist` is an optional intro note, tickable groups, and
 	// an optional trailing note. Every field/box carries an `answerPath` into the
 	// current trip's notes. (No expedition step uses per-PC notes — that kind lives
-	// only in SpringBurstDialog.)
-	_qaContext(qa) {
+	// only in SpringBurstDialog.) `solved` is the trip's route where getData has it already.
+	_qaContext(qa, solved = null) {
 		if (!qa) return null;
 
 		// A bare list of questions to think through: no ticks, no fields, nothing saved. The
@@ -1789,12 +1789,12 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			// Once the route step has plotted a journey it can answer two of the blanks for
 			// itself, and those answers are offered as the box's placeholder rather than spliced
 			// into the sentence: see `fillChartBlank` on why the GM's own words outrank the map's.
-			const route  = qa.routeBlanks ? this._journeyRoute() : null;
+			const route  = qa.routeBlanks ? solved ?? this._journeyRoute() : null;
 			const picked = chartPicked(read(qa.key));
 			return {
 				kind:   "checklist",
 				intro:  qa.intro ? field(qa.intro) : null,
-				places: qa.places ? { suggested: this._suggestedChartPlaces(all, picked) } : null,
+				places: qa.places ? { suggested: this._suggestedChartPlaces(all, picked, route), names: CHART_PLACE_NAMES } : null,
 				groups: qa.groups.map(g => ({
 					key:      g.key,
 					label:    g.label,
@@ -1868,13 +1868,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			buttonLabel:      "Add",
 		});
 		if (!chosen) return;
-		await this._mutateChart(list => [...list, {
-			id:     foundry.utils.randomID(),
-			group:  groupKey,
-			key:    chosen.key ?? null,
-			text:   chosen.text ?? "",
-			answer: "",
-		}]);
+		await this._mutateChart(list => [...list, this._newChartRow({ group: groupKey, key: chosen.key, text: chosen.text })]);
 		this.render(false);
 	}
 
@@ -1886,9 +1880,14 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 		return place.items.filter(it => !chartHasLine(picked, it.key) && !(it.covers && chartHasLine(picked, it.covers)));
 	}
 
-	/** A place's line as a new row of the charted list. */
-	_placeRow(it) {
-		return { id: foundry.utils.randomID(), group: it.group, key: it.key, text: "", answer: "" };
+	/** A new row of the charted list: a printed line by its `key`, or the GM's own words in `text`. */
+	_newChartRow({ group, key, text }) {
+		return { id: foundry.utils.randomID(), group, key: key ?? null, text: text ?? "", answer: "" };
+	}
+
+	/** A place's line as such a row. Its words stay the book's: only the key is stored. */
+	_placeRow({ group, key }) {
+		return this._newChartRow({ group, key });
 	}
 
 	/**
@@ -1899,9 +1898,9 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	 * utils/chart-place-suggest.js. A place whose lines are all on the list already is left out, or
 	 * the step would go on suggesting what was done.
 	 */
-	_suggestedChartPlaces(trip, picked) {
+	_suggestedChartPlaces(trip, picked, route = this._journeyRoute()) {
 		const text = [trip?.title, trip?.chart?.route].filter(Boolean).join("\n");
-		return suggestedChartPlaces({ route: this._journeyRoute(), text })
+		return suggestedChartPlaces({ route, text })
 			.filter(place => this._freshPlaceLines(place, picked).length);
 	}
 
@@ -4645,10 +4644,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			// A place's own line that says the same thing counts as the line being there: the
 			// Ruined Tower's "at least a day each way" is this requirement already made.
 			if (can && !chartHasLine(list, key)) {
-				list.push({
-					id: foundry.utils.randomID(), group: chartGroupOf(key),
-					key, text: "", answer: "", fromRoute: true,
-				});
+				list.push({ ...this._newChartRow({ group: chartGroupOf(key), key }), fromRoute: true });
 				changed = true;
 			} else if (!can && at >= 0 && list[at].fromRoute && !String(list[at].answer ?? "").trim()) {
 				list.splice(at, 1, ...chartLinesOwed(list[at], list).map(it => this._placeRow(it)));
