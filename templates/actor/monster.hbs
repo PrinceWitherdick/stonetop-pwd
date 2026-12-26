@@ -162,7 +162,7 @@
 			<div class="stonetop-monster-choice" data-choice="{{this.key}}">
 				<p class="stonetop-monster-choice-label">{{this.label}}{{#if this.max}} <span class="stonetop-monster-choice-max">({{localize "stonetop.monster.choiceMax" max=this.max}})</span>{{/if}}</p>
 				{{#if this.hint}}<p class="stonetop-monster-choice-hint">{{this.hint}}</p>{{/if}}
-				{{#if this.isMany}}
+				{{#if (eq this.kind "many")}}
 				<div class="stonetop-monster-choice-ticks">
 					{{#each this.options}}
 					<label class="stonetop-monster-choice-option"><input type="checkbox" class="stonetop-check stonetop-monster-choice-tick" value="{{this.id}}"{{#if this.chosen}} checked{{/if}}> <span>{{this.label}}</span></label>
@@ -170,19 +170,19 @@
 				</div>
 				{{/if}}
 				<div class="stonetop-monster-choice-row stonetop-field-btns">
-					{{#if this.isOne}}
+					{{#if (eq this.kind "one")}}
 					<select class="stonetop-cf-input stonetop-monster-choice-pick" aria-label="{{this.label}}">
 						{{#each this.options}}<option value="{{this.id}}"{{#if this.chosen}} selected{{/if}}>{{this.label}}</option>{{/each}}
 					</select>
 					{{/if}}
-					{{#if this.isText}}
+					{{#if (eq this.kind "text")}}
 					<input type="text" class="stonetop-cf-input stonetop-monster-choice-text" value="{{this.value}}" aria-label="{{this.label}}" placeholder="{{this.placeholder}}">
 					{{/if}}
 					{{#if this.die}}
-					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-roll"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "stonetop.monster.choiceRoll" die=this.die}}</button>
+					<button type="button" class="stonetop-inline-btn" data-choice-act="roll"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "stonetop.monster.choiceRoll" die=this.die}}</button>
 					{{/if}}
-					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-set"><i class="fas fa-check" aria-hidden="true"></i> {{this.commit}}</button>
-					<button type="button" class="stonetop-inline-btn stonetop-monster-choice-leave">{{#if this.answered}}{{localize "stonetop.monster.choiceStop"}}{{else}}{{localize "stonetop.monster.choiceLeave"}}{{/if}}</button>
+					<button type="button" class="stonetop-inline-btn" data-choice-act="set"><i class="fas fa-check" aria-hidden="true"></i> {{this.commit}}</button>
+					<button type="button" class="stonetop-inline-btn" data-choice-act="leave">{{#if this.answered}}{{localize "stonetop.monster.choiceStop"}}{{else}}{{localize "stonetop.monster.choiceLeave"}}{{/if}}</button>
 				</div>
 			</div>
 			{{/each}}

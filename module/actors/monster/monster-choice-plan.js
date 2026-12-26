@@ -55,7 +55,6 @@ export function choiceRows(packId, actor, drafts = {}) {
 		const chosen = new Set([value].flat());
 		return {
 			...choice,
-			isOne: choice.kind === "one", isMany: choice.kind === "many", isText: choice.kind === "text",
 			answered: choice.key in held,
 			value: choice.kind === "text" ? value ?? "" : null,
 			options: choice.options?.map(option => ({ ...option, chosen: chosen.has(option.id) })),

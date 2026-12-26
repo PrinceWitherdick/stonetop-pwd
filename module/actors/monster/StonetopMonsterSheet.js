@@ -411,9 +411,12 @@ export function createStonetopMonsterSheetClass(Base) {
 			}
 			const plan = planChoice(this.actor.toObject(), choice, this._rowAnswer(choice, row));
 			if (plan.error) { ui.notifications?.warn?.(plan.error); return; }
+			// The moves first: the answer takes the line off the strip, and with them refused or lost to a
+			// dropped connection there would be no asking for them again. A second try adds none twice
+			// (planChoice leaves out a move already held).
+			if (plan.moves.length && !(await this.actor.createEmbeddedDocuments("Item", plan.moves))?.length) return;
 			await this.actor.update({ ...plan.update, [flag]: plan.stored });
 			delete this._choiceDrafts[choice.key];
-			if (plan.moves.length) await this.actor.createEmbeddedDocuments("Item", plan.moves);
 		}
 
 		/**
@@ -756,15 +759,14 @@ export function createStonetopMonsterSheetClass(Base) {
 
 			html[0].addEventListener("click", async ev => {
 				// The "Choices to make" strip: set an answer, roll for one, or leave it as printed.
-				const choiceBtn = ev.target.closest(".stonetop-monster-choice-set, .stonetop-monster-choice-roll, .stonetop-monster-choice-leave");
+				const choiceBtn = ev.target.closest("[data-choice-act]");
 				if (choiceBtn) {
 					ev.preventDefault();
 					const row = choiceBtn.closest("[data-choice]");
+					const act = choiceBtn.dataset.choiceAct;
 					// One latch for the whole strip: a second press would add the same moves again, and two
 					// lines set at once would each work from the damage line as it stood before the other.
-					await onePress(this, "monsterChoice", () => (choiceBtn.classList.contains("stonetop-monster-choice-roll")
-						? this._rollChoice(row)
-						: this._answerChoice(row, choiceBtn.classList.contains("stonetop-monster-choice-leave"))), { control: choiceBtn });
+					await onePress(this, "monsterChoice", () => (act === "roll" ? this._rollChoice(row) : this._answerChoice(row, act === "leave")), { control: choiceBtn });
 					return;
 				}
 				if (ev.target.closest(".stonetop-monster-add-move")) {

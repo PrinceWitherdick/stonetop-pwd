@@ -1,11 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { MONSTER_CHOICES, monsterChoiceList } from "../../../module/data/monster-choices.js";
 import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, decidedPaths, optionForFace } from "../../../module/actors/monster/monster-choice-plan.js";
 import { createStonetopMonsterSheetClass } from "../../../module/actors/monster/StonetopMonsterSheet.js";
 import { monsterRefresh, statHash } from "../../../module/migration/bestiary-refresh.js";
+import { readRepo } from "../../fakes/css.js";
 import { loadPackDocs } from "../../fakes/sourcePack.js";
 
 // The decisions a stat block leaves to the GM, and the "Choices to make" strip that asks them.
@@ -19,7 +17,6 @@ import { loadPackDocs } from "../../fakes/sourcePack.js";
 // arrive two hundred at a time from the world seed, or mid-scene from Start a Fight, with nobody there
 // to answer. And it never blocks: under it the stat block works as printed.
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const shipped = loadPackDocs("stonetop-bestiary").filter(d => d.type === "monster");
 const byName = name => structuredClone(shipped.find(d => d.name === name));
 const choiceOf = (actor, key) => monsterChoiceList(actor._id).find(c => c.key === key);
@@ -254,8 +251,8 @@ describe("the per-version refresh and a decided field", () => {
 });
 
 describe("the strip on the sheet", () => {
-	const HBS = readFileSync(path.join(ROOT, "templates", "actor", "monster.hbs"), "utf8");
-	const SHEET = readFileSync(path.join(ROOT, "module", "actors", "monster", "StonetopMonsterSheet.js"), "utf8");
+	const HBS = readRepo("templates/actor/monster.hbs");
+	const SHEET = readRepo("module/actors/monster/StonetopMonsterSheet.js");
 
 	it("sits between the header and the tabs, and only where there is something to ask", () => {
 		const strip = HBS.indexOf('class="stonetop-monster-choices"');
@@ -264,11 +261,11 @@ describe("the strip on the sheet", () => {
 	});
 
 	it("draws the three kinds with the handles the sheet reads, in a field-and-buttons row", () => {
-		for (const handle of ["stonetop-monster-choice-pick", "stonetop-monster-choice-tick", "stonetop-monster-choice-text",
-			"stonetop-monster-choice-set", "stonetop-monster-choice-roll", "stonetop-monster-choice-leave"]) {
+		for (const handle of ["stonetop-monster-choice-pick", "stonetop-monster-choice-tick", "stonetop-monster-choice-text", "data-choice-act"]) {
 			expect(HBS, handle).toContain(handle);
 			expect(SHEET, handle).toContain(handle);
 		}
+		expect([...HBS.matchAll(/data-choice-act="(\w+)"/g)].map(m => m[1])).toEqual(["roll", "set", "leave"]);
 		expect(HBS).toContain('class="stonetop-monster-choice-row stonetop-field-btns"');
 		expect(HBS).toContain('class="stonetop-check stonetop-monster-choice-tick"');
 	});
@@ -298,7 +295,7 @@ describe("the strip's buttons", () => {
 		const doc = byName(name);
 		const actor = {
 			...doc, pack: "stonetop-pwd.stonetop-bestiary", id: doc._id, toObject: () => structuredClone(doc),
-			update: vi.fn(update), createEmbeddedDocuments: vi.fn(async () => {}),
+			update: vi.fn(update), createEmbeddedDocuments: vi.fn(async (_type, data) => data),
 		};
 		const Sheet = createStonetopMonsterSheetClass(class {
 			get actor() { return actor; }
@@ -356,6 +353,25 @@ describe("the strip's buttons", () => {
 		expect(shade.sheet._choiceDrafts).toEqual({ instinct: "refuse" });
 	});
 
+	// The answer takes the line off the strip, so stored first it left a monster with no moves and no way
+	// to ask for them again.
+	it("keeps the line and its draft when the moves cannot be added, and adds them on the next try", async () => {
+		const { actor, sheet } = sheetFor("Tulpa");
+		const row = () => rowFor("moves", { ticks: [{ value: "light", checked: true }, { value: "spy", checked: true }] });
+		sheet._draftChoice(row());
+		actor.createEmbeddedDocuments.mockRejectedValueOnce(new Error("connection lost"));
+		await expect(sheet._answerChoice(row())).rejects.toThrow("connection lost");
+		// Turned away by another module's hook, which creates nothing and throws nothing.
+		actor.createEmbeddedDocuments.mockResolvedValueOnce([]);
+		await sheet._answerChoice(row());
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(sheet._choiceDrafts.moves).toEqual(["light", "spy"]);
+		await sheet._answerChoice(row());
+		expect(actor.createEmbeddedDocuments.mock.lastCall[1]).toHaveLength(2);
+		expect(actor.update).toHaveBeenCalledTimes(1);
+		expect(sheet._choiceDrafts).not.toHaveProperty("moves");
+	});
+
 	it("draws typed words back", () => {
 		const actor = byName("Adventurer");
 		expect(choiceRows(actor._id, actor, { tag: "lucky" }).find(row => row.key === "tag").value).toBe("lucky");
@@ -374,8 +390,8 @@ describe("the strip's buttons", () => {
 			classList: { add() {}, remove() {}, toggle() {} },
 		}]);
 		const row = rowFor("moves", { ticks: [{ value: "light", checked: true }, { value: "spy", checked: true }] });
-		const button = { disabled: false, dataset: {}, classList: { contains: c => c === "stonetop-monster-choice-set" }, closest: sel => (sel === "[data-choice]" ? row : null) };
-		const target = { closest: sel => (sel.includes("stonetop-monster-choice-set") ? button : null) };
+		const button = { disabled: false, dataset: { choiceAct: "set" }, closest: sel => (sel === "[data-choice]" ? row : null) };
+		const target = { closest: sel => (sel === "[data-choice-act]" ? button : null) };
 		const press = () => Promise.all(clicks.map(fn => fn({ target, preventDefault() {}, stopPropagation() {} })));
 		const first = press();
 		await press();
