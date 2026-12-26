@@ -6,6 +6,7 @@ import { MONSTER_ART_KINDS, withMonsterKinds } from "../../module/book2-art/reap
 import { BOOK2_ART_APPLY_MANIFEST } from "../../module/book2-art/manifest.js";
 import { bestiarySuperseded } from "../../scripts/lib/superseded-history.js";
 import { loadPackDocs } from "../fakes/sourcePack.js";
+import { addedPackWorld } from "../fakes/addedPack.js";
 
 // Monsters the pack gained after a world imported its own. The import is latched, so these reach an
 // established world's Actors sidebar only through ADDED_MONSTERS: once each, beside their section.
@@ -23,37 +24,19 @@ const byName = name => shipped.find(d => d.name === name);
 const FIRST_IMPORT = 212;
 
 const [{ sweep, ids: [EMPTY_SKY, UNMOVED] }] = ADDED_MONSTERS;
-const PACK = "stonetop-pwd.stonetop-bestiary";
-const uuid = (id, system = "stonetop-pwd") => `Compendium.${system}.stonetop-bestiary.Actor.${id}`;
-const packDoc = (id, name, folder) => ({ id, uuid: uuid(id), name, folder: { id: folder }, sort: 5 });
-const worldActor = (id, folder, system) => ({ name: id, folder: folder ? { id: folder } : null, _stats: { compendiumSource: uuid(id, system) } });
+const { uuid, worldDoc: worldActor, getDocs, world, saveGlobals } = addedPackWorld({
+	pack: "stonetop-bestiary", type: "Actor", collection: "actors", seededSetting: "bestiaryActorsSeeded",
+	docs: packDoc => [
+		packDoc("monk", "Monk (Whitefang)", "p-peoples"), packDoc(EMPTY_SKY, "Monk (Empty Sky)", "p-peoples"),
+		packDoc(UNMOVED, "Monk (Unmoved Mountain)", "p-peoples"), packDoc("drake", "Fire Drake", "p-regions"),
+	],
+});
 
-const DOCS = [
-	packDoc("monk", "Monk (Whitefang)", "p-peoples"), packDoc(EMPTY_SKY, "Monk (Empty Sky)", "p-peoples"),
-	packDoc(UNMOVED, "Monk (Unmoved Mountain)", "p-peoples"), packDoc("drake", "Fire Drake", "p-regions"),
-];
+let store, created, restore;
+const setWorld = ({ actors, ...rest } = {}) => { ({ store, created } = world({ docs: actors, ...rest })); };
 
-const rowOf = ({ id, folder, ...doc }) => ({ ...doc, _id: id, folder: folder.id });
-const getDocs = vi.fn(async ({ _id__in }) => DOCS.filter(d => _id__in.includes(d.id)));
-
-let store, created, saved;
-function world({ actors = [], settings = {}, activeGM = "gm" } = {}) {
-	store = { bestiaryActorsSeeded: true, repairSweepVersions: {}, ...settings };
-	created = vi.fn(async data => data);
-	const collection = Object.assign([...actors], { fromCompendium: d => ({ name: d.name, sort: d.sort, _stats: { compendiumSource: d.uuid } }) });
-	globalThis.game = {
-		user: { id: "gm", isGM: true }, users: { activeGM: { id: activeGM }, find: () => null },
-		settings: { get: (_ns, key) => store[key], set: async (_ns, key, value) => { store[key] = value; }, settings: new Map() },
-		packs: { get: id => (id === PACK ? { index: DOCS.map(rowOf), getIndex: async () => {}, getDocuments: getDocs } : undefined) },
-		actors: collection, system: { id: "stonetop-pwd", version: "1.9.2" },
-	};
-	globalThis.Actor = { createDocuments: created };
-	globalThis.ui = { notifications: { info: vi.fn() } };
-	globalThis.CONST = { ...saved.CONST, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0 } };
-}
-
-beforeEach(() => { getDocs.mockClear(); saved = { game: globalThis.game, Actor: globalThis.Actor, ui: globalThis.ui, CONST: globalThis.CONST }; });
-afterEach(() => { Object.assign(globalThis, saved); vi.restoreAllMocks(); });
+beforeEach(() => { restore = saveGlobals(); });
+afterEach(() => { restore(); vi.restoreAllMocks(); });
 
 describe("ADDED_MONSTERS", () => {
 	it("names every stat block the pack has gained since the first import (else an established world never gets it)", () => {
@@ -68,7 +51,7 @@ describe("ADDED_MONSTERS", () => {
 
 describe("addNewMonsters", () => {
 	it("files each beside its section, wherever the GM keeps it, hidden from players", async () => {
-		world({ actors: [worldActor("monk", "my-people"), worldActor("drake", "beasts")] });
+		setWorld({ actors: [worldActor("monk", "my-people"), worldActor("drake", "beasts")] });
 		expect(await addNewMonsters()).toEqual(["Monk (Empty Sky)", "Monk (Unmoved Mountain)"]);
 		expect(created).toHaveBeenCalledWith([
 			{ name: "Monk (Empty Sky)", sort: 5, folder: "my-people", ownership: { default: 0 }, _stats: { compendiumSource: uuid(EMPTY_SKY) } },
@@ -78,7 +61,7 @@ describe("addNewMonsters", () => {
 	});
 
 	it("offers a batch once: one the GM deleted is not brought back, even by a later release", async () => {
-		world({ actors: [worldActor("monk", "f")] });
+		setWorld({ actors: [worldActor("monk", "f")] });
 		await addNewMonsters();
 		expect(store.repairSweepVersions[sweep]).toBe("1.9.2");
 		globalThis.game.system.version = "2.0.0";
@@ -87,13 +70,13 @@ describe("addNewMonsters", () => {
 	});
 
 	it("adds nothing to a section the GM cleared out", async () => {
-		world({ actors: [worldActor("drake", "beasts")] });
+		setWorld({ actors: [worldActor("drake", "beasts")] });
 		expect(await addNewMonsters()).toEqual([]);
 		expect(created).not.toHaveBeenCalled();
 	});
 
 	it("only records the batch where the monsters are already there, under any system id", async () => {
-		world({ actors: [worldActor("monk", "f"), worldActor(EMPTY_SKY, "f", "stonetop_pwd"), worldActor(UNMOVED, "f")] });
+		setWorld({ actors: [worldActor("monk", "f"), worldActor(EMPTY_SKY, "f", "stonetop_pwd"), worldActor(UNMOVED, "f")] });
 		expect(await addNewMonsters()).toEqual([]);
 		expect(created).not.toHaveBeenCalled();
 		expect(getDocs).not.toHaveBeenCalled();
@@ -101,16 +84,16 @@ describe("addNewMonsters", () => {
 	});
 
 	it("waits for the first import, and for the primary GM", async () => {
-		world({ actors: [worldActor("monk", "f")], settings: { bestiaryActorsSeeded: false } });
+		setWorld({ actors: [worldActor("monk", "f")], settings: { bestiaryActorsSeeded: false } });
 		expect(await addNewMonsters()).toEqual([]);
 		expect(store.repairSweepVersions[sweep]).toBeUndefined();
-		world({ actors: [worldActor("monk", "f")], activeGM: "other" });
+		setWorld({ actors: [worldActor("monk", "f")], activeGM: "other" });
 		expect(await addNewMonsters()).toEqual([]);
 		expect(created).not.toHaveBeenCalled();
 	});
 
 	it("tries again next load when the write fails", async () => {
-		world({ actors: [worldActor("monk", "f")] });
+		setWorld({ actors: [worldActor("monk", "f")] });
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		created.mockRejectedValueOnce(new Error("locked"));
 		expect(await addNewMonsters()).toEqual([]);

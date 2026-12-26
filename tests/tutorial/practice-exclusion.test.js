@@ -103,9 +103,9 @@ const REVIEWED = {
 	"module/dialogs/catalog/MonsterSource.js": 1,
 	"module/journal/StonetopBestiaryPageSheet.js": 1,
 	"module/things-below/corrupt-being-dialog.js": 1,
-	// The practice ground itself, and the two listers that say which ground (campaignActors, actorsBeside).
+	// The practice ground itself, and the finder of its own actors (practice.js#practiceActor).
 	"module/tutorial/practice-ground.js": 1,
-	"module/tutorial/practice.js": 2,
+	"module/tutorial/practice.js": 1,
 };
 
 // Walks that repair what is stored, once, at load: right for any sheet, a practice one included.
@@ -115,7 +115,7 @@ const REPAIRS = "module/migration/";
 const WORLD_ACTORS = /\bgame\s*\??\.\s*actors\b(?!\s*\??\.\s*(?:get|has|getName|size|documentClass|directory|render|importFromCompendium|fromCompendium)\b)/;
 const TYPE_TEST = /type [!=]== "(?:character|npc|monster)"|(?:PERSON|ACTOR)\w*TYPES\.has/;
 const OVER_A_LIST = /\.(?:filter|some|find|every|flatMap|reduce|map)\??\.?\(|for \(/;
-const SAYS_WHICH_GROUND = /campaignActors|isPractice|sameGround/;
+const SAYS_WHICH_GROUND = /campaignActors|actorsBeside|isPractice|sameGround/;
 const COMMENT = /^\s*(?:\/\/|\/?\*)/;
 
 /** The lines of a source that go over the world's people without saying which ground. */
@@ -173,7 +173,7 @@ describe("practice characters stay out of the campaign", () => {
 
 	it("still turns practice actors away at each door", () => {
 		const open = DOORS.filter(file => !readRepo(file).split("\n")
-			.some(line => /isPractice\(|sameGround\(/.test(line) && !COMMENT.test(line)));
+			.some(line => /actorsBeside\(|isPractice\(|sameGround\(/.test(line) && !COMMENT.test(line)));
 		expect(open).toEqual([]);
 	});
 });

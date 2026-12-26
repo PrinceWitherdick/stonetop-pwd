@@ -41,21 +41,30 @@ export const CROSS_PLAYBOOK_MOVES = {
 	"The Would-Be Hero": "Versatile",
 };
 
-function walkJson(dir) {
+function walkFiles(dir) {
 	const out = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 		if (entry.isDirectory()) {
-			out.push(...walkJson(path.join(dir, entry.name)));
+			out.push(...walkFiles(path.join(dir, entry.name)));
 		} else if (entry.isFile() && entry.name.endsWith(".json") && !entry.name.startsWith("_")) {
-			out.push(JSON.parse(fs.readFileSync(path.join(dir, entry.name), "utf8")));
+			const file = path.join(dir, entry.name);
+			out.push({ file, doc: JSON.parse(fs.readFileSync(file, "utf8")) });
 		}
 	}
 	return out;
 }
 
+const walkJson = dir => walkFiles(dir).map(({ doc }) => doc);
+
 // Every source doc of the pack folder `pack` ("stonetop-lore"), its _folders docs included.
 export function loadPackDocs(pack) {
 	return walkJson(path.join(ROOT, "packs", "src", pack));
+}
+
+// The same docs, each with its file under packs/src: `{ file: "stonetop-lore/reference/x.json", doc }`.
+export function loadPackFiles(pack) {
+	const src = path.join(ROOT, "packs", "src");
+	return walkFiles(path.join(src, pack)).map(({ file, doc }) => ({ file: path.relative(src, file).replace(/\\/g, "/"), doc }));
 }
 
 // Every playbook-move source doc ({ _id, name, type, system, folder }).

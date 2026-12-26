@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "fs";
-import path from "path";
+import { loadPackFiles } from "../fakes/sourcePack.js";
 
 // The locations and lore pages were imported from Book II's PDF, and the import left damage that
 // no shape check sees: a list's last bullet set as a loose paragraph, a sub-heading or a wrapped
@@ -12,21 +11,8 @@ import path from "path";
 // The book is not in the repo, so that check cannot run here. What can: the marks the damage
 // leaves in the text, and the worst of the individual faults, each named for what it was.
 
-const SRC = path.resolve("packs/src");
-
-function entries(dir) {
-	const out = [];
-	const walk = d => {
-		for (const e of readdirSync(d, { withFileTypes: true })) {
-			if (e.name === "_folders") continue;
-			const full = path.join(d, e.name);
-			if (e.isDirectory()) walk(full);
-			else if (e.name.endsWith(".json")) out.push({ file: path.relative(SRC, full).replace(/\\/g, "/"), doc: JSON.parse(readFileSync(full, "utf8")) });
-		}
-	};
-	walk(path.join(SRC, dir));
-	return out;
-}
+/** A pack's entries, less the folders filed among them. */
+const entries = pack => loadPackFiles(pack).filter(({ file }) => !file.includes("/_folders/"));
 
 /** Every section and danger group of an entry: `{ heading, body }`. */
 function parts(doc) {

@@ -14,7 +14,7 @@ import { ANIMAL_COMPANION_MOVE } from "../actors/character/animal-companion.js";
 // that stamp and read that time can sit hours apart on their own clocks.
 import { deletionTarget, serverNow } from "../utils/foundry-compat.js";
 import { asArray, playsCharacter } from "../utils/playbook-actors.js";
-import { sameGround } from "../tutorial/practice.js";
+import { actorsBeside } from "../tutorial/practice.js";
 import { postMoveToChat, redrawLoggedCard, rolledTotalCard } from "../utils/chat.js";
 import { capitalizeFirst } from "../utils/strings.js";
 import { touchesFlag } from "../utils/touches-flag.js";
@@ -472,7 +472,7 @@ export { playsCharacter };
  * camp: a practice character to a practice camp only, and the party's to the party's (tutorial/practice.js).
  */
 export function myCampCharacters(host) {
-	return characters().filter(a => canCamp(a) && a.isOwner && playsCharacter(a) && sameGround(a, host));
+	return actorsBeside(host, "character").filter(a => canCamp(a) && a.isOwner && playsCharacter(a));
 }
 
 /**

@@ -89,7 +89,7 @@ export function addNewTreasures() {
 	return addNewPackDocs({
 		batches: ADDED_TREASURES, seededSetting: "treasureItemsSeeded", packId: ITEMS_PACK_ID,
 		collection: () => game.items, create: data => Item.createDocuments(data),
-		keep: row => !!row.flags?.stonetop?.isTreasure, fields: ["flags.stonetop.isTreasure"], noun: "treasure", sidebar: "Items",
+		noun: "treasure", sidebar: "Items",
 	});
 }
 

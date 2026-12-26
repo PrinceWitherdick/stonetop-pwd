@@ -4865,10 +4865,8 @@ input.stonetop-name-field {
 .stonetop-cf-armor-mod,
 .stonetop-share-visible,
 .stonetop-share-owner,
-.stonetop-ledger-row-check,
 .stonetop-ledger-edit-check,
 .stonetop-ledger-select-all,
-.stonetop-welcome-dontshow-input,
 .stonetop-season-gain-check,
 .stonetop-onboarding-check,
 .stonetop-bg-action-check,
@@ -4889,7 +4887,6 @@ input.stonetop-name-field {
 .stonetop-pdc-subpick,
 .stonetop-pdi-writein-pick,
 .stonetop-person-picker-check,
-.steading-plan-check,
 .spe-req-done,
 .bt-monster,
 .bt-out-of-play,
@@ -4920,9 +4917,7 @@ input.stonetop-name-field {
 .undeath-tether-destroyed,
 .undeath-effect-check,
 .stonetop-identify-adv,
-.stonetop-rest-follower-check,
 .stonetop-camp-extra-check,
-.stonetop-invoke-check,
 .stonetop-convalesce-wound-check,
 .stonetop-battle-hold-check,
 .stonetop-fight-targets-check,
@@ -4969,10 +4964,8 @@ input.stonetop-name-field {
 .stonetop-cf-armor-mod:checked,
 .stonetop-share-visible:checked,
 .stonetop-share-owner:checked,
-.stonetop-ledger-row-check:checked,
 .stonetop-ledger-edit-check:checked,
 .stonetop-ledger-select-all:checked,
-.stonetop-welcome-dontshow-input:checked,
 .stonetop-season-gain-check:checked,
 .stonetop-onboarding-check:checked,
 .stonetop-bg-action-check:checked,
@@ -4993,7 +4986,6 @@ input.stonetop-name-field {
 .stonetop-pdc-subpick:checked,
 .stonetop-pdi-writein-pick:checked,
 .stonetop-person-picker-check:checked,
-.steading-plan-check:checked,
 .spe-req-done:checked,
 .bt-monster:checked,
 .bt-out-of-play:checked,
@@ -5024,9 +5016,7 @@ input.stonetop-name-field {
 .undeath-tether-destroyed:checked,
 .undeath-effect-check:checked,
 .stonetop-identify-adv:checked,
-.stonetop-rest-follower-check:checked,
 .stonetop-camp-extra-check:checked,
-.stonetop-invoke-check:checked,
 .stonetop-convalesce-wound-check:checked,
 .stonetop-battle-hold-check:checked,
 .stonetop-fight-targets-check:checked,
@@ -17879,9 +17869,12 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	line-height: 1.35;
 	cursor: pointer;
 }
-/* On the capitals of the label's first line; at the top of the row it sits up to 3px high. 1lh is read
-   off the input's own leading, which is the row's line only once inherited. */
-.undeath-effect-label > .undeath-effect-check {
+/* A checkbox beside a label that wraps (undeath's effects, Burn Twice as Bright), on the capitals of its
+   first line: at the top of the row it sits up to 3px high, and on the baseline 2.5px. 1lh is read off
+   the input's own leading, which is the row's line only once inherited. Under half the caps lift: in
+   Signika at roots 14-18px, half or more of it left the box up to 1.3px high. */
+.undeath-effect-label > .undeath-effect-check,
+.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check {
 	font-size: inherit;
 	line-height: inherit;
 	margin: calc((1lh - var(--st-check-size)) / 2 - var(--st-caps-lift) * 0.4) 0 0;
@@ -28914,15 +28907,8 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
 	cursor: pointer;
 }
 
-/* On the capitals of the label's first line, since the label wraps: on the baseline the box sits 2.5px
-   high. 1lh is read off the input's own leading, which is the row's line only once inherited. Under
-   half the caps lift: in Signika at roots 14-18px, half or more of it left the box up to 1.3px high. */
-.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check {
-	flex: none;
-	font-size: inherit;
-	line-height: inherit;
-	margin: calc((1lh - var(--st-check-size)) / 2 - var(--st-caps-lift) * 0.4) 0 0;
-}
+/* Its margin, which sets it on the label's first line, is declared with undeath's effects. */
+.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check { flex: none; }
 
 .stonetop-invoke-dialog .stonetop-burn-twice-fields {
 	display: flex;

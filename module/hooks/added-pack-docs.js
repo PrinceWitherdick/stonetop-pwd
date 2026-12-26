@@ -23,13 +23,11 @@ import { isActingPrimaryGM } from "../utils/primary-gm.js";
  * @param {string} o.packId
  * @param {() => Iterable} o.collection  the world's documents (a function: `game` is not there at import)
  * @param {(data: object[]) => Promise<object[]>} o.create
- * @param {(row: object) => boolean} [o.keep]  which of the pack's index rows are of this kind
- * @param {string[]} [o.fields]  the index fields `keep` reads
  * @param {string} o.noun     "monster"
  * @param {string} o.sidebar  "Actors"
  * @returns {Promise<string[]>} the names added
  */
-export async function addNewPackDocs({ batches, seededSetting, packId, collection, create, keep = () => true, fields = [], noun, sidebar }) {
+export async function addNewPackDocs({ batches, seededSetting, packId, collection, create, noun, sidebar }) {
 	// Not imported yet (or the import failed and will be retried): that import brings these too.
 	if (!isActingPrimaryGM() || !getSetting(seededSetting)) return [];
 	// ANY version's stamp, not this one's, which oncePerVersion alone would rerun every release.
@@ -38,9 +36,9 @@ export async function addNewPackDocs({ batches, seededSetting, packId, collectio
 	const added = [];
 	try {
 		// The index says which are missing and where they go; only those are read whole.
-		const pack = await ensurePackIndex(packId, fields);
+		const pack = await ensurePackIndex(packId);
 		if (!pack) return [];
-		const rows = [...pack.index].filter(keep);
+		const rows = [...pack.index];
 		for (const { sweep, ids } of owed) {
 			await oncePerVersion(sweep, async () => {
 				const folderOf = missingDocs(rows, new Set(ids), collection());

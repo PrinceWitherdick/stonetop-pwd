@@ -17,7 +17,7 @@ const EMPTY = preludeOf(/([^{}]*\.steading-list-check)\s*\{\s*appearance:\s*none
 const TICKED = preludeOf(/([^{}]*\.steading-list-check:checked)\s*\{\s*background:\s*var\(--stonetop-checkbox-checked-icon\)/);
 
 const SKINNED = [
-	"steading-plan-check", "spe-req-done", "bt-monster", "bt-out-of-play",
+	"spe-req-done", "bt-monster", "bt-out-of-play",
 	"stonetop-cu-trait", "stonetop-cu-move",
 	"stonetop-tb-theme", "stonetop-tb-aspect", "stonetop-tb-gift", "stonetop-tb-mark", "stonetop-tb-req",
 	"stonetop-tb-bind", "stonetop-tb-move",
@@ -26,7 +26,7 @@ const SKINNED = [
 	"stonetop-of-balk", "stonetop-of-balk-presence", "stonetop-of-wall", "stonetop-of-command",
 	"stonetop-poster-map-check", "road-mess-kit", "road-pack-animal", "undeath-forced-miss", "undeath-tether-destroyed",
 	"undeath-effect-check",
-	"stonetop-identify-adv", "stonetop-rest-follower-check", "stonetop-camp-extra-check", "stonetop-invoke-check",
+	"stonetop-identify-adv", "stonetop-camp-extra-check",
 	"stonetop-convalesce-wound-check", "stonetop-battle-hold-check", "stonetop-fight-targets-check",
 	"stonetop-relmap-personbar-italic-check",
 ];
@@ -42,7 +42,8 @@ describe("the shared spiral checkbox skin", () => {
 		expect(TICKED).toContain(`.${cls}:checked`);
 	});
 
-	// Boxes that can be drawn disabled with nothing else to say so. The shared class is what fades them
+	// Boxes that can be drawn disabled with nothing else to say so. The shared class is what skins them
+	// (they are not in the lists above) and what fades them
 	// (and only a little in high contrast): without it they look just like ones still open to tick. Boxes
 	// whose whole row fades (a hazard's damage effects, Call Up the Deep Ones, undeath's effects) go
 	// WITHOUT it, or they would fade twice.
