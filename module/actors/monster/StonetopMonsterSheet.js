@@ -25,6 +25,7 @@ import { SYSTEM_ID } from "../../system-id.js";
 import { bestiarySourceId } from "../../migration/bestiary-refresh.js";
 import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, optionForFace } from "./monster-choice-plan.js";
 import { onePress } from "../../utils/one-press.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 // Per-organization damage die (Book I, "Dangers", pp.396-398), read off the worksheet's own table
 // so the sheet and the builder cannot disagree on it.
@@ -351,15 +352,15 @@ export function createStonetopMonsterSheetClass(Base) {
 		 * world makes the world copy the one to read.
 		 */
 		_watchWriteUpSources() {
-			if (this._writeUpHooks) return;
-			this._writeUpHooks = ["JournalEntry", "JournalEntryPage"]
+			if (this._stopWriteUpWatch) return;
+			this._stopWriteUpWatch = watchHooks(["JournalEntry", "JournalEntryPage"]
 				.flatMap(name => ["create", "update", "delete"].map(verb => `${verb}${name}`))
-				.map(hook => [hook, Hooks.on(hook, doc => this._onWriteUpSourceChanged(doc))]);
+				.map(hook => [hook, doc => this._onWriteUpSourceChanged(doc)]));
 		}
 
 		_unwatchWriteUpSources() {
-			for (const [hook, id] of this._writeUpHooks ?? []) if (id != null) Hooks.off(hook, id);
-			this._writeUpHooks = null;
+			this._stopWriteUpWatch?.();
+			this._stopWriteUpWatch = null;
 		}
 
 		/** Drop the memo, and repaint, when `doc` belongs to a journal the write-up was read from. */

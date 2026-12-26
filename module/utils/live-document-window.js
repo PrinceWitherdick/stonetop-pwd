@@ -1,4 +1,5 @@
 import { StonetopDialog } from "./stonetop-dialog.js";
+import { watchHooks } from "./watch-hooks.js";
 
 /**
  * How long a burst of document updates is collapsed before the window redraws. A settle lands one
@@ -21,7 +22,7 @@ const RENDER_DEBOUNCE_MS = 80;
 export class LiveDocumentWindow extends StonetopDialog {
 	constructor(options = {}) {
 		super(options);
-		this._hooks       = null;
+		this._stopWatching = null;
 		this._renderTimer = null;
 		this._writes      = Promise.resolve();
 	}
@@ -62,13 +63,12 @@ export class LiveDocumentWindow extends StonetopDialog {
 	_watchedHooks() { return []; }
 
 	_watch() {
-		if (this._hooks) return;
-		this._hooks = this._watchedHooks().map(([hook, handler]) => [hook, Hooks.on(hook, handler)]);
+		this._stopWatching ??= watchHooks(this._watchedHooks());
 	}
 
 	_unwatch() {
-		for (const [hook, id] of this._hooks ?? []) Hooks.off(hook, id);
-		this._hooks = null;
+		this._stopWatching?.();
+		this._stopWatching = null;
 		clearTimeout(this._renderTimer);
 		this._renderTimer = null;
 		this._onUnwatch();

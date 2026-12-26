@@ -18,6 +18,7 @@ import { SYSTEM_ID, JOURNAL_PACK } from "../system-id.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import { pastWelcomeGuide, sessionZeroComplete } from "./walkthrough-resume.js";
 import { confirmOutcome } from "../utils/ask-with-buttons.js";
+import { watchHooks } from "../utils/watch-hooks.js";
 
 // ── WelcomeDialog ───────────────────────────────────────────────────────────
 // A GM-only "first session" guide. Walks the GM through the Book I "Getting
@@ -73,7 +74,7 @@ const STEP_COUNT = SECTIONS.filter(s => s.step).length;
 export class WelcomeDialog extends Application {
 	constructor(options = {}) {
 		super(options);
-		this._hooks = null;
+		this._stopWatching = null;
 		// Which rail panel is showing; preserved across the roster's live re-renders
 		// (see _registerHooks) so refreshing the player list doesn't snap back to the top.
 		this._activeTab = SECTIONS[0].key;
@@ -421,7 +422,7 @@ export class WelcomeDialog extends Application {
 	// Keep the roster live while the dialog is open: players coming online/offline, being
 	// added, removed or changed, and characters being created/assigned should refresh the list.
 	_registerHooks() {
-		if (this._hooks) return;
+		if (this._stopWatching) return;
 		// Debounced: a player clicking through onboarding writes the progress flag on
 		// every page change (each broadcast to the GM), and several players creating
 		// at once would otherwise trigger a burst of full roster re-renders.
@@ -433,32 +434,31 @@ export class WelcomeDialog extends Application {
 		// a second GM ticking it, or finishing the last walkthrough, shows here too.
 		const welcomeKeys = new Set([`${SYSTEM_ID}.gmWelcomeShown`, `${SYSTEM_ID}.sessionZeroDone`]);
 		const refreshIfWelcomeSetting = setting => { if (welcomeKeys.has(setting?.key)) refresh(); };
-		this._hooks = [
-			["userConnected", Hooks.on("userConnected", refresh)],
+		this._stopWatching = watchHooks([
+			["userConnected", refresh],
 			// Players added, removed, renamed, recoloured or reassigned: all on the roster.
-			["createUser",    Hooks.on("createUser",    refresh)],
-			["deleteUser",    Hooks.on("deleteUser",    refresh)],
-			["updateUser",    Hooks.on("updateUser", (_user, changes) => {
+			["createUser",    refresh],
+			["deleteUser",    refresh],
+			["updateUser",    (_user, changes) => {
 				if (!changes) return;
 				if (["name", "avatar", "color", "role", "character"].some(k => k in changes)) refresh();
-			})],
-			["createSetting", Hooks.on("createSetting", refreshIfWelcomeSetting)],
-			["updateSetting", Hooks.on("updateSetting", refreshIfWelcomeSetting)],
-			["createActor",   Hooks.on("createActor",   refreshIfCharacter)],
-			["deleteActor",   Hooks.on("deleteActor",   refreshIfCharacter)],
-			["updateActor",   Hooks.on("updateActor", (actor, changes) => {
+			}],
+			["createSetting", refreshIfWelcomeSetting],
+			["updateSetting", refreshIfWelcomeSetting],
+			["createActor",   refreshIfCharacter],
+			["deleteActor",   refreshIfCharacter],
+			["updateActor",   (actor, changes) => {
 				if (actor?.type !== "character") return;
 				if ("name" in changes || "img" in changes || "ownership" in changes) { refresh(); return; }
 				// Onboarding progress writes, and the unset on completion, update the page count live.
 				if (touchesFlag(changes, "onboardingProgress")) refresh();
-			})],
-		];
+			}],
+		]);
 	}
 
 	_unregisterHooks() {
-		if (!this._hooks) return;
-		for (const [name, id] of this._hooks) Hooks.off(name, id);
-		this._hooks = null;
+		this._stopWatching?.();
+		this._stopWatching = null;
 	}
 
 	async close(options = {}) {

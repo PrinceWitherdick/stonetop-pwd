@@ -13,6 +13,7 @@ import { sentMoveRollChip } from "../../sent-moves/sent-move-rules.js";
 import { format, localize } from "../../utils/i18n.js";
 import { wireOpenFolds } from "../../utils/open-folds.js";
 import { escHtml } from "../../utils/strings.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 /** The view's pane, which every listener here is scoped to. */
 export const CUSTOM_MOVES_PANE_SELECTOR = ".tab.custommoves";
@@ -101,10 +102,5 @@ export function watchSendableMoves(onChange) {
 		onChange();
 	};
 	const onDeleted = (item) => { if (listed.delete(item?.id)) onChange(); };
-	const hooks = [
-		["createItem", Hooks.on("createItem", onWritten)],
-		["updateItem", Hooks.on("updateItem", onWritten)],
-		["deleteItem", Hooks.on("deleteItem", onDeleted)],
-	];
-	return () => { for (const [event, id] of hooks) Hooks.off(event, id); };
+	return watchHooks([["createItem", onWritten], ["updateItem", onWritten], ["deleteItem", onDeleted]]);
 }

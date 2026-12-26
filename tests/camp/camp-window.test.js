@@ -68,7 +68,7 @@ describe("the window's watch", () => {
 		const win = campWindowWith({});
 		win._camp = { campId: "camp-1", hostId: "aeliana" };
 		win._seated = new Set(["aeliana", "bram"]);
-		win._hooks = null;
+		win._stopWatching = null;
 		win._scheduleRender = vi.fn();
 		win._watch();
 		handlers.deleteActor({ type: "character", id: "aeliana" });

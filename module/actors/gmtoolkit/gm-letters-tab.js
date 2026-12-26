@@ -15,6 +15,7 @@
 import { isLoveLetter, openLoveLetterOnSheet } from "../character/love-letters.js";
 import { loveLetterLists, wireLetterFolds } from "../character/love-letter-lists.js";
 import { LoveLetterDialog } from "../../dialogs/LoveLetterDialog.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 /** The view's pane, which every listener here is scoped to. */
 export const LETTERS_PANE_SELECTOR = ".tab.letters";
@@ -75,10 +76,9 @@ export function watchLoveLetters(onChange) {
 	const onActorUpdate = (actor, changed) => {
 		if ((changed?.items !== undefined || changed?.name !== undefined) && holdsLetters(actor)) onChange();
 	};
-	const hooks = [
-		...["createItem", "updateItem", "deleteItem"].map(event => [event, Hooks.on(event, onItem)]),
-		...["createActor", "deleteActor"].map(event => [event, Hooks.on(event, onActor)]),
-		["updateActor", Hooks.on("updateActor", onActorUpdate)],
-	];
-	return () => { for (const [event, id] of hooks) Hooks.off(event, id); };
+	return watchHooks([
+		...["createItem", "updateItem", "deleteItem"].map(event => [event, onItem]),
+		...["createActor", "deleteActor"].map(event => [event, onActor]),
+		["updateActor", onActorUpdate],
+	]);
 }

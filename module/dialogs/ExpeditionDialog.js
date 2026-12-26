@@ -25,6 +25,7 @@ import { countOf } from "../utils/plural.js";
 import { onePress } from "../utils/one-press.js";
 import { CHART_GROUPS, HOME_GROUP, chartPicked, chartEntryText, chartGroupOf } from "./expedition-data.js";
 import { CHART_PLACES, chartHasLine, chartLinesOwed, chartPlace } from "../data/chart-places.js";
+import { watchHooks } from "../utils/watch-hooks.js";
 import { suggestedChartPlaces } from "../utils/chart-place-suggest.js";
 import { pickContentOption, pickOrWriteOption } from "./content-picker.js";
 import { contentElement } from "../utils/dialogv2-content.js";
@@ -156,19 +157,6 @@ const LOAD_REFRESH_MS = 200;
 /** A shared tick-box line for an ask: `name` is what the answer reads back off the form. */
 function askCheck(name, text, checked = false) {
 	return `<label class="stonetop-camp-check stonetop-ask-check"><input type="checkbox" class="stonetop-check" name="${name}"${checked ? " checked" : ""}><span>${escHtml(text)}</span></label>`;
-}
-
-/**
- * Take a set of registered hooks back off, and answer what the field holding them becomes.
- *
- * `[["hookName", id], …]` is the shape both watches on this window register in, and dropping one
- * is "off every hook, then forget the list" — two statements that have to stay together, since a
- * list kept after the hooks are gone is a second teardown that silently un-registers somebody
- * else's ids. Returning the new value is what lets the caller write it as one assignment.
- */
-function _offHooks(registered) {
-	for (const [name, id] of registered ?? []) Hooks.off(name, id);
-	return null;
 }
 
 /**
@@ -4360,9 +4348,9 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	 */
 	_wireCanvasWatch() {
 		this._dropCanvasWatch();
-		this._canvasHooks = [
-			["canvasReady", Hooks.on("canvasReady", () => this._sceneChanged())],
-			["updateScene", Hooks.on("updateScene", (scene, changes) => {
+		this._stopCanvasWatch = watchHooks([
+			["canvasReady", () => this._sceneChanged()],
+			["updateScene", (scene, changes) => {
 				// Only our own flag, and only on the scene in front of this reader: a scene is
 				// written to constantly, and a re-render of the whole walkthrough on each of those
 				// would cost a browse and an image decode for nothing. The route only: a Travel
@@ -4370,8 +4358,8 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 				if (scene?.id !== globalThis.canvas?.scene?.id) return;
 				if (!routeJourneyTouched(changes)) return;
 				this._sceneChanged();
-			})],
-		];
+			}],
+		]);
 	}
 
 	/**
@@ -4397,7 +4385,8 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 
 	/** Let the canvas watch go. Called before re-registering and again on close. */
 	_dropCanvasWatch() {
-		this._canvasHooks = _offHooks(this._canvasHooks);
+		this._stopCanvasWatch?.();
+		this._stopCanvasWatch = null;
 	}
 
 	/**
@@ -4434,7 +4423,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 				clearTimeout(this._loadTimer);
 				this._loadTimer = setTimeout(() => { this._loadTimer = null; if (this.rendered) this._redrawWhenFree(); }, LOAD_REFRESH_MS);
 			};
-			this._loadHooks = [["updateActor", Hooks.on("updateActor", onSteading)]];
+			this._stopLoadWatch = watchHooks([["updateActor", onSteading]]);
 			return;
 		}
 		// The readout is GM-only and lives on one step. Off that step there is nothing on screen
@@ -4445,17 +4434,18 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			if (!options?.stonetopLedgerWrite && _carriesLoad(actor)) this._loadChanged();
 		};
 		const onItem  = item  => { if (_carriesLoad(item?.parent)) this._loadChanged(); };
-		this._loadHooks = [
-			["updateActor", Hooks.on("updateActor", onActor)],
-			["createItem",  Hooks.on("createItem",  onItem)],
-			["updateItem",  Hooks.on("updateItem",  onItem)],
-			["deleteItem",  Hooks.on("deleteItem",  onItem)],
-		];
+		this._stopLoadWatch = watchHooks([
+			["updateActor", onActor],
+			["createItem",  onItem],
+			["updateItem",  onItem],
+			["deleteItem",  onItem],
+		]);
 	}
 
 	/** Let the sheet watch go. Called before re-registering and again on close. */
 	_dropLoadWatch() {
-		this._loadHooks = _offHooks(this._loadHooks);
+		this._stopLoadWatch?.();
+		this._stopLoadWatch = null;
 		clearTimeout(this._loadTimer);
 		this._loadTimer = null;
 	}
