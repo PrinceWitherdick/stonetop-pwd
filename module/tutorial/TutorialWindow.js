@@ -11,7 +11,7 @@ import { openOrFocus } from "../utils/open-or-focus.js";
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { SEATS, currentStep, isLessonDone, lessonLacks, lessonToOpen, lessonsFor, stepsDone } from "./lessons.js";
 import { ACTION_ICONS, askForKit, askGm, mendKit, putAwayGround, setOutGround, startPracticeFight } from "./practice-ground.js";
-import { hasGround } from "./practice.js";
+import { hasPracticeLeft } from "./practice.js";
 import { TUTORIAL_HOOK, TUTORIAL_WINDOW_ID, lessonLastOpen, lessonMeans, markSteps, progress, restartLesson, setLessonOpen, showStep } from "./tutorial-play.js";
 
 const KEY = "stonetop.tutorial";
@@ -86,7 +86,7 @@ export class TutorialWindow extends StonetopDialog {
 		// progress is read: what is already open may tick its first steps.
 		setLessonOpen(lesson.id);
 		const made = progress();
-		const putAway = game.user.isGM && hasGround();
+		const putAway = game.user.isGM && hasPracticeLeft();
 		const begun = stepsDone(made, lesson.id).length > 0;
 		return {
 			groups: SEATS
@@ -104,7 +104,7 @@ export class TutorialWindow extends StonetopDialog {
 			lesson: this._lessonContext(lesson, made),
 			busy: this._busy,
 			begun,
-			// Only a GM can put the ground away, and only once it is out.
+			// Only a GM can put the ground away, and only while something of it is out.
 			putAway,
 			// With neither button to offer, the window has no foot.
 			foot: putAway || begun
@@ -127,7 +127,6 @@ export class TutorialWindow extends StonetopDialog {
 		const { isGM } = game.user;
 		const remedy = lacks && remedyFor(lacks, isGM, means);
 		return {
-			id: lesson.id,
 			icon: lesson.icon,
 			title: localize(`${KEY}.lessons.${lesson.id}.title`),
 			aim: localize(`${KEY}.lessons.${lesson.id}.aim`),
@@ -159,14 +158,14 @@ export class TutorialWindow extends StonetopDialog {
 		const actions = {
 			lesson: (target) => this._turn(target.dataset.lesson),
 			showMe: () => this._showMe(),
-			carryOn: () => this._carryOn(),
+			carryOn: (target, event) => this._carryOn(target.dataset.step, event),
 			restart: () => this._restart(),
 			remedy: (target) => this._doing(REMEDIES[target.dataset.remedy]),
 			putAway: () => this._putAway()
 		};
 		root.addEventListener("click", (event) => {
 			const target = event.target instanceof Element ? event.target.closest("[data-action]") : null;
-			if (target && !target.disabled) actions[target.dataset.action]?.(target);
+			if (target && !target.disabled) actions[target.dataset.action]?.(target, event);
 		});
 	}
 
@@ -202,11 +201,14 @@ export class TutorialWindow extends StonetopDialog {
 		await showStep(currentStep(this._lesson, progress()));
 	}
 
-	/** A step read, or one skipped: either way it's done with. */
-	async _carryOn() {
-		const lesson = this._lesson;
-		const step = currentStep(lesson, progress());
-		if (step) await markSteps(lesson.id, [step.id]);
+	/**
+	 * A step read, or one skipped: either way it's done with. The step is the one the button was drawn
+	 * for, since the progress moves on before the window is redrawn; and the second half of a double
+	 * click is no press at all, since by then the redraw may have put the next step's button there.
+	 */
+	async _carryOn(step, event) {
+		if (event.detail > 1) return;
+		await markSteps(this._lesson.id, [step]);
 	}
 
 	async _restart() {

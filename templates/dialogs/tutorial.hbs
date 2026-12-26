@@ -53,7 +53,7 @@
             <p class="stonetop-tutorial-text">{{this.text}}</p>
             <div class="stonetop-tutorial-actions">
               {{#if this.reading}}
-              <button type="button" class="stonetop-cta" data-action="carryOn">
+              <button type="button" class="stonetop-cta" data-action="carryOn" data-step="{{this.id}}">
                 <i class="fas fa-check" aria-hidden="true"></i> <span class="stonetop-chip-text">{{localize "stonetop.tutorial.carryOn"}}</span>
               </button>
               {{/if}}
@@ -63,7 +63,7 @@
               </button>
               {{/if}}
               {{#unless this.reading}}
-              <button type="button" class="stonetop-text-link stonetop-tutorial-skip" data-action="carryOn">{{localize "stonetop.tutorial.skip"}}</button>
+              <button type="button" class="stonetop-text-link stonetop-tutorial-skip" data-action="carryOn" data-step="{{this.id}}">{{localize "stonetop.tutorial.skip"}}</button>
               {{/unless}}
             </div>
             {{/if}}

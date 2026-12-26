@@ -6,8 +6,8 @@ vi.mock("../../module/utils/pack-index.js", async importOriginal => ({ ...(await
 import { startFight } from "../../module/fight/start-fight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { ensurePackIndex } from "../../module/utils/pack-index.js";
-import { practiceFlags } from "../../module/tutorial/practice.js";
-import { isPracticeCard, isReadyHero, mendKit, onPracticeQuery, openLane, startPracticeFight } from "../../module/tutorial/practice-ground.js";
+import { hasGround, hasPracticeLeft, isPractice, practiceFlags } from "../../module/tutorial/practice.js";
+import { isPracticeCard, isReadyHero, mendKit, onPracticeQuery, openLane, putAwayGround, setOutGround, startPracticeFight } from "../../module/tutorial/practice-ground.js";
 
 // The practice ground at work: that nothing of the campaign's goes when it is put away, that a learner
 // ends with one whole practice character and one foe however the asks for them overlap, and that a lesson
@@ -158,6 +158,78 @@ describe("a learner's practice character and foe", () => {
 
 	it("are never set out for the table on a player's word", async () => {
 		expect(await ask("setOut", sam)).toBe(false);
+	});
+});
+
+describe("setting the ground out and putting it away, when a part of it fails", () => {
+	let fieldFails;
+	let actorsStay;
+	let quiet;
+
+	beforeEach(() => {
+		fieldFails = false;
+		actorsStay = false;
+		quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+		const field = game.scenes[0];
+		game.scenes.length = 0;
+		game.messages = [];
+		vi.stubGlobal("canvas", { scene: {} });
+		vi.stubGlobal("Folder", { create: async data => { const folder = { ...data, id: `folder${data.type}` }; game.folders.push(folder); return folder; } });
+		vi.stubGlobal("Scene", {
+			schema: { fields: {} },
+			create: async data => {
+				if (fieldFails) throw new Error("no field");
+				game.scenes.push({ ...field, ...data, id: FIELD_ID, tokens: field.tokens });
+				return game.scenes[0];
+			},
+		});
+		vi.stubGlobal("ChatMessage", { create: vi.fn(async () => ({})) });
+		const kept = { Scene: game.scenes, Actor: world, Folder: game.folders, ChatMessage: game.messages, Combat: game.combats };
+		vi.stubGlobal("foundry", {
+			...globalThis.foundry,
+			utils: {
+				...globalThis.foundry?.utils,
+				getDocumentClass: name => ({
+					deleteDocuments: async ids => {
+						if (name === "Actor" && actorsStay) throw new Error("connection lost");
+						for (const id of ids) kept[name].splice(kept[name].findIndex(doc => doc.id === id), 1);
+					},
+				}),
+			},
+		});
+	});
+	afterEach(() => { quiet.mockRestore(); vi.unstubAllGlobals(); });
+
+	it("leaves one pair of folders however often the field fails, and a way to clear them", async () => {
+		fieldFails = true;
+		await setOutGround();
+		await setOutGround();
+		expect(game.folders.map(folder => folder.type)).toEqual(["Actor", "Scene"]);
+		expect(hasGround()).toBe(false);
+		expect(hasPracticeLeft()).toBe(true);
+		await putAwayGround();
+		expect(game.folders).toHaveLength(0);
+		expect(hasPracticeLeft()).toBe(false);
+	});
+
+	it("makes everybody else's practice character when one person's fails, and names that person", async () => {
+		failNext = true;
+		await setOutGround();
+		expect(madeAs("hero").map(hero => hero.flags[SYSTEM_ID].practice.of)).toEqual([sam.id]);
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+		expect(ui.notifications.error).not.toHaveBeenCalled();
+	});
+
+	it("still offers to put away what a failed putting away left behind", async () => {
+		await setOutGround();
+		actorsStay = true;
+		await putAwayGround();
+		expect(hasGround()).toBe(false);
+		expect(world.some(isPractice)).toBe(true);
+		expect(hasPracticeLeft()).toBe(true);
+		actorsStay = false;
+		await putAwayGround();
+		expect(hasPracticeLeft()).toBe(false);
 	});
 });
 

@@ -108,10 +108,13 @@ export async function setOutGround() {
 	try {
 		const folders = {};
 		for (const type of ["Actor", "Scene"]) {
-			folders[type] = await Folder.create({ name: localize(`${KEY}.ground.name`), type, color: FOLDER_COLOR, flags: practiceFlags("folder") });
+			// One a try that failed left behind is used again, so trying again adds none.
+			folders[type] = practiceFolder(type) ?? await Folder.create({ name: localize(`${KEY}.ground.name`), type, color: FOLDER_COLOR, flags: practiceFlags("folder") });
 		}
 		await makeField(folders.Scene);
-		for (const user of game.users) await makeKit(user);
+		const without = [];
+		for (const user of game.users) if (!await tryKit(user)) without.push(user.name);
+		if (without.length) ui.notifications.warn(format(`${KEY}.ground.kitFailed`, { names: without.join(", ") }));
 		await postTutorialCard("open", localize(`${KEY}.ground.setOut`));
 	} catch (error) {
 		console.error("Stonetop | Couldn't set out the practice ground", error);
@@ -240,19 +243,13 @@ function foeData(user, folder) {
 		system: {
 			attributes: {
 				hp: { value: SPARRING_PARTNER.hp, max: SPARRING_PARTNER.hp },
-				armor: { value: SPARRING_PARTNER.armor, source: "" },
+				armor: { value: SPARRING_PARTNER.armor },
 				damage: { value: SPARRING_PARTNER.damage, rollFormula: SPARRING_PARTNER.damage },
 				instinct: { value: localize(`${KEY}.foe.instinct`) }
 			},
 			concept: localize(`${KEY}.foe.concept`),
-			organization: "",
 			creatureType: SPARRING_PARTNER.icon,
-			size: "",
-			tags: "",
-			qualities: "",
-			notes: "",
-			count: 1,
-			entry: ""
+			count: 1
 		},
 		prototypeToken: { name, actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE, texture: { src: img } },
 		items: [{
@@ -272,10 +269,24 @@ function foeData(user, folder) {
  */
 const makeKit = (user) => inTurn("tutorial-kit", () => makeKitNow(user));
 
+/** makeKit, for somebody who didn't ask: one that fails is logged, and stops nobody else's. @returns {Promise<boolean>} Whether it was made. */
+async function tryKit(user) {
+	try {
+		await makeKit(user);
+		return true;
+	} catch (error) {
+		console.error(`Stonetop | Couldn't make a practice character for ${user.name}`, error);
+		return false;
+	}
+}
+
+/** @returns {Folder|undefined} The practice ground's folder in one sidebar. */
+const practiceFolder = (type) => game.folders.find((folder) => folder.type === type && isPractice(folder));
+
 async function makeKitNow(user) {
 	const field = practiceScene();
 	if (!isActingPrimaryGM() || !field) return;
-	const folder = game.folders.find((kept) => kept.type === "Actor" && isPractice(kept))?.id ?? null;
+	const folder = practiceFolder("Actor")?.id ?? null;
 	let hero = practiceActor("hero", user.id);
 	// Half-made, and nobody is at it now, since this is their turn.
 	if (hero && !isReadyHero(hero)) {
@@ -563,6 +574,6 @@ export function registerPracticeGround() {
 	});
 	Hooks.on("userConnected", (user, connected) => {
 		if (!connected || !isActingPrimaryGM() || !hasGround() || isReadyHero(practiceActor("hero", user.id))) return;
-		makeKit(user).catch((error) => console.error(`Stonetop | Couldn't make a practice character for ${user.name}`, error));
+		tryKit(user);
 	});
 }

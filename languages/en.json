@@ -5657,6 +5657,7 @@
         "building": "Setting out the practice ground...",
         "setOut": "The practice ground is set out. Everyone has a practice character and a Sparring Partner on the Practice Field, and nothing done there touches your game.",
         "failed": "The practice ground couldn't be changed. The console (F12) says why.",
+        "kitFailed": "No practice character could be made for: {names}. The console (F12) says why. They get one when they next connect, or when they ask for one in the Tutorial.",
         "needsGm": "A GM has to be connected for that.",
         "needsFightTab": "The fight lessons are played on the Fight tab, which is switched off in this world's settings.",
         "noRequisition": "A practice character can't Requisition: the assets belong to your real steading.",

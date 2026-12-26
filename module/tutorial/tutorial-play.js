@@ -168,9 +168,9 @@ function pageOf(app) {
 }
 
 /**
- * What an open window is to a lesson, and the page it shows.
+ * What an open window is to a lesson.
  * @param {object} app An application of either kind.
- * @returns {{window: string, sheet?: string, tab?: string|null}|null}
+ * @returns {{window: string, sheet?: string}|null}
  */
 function windowOf(app) {
 	if (!app) return null;
@@ -181,7 +181,7 @@ function windowOf(app) {
 	const actor = app.actor ?? app.document ?? app.object ?? null;
 	if (!actor || actor.documentName !== "Actor" || app.actor?.sheet !== app) return null;
 	const sheet = isGmToolkitData(actor) ? "toolkit" : isSteadingActor(actor) ? "steading" : practiceRole(actor);
-	return sheet ? { window: sheet, sheet, tab: pageOf(app) } : null;
+	return sheet ? { window: sheet, sheet } : null;
 }
 
 /** @param {object} app A window just drawn. */
@@ -487,9 +487,8 @@ export async function showStep(step) {
 	}
 	if (show.selector) {
 		// A sheet's tab rail stands on its frame and the ring of buttons on the map: the page first, then anywhere.
-		const within = show.open === "field" || show.open === "expedition" ? document : root;
-		let found = [...(within?.querySelectorAll?.(show.selector) ?? [])];
-		if (!found.length && within !== document) found = [...document.querySelectorAll(show.selector)];
+		let found = [...root.querySelectorAll(show.selector)];
+		if (!found.length && root !== document) found = [...document.querySelectorAll(show.selector)];
 		const target = (show.last ? found.reverse() : found).find((element) => element.getClientRects().length);
 		if (!target) return notShown();
 		ringAround(target);

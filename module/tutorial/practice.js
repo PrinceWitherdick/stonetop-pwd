@@ -76,6 +76,13 @@ export const practiceScene = () => globalThis.game?.scenes?.find?.(scene => prac
 export const hasGround = () => Boolean(practiceScene());
 
 /**
+ * @returns {boolean} Whether anything of the practice ground is in this world. More than `hasGround`: a
+ *   setting out or a putting away that failed part-way leaves folders or actors with no field, and the
+ *   GM still needs the button that clears them.
+ */
+export const hasPracticeLeft = () => [game.scenes, game.actors, game.folders].some(kept => kept?.some?.(isPractice));
+
+/**
  * @param {"hero"|"foe"} role
  * @param {string} [userId] Whose. This user's unless given.
  * @returns {Actor|null}
