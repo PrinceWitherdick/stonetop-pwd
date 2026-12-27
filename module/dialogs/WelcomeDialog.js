@@ -1,4 +1,4 @@
-import { setSetting } from "../settings.js";
+import { isTutorialEnabled, setSetting } from "../settings.js";
 import { enrichHTML } from "../utils/foundry-compat.js";
 import { findVisibleJournal, settingOverviewPages, SETTING_OVERVIEW_JOURNAL } from "../utils/seeded-journals.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
@@ -195,6 +195,7 @@ export class WelcomeDialog extends Application {
 			dontShowAgain: pastWelcomeGuide(),
 			dontShowLocked: sessionDone,
 			premiseHtml:   await enrichHTML(premiseSource()),
+			tutorialEnabled: isTutorialEnabled(),
 			// Left rail + banner. Only the first-render active state comes from here;
 			// switching panels afterwards is client-side (see _selectTab), so the roster
 			// and any partly-filled fields survive without a re-render.

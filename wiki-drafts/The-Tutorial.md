@@ -1,3 +1,15 @@
+<!--
+Held back while the Tutorial is switched off (module/settings.js, "tutorialEnabled"). Everything in wiki/ is
+published by `npm run wiki:publish`, so this page waits here. When the Tutorial ships, move it to wiki/, delete
+this comment, and put these back:
+
+- _Sidebar.md, under Import Book Art: - [The Tutorial](The-Tutorial)
+- Fights-for-Players.md, end of "Lines on the map": New to all this? **A Fight**, in [The Tutorial](The-Tutorial), walks you through it on a practice field.
+- Your-First-Session.md, "Hotbar macros": **Tutorial** (7) for the GM, and **Tutorial** in slot 3 for each player (see [The Tutorial](The-Tutorial)).
+- Your-First-Session.md, the Welcome card's button: and **Open the Tutorial** (everyone)
+- Your-First-Session.md, "Getting started": **Open the Tutorial** (see [The Tutorial](The-Tutorial))
+-->
+
 # The Tutorial
 
 Seven short lessons, played with the real sheet, the real map and the real GM Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the sheet by rolling on it, and a fight by having one.
