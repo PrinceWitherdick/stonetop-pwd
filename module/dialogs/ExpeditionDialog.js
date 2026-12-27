@@ -1874,10 +1874,12 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 
 	/**
 	 * A place's lines this trip does not carry yet: neither the line itself nor the generic one it
-	 * stands in for (see `chartHasLine`).
+	 * stands in for. Not `chartHasLine`, which takes any place's line for the generic one: a trip bound
+	 * for both the Ruined Tower and Tor's Fist needs the days to each.
 	 */
 	_freshPlaceLines(place, picked) {
-		return place.items.filter(it => !chartHasLine(picked, it.key) && !(it.covers && chartHasLine(picked, it.covers)));
+		const has = key => picked.some(e => e.key === key);
+		return place.items.filter(it => !has(it.key) && !(it.covers && has(it.covers)));
 	}
 
 	/** A new row of the charted list: a printed line by its `key`, or the GM's own words in `text`. */

@@ -20,7 +20,8 @@
 //
 // `covers` names the generic line that says the same thing once a route is plotted ("It'll take at
 // least ___ days", "First travel to ___"). A trip carries one or the other, never both: see
-// `chartHasLine` below, which every reader asking "is that line on the list?" goes through.
+// `chartHasLine` below, which every reader asking "is that generic line on the list?" goes through.
+// Two places' lines that cover the same one are two requirements, and a trip to both carries both.
 //
 // `suggest` is when a trip is likely bound there, which only ever offers the list and never adds
 // it (utils/chart-place-suggest.js): `stops` are travel-table places the route reaches, `words` is

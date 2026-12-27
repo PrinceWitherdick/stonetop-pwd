@@ -400,6 +400,17 @@ describe("one requirement, said once", () => {
 		expect(charted()).toEqual([]);
 	});
 
+	// Each place's days cover the route's row, and each was taken for the other's: a trip to both lost
+	// the second one's travel time and supplies, and the step called that place done.
+	it.each([["ruinedTower", "torsFist"], ["torsFist", "ruinedTower"]])("carries both places' days on a trip to %s and %s", async (first, second) => {
+		const d = dialog();
+		for (const id of [first, second]) {
+			chooserImpl = () => Promise.resolve(id);
+			await d._addChartPlace();
+		}
+		expect(charted().sort()).toEqual([...keysOf(first), ...keysOf(second)].sort());
+	});
+
 	it("does the same for Tor's Fist's first stop and its days", async () => {
 		const d = dialog();
 		await d._setJourneyPlace("destination", "tors-fist");
