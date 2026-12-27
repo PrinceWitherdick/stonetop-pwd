@@ -6,6 +6,7 @@
 // Beside pdf-text-source.js, the one other file in playbooks/pdf/ that talks to pdf.js.
 
 import { emblemBox, inkToAlpha } from "./emblem-box.js";
+import { pdfSource } from "../../utils/pdfjs-loader.js";
 
 const SCALE = 4;   // render scale: a 50pt emblem comes out 200px across before it is fitted
 const SIZE = 512;  // the picture's side, as the book's playbook icons are about
@@ -21,7 +22,7 @@ const SIZE = 512;  // the picture's side, as the book's playbook icons are about
 export async function renderEmblem(pdfjs, data, region, { onFound = null } = {}) {
 	if (!region?.box) return null;
 	const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
-	const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+	const doc = await pdfjs.getDocument(pdfSource({ data: bytes, isEvalSupported: false })).promise;
 	try {
 		const page = await doc.getPage(region.page);
 		const { box, mask = [] } = region;

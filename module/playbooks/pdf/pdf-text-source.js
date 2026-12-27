@@ -22,6 +22,7 @@
 // names its shapes gives its runs (outline-text.js). With none that fits, the page has no runs, as before.
 
 import { readOutlinePage } from "./outline-text.js";
+import { pdfSource } from "../../utils/pdfjs-loader.js";
 
 /**
  * @param {object} pdfjs  the pdf.js module (getDocument, Util)
@@ -33,7 +34,7 @@ import { readOutlinePage } from "./outline-text.js";
  */
 export async function readPageRuns(pdfjs, data, { maxPages = 12, glyphTables = [] } = {}) {
 	const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-	const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+	const doc = await pdfjs.getDocument(pdfSource({ data: bytes, isEvalSupported: false })).promise;
 	try {
 		let info = {};
 		try { info = (await doc.getMetadata())?.info ?? {}; } catch { /* no metadata is fine */ }
