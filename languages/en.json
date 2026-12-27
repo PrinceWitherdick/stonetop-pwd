@@ -5537,6 +5537,8 @@
       "forLabel": "Who is it for?",
       "forHint": "Tick the characters it is for. Leave them all unticked to send it to everyone.",
       "goneRecipients": "No longer in the party: {names}. Untick them, then send the move.",
+      "goneRecipient": "A character no longer in this world",
+      "notPosted": "The move was not posted to chat. This window still has it: press Send to chat to try again.",
       "keep": "Keep this move to send again",
       "keepHint": "Kept moves are listed on the GM Toolkit's Prep tab, under Moves. Players can't see them.",
       "keepChanges": "Save these changes to the move",

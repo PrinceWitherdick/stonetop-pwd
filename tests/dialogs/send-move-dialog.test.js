@@ -17,7 +17,7 @@ vi.mock("../../module/sent-moves/sent-move-flow.js", () => flow);
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { partyCharacters } from "../../module/utils/playbook-actors.js";
 import { CustomMoveDialog, sentMoveSaver, worldMoveSaver } from "../../module/actors/character/dialogs/CustomMoveDialog.js";
-import { reopenCustomMove } from "../../module/dialogs/authoring-restore.js";
+import { reopenCustomMove, writeFormFields } from "../../module/dialogs/authoring-restore.js";
 
 const INPUT = {
 	name: "Cross the Ford", description: "When you wade the ford, roll +CON.", rollType: "con",
@@ -170,7 +170,7 @@ describe("the window's form, sending", () => {
 describe("the window's Send button", () => {
 	it("sends the form to whoever is ticked, with the keep choice, then closes", async () => {
 		const dialog = new CustomMoveDialog(sentMoveSaver());
-		dialog._saver = { ...dialog._saver, send: vi.fn(async () => {}) };
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => ({ id: "card" })) };
 		dialog.close = vi.fn();
 		const form = render(dialog);
 		form.querySelector("[name=name]").value = "Cross the Ford";
@@ -188,7 +188,7 @@ describe("the window's Send button", () => {
 	// Dropped for want of a row, the one tick left nobody, and nobody means everyone.
 	it("sends nothing while somebody ticked is no longer in play, and says who", async () => {
 		const dialog = new CustomMoveDialog(sentMoveSaver());
-		dialog._saver = { ...dialog._saver, send: vi.fn(async () => {}) };
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => ({ id: "card" })) };
 		dialog.close = vi.fn();
 		const warn = vi.fn();
 		vi.stubGlobal("ui", { notifications: { warn } });
@@ -208,6 +208,28 @@ describe("the window's Send button", () => {
 		form.querySelector("[name=forActor-bram]").checked = true;
 		await dialog._save(form);
 		expect(dialog._saver.send.mock.calls[0][2].recipients.map(r => r.id)).toEqual(["bram"]);
+		vi.unstubAllGlobals();
+	});
+
+	// sendMoveToChat answers null when no card was made (a module's preCreateChatMessage hook said no).
+	// Closing then threw away an unkept move with nothing in chat to show for it.
+	it("stays open, with what was typed, when no card was posted", async () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => null) };
+		dialog.close = vi.fn();
+		dialog._onSaved = vi.fn();
+		const warn = vi.fn();
+		vi.stubGlobal("ui", { notifications: { warn } });
+		const form = render(dialog);
+		form.querySelector("[name=name]").value = "Cross the Ford";
+		form.querySelector(".stonetop-custom-move-save").disabled = true;
+		await dialog._save(form);
+		expect(dialog._saver.send).toHaveBeenCalledTimes(1);
+		expect(dialog.close).not.toHaveBeenCalled();
+		expect(dialog._onSaved).not.toHaveBeenCalled();
+		expect(warn.mock.calls[0][0]).toBe("The move was not posted to chat. This window still has it: press Send to chat to try again.");
+		expect(form.querySelector(".stonetop-custom-move-save").disabled).toBe(false);
+		expect(form.querySelector("[name=name]").value).toBe("Cross the Ford");
 		vi.unstubAllGlobals();
 	});
 
@@ -242,5 +264,42 @@ describe("across a reload", () => {
 		game.user.isGM = false;
 		expect(await reopenCustomMove(left.restoreKey)).toBeNull();
 		vi.unstubAllGlobals();
+	});
+
+	// The form is drawn again from the party as it stands, and a saved tick with no box to go back
+	// into is dropped: ticked for Cora alone, the move came back ticked for nobody, which is everyone.
+	it("keeps a box for somebody ticked who has left the party since, and will not send past it", async () => {
+		const warn = vi.fn();
+		vi.stubGlobal("ui", { notifications: { warn } });
+		game.actors = { get: id => (id === "cora" ? { id, name: "Cora" } : null) };
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => ({ id: "card" })) };
+		dialog.close = vi.fn();
+		dialog._takeRestoredView({ tab: "send", fields: { name: "Cross the Ford", "forActor-cora": true, "forActor-lost": true, "forActor-bram": false } });
+		const form = render(dialog);
+		writeFormFields(form, dialog._restoredFields);
+		const boxes = [...form.querySelectorAll(".stonetop-sent-move-for-list input")];
+		expect(boxes.map(b => [b.name, b.checked, b.closest("label").textContent.trim()])).toEqual([
+			["forActor-bram", false, "Bram"],
+			["forActor-wren", false, "Wren"],
+			["forActor-cora", true, "Cora"],
+			// Deleted outright: no name left to give.
+			["forActor-lost", true, "A character no longer in this world"],
+		]);
+
+		await dialog._save(form);
+		expect(dialog._saver.send).not.toHaveBeenCalled();
+		expect(warn.mock.calls[0][0]).toBe("No longer in the party: Cora, A character no longer in this world. Untick them, then send the move.");
+
+		for (const box of boxes) box.checked = box.name === "forActor-bram";
+		await dialog._save(form);
+		expect(dialog._saver.send.mock.calls[0][2].recipients.map(r => r.id)).toEqual(["bram"]);
+		vi.unstubAllGlobals();
+	});
+
+	it("draws no such box for somebody ticked who is still in the party", () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		dialog._takeRestoredView({ fields: { "forActor-wren": true } });
+		expect(dialog.getData().recipients.map(r => r.id)).toEqual(["bram", "wren"]);
 	});
 });

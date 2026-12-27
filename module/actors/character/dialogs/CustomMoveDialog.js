@@ -143,6 +143,8 @@ export class CustomMoveDialog extends StonetopDialog {
 		// The form's fields as last typed, for a reload (`restoreView`); and a reload's, to put back.
 		this._liveFields = null;
 		this._restoredFields = null;
+		// A reload's ticks for characters since gone from the party, by id (`_recipientRows`).
+		this._goneTicked = [];
 		this._saver = saver;
 		this._item = item;
 		this._seed = item ? null : seed;
@@ -188,6 +190,9 @@ export class CustomMoveDialog extends StonetopDialog {
 	_takeRestoredView(view) {
 		if (this._restoredFields) return;
 		this._restoredFields = fieldsFromView(view?.fields);
+		this._goneTicked = Object.entries(this._restoredFields ?? {})
+			.filter(([field, ticked]) => ticked === true && field.startsWith(FOR_FIELD))
+			.map(([field]) => field.slice(FOR_FIELD.length));
 		if (this._sections.some(s => s.key === view?.tab)) this._activeTab = view.tab;
 	}
 
@@ -219,7 +224,7 @@ export class CustomMoveDialog extends StonetopDialog {
 			bannerSub: game.i18n.localize(this._send ? "stonetop.sentMove.bannerSub" : "stonetop.character.moves.custom.bannerSub"),
 			saveIcon: this._send ? "fa-paper-plane" : "fa-check",
 			saveLabel: game.i18n.localize(this._send ? "stonetop.sentMove.send" : "stonetop.character.moves.custom.save"),
-			recipients: this._send ? this._recipientRows() : [],
+			recipients: this._send ? this._formRecipientRows() : [],
 			// Per-window suffix for the field ids, so two open dialogs (a create beside an edit) never
 			// point a label at the other window's field.
 			uid: this.appId,
@@ -272,6 +277,22 @@ export class CustomMoveDialog extends StonetopDialog {
 		return partyInPlay()
 			.sort((a, b) => String(a.name).localeCompare(String(b.name)))
 			.map(a => ({ id: a.id, name: a.name, field: `${FOR_FIELD}${a.id}` }));
+	}
+
+	/**
+	 * The rows the form draws: the party, then anyone a reload's ticks name who has left it since.
+	 * Without a box of their own that tick would be dropped as the fields go back, and a move ticked
+	 * for one character would go to everyone. With one, `_tickedRecipients` refuses it by name.
+	 */
+	_formRecipientRows() {
+		const rows = this._recipientRows();
+		const drawn = new Set(rows.map(row => row.id));
+		const gone = this._goneTicked.filter(id => !drawn.has(id)).map(id => ({
+			id,
+			name: game.actors?.get?.(id)?.name || game.i18n.localize("stonetop.sentMove.goneRecipient"),
+			field: `${FOR_FIELD}${id}`,
+		}));
+		return [...rows, ...gone];
 	}
 
 	/**
@@ -396,10 +417,15 @@ export class CustomMoveDialog extends StonetopDialog {
 			loadBonus: val("[name=loadBonus]"),
 		};
 		if (this._send) {
-			await this._saver.send(this._item, input, {
+			const sent = await this._saver.send(this._item, input, {
 				keep: !!root.querySelector("[name=keep]")?.checked,
 				recipients,
 			});
+			// No card (a module's hook refused the message): the window stays, with what was typed.
+			if (!sent) {
+				this._refuseSave(root, game.i18n.localize("stonetop.sentMove.notPosted"), "send");
+				return;
+			}
 		} else if (this._item) await this._saver.update(this._item, input);
 		else await this._saver.create(input);
 		this._onSaved?.();
