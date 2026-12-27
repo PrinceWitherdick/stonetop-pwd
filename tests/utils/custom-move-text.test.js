@@ -43,6 +43,32 @@ describe("formatCustomMoveDescription", () => {
 		expect(formatCustomMoveDescription(plain)).toBe(html);
 	});
 
+	// Foundry's editor writes a <p> inside every item. Each one read back as a list of its own, and a
+	// posted move is ticked from its first list alone (chat.js#firstOptionList), so one option was left.
+	it("reads a list written in Foundry's editor back as one list", () => {
+		const both = "Pick 1:\n\n- one\n- two **bold**\n\nThen go on.";
+		for (const html of [
+			"<p>Pick 1:</p><ul><li><p>one</p></li><li><p>two <strong>bold</strong></p></li></ul><p>Then go on.</p>",
+			"<p>Pick 1:</p>\n<ul>\n\t<li>\n\t\t<p>one</p>\n\t</li>\n\t<li>two <strong>bold</strong></li>\n</ul>\n<p>Then go on.</p>",
+			"<p>Pick 1:</p><ol><li><p>one</p></li><li><p>two <strong>bold</strong></p></li></ol><p>Then go on.</p>",
+		]) {
+			expect(customMoveDescriptionToPlainText(html)).toBe(both);
+		}
+		expect(formatCustomMoveDescription(both).match(/<ul>/g)).toHaveLength(1);
+	});
+
+	it("keeps an item to its one line, whatever is inside it", () => {
+		expect(customMoveDescriptionToPlainText("<ul><li><p>one</p><p>more</p></li><li>two<br>lines</li><li><p></p></li></ul>"))
+			.toBe("- one more\n- two lines");
+		expect(customMoveDescriptionToPlainText("<ul><li><p>Choose 1:</p><ul><li><p>a</p></li><li><p>b</p></li></ul></li><li><p>c</p></li></ul>"))
+			.toBe("- Choose 1:\n- a\n- b\n- c");
+	});
+
+	it("starts a list on a line of its own, and keeps two lists apart", () => {
+		expect(customMoveDescriptionToPlainText("Pick 1:<ul><li>one</li></ul>")).toBe("Pick 1:\n- one");
+		expect(customMoveDescriptionToPlainText("<ul><li>a</li></ul><ul><li>b</li></ul>")).toBe("- a\n\n- b");
+	});
+
 	it("prints the book's bold-italic trigger from asterisks, and nothing else as markup", () => {
 		expect(formatCustomMoveDescription("When you ***commune***, roll +WIS: **on a 10+**, *she* speaks"))
 			.toBe("<p>When you <strong><em>commune</em></strong>, roll +WIS: <strong>on a 10+</strong>, <em>she</em> speaks</p>");

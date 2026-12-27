@@ -74,6 +74,15 @@ export function formatCustomMoveDescription(raw) {
 	return text.split(/\n{2,}/).map(_block).join("");
 }
 
+/**
+ * One list item's own text as its dashed line. Foundry's editor puts a <p> inside every item, and a
+ * line break left there would end the item, and with it the list, when the text is read back.
+ */
+function _dashedLine(inner) {
+	const text = inner.replace(/<\/?p\b[^>]*>/gi, "\n").trim().replace(/\s*\n\s*/g, " ");
+	return text ? `\n- ${text}` : "";
+}
+
 export function customMoveDescriptionToPlainText(html) {
 	// Deliberately NOT stripHtmlToText: this round-trips into a textarea, so the line structure
 	// is the point — the shared helper collapses every run of whitespace to a single space.
@@ -84,9 +93,13 @@ export function customMoveDescriptionToPlainText(html) {
 		.replace(/<strong>([\s\S]*?)<\/strong>/gi, "**$1**")
 		.replace(/<em>([\s\S]*?)<\/em>/gi, "*$1*")
 		.replace(/<\s*br\s*\/?>/gi, "\n")
-		// A list back to its dashed lines, a blank line either side.
-		.replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, "- $1\n")
-		.replace(/<\/\s*ul\s*>/gi, "\n")
+		// A list back to its dashed lines, and none of the source's own line breaks between them. An
+		// item's text stops at the next list tag, so a list inside an item gives lines of its own, and
+		// closing that one does not end the list around it.
+		.replace(/<\/[uo]l\s*>\s*(?=<\/li\b)/gi, "")
+		.replace(/(<\/li\s*>|<[uo]l\b[^>]*>)\s+/gi, "$1")
+		.replace(/<li\b[^>]*>([\s\S]*?)(?=<\/?(?:li|ul|ol)\b|$)/gi, (_, inner) => _dashedLine(inner))
+		.replace(/<\/[uo]l\s*>/gi, "\n\n")
 		.replace(/<\/\s*p\s*>/gi, "\n\n")
 		.replace(/<[^>]*>/g, "")
 		.replace(/&lt;/g, "<")
