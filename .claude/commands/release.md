@@ -18,10 +18,10 @@ Two consequences worth holding onto:
 **Hard rules**
 
 - The target repo is `PrinceWitherdick/stonetop-pwd` ONLY. Pass `-R PrinceWitherdick/stonetop-pwd`
-  on every `gh` command. Two other repositories are easy to hit by accident and both are wrong:
-  `PrinceWitherdick/stonetop` is the DEPRECATED old-id package and still publishes, so releasing
-  there ships to the wrong audience and fires that repo's own workflow; `taylor-nightingale/stonetop`
-  is not ours and must never be referenced or targeted. Keep the explicit `-R` even when the
+  on every `gh` command. `PrinceWitherdick/stonetop` is easy to hit by accident and wrong: it is the
+  DEPRECATED old-id package and still publishes, so releasing there ships to the wrong audience and
+  fires that repo's own workflow. No repository under another owner is ever a target, and no
+  `upstream` remote belongs in either checkout. Keep the explicit `-R` even when the
   working directory looks right: a sibling checkout of the old package sits in the same
   `Data/systems/` tree, and without `-R` gh infers the repo from whichever remote it finds.
 - Foundry VTT must be CLOSED before any local pack rebuild (it locks the LevelDB packs;
