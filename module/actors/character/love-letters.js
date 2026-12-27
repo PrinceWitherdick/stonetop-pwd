@@ -11,7 +11,7 @@
 
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
 import { normalizeRollType, STAT_KEYS } from "../../utils/roll-types.js";
-import { formatCustomMoveDescription } from "../../utils/custom-move-text.js";
+import { savedCustomMoveDescription } from "../../utils/custom-move-text.js";
 import { buildMoveTierResults, parseTierInput } from "../../utils/move-results.js";
 import { clampInt } from "../../utils/clamp-int.js";
 import { personOptionLabel } from "../../utils/people-groups.js";
@@ -118,7 +118,8 @@ export function loveLetterRollLabel(rollType) {
 // rollType is limited to the six stats and Fortunes — a love letter is authored for one
 // specific scene, so "ask a stat each time" isn't offered. `noXpOnMiss`
 // mirrors the "Mark XP on a miss" checkbox (inverted), and `signed` is the closing sign-off.
-export function buildLoveLetterData(input) {
+// `stored` is the letter's own `system` on an edit: a description nobody touched is kept as it is.
+export function buildLoveLetterData(input, { stored = null } = {}) {
 	const { rollType, success, partial, failure } = parseTierInput(input, LOVE_LETTER_ROLL_TYPES);
 
 	// A shared "choose from this list" pool (one option per line) plus a per-tier count of
@@ -137,7 +138,7 @@ export function buildLoveLetterData(input) {
 		type: "move",
 		system: {
 			moveType: "other",
-			description: formatCustomMoveDescription(input?.description ?? ""),
+			description: savedCustomMoveDescription(input?.description, stored?.description),
 			rollType,
 			moveResults,
 			// The shared pick-from pool only makes sense alongside a roll (the roll picks how
@@ -170,7 +171,7 @@ export async function updateLoveLetter(item, input) {
 	if (!item) return;
 	// name/type/system/flags — the same shape create uses, so an edit fully re-derives
 	// the roll block (adding or clearing a roll as the GM changes it).
-	await item.update(buildLoveLetterData(input));
+	await item.update(buildLoveLetterData(input, { stored: item.system }));
 }
 
 // Send a draft: it stops being a draft and arrives now, so the player's notice comes.

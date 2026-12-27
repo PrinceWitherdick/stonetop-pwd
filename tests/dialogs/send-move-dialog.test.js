@@ -69,6 +69,30 @@ describe("sending from the editor", () => {
 		expect(flow.sendMoveToChat).toHaveBeenCalledWith(written, { recipients: [] });
 	});
 
+	// Written in Foundry's own editor, it holds more than the text box can show.
+	it("sends and saves a description nobody touched exactly as it is stored", async () => {
+		const description = "<h3>When you wade</h3><p>roll&nbsp;+CON:</p><ol><li><p>Dry</p></li></ol>";
+		const item = { uuid: "Item.ford", name: "Ford", system: { description, rollType: "con" }, update: vi.fn(async () => {}) };
+		const dialog = new CustomMoveDialog(sentMoveSaver(), { item });
+		dialog.close = vi.fn();
+		const form = render(dialog);
+		await dialog._save(form);
+		expect(item.update.mock.calls[0][0].system.description).toBe(description);
+		expect(flow.sendMoveToChat.mock.calls[0][0].system.description).toBe(description);
+
+		form.querySelector("[name=description]").value = "When you wade, roll +CON.";
+		await dialog._save(form);
+		expect(item.update.mock.calls[1][0].system.description).toBe("<p>When you wade, roll +CON.</p>");
+		expect(flow.sendMoveToChat.mock.calls[1][0].system.description).toBe("<p>When you wade, roll +CON.</p>");
+	});
+
+	it("saves one untouched from the world editor as it is stored too", async () => {
+		const description = "<h3>When you wade</h3><p>roll +CON</p>";
+		const item = { system: { description }, update: vi.fn(async () => {}) };
+		await worldMoveSaver().update(item, { name: "Ford", description: "When you wade\n\nroll +CON" });
+		expect(item.update.mock.calls[0][0].system.description).toBe(description);
+	});
+
 	// The window stays open on a failed send, and Send again used to keep a second copy.
 	it("keeps a new move once, however many times it takes to post", async () => {
 		const made = { uuid: "Item.new", update: vi.fn(async () => {}) };

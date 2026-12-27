@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
 	formatCustomMoveDescription,
 	customMoveDescriptionToPlainText,
+	savedCustomMoveDescription,
 } from "../../module/utils/custom-move-text.js";
 import { escHtml } from "../../module/utils/strings.js";
 
@@ -159,5 +160,24 @@ describe("customMoveDescriptionToPlainText", () => {
 		expect(customMoveDescriptionToPlainText("<p>hi <span class=\"x\">there</span></p>")).toBe("hi there");
 		expect(customMoveDescriptionToPlainText("")).toBe("");
 		expect(customMoveDescriptionToPlainText(null)).toBe("");
+	});
+});
+
+// The text box holds less than Foundry's editor writes, so a save that rebuilt a description nobody had
+// touched took its headings, numbering, tables and links with it.
+describe("savedCustomMoveDescription", () => {
+	const RICH = "<h3>When you climb</h3><p>roll&nbsp;+STR:</p><ol><li><p>Up</p></li></ol><table><tr><td>1</td><td>Fall</td></tr></table><p><a href=\"https://example.com\">more</a></p>";
+	const shown = customMoveDescriptionToPlainText(RICH);
+
+	it("gives back the stored markup when the text is as the box showed it", () => {
+		expect(savedCustomMoveDescription(shown, RICH)).toBe(RICH);
+		// A browser's own line endings, and space at either end, are not an edit.
+		expect(savedCustomMoveDescription(`${shown.replace(/\n/g, "\r\n")}\n`, RICH)).toBe(RICH);
+	});
+
+	it("builds it from the text once that has changed, or when nothing was stored", () => {
+		expect(savedCustomMoveDescription(`${shown}\n\nThen rest.`, RICH)).toBe(formatCustomMoveDescription(`${shown}\n\nThen rest.`));
+		expect(savedCustomMoveDescription("", RICH)).toBe("");
+		for (const none of ["", null, undefined]) expect(savedCustomMoveDescription("a <b>", none)).toBe("<p>a &lt;b&gt;</p>");
 	});
 });

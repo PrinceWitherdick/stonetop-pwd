@@ -7,6 +7,10 @@
 // emit — so the edit form shows the author's plain text, not stored HTML, and the
 // pair round-trips losslessly.
 //
+// Only for text written HERE. A description written in Foundry's own editor can hold more than the text
+// box shows (headings, numbering, tables, links), so a save goes through savedCustomMoveDescription,
+// which leaves one nobody touched as it is stored.
+//
 // The one piece of formatting allowed is the book's own: a move's trigger in bold italic. It is
 // typed as asterisks (***trigger***, **bold**, *italic*) and turned into tags AFTER escaping, so
 // the only markup that can ever come out is <strong> and <em> around already-escaped text.
@@ -72,6 +76,20 @@ export function formatCustomMoveDescription(raw) {
 	const text = String(raw ?? "").trim();
 	if (!text) return "";
 	return text.split(/\n{2,}/).map(_block).join("");
+}
+
+/**
+ * The description an edit saves: `stored` as it stands while `typed` is still what the box showed for
+ * it, else `typed` formatted. tests/utils/custom-move-text.test.js guards it.
+ *
+ * @param {string} typed     the text box's value
+ * @param {string} [stored]  the description of the item being edited
+ */
+export function savedCustomMoveDescription(typed, stored = "") {
+	const plain = (text) => String(text ?? "").replace(/\r\n?/g, "\n").trim();
+	return stored && plain(typed) === plain(customMoveDescriptionToPlainText(stored))
+		? stored
+		: formatCustomMoveDescription(typed);
 }
 
 /**

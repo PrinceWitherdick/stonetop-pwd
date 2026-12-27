@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { buildCustomMoveData } from "../../module/utils/custom-move-data.js";
 import { clampInt } from "../../module/utils/clamp-int.js";
+import { StonetopCharacter } from "../../module/actors/character/StonetopCharacter.js";
 
 // The shared shaping behind both save targets: the actor-embedded Moves-tab flow and
 // the reusable world-item "Create Item → Move" flow. Both must author identical moves,
@@ -94,15 +95,25 @@ describe("buildCustomMoveData requirement", () => {
 	it("is null (so an edit can clear it) when there is none", () => {
 		expect(buildCustomMoveData({ name: "x", requires: "   " }).system.requirement).toBe(null);
 		expect(buildCustomMoveData({ name: "x" }).system.requirement).toBe(null);
-		expect(buildCustomMoveData({ name: "x" }, { requirement: { note: "old" } }).system.requirement).toBe(null);
+		expect(buildCustomMoveData({ name: "x" }, { stored: { requirement: { note: "old" } } }).system.requirement).toBe(null);
 	});
 
 	// The dialog shows only the note, so an edit must not wipe what it never showed.
 	it("keeps the rest of a stored requirement through an edit", () => {
 		const stored = { moves: ["Bonded"], stats: { wis: 1 }, note: "old" };
-		expect(buildCustomMoveData({ name: "x" }, { requirement: stored }).system.requirement)
+		expect(buildCustomMoveData({ name: "x" }, { stored: { requirement: stored } }).system.requirement)
 			.toEqual({ moves: ["Bonded"], stats: { wis: 1 }, note: null });
-		expect(buildCustomMoveData({ name: "x", requires: "Prophet" }, { requirement: stored }).system.requirement)
+		expect(buildCustomMoveData({ name: "x", requires: "Prophet" }, { stored: { requirement: stored } }).system.requirement)
 			.toEqual({ moves: ["Bonded"], stats: { wis: 1 }, note: "Prophet" });
+	});
+});
+
+describe("a custom move edited on a character's sheet", () => {
+	it("keeps a description nobody touched as Foundry's editor stored it", async () => {
+		const description = "<h3>When you wade</h3><p>roll&nbsp;+CON</p>";
+		const item = { system: { description }, update: vi.fn(async () => {}) };
+		const character = { _actor: { items: { get: () => item } } };
+		await StonetopCharacter.prototype.updateCustomMove.call(character, "m", { name: "Ford", description: "When you wade\n\nroll +CON" });
+		expect(item.update.mock.calls[0][0].system.description).toBe(description);
 	});
 });

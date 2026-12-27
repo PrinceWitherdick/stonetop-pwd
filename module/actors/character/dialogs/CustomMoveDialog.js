@@ -38,7 +38,7 @@ export function worldMoveSaver() {
 			{ ...buildCustomMoveData(input), type: "move" },
 			"stonetop.character.moves.custom.worldCreated",
 		),
-		update: (item, input) => item.update(buildCustomMoveData(input, { requirement: item.system?.requirement })),
+		update: (item, input) => item.update(buildCustomMoveData(input, { stored: item.system })),
 	};
 }
 
@@ -64,7 +64,7 @@ export function sentMoveSaver() {
 		 * @param {object[]}  how.recipients  the characters it is for; none for everyone
 		 */
 		async send(item, input, { keep = true, recipients = [] } = {}) {
-			const built = buildCustomMoveData(input, { requirement: item?.system?.requirement });
+			const built = buildCustomMoveData(input, { stored: item?.system });
 			// Only what this window shows is written: a saved move's resource track and bonuses stay.
 			const shown = {
 				name: built.name,
