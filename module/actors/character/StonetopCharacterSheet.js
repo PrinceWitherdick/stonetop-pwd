@@ -8071,6 +8071,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			const stats = this.actor.system?.stats ?? {};
 			let settle;
 			const settled = new Promise(resolve => { settle = resolve; });
+			// The first press is the roll: core leaves the buttons live while the window closes, so a fast
+			// double click presses twice (borrowed-move-roll.test.js).
+			let rolling;
 			const buttons = {};
 			for (const key of statKeys) {
 				const value = stats[key]?.value ?? 0;
@@ -8093,7 +8096,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				};
 				buttons[key] = {
 					// Settled with the roll as it starts, so the window closing behind it changes nothing.
-					callback: () => { settle(roll()); return settled; },
+					callback: () => { settle(rolling ??= roll()); return settled; },
 					label: `${label} (${sign(value)})`,
 				};
 			}

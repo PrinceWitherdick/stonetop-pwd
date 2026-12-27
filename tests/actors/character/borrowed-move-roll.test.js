@@ -151,6 +151,21 @@ describe("the sheet's roll for it", () => {
 			expect(s._stonetopCharacter.onRoll.mock.calls[0][1]).toMatchObject({ statOverride: "wis", messageFlags: STAMP });
 		});
 
+		// Core leaves the buttons live until the closed window is off the page, so a fast second click still lands.
+		it.each(["wis", "str"])("rolls once for a double click, the second on %s", async second => {
+			const s = sheet();
+			const state = start(s);
+			for (const key of ["wis", second]) {
+				opened[0].data.buttons[key].callback();
+				opened[0].data.close();
+			}
+			expect(await state.result).toBe(true);
+			await tick();
+			expect(promptRoll).toHaveBeenCalledTimes(1);
+			expect(s._stonetopCharacter.onRoll).toHaveBeenCalledTimes(1);
+			expect(s._stonetopCharacter.onRoll.mock.calls[0][1]).toMatchObject({ statOverride: "wis" });
+		});
+
 		it("is done, with nothing rolled, when the chooser is closed or the prompt after it is", async () => {
 			const s = sheet();
 			const closed = start(s);

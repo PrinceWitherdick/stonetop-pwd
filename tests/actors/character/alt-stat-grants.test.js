@@ -235,13 +235,16 @@ describe("the sheet's alternate-stat offer", () => {
 		const rollable = rollableFor(know);
 
 		const offer = await sheet._altStatChoiceForRollable(rollable);
-		sheet._promptStatChoice(offer.item, rollable, offer.stats, { grants: offer.grants, rows: offer.rows });
+		// A window for each roll: one chooser answers to its first press alone (borrowed-move-roll.test.js).
+		const choose = () => sheet._promptStatChoice(offer.item, rollable, offer.stats, { grants: offer.grants, rows: offer.rows });
+		choose();
 		await seen[0].buttons.str.callback();
 		expect(rolled).toHaveBeenLastCalledWith({ currentTarget: rollable }, {
 			statOverride: "str", situational: 0,
 			conditionNotes: ["Penitent: the GM asks who you wronged back then, or who might still hold a grudge. Answer them now."],
 		});
-		await seen[0].buttons.int.callback();
+		choose();
+		await seen[1].buttons.int.callback();
 		expect(rolled).toHaveBeenLastCalledWith({ currentTarget: rollable }, { statOverride: "int", situational: 0 });
 	});
 
