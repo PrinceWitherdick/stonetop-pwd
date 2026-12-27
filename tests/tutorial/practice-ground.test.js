@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readRepo } from "../fakes/css.js";
 import { READY_HERO, SPARRING_PARTNER, readySelections } from "../../module/tutorial/practice-ground.js";
-import { clearLeft } from "../../module/tutorial/tutorial-play.js";
+import { clearLeft, widestStrip } from "../../module/tutorial/tutorial-play.js";
 
 // The practice character is built from the Heavy as the items compendium ships it, by the names
 // READY_HERO spells out. A background, possession or weapon renamed in the pack would leave the
@@ -82,5 +82,35 @@ describe("where a window Show me opened stands clear of the Tutorial", () => {
 
 	it("is nowhere when the screen is too narrow for both", () => {
 		expect(clearLeft(tutorial, 1000, 1300, 1600)).toBeNull();
+	});
+});
+
+// Where Show me brings a token: the map it centres the token in has to be map the reader can click.
+describe("the strip of map a token is shown in", () => {
+	const room = { left: 100, top: 0, width: 1140, height: 900 };
+	const tutorial = { left: 120, right: 680 };
+	const fight = { left: 936, right: 1236 };
+
+	it("is between the Tutorial and the Fight window, whichever is named first", () => {
+		expect(widestStrip(room, [tutorial, fight])).toEqual({ left: 680, top: 0, width: 256, height: 900, free: 256 });
+		expect(widestStrip(room, [fight, tutorial])).toEqual({ left: 680, top: 0, width: 256, height: 900, free: 256 });
+	});
+
+	it("is the wider side of a window standing alone, and the whole of the map with none", () => {
+		expect(widestStrip(room, [tutorial])).toMatchObject({ left: 680, width: 560 });
+		expect(widestStrip(room, [{ left: 800, right: 1200 }])).toMatchObject({ left: 100, width: 700 });
+		expect(widestStrip(room, [])).toEqual({ ...room, free: 1140 });
+	});
+
+	it("counts windows that overlap once, and one over the sidebar not at all", () => {
+		expect(widestStrip(room, [{ left: 100, right: 800 }, { left: 200, right: 500 }])).toMatchObject({ left: 800, width: 440 });
+		expect(widestStrip(room, [{ left: 1300, right: 1600 }])).toEqual({ ...room, free: 1140 });
+	});
+
+	// `free` is what Show me asks before it moves the Tutorial aside: the whole map's width here
+	// would say there is room, when every pixel of it is under a window.
+	it("is the whole of the map when windows cover all of it, with none of it free", () => {
+		expect(widestStrip(room, [{ left: 0, right: 1600 }])).toEqual({ ...room, free: 0 });
+		expect(widestStrip(room, [{ left: 10, right: 940 }, fight, { left: 1236, right: 1300 }])).toEqual({ ...room, free: 0 });
 	});
 });

@@ -10,6 +10,7 @@
 import { CREATION_FINISHED_FLAG } from "../actors/character/onboarding-progress.js";
 import { theGmToolkit, isGmToolkitData } from "../actors/gmtoolkit/gm-toolkit-actor.js";
 import { engagementFor, fightOnScene } from "../fight/fight-state.js";
+import { clearFightWindowOfSidebar, fightWindowBox } from "../fight/fight-window.js";
 import { isFight } from "../fight/in-battle.js";
 import { clearArea } from "../scene/scene-bars.js";
 import { centredView } from "../scene/scene-view.js";
@@ -390,17 +391,40 @@ function standClear(app) {
 }
 
 /**
- * Bring a point of the map into the part of the screen the Tutorial does not cover, and ping it.
+ * The widest strip of `room`, top to bottom, with no window standing in it: the whole of it where the
+ * windows leave none. `free` is how much of its width is clear, which is none of it then.
+ * @param {{left: number, top: number, width: number, height: number}} room
+ * @param {{left: number, right: number}[]} windows
+ * @returns {{left: number, top: number, width: number, height: number, free: number}}
+ */
+export function widestStrip(room, windows) {
+	const end = room.left + room.width;
+	let best = { left: room.left, width: 0 };
+	let left = room.left;
+	for (const box of [...windows].sort((a, b) => a.left - b.left)) {
+		const width = Math.min(box.left, end) - left;
+		if (width > best.width) best = { left, width };
+		left = Math.max(left, box.right);
+	}
+	if (end - left > best.width) best = { left, width: end - left };
+	return best.width ? { ...room, ...best, free: best.width } : { ...room, free: 0 };
+}
+
+/** The narrowest strip a token is shown in while the Tutorial can still step aside for a wider one, in pixels. */
+const TOKEN_ROOM = 200;
+
+/**
+ * Bring a point of the map into the part of the screen no window of the lesson covers, and ping it:
+ * the Tutorial, and the Fight window, which stands open through most of the steps that show a token.
  * @param {{x: number, y: number}} point In the map's own coordinates.
  */
 async function showOnMap(point) {
-	const mine = tutorialBox();
-	let room = clearArea();
-	if (mine) {
-		// The wider of the two strips beside the Tutorial.
-		const before = mine.left - room.left;
-		const after = room.left + room.width - mine.right;
-		room = after >= before ? { ...room, left: mine.right, width: after } : { ...room, width: before };
+	const free = () => widestStrip(clearArea(), [tutorialBox(), fightWindowBox()].filter(Boolean));
+	let room = free();
+	// `free`, not `width`: with no strip clear the room is the whole map, which is wide and all covered.
+	if (room.free < TOKEN_ROOM && tutorialApp()) {
+		tutorialApp().setPosition?.({ left: EDGE });
+		room = free();
 	}
 	const box = { left: point.x, right: point.x, top: point.y, bottom: point.y };
 	const view = centredView(box, { scale: canvas.stage?.scale?.x, screen: canvas.stage?.position, room }) ?? point;
@@ -433,12 +457,20 @@ async function openSheet(actor, tab) {
 	return elementOf(sheet);
 }
 
-/** Bring a sidebar tab forward, opening the sidebar if it is folded away. */
-function showSidebarTab(tab) {
+/**
+ * Bring a sidebar tab forward, opening the sidebar if it is folded away, with the Fight window off it:
+ * the window can stand over the very button the step rings (tests/tutorial/show-step.test.js).
+ */
+async function showSidebarTab(tab) {
 	const sidebar = globalThis.ui?.sidebar;
 	if (!sidebar) return;
 	if (sidebar.expanded === false) sidebar.expand?.();
 	sidebar.changeTab?.(tab, "primary");
+	// It slides open, and its edge is not where it will be until it has. A slide cut short still ends.
+	const sliding = document.getElementById("sidebar-content")?.getAnimations?.() ?? [];
+	await Promise.allSettled(sliding.map((slide) => slide.finished));
+	// Moved over the Tutorial, it goes under it: the steps stay in sight.
+	if (clearFightWindowOfSidebar()) tutorialApp()?.bringToTop?.();
 }
 
 /** What a step's `open` names, as the actor whose sheet it is. */
@@ -458,7 +490,7 @@ export async function showStep(step) {
 	const show = step?.show;
 	if (!show) return;
 	clearRing();
-	if (show.sidebar) showSidebarTab(show.sidebar);
+	if (show.sidebar) await showSidebarTab(show.sidebar);
 
 	let root = document;
 	let field = null;
