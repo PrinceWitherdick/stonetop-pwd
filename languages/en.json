@@ -1489,9 +1489,6 @@
         "boostedBy": " <strong>(with {moves})</strong>"
       }
     },
-    "pause": {
-      "caption": "Time Frozen"
-    },
     "pauseRules": {
       "next": "Click for the next rule",
       "cards": {

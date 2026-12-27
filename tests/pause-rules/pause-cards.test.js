@@ -73,7 +73,6 @@ describe("the cards", () => {
 			expect(typeof at(card.textKey), card.textKey).toBe("string");
 		}
 		expect(typeof at("stonetop.pauseRules.next")).toBe("string");
-		expect(typeof at("stonetop.pause.caption")).toBe("string");
 	});
 
 	it("say a miss marks XP only unless the move says otherwise (Death's Door gives none)", () => {

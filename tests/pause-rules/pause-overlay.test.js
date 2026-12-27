@@ -86,7 +86,8 @@ describe("putting the rules up", () => {
 		await ready();
 		pause();
 		expect(panel().nextElementSibling).toBe(document.getElementById("pause"));
-		expect(panel().querySelector(".stonetop-pause-rules-caption").textContent).toBe("Time Frozen");
+		// Core's own "Game Paused", which the tests' table (this system's words alone) hands back as its key.
+		expect(panel().querySelector(".stonetop-pause-rules-caption").textContent).toBe("GAME.Paused");
 		expect(panel().querySelector(".stonetop-pause-rules-next").textContent).toBe("Click for the next rule");
 		// Three moves read, and the three cards in our own words.
 		expect(panel().querySelectorAll(".stonetop-pause-rules-rule").length).toBe(6);

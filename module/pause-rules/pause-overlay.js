@@ -150,7 +150,8 @@ export function showPauseRules() {
 	panel.className = "stonetop-pause-rules";
 	const caption = document.createElement("div");
 	caption.className = "stonetop-pause-rules-caption";
-	caption.textContent = localize("stonetop.pause.caption");
+	// Core's own words, so the band and the banner it stands in for say the same in any language.
+	caption.textContent = localize("GAME.Paused");
 	const card = document.createElement("div");
 	card.className = "stonetop-pause-rules-card";
 	const deck = document.createElement("div");
