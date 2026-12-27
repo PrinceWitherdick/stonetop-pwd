@@ -17,6 +17,12 @@ const source = rel => JSON.parse(readFileSync(path.join(root, rel), "utf8"));
 // A world copy as the seed makes it: the pack's stat block, stamped with where it came from.
 const seeded = (entry, edit = c => c) => edit({ ...structuredClone(entry), _stats: { compendiumSource: `Compendium.stonetop-pwd.stonetop-bestiary.Actor.${entry._id}` } });
 
+// The Crinwin's retired move, as the pack shipped it.
+const choke = {
+	_id: "HwT4Rew3fxkzRx6m", name: "Choke with sinewy fingers", type: "monsterMove", img: "icons/skills/wounds/injury-hand-blood-red.webp",
+	system: { description: "<p>Clammy, too-cold fingers close around a throat. Claws, rocks, choking: d6 damage (hand).</p>", rollFormula: "d6" },
+};
+
 describe("monsterRefresh", () => {
 	it("corrects the Specter's armor source, off the generated history", () => {
 		const specter = source("powers/specter.json");
@@ -70,12 +76,20 @@ describe("monsterRefresh", () => {
 
 	it("takes the Crinwin's unprinted choke move off a copy still holding it as shipped, and only then", () => {
 		const crinwin = source("regions/crinwin.json");
-		const choke = { _id: "HwT4Rew3fxkzRx6m", name: "Choke with sinewy fingers", type: "monsterMove", img: "x.webp", system: { description: "", rollFormula: "d6" } };
 		const old = seeded(crinwin, c => { c.items.push(structuredClone(choke)); return c; });
 		expect(monsterRefresh(old, crinwin, SUPERSEDED_BESTIARY[crinwin._id] ?? {})).toMatchObject({ deletes: [choke._id] });
-		// Renamed, it is the GM's own move now, and stays.
-		const mine = seeded(crinwin, c => { c.items.push({ ...structuredClone(choke), name: "Throttle" }); return c; });
-		expect(monsterRefresh(mine, crinwin, SUPERSEDED_BESTIARY[crinwin._id] ?? {})?.deletes).toBeUndefined();
+	});
+
+	// Matched on its name alone, a move the GM had written rules text on was deleted, text and all.
+	it.each([
+		["renamed",        m => { m.name = "Throttle"; }],
+		["wrote text on",  m => { m.system.description = "<p>Hold your breath: roll +CON.</p>"; }],
+		["gave a new die", m => { m.system.rollFormula = "d8"; }],
+		["gave an icon",   m => { m.img = "icons/svg/skull.svg"; }],
+	])("keeps a retired move the GM %s", (_, edit) => {
+		const crinwin = source("regions/crinwin.json");
+		const mine = seeded(crinwin, c => { const move = structuredClone(choke); edit(move); c.items.push(move); return c; });
+		expect(monsterRefresh(mine, crinwin, SUPERSEDED_BESTIARY[crinwin._id])).toBeNull();
 	});
 
 	it("names the Broodfather's tongue with its printed damage, off the generated history", () => {
@@ -145,7 +159,7 @@ describe("refreshSeededMonsters", () => {
 	it("deletes a retired move from a seeded copy", async () => {
 		const crinwin = source("regions/crinwin.json");
 		const old = seeded(crinwin, c => {
-			c.items.push({ _id: "HwT4Rew3fxkzRx6m", name: "Choke with sinewy fingers", type: "monsterMove", img: "x.webp", system: { description: "", rollFormula: "d6" } });
+			c.items.push(structuredClone(choke));
 			return c;
 		});
 		old.update = vi.fn(async () => {});

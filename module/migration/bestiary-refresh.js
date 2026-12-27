@@ -66,6 +66,19 @@ export function fieldRefresh(held, entry, paths, former = {}) {
 	return Object.keys(update).length ? update : null;
 }
 
+/**
+ * Whether a held move is a RETIRED one nobody touched: every refreshed field still holds a value the move
+ * shipped with. All of them, not the name alone: most of these moves shipped with no description, so a GM
+ * who wrote one left the name as it was, and the move is about to be deleted. PURE.
+ *
+ * @param {object} move       the world monster's move
+ * @param {object} [retired]  `former.retired`: `{ [itemId]: { [path]: hash[] } }`
+ */
+export function isRetiredAsShipped(move, retired = {}) {
+	const shipped = retired[move._id ?? move.id];
+	return !!shipped && MONSTER_MOVE_PATHS.every(path => shipped[path]?.includes(statHash(at(move, path))));
+}
+
 /** The pack id a world monster was seeded from, or null. PURE. */
 export function bestiarySourceId(actor) {
 	const source = compendiumSourceParts(compendiumSourceOf(actor));
@@ -81,8 +94,8 @@ export function bestiarySourceId(actor) {
  * name (`former.retired`, generated from the history). The book never printed it (the Crinwin's "Choke
  * with sinewy fingers"), or prints it for another KIND of the creature, which has an actor of its own
  * (ADDED_MONSTERS in hooks/SeedActors.js), or prints it as one of several to pick, and the sheet asks
- * (data/monster-choices.js). A copy still holding it under that id AND a name it shipped with is a copy
- * nobody touched, and loses it; a renamed one is the GM's and stays.
+ * (data/monster-choices.js). A copy still holding it with every field as it shipped is a copy nobody
+ * touched, and loses it; one the GM renamed, wrote on or gave another die is theirs and stays.
  *
  * A MOVE IS ADDED ONLY ON THE PASS THAT RETIRES ONE. Splitting the Monk took three moves off the actor
  * that became the Whitefang monk and gave it two of its own, and a copy that only lost the three would
@@ -93,7 +106,7 @@ export function bestiarySourceId(actor) {
  *
  * @param {object} held     the world monster
  * @param {object} entry    its pack entry, items included
- * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths }, retired: { [itemId]: nameHash[] }, came: itemId[] }`
+ * @param {object} former   SUPERSEDED_BESTIARY[entry._id]: `{ paths, items: { [itemId]: paths }, retired: { [itemId]: paths }, came: itemId[] }`
  */
 export function monsterRefresh(held, entry, former = {}) {
 	if (!held || !entry) return null;
@@ -115,7 +128,7 @@ export function monsterRefresh(held, entry, former = {}) {
 	const deletes = [];
 	for (const move of held.items ?? []) {
 		const id = move._id ?? move.id;
-		if (former.retired?.[id]?.includes(statHash(move.name))) { deletes.push(id); continue; }
+		if (isRetiredAsShipped(move, former.retired)) { deletes.push(id); continue; }
 		const source = matchingMove(packMoves, move);
 		if (!source) continue;
 		const update = fieldRefresh(move, source, MONSTER_MOVE_PATHS, former.items?.[source._id]);
@@ -184,15 +197,16 @@ const MOVES_OUT_FLAG = "movesOut";
 const MOVES_OUT_PATH = `flags.${SYSTEM_ID}.${MOVES_OUT_FLAG}`;
 
 /**
- * Put back the moves an interrupted `swapMoves` left off a monster. With a retired move still on it the
- * delete never happened, so nothing is missing and the refresh simply runs again.
+ * Put back the moves an interrupted `swapMoves` left off a monster. With a move still on it that the
+ * refresh would delete, the delete never happened, so nothing is missing and the refresh simply runs
+ * again. A retired move the GM edited is no such sign: it stays on through the swap.
  *
  * @returns {Promise<boolean>} whether the monster was written to
  */
 async function putBackMoves(actor, retired = {}) {
 	const out = actor.flags?.[SYSTEM_ID]?.[MOVES_OUT_FLAG];
 	if (!Array.isArray(out)) return false;
-	const untouched = actor.items.some(i => retired[i.id]?.includes(statHash(i.name)));
+	const untouched = actor.items.some(i => isRetiredAsShipped(i, retired));
 	const missing = untouched ? [] : out.filter(move => !actor.items.some(i => i.id === move._id));
 	if (missing.length) await actor.createEmbeddedDocuments("Item", missing, { keepId: true });
 	await actor.update(deletionUpdate(MOVES_OUT_PATH));

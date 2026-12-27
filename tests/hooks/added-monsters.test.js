@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { addNewMonsters, ADDED_MONSTERS } from "../../module/hooks/SeedActors.js";
-import { monsterRefresh, movesInBookOrder, refreshSeededMonsters } from "../../module/migration/bestiary-refresh.js";
+import { monsterRefresh, movesInBookOrder, refreshSeededMonsters, statHash } from "../../module/migration/bestiary-refresh.js";
 import { SUPERSEDED_BESTIARY } from "../../module/migration/data/superseded-bestiary.js";
 import { MONSTER_ART_KINDS, withMonsterKinds } from "../../module/book2-art/reapply.js";
 import { BOOK2_ART_APPLY_MANIFEST } from "../../module/book2-art/manifest.js";
@@ -156,7 +156,9 @@ describe("the actor that was already in a world", () => {
 	// A seeded copy is matched to the pack by its compendium source, so the blended "The Guard" a world
 	// holds IS the Ex-Claw now. It takes the kind's name, and gives up the move that is the Loyalist's.
 	const EX_CLAW = byName("The Guard (Ex-Claw)");
-	const STAND_FIRM = { _id: "pG5vlgSyFRujEJVF", name: "Stand firm in the face of danger" };
+	// As they shipped: a retired move is only taken off a copy whose every field still matches.
+	const asShipped = { img: "icons/svg/sword.svg", system: { description: "", rollFormula: "" } };
+	const STAND_FIRM = { _id: "pG5vlgSyFRujEJVF", name: "Stand firm in the face of danger", ...asShipped };
 	const former = SUPERSEDED_BESTIARY[EX_CLAW._id];
 	const MONK = byName("Monk (Whitefang)");
 	const MONK_FORMER = SUPERSEDED_BESTIARY[MONK._id];
@@ -164,10 +166,10 @@ describe("the actor that was already in a world", () => {
 		{ _id: "IE3fdmUbOl4C8sKQ", name: "Remain unperturbed" },
 		{ _id: "IEoBBhaFSFzOt6zL", name: "Send their mind forth into the spirit world, their body insensate" },
 		{ _id: "Ik8unAGmE9JjDZqn", name: "Perform a feat of extreme athleticism or endurance" },
-	];
+	].map(move => ({ ...move, ...asShipped }));
 	const held = name => ({
 		name, prototypeToken: { name }, system: EX_CLAW.system,
-		items: [...EX_CLAW.items, { _id: STAND_FIRM._id, name: STAND_FIRM.name }],
+		items: [...EX_CLAW.items, STAND_FIRM],
 	});
 
 	it("takes its kind's name, on the sheet and the token, and loses the other kind's move", () => {
@@ -234,17 +236,21 @@ describe("the actor that was already in a world", () => {
 
 	// Between the delete and the create the moves were in memory alone: a dropped connection lost them,
 	// the GM's own among them, and the next load found no retired move and so added nothing.
-	it.each(["delete", "create"])("loses no move when the %s fails, and finishes on the next load", async failing => {
+	// With a retired move the GM wrote on among them, which stays: still being there must not read as
+	// "the delete never happened", or the moves taken off beside it are never put back.
+	it.each([["delete", false], ["create", false], ["delete", true], ["create", true]])("loses no move when the %s fails (a retired one edited: %s), and finishes on the next load", async (failing, edited) => {
 		const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
 		const kept = MONK.items.find(i => i.name.startsWith("Do something impossible"));
 		const own = { _id: "gmOwnMove0000001", name: "Ring the great bell" };
 		const item = data => ({ ...data, id: data._id, type: "monsterMove", toObject: () => ({ ...data, type: "monsterMove" }) });
+		const mine = { ...SECT_MOVES[0], system: { description: "<p>Roll +WIS.</p>", rollFormula: "" } };
+		const sect = edited ? [mine, ...SECT_MOVES.slice(1)] : SECT_MOVES;
 		let down = true;
 		const refuse = what => { if (down && what === failing) throw new Error("connection lost"); };
 		const actor = {
 			name: "Monk", type: "monster", prototypeToken: { name: "Monk" }, system: MONK.system, flags: {},
 			_stats: { compendiumSource: `Compendium.stonetop-pwd.stonetop-bestiary.Actor.${MONK._id}` },
-			items: [...SECT_MOVES, kept, own].map(item),
+			items: [...sect, kept, own].map(item),
 			update: async u => {
 				for (const [path, value] of Object.entries(u)) {
 					const leaf = path.split(".").pop();
@@ -259,7 +265,10 @@ describe("the actor that was already in a world", () => {
 		await expect(refresh()).rejects.toThrow(/Monk/);
 		down = false;
 		expect(await refresh()).toBe(1);
-		expect(actor.items.map(i => i.name)).toEqual([...MONK.items.map(i => i.name), own.name]);
+		const held = actor.items.map(i => i.name);
+		if (edited) expect(actor.items.find(i => i.id === mine._id).system).toEqual(mine.system);
+		expect([...held].sort()).toEqual([...MONK.items.map(i => i.name), own.name, ...(edited ? [mine.name] : [])].sort());
+		if (!edited) expect(held).toEqual([...MONK.items.map(i => i.name), own.name]);
 		expect(actor.flags).toEqual({});
 		expect(await refresh()).toBe(0);
 		quiet.mockRestore();
@@ -290,7 +299,7 @@ describe("the actor that was already in a world", () => {
 		const now = [{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Pray" }, { _id: "b2", name: "Fast" }] }];
 		const was = [{ _id: "m", name: "Monk", items: [{ _id: "a", name: "Chant" }, { _id: "b1", name: "Fast" }, { _id: "c", name: "Kick" }] }];
 		const { m } = bestiarySuperseded(was, now, paths);
-		expect(Object.keys(m.retired)).toEqual(["c"]);
+		expect(m.retired).toEqual({ c: { name: [statHash("Kick")] } });
 		expect(Object.keys(m.items)).toEqual(["a"]);
 		expect(m).not.toHaveProperty("came");
 	});
