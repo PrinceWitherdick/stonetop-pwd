@@ -68,6 +68,35 @@ describe("oncePerVersion", () => {
 		expect(stored).toEqual({ arcanumSlugs: "1.5.3" });
 	});
 
+	// Lanes of the world's setup run side by side (hooks/WorldSetup.js), so two sweeps can finish together.
+	// A world setting reads as it was until the server has answered, so each must wait out the other's write.
+	describe("two that finish together", () => {
+		beforeEach(() => {
+			globalThis.game.settings.set = async (_ns, key, value) => {
+				await new Promise(resolve => setTimeout(resolve, 1));
+				if (key === SETTING) stored = value;
+				return value;
+			};
+		});
+
+		it("both keep their stamp", async () => {
+			await Promise.all([
+				oncePerVersion("monstersAdded", async () => {}),
+				oncePerVersion("treasuresAdded", async () => {}),
+			]);
+			expect(stored).toEqual({ monstersAdded: "1.5.3", treasuresAdded: "1.5.3" });
+		});
+
+		it("are neither of them undone by a stamp forgotten meanwhile", async () => {
+			stored = { characterTokensLinked: "1.5.3" };
+			await Promise.all([
+				oncePerVersion("monstersAdded", async () => {}),
+				forgetSweep("characterTokensLinked"),
+			]);
+			expect(stored).toEqual({ monstersAdded: "1.5.3" });
+		});
+	});
+
 	// The same bargain reapplyBook2ArtOnVersionChange strikes: a sweep that throws is retried on
 	// the next load rather than being written off as done.
 	it("leaves the version unstamped when the sweep throws, so it retries", async () => {
