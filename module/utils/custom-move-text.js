@@ -60,6 +60,14 @@ function _block(block) {
 	return out.join("");
 }
 
+/**
+ * One line, escaped, with the asterisks' emphasis and nothing else: never a paragraph or a list, so
+ * a line that opens with a dash keeps it (playbooks/playbook-text.js, whose labels sit inside a row).
+ */
+export function formatCustomMoveInline(raw) {
+	return _emphasis(escHtml(String(raw ?? "").replace(/\n+/g, " ").trim()));
+}
+
 export function formatCustomMoveDescription(raw) {
 	const text = String(raw ?? "").trim();
 	if (!text) return "";
