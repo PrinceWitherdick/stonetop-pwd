@@ -100,8 +100,14 @@ export function customMoveDescriptionToPlainText(html) {
 		.replace(/(<\/li\s*>|<[uo]l\b[^>]*>)\s+/gi, "$1")
 		.replace(/<li\b[^>]*>([\s\S]*?)(?=<\/?(?:li|ul|ol)\b|$)/gi, (_, inner) => _dashedLine(inner))
 		.replace(/<\/[uo]l\s*>/gi, "\n\n")
-		.replace(/<\/\s*p\s*>/gi, "\n\n")
+		// A table row to its own line, its cells a space apart. The editor puts a <p> in every cell too.
+		.replace(/\s*(?:<\/p\s*>\s*)?<\/t[dh]\s*>\s*(?=<t[dh]\b)/gi, " ")
+		.replace(/\s*(?:<\/p\s*>\s*)?<\/t[dh]\s*>\s*<\/tr\s*>\s*/gi, "\n")
+		.replace(/(<(?:table|thead|tbody|tfoot|tr)\b[^>]*>|<\/(?:thead|tbody|tfoot)\s*>)\s+/gi, "$1")
+		.replace(/<\/\s*(?:p|h[1-6]|blockquote|table)\s*>/gi, "\n\n")
 		.replace(/<[^>]*>/g, "")
+		// Not one escHtml writes, but Foundry's editor does.
+		.replace(/&nbsp;|&#160;|&#xa0;/gi, " ")
 		.replace(/&lt;/g, "<")
 		.replace(/&gt;/g, ">")
 		.replace(/&quot;/g, '"')

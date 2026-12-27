@@ -138,6 +138,20 @@ describe("customMoveDescriptionToPlainText", () => {
 		}
 	});
 
+	// Foundry's editor stores a non-breaking space as an entity escHtml never writes, and the box showed it.
+	it("reads a non-breaking space as a space, and leaves one that was typed out alone", () => {
+		expect(customMoveDescriptionToPlainText("<p>roll&nbsp;+STR&#160;now</p>")).toBe("roll +STR now");
+		expect(customMoveDescriptionToPlainText(formatCustomMoveDescription("type &nbsp; here"))).toBe("type &nbsp; here");
+	});
+
+	it("keeps a heading, a quote and a table's rows on lines of their own", () => {
+		expect(customMoveDescriptionToPlainText("<h3>When you climb</h3><p>roll +STR</p><blockquote>Up</blockquote>Then rest."))
+			.toBe("When you climb\n\nroll +STR\n\nUp\n\nThen rest.");
+		const row = (tag, ...cells) => `<tr>\n${cells.map(cell => `<${tag}><p>${cell}</p></${tag}>`).join("\n")}\n</tr>`;
+		expect(customMoveDescriptionToPlainText(`<table>\n<thead>\n${row("th", "1d4", "What")}\n</thead>\n<tbody>\n${row("td", "1", "Fall")}\n${row("td", "2", "Slip")}\n</tbody>\n</table>\n<p>Then rest.</p>`))
+			.toBe("1d4 What\n1 Fall\n2 Slip\n\nThen rest.");
+	});
+
 	it("types bold and italic back as asterisks, and strips any other tag", () => {
 		expect(customMoveDescriptionToPlainText("<p>hi <strong>there</strong></p>")).toBe("hi **there**");
 		expect(customMoveDescriptionToPlainText("<p>When you <strong><em>act</em></strong>, <em>roll</em></p>")).toBe("When you ***act***, *roll*");
