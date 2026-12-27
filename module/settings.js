@@ -422,6 +422,20 @@ export function registerSettings() {
 		default: true,
 		onChange: value => Hooks.callAll(FEATURE_SWITCH_HOOK, "relationshipMap", value),
 	});
+	// The rule cards on the pause screen (pause-rules/pause-overlay.js), taken off for the whole table:
+	// every screen goes back to the plain Game Paused banner. Named for what ticking it does, since
+	// the cards are on by default and each player already has a switch of their own (`pauseRules`)
+	// worded the other way. World scope, so only someone with SETTINGS_MODIFY can change it, and no
+	// reload: the overlay follows the hook. Read through isPauseRulesShown, which asks both.
+	game.settings.register(SYSTEM_ID, "pauseRulesDisabled", {
+		name: "stonetop.settings.pauseRulesDisabled.name",
+		hint: "stonetop.settings.pauseRulesDisabled.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: false,
+		onChange: () => Hooks.callAll(PAUSE_RULES_SWITCH_HOOK),
+	});
 	// The timeline's switch is a three-way choice (TIMELINE_REACH): everywhere, the steading sheet
 	// only (character sheets lose their tab; the steading's tab, the journal and the window stay), or
 	// off. It was a Boolean until 2026-10-31, and worlds from before then still store `true`/`false`
@@ -1811,6 +1825,19 @@ export function registerSettings() {
 		default: true,
 	});
 
+	// The basic rules shown one card at a time while the game is paused (pause-rules/pause-overlay.js).
+	// Per browser, as the bar above is: with it off, this reader sees core's own Game Paused banner.
+	// No onChange for the same reason: the overlay listens for `clientSettingChanged` itself.
+	// The GM's `pauseRulesDisabled` takes them off every screen whatever this says.
+	game.settings.register(SYSTEM_ID, "pauseRules", {
+		name: "stonetop.settings.pauseRules.name",
+		hint: "stonetop.settings.pauseRules.hint",
+		scope: "client",
+		config: true,
+		type: Boolean,
+		default: true,
+	});
+
 	// Whether this player's character and steading sheets carry a Timeline tab. Per browser, beside
 	// the GM's `showTimeline`: the GM's switch takes the timeline away from the whole table, this one
 	// only takes the TAB off one player's sheets. The Timeline journal and its window stay theirs to
@@ -2902,6 +2929,22 @@ export function isTimelineTabShown(sheetType) {
 	if (reach === "off") return false;
 	if (sheetType === "character" && reach === "steading") return false;
 	return getBooleanSetting("timelineTabShown", true);
+}
+
+/**
+ * Fired on every client when the GM takes the pause screen's rule cards off the table or puts them
+ * back. A hook because this file never loads the overlay that follows it (it imports this one).
+ */
+export const PAUSE_RULES_SWITCH_HOOK = "stonetopPauseRulesSwitched";
+
+/**
+ * Does this reader see the rule cards while the game is paused? Only while the GM has not taken
+ * them off the table (`pauseRulesDisabled`) and this reader has not hidden them for themselves
+ * (`pauseRules`). Defaults to yes.
+ */
+export function isPauseRulesShown() {
+	if (getBooleanSetting("pauseRulesDisabled", false)) return false;
+	return getBooleanSetting("pauseRules", true);
 }
 
 /**

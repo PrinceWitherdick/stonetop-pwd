@@ -90,6 +90,7 @@ import { addJournalShareButton } from "./module/journal/share-journal.js";
 import { patchJournalImagePopoutTitles } from "./module/journal/journal-image-titles.js";
 import { patchCoreConfirms } from "./module/hooks/core-confirms.js";
 import { onRenderPause } from "./module/hooks/RenderPause.js";
+import { registerPauseRules } from "./module/pause-rules/pause-overlay.js";
 import { registerBookBroadcast } from "./module/books/book-broadcast.js";
 import { registerEndOfSessionBroadcast } from "./module/dialogs/end-of-session-broadcast.js";
 import { registerMomentBroadcast } from "./module/moments/moment-broadcast.js";
@@ -965,9 +966,15 @@ Hooks.once("init", () => {
 // -- RENDER PAUSE ----------------------------------------------
 // "renderPause" (v11) was renamed in v12+; cover all known variants and
 // pauseGame so the text override fires whenever pause state changes.
+// "renderGamePause" is v13+'s: core redraws the banner AFTER `pauseGame` has fired (its render is
+// async), so the caption written from that hook alone was put back to core's.
 Hooks.on("renderPause", onRenderPause);
 Hooks.on("renderPauseBanner", onRenderPause);
+Hooks.on("renderGamePause", onRenderPause);
 Hooks.on("pauseGame", (paused) => paused && onRenderPause());
+
+// The basic rules, one card at a time, while the game is paused (module/pause-rules/).
+registerPauseRules();
 
 // -- ATTACK EFFECTS --------------------------------------------
 // Sequencer fires this on every client as it draws an effect, so each reader's own reduced-motion

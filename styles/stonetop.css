@@ -1140,6 +1140,200 @@ body {
 	text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
+/* THE RULES ON THE PAUSE SCREEN (pause-rules/pause-overlay.js): the basic moves and rules, one card
+   at a time, on a band of their own with the pause caption at its head. A HUD like the band above,
+   so the same fixed bone on umber in every palette, with its tokens on the element. The ground is
+   denser than the banner's because this is body text over a map: tests/styles/pause-overlay.test.js
+   holds every lettering to 7:1 on it over white, the bar for the table's low-vision player.
+
+   Centred by its auto margins, not a translate: a translate of half an odd height lands the words
+   on a half pixel, and the browser snaps a box edge but not a transform. The pointer goes through
+   the band to the map; only the card takes it (a click brings the next, a hover keeps it up). */
+.stonetop-pause-rules {
+	/* Dense enough that tokens on the map under it do not show through the words. */
+	--stonetop-pause-ground: rgb(27 16 9 / 0.95);
+	--stonetop-pause-lettering: #f4ecd8;
+	--stonetop-pause-lettering-soft: #d9ceb5;
+	--stonetop-pause-hairline: rgb(244 236 216 / 0.3);
+	/* How wide the words run. Grows with the text, so a line holds the same words at every size. */
+	--stonetop-pause-column: calc(48rem * var(--stonetop-font-scale, 1));
+	/* Outside any .stonetop window, so the bullet's size and its light art are named here. */
+	--stonetop-bullet-size: calc(11px * var(--stonetop-font-scale, 1));
+	--stonetop-spiral-icon: url('/systems/stonetop-pwd/assets/icons/steading/check-spiral-light.svg');
+
+	position: fixed;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	inset: 0;
+	box-sizing: border-box;
+	height: fit-content;
+	max-height: 100vh;
+	margin-block: auto;
+	padding: 1.25rem 1rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	/* Solid behind the whole column, however narrow the window, fading out past it as core's band does. */
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--stonetop-pause-ground) calc(50% - var(--stonetop-pause-column) / 2 - 3rem),
+		var(--stonetop-pause-ground) calc(50% + var(--stonetop-pause-column) / 2 + 3rem),
+		transparent
+	);
+	color: var(--stonetop-pause-lettering);
+	font-family: var(--font-stonetop);
+	pointer-events: none;
+	user-select: none;
+}
+
+/* A short window (a laptop at a large Sheet Text Size) gets a wider column before the longest
+   move, Let Fly, would run off it. */
+@media (max-height: 820px) {
+	.stonetop-pause-rules {
+		--stonetop-pause-column: calc(54rem * var(--stonetop-font-scale, 1));
+	}
+}
+
+/* Core's banner stands down while ours is up: one caption, and no pulse under words being read.
+   Core's `display: flex` is in a layer, so this wins at any weight. */
+.stonetop-pause-rules ~ #pause {
+	display: none;
+}
+
+/* The caption core's banner would have shown, lettered as that one is. `text-indent` balances the
+   tracking after the last letter, which would otherwise stand the words left of centre. */
+.stonetop-pause-rules-caption {
+	font-size: calc(1.5rem * var(--stonetop-font-scale, 1));
+	font-weight: bold;
+	line-height: 1.2;
+	letter-spacing: 0.3em;
+	text-indent: 0.3em;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+.stonetop-pause-rules-card {
+	box-sizing: border-box;
+	width: min(100%, var(--stonetop-pause-column));
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	font-size: calc(1.1rem * var(--stonetop-font-scale, 1));
+	line-height: 1.4;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+/* Every card stacked in the one cell, so the band is as tall as the longest and keeps its height as
+   they change. Scrolls only where even the wider column cannot fit the window. */
+.stonetop-pause-rules-deck {
+	min-height: 0;
+	display: grid;
+	align-items: center;
+	overflow-y: auto;
+}
+
+/* Opacity only, and literal durations: FADE_MS and QUICK_FADE_MS in the script are these two. */
+.stonetop-pause-rules-rule {
+	grid-area: 1 / 1;
+	min-width: 0;
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity 1.2s ease-in-out;
+}
+
+.stonetop-pause-rules-rule.is-up {
+	visibility: visible;
+	opacity: 1;
+}
+
+.stonetop-pause-rules.is-fading .stonetop-pause-rules-rule {
+	opacity: 0;
+}
+
+.stonetop-pause-rules.is-quick .stonetop-pause-rules-rule {
+	transition-duration: 0.2s;
+}
+
+/* Less motion: the next card is simply there (the script does not wait for a fade either). */
+:root.stonetop-less-motion .stonetop-pause-rules-rule {
+	transition: none;
+}
+
+.stonetop-pause-rules-title {
+	margin: 0 0 0.6em;
+	padding: 0 0 0.35em;
+	border: none;
+	border-bottom: 1px solid var(--stonetop-pause-hairline);
+	color: inherit;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-xl);
+	font-weight: bold;
+	line-height: 1.2;
+	text-align: center;
+}
+
+.stonetop-pause-rules-words {
+	text-align: start;
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+}
+
+.stonetop-pause-rules-words p,
+.stonetop-pause-rules-words ul,
+.stonetop-pause-rules-words ol {
+	margin: 0 0 0.5em;
+	padding: 0;
+	list-style: none;
+}
+
+.stonetop-pause-rules-words > :last-child {
+	margin-bottom: 0;
+}
+
+.stonetop-pause-rules-words li {
+	position: relative;
+	margin: 0 0 0.2em;
+	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
+}
+
+.stonetop-pause-rules-words li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.7;
+}
+
+/* A run of continuation lines (Defy Danger's "... +STR to power through"), which pause-cards.js
+   gathers into a list. No spiral: each already leads with the book's own "...". Two columns, so
+   six stats stand three rows high and those two cards stop setting the band's height. */
+.stonetop-pause-rules-words .stonetop-pause-rules-options {
+	columns: 2;
+	column-gap: 2em;
+}
+
+.stonetop-pause-rules-words .stonetop-pause-rules-options li {
+	margin: 0;
+	padding-left: 0;
+	break-inside: avoid;
+}
+
+.stonetop-pause-rules-words .stonetop-pause-rules-options li::before {
+	content: none;
+}
+
+.stonetop-pause-rules-next {
+	margin: 0.75em 0 0;
+	color: var(--stonetop-pause-lettering-soft);
+	font-size: var(--st-fs-sm);
+	text-align: center;
+}
+
 /* Actor sidebar thumbnails, cropped top-anchored like every other portrait surface — see the
    shared crop rule for why the top rather than the middle.
 

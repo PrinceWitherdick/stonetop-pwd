@@ -728,6 +728,14 @@ New steps in those flows reuse those classes.
   palette tests measure every `:root` `-ink` against the sheet's page. The letter notice, the
   moment and the paused band (`--stonetop-pause-*` on `#pause`) declare theirs on the element
   itself, out of those tests' reach, and measure their own contrast in their own tests.
+- **The rules on the pause screen** (`.stonetop-pause-rules`, `module/pause-rules/`) are the one
+  HUD that carries body text, so its ground is denser than the paused band's and every lettering
+  on it holds 7:1 over white (`tests/styles/pause-overlay.test.js`). It stands in for core's
+  `#pause`, which it hides while up. It sits outside every `.stonetop` window, so it names its own
+  `--stonetop-bullet-size` and the light spiral, and sizes its words with
+  `calc(Xrem * var(--stonetop-font-scale, 1))`. Its cards are stacked in one grid cell so the band
+  keeps the height of the longest; they change by an opacity fade whose two durations the script
+  mirrors (`FADE_MS`, `QUICK_FADE_MS`).
 - **Pop-overs and tooltips** on the paper use `var(--st-on-dark-raised, #fffdf7)` with a
   `--st-radius-lg` corner.
 - **Hover help is Foundry's tooltip, never a native `title`.** A `title` is drawn by the operating

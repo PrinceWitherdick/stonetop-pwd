@@ -257,6 +257,7 @@
         "hover": "On Hover Info",
         "timeline": "Timeline",
         "arcana": "Arcana",
+        "pauseScreen": "Pause Screen",
         "fights": "Fights",
         "printing": "Printing",
         "printThis": "Print This Sheet…",
@@ -1488,6 +1489,25 @@
         "boostedBy": " <strong>(with {moves})</strong>"
       }
     },
+    "pause": {
+      "caption": "Time Frozen"
+    },
+    "pauseRules": {
+      "next": "Click for the next rule",
+      "cards": {
+        "rolls": {
+          "title": "Rolling for a Move",
+          "text": "<p>When a move says to <strong>roll +STAT</strong>, roll 2d6 and add that stat.</p><ul><li><strong>10+</strong> is a strong hit: the best you can hope for.</li><li><strong>7-9</strong> is a weak hit: only some of what you wanted, or all of it at a cost.</li><li><strong>6-</strong> is a miss: mark XP (unless the move says otherwise), and the GM says what happens. It will be bad.</li></ul>"
+        },
+        "debilities": {
+          "title": "Debilities"
+        },
+        "harm": {
+          "title": "Damage, Armor and HP",
+          "text": "<p>When you take damage, your armor reduces it: 3 damage against 1 armor costs you 2 HP. Gear that says \"1 armor\" or \"2 armor\" doesn't stack, so use the higher number. Gear that says \"+1 armor\" does stack.</p><p>At 0 HP you are out of the action. If what hurt you could have killed you, you are at Death's Door.</p>"
+        }
+      }
+    },
     "moments": {
       "fight": {
         "title": "A fight breaks out",
@@ -1702,6 +1722,14 @@
       "timeBannerShown": {
         "name": "Weather and Season Bar",
         "hint": "Show the weather, the season and the year at the top of the screen. This only affects your own screen."
+      },
+      "pauseRules": {
+        "name": "Rules on the Pause Screen",
+        "hint": "While the game is paused, show the basic moves and rules in the middle of the screen, one at a time. Click a rule for the next one, or rest the pointer on it to keep it up. If the GM has turned the rules off for the table, they stay off whatever this says. This only affects your own screen."
+      },
+      "pauseRulesDisabled": {
+        "name": "Disable Rules on Pause Screen",
+        "hint": "Turn this on to take the basic moves and rules off the pause screen for everyone, and show the plain Game Paused banner instead. While it is off (the default), each player chooses for themselves with Rules on the Pause Screen."
       },
       "timelineTabShown": {
         "name": "Timeline Tab on My Sheets",
