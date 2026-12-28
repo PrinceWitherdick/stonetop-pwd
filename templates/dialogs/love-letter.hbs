@@ -7,6 +7,12 @@
 			<section class="stonetop-love-letter-section">
 				{{#if isDraft}}<p class="stonetop-custom-move-hint">{{localize "stonetop.character.moves.loveLetter.draftHint"}}</p>{{/if}}
 
+				{{!-- A new letter can be filled in from one of the book's examples or one already written
+				      (LoveLetterDialog#_startFromExisting). --}}
+				{{#if canStartFrom}}
+				<button type="button" class="stonetop-inline-btn stonetop-love-letter-start-from"><i class="fas fa-copy" aria-hidden="true"></i> {{localize "stonetop.character.moves.loveLetter.startFrom.button"}}</button>
+				{{/if}}
+
 				{{#if isEdit}}
 				<div class="stonetop-custom-move-field">
 					<label>{{localize "stonetop.character.moves.loveLetter.recipientLabel"}}</label>

@@ -2682,7 +2682,24 @@
           "noticeOne": "A love letter has arrived",
           "noticeMany": "{count} love letters have arrived",
           "noticeFor": "{text} for {name}",
-          "noticeOpen": "Open it"
+          "noticeOpen": "Open it",
+          "startFrom": {
+            "button": "Start from an existing letter",
+            "title": "Start from an Existing Letter",
+            "choose": "Start from this letter",
+            "groupBook": "The book's examples",
+            "groupWritten": "Letters you have written",
+            "hint": "For {name}: {how}",
+            "hintBook": "For {name}: {how} (Book I, p.{page})",
+            "shapeRead": "read aloud, no roll",
+            "shapeRoll": "rolls +{roll}",
+            "shapeProse": "rolls +{roll}, with an outcome for each result",
+            "shapeList": "rolls +{roll}, then picks from a list",
+            "replaceTitle": "Replace what you have written?",
+            "replaceText": "{name} will take the place of the title, letter, roll, results and sign-off in this window. Who the letter is for stays as it is.",
+            "replaceYes": "Replace it with {name}",
+            "replaceNo": "Keep what I wrote"
+          }
         }
       },
       "lore": {

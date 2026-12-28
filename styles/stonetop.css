@@ -10323,9 +10323,11 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-gm-custom-move-body .stonetop-item-description > :first-child { margin-top: 0; }
 .stonetop-gm-custom-move-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 
-/* The send window's "Start from an existing move" (custom-move.hbs): as wide as its words, where
-   the panel's column would stretch it to a full row. */
-.stonetop-custom-move-start-from { align-self: flex-start; }
+/* The send window's "Start from an existing move" (custom-move.hbs) and the love letter's "Start
+   from an existing letter" (love-letter.hbs): as wide as its words, where the panel's column would
+   stretch it to a full row. */
+.stonetop-custom-move-start-from,
+.stonetop-love-letter-start-from { align-self: flex-start; }
 
 /* The move editor's "Who it's for" panel (custom-move.hbs, sendMode): Everyone, then a tick each. */
 .stonetop-sent-move-for-list {

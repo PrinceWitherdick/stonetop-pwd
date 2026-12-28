@@ -3,10 +3,11 @@ import { normalizeRollType } from "../utils/roll-types.js";
 import { customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
 import {
 	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter,
-	loveLetterRecipientOptions, loveLetterRollOptions,
+	loveLetterRecipientOptions, loveLetterRollOptions, LOVE_LETTER_ROLL_TYPES,
 } from "../actors/character/love-letters.js";
 import { docOrNewKey } from "../utils/window-restore.js";
-import { readFormFields, trackFormFields } from "./authoring-restore.js";
+import { onePress } from "../utils/one-press.js";
+import { readFormFields, trackFormFields, writeFormFields } from "./authoring-restore.js";
 import { LOVE_LETTER_RESTORE_KIND } from "./love-letter-restore.js";
 import { campaignActors } from "../tutorial/practice.js";
 
@@ -16,6 +17,48 @@ const FORM_FIELDS = [
 	"options", "pickSuccess", "pickPartial", "pickFailure", "listSuccess", "listPartial", "listFailure",
 	"markXp", "signed",
 ];
+/** Those of them that are written, not picked: the work a letter copied in over them would lose. */
+const WRITTEN_FIELDS = [
+	"name", "description", "success", "partial", "failure", "options", "listSuccess", "listPartial", "listFailure", "signed",
+];
+
+/**
+ * A letter as the form's own fields hold it, by field name (all of FORM_FIELDS but who it is for):
+ * what the template draws a letter with, and what a letter copied into the open window is written
+ * as (`_fillLetter`). With no letter, the blank form.
+ *
+ * A letter is authored in one of two result styles, and reads back in whichever it was saved with.
+ * List style is prose's superset (a pool, pick counts, and optional words per result), so the shared
+ * pick-list POOL (pickOptions) decides it first. Pick counts alone do NOT: the pre-rename dialog
+ * showed a "Pick N" box beside every prose tier, so a legacy prose letter can carry a stray non-zero
+ * pick alongside real prose, and it stays prose. Only bare pick counts (no pool, no prose) read as
+ * list. Each result's words are the same in both panels: only the chosen style's are saved.
+ */
+function letterFieldValues(source) {
+	const sys = source?.system ?? {};
+	const rollType = normalizeRollType(sys.rollType);
+	const mr = sys.moveResults ?? {};
+	const options = Array.isArray(sys.pickOptions) ? sys.pickOptions.filter(Boolean) : [];
+	const words = tier => mr[tier]?.value ?? "";
+	const pick = tier => String(mr[tier]?.pick || "");
+	const hasProse = !!(words("success") || words("partial") || words("failure"));
+	const hasPicks = !!(pick("success") || pick("partial") || pick("failure"));
+	return {
+		name: source?.name ?? "",
+		description: customMoveDescriptionToPlainText(sys.description),
+		// A roll the select does not offer reads as no roll, which is what the select would show for it.
+		rollType: LOVE_LETTER_ROLL_TYPES.includes(rollType) ? rollType : "",
+		resultStyle: options.length > 0 ? "list" : (hasProse ? "prose" : (hasPicks ? "list" : "prose")),
+		success: words("success"), partial: words("partial"), failure: words("failure"),
+		// The shared "choose from this list" pool, one option per line for the textarea.
+		options: options.join("\n"),
+		pickSuccess: pick("success"), pickPartial: pick("partial"), pickFailure: pick("failure"),
+		listSuccess: words("success"), listPartial: words("partial"), listFailure: words("failure"),
+		// A miss marks XP by default (checkbox checked); a letter reflects whatever the GM last saved.
+		markXp: source ? !sys.noXpOnMiss : true,
+		signed: sys.signed ?? "",
+	};
+}
 
 /**
  * GM authoring dialog for a love letter (Book I, p.568) — a single-use move addressed to
@@ -28,6 +71,9 @@ const FORM_FIELDS = [
  * recipient's sheet unsent, where only the GM sees it, and the window stays open on it, offering
  * Send beside Save as draft. The letters already written, drafts and sent, are listed on the GM
  * Toolkit's Prep tab (its Love letters view, gm-letters-tab.js), where a draft opens back in here.
+ *
+ * A new letter can be filled in from one that exists, the book's examples or the GM's own
+ * (actors/character/love-letter-start.js), and changed from there.
  *
  * A reload brings the window back with the letter as typed, sent or not (love-letter-restore.js):
  * what is typed lives only in the form until a save, so the form is copied as it changes.
@@ -142,47 +188,34 @@ export class LoveLetterDialog extends StonetopDialog {
 	}
 
 	getData() {
-		const sys = this._item?.system ?? {};
-		const rollType = normalizeRollType(sys.rollType) ?? "";
-		const mr = sys.moveResults ?? {};
-		const options = Array.isArray(sys.pickOptions) ? sys.pickOptions.filter(Boolean) : [];
-		// A letter is authored in one of two result styles, and reopens in whichever it was
-		// saved with. List style is prose's superset (a pool, pick counts, and optional words
-		// per result), so the shared pick-list POOL (pickOptions) decides it first. Pick counts
-		// alone do NOT: the pre-rename dialog showed a "Pick N" box beside every prose tier, so a
-		// legacy prose letter can carry a stray non-zero pick alongside real prose, and it stays
-		// prose. Only bare pick counts (no pool, no prose) read as list. The template picks the
-		// checked radio / visible panel off resultStyle via the `eq` helper.
-		const hasProse = !!(mr.success?.value || mr.partial?.value || mr.failure?.value);
-		const hasPicks = !!(mr.success?.pick || mr.partial?.pick || mr.failure?.pick);
-		const resultStyle = options.length > 0 ? "list" : (hasProse ? "prose" : (hasPicks ? "list" : "prose"));
+		const drawn = letterFieldValues(this._item);
 		const isDraft = this._isDraft();
 		return {
 			isEdit: !!this._item,
 			isDraft,
 			// Save as draft is offered until the letter is sent; after that an edit just saves.
 			canDraft: !this._item || isDraft,
+			// A new letter can be filled in from one that exists (`_startFromExisting`).
+			canStartFrom: !this._item,
 			recipients: this._item ? [] : loveLetterRecipientOptions(),
 			recipientName: this._actor?.name ?? "",
-			name: this._item?.name ?? "",
-			description: customMoveDescriptionToPlainText(sys.description),
-			rollOptions: loveLetterRollOptions(rollType),
-			hasRoll: rollType !== "",
-			resultStyle,
+			name: drawn.name,
+			description: drawn.description,
+			rollOptions: loveLetterRollOptions(drawn.rollType),
+			hasRoll: drawn.rollType !== "",
+			// The template picks the checked radio / visible panel off resultStyle via the `eq` helper.
+			resultStyle: drawn.resultStyle,
 			results: {
-				success: mr.success?.value ?? "",
-				partial: mr.partial?.value ?? "",
-				failure: mr.failure?.value ?? "",
-				pickSuccess: mr.success?.pick || "",
-				pickPartial: mr.partial?.pick || "",
-				pickFailure: mr.failure?.pick || "",
+				success: drawn.success,
+				partial: drawn.partial,
+				failure: drawn.failure,
+				pickSuccess: drawn.pickSuccess,
+				pickPartial: drawn.pickPartial,
+				pickFailure: drawn.pickFailure,
 			},
-			// The shared "choose from this list" pool, one option per line for the textarea.
-			options: options.join("\n"),
-			// A miss marks XP by default (checkbox checked); an existing letter reflects
-			// whatever the GM last saved.
-			markXp: this._item ? !sys.noXpOnMiss : true,
-			signed: sys.signed ?? "",
+			options: drawn.options,
+			markXp: drawn.markXp,
+			signed: drawn.signed,
 		};
 	}
 
@@ -209,6 +242,9 @@ export class LoveLetterDialog extends StonetopDialog {
 		root.querySelectorAll("[name=resultStyle]").forEach(r => r.addEventListener("change", syncStyle));
 		syncStyle();
 
+		// One chooser at a time: it stays up until answered, and the button comes back after.
+		root.querySelector(".stonetop-love-letter-start-from")?.addEventListener("click", ev =>
+			onePress(this, "startFrom", () => this._startFromExisting(root), { control: ev.currentTarget }));
 		root.querySelector(".stonetop-love-letter-save")?.addEventListener("click", () => this._save(root));
 		root.querySelector(".stonetop-love-letter-draft")?.addEventListener("click", () => this._save(root, { draft: true }));
 		root.querySelector(".stonetop-love-letter-cancel")?.addEventListener("click", () => this.close());
@@ -224,6 +260,61 @@ export class LoveLetterDialog extends StonetopDialog {
 		// A V1 re-render keeps the old header, so put the new title on it by hand.
 		const titleEl = this.element?.[0]?.querySelector?.(".window-title");
 		if (titleEl) titleEl.textContent = this.title;
+	}
+
+	/** What the letter's written fields hold now, trimmed, by field name. */
+	_writtenFields(root) {
+		return Object.fromEntries(WRITTEN_FIELDS.map(name => [name, StonetopDialog.readValue(root, `[name=${name}]`).trim()]));
+	}
+
+	/**
+	 * Whether a letter copied in would overwrite something the GM wrote: any written field that is
+	 * neither empty nor still what the last copy put there.
+	 */
+	_hasOwnWork(root) {
+		const now = this._writtenFields(root);
+		return WRITTEN_FIELDS.some(name => now[name] && now[name] !== (this._copiedIn?.[name] ?? ""));
+	}
+
+	/**
+	 * Fill the open form in from an existing letter, as the template would have drawn it. No render,
+	 * and nothing in `source` says who a letter is for: the recipient stays as picked.
+	 */
+	_fillLetter(root, source) {
+		writeFormFields(root, letterFieldValues(source));
+		this._copiedIn = this._writtenFields(root);
+		// A change event each tells everyone who reads the form: the results box follows the roll, its
+		// panel the style, and the copy kept for a reload (trackFormFields) is read again.
+		const changed = { bubbles: true };
+		root.querySelector("[name=rollType]")?.dispatchEvent(new Event("change", changed));
+		root.querySelector("[name=resultStyle]:checked")?.dispatchEvent(new Event("change", changed));
+		const main = root.querySelector(".stonetop-love-letter-main");
+		if (main) main.scrollTop = 0;
+		const name = root.querySelector("[name=name]");
+		name?.focus?.();
+		name?.select?.();
+	}
+
+	/** "Start from an existing letter": pick one, ask before it replaces anything written, copy it in. */
+	async _startFromExisting(root) {
+		const { pickStartingLetter } = await import("../actors/character/love-letter-start.js");
+		const source = await pickStartingLetter();
+		// The window may have been closed while the chooser was up.
+		if (!source || !root.isConnected) return;
+		if (this._hasOwnWork(root)) {
+			const { confirmOutcome } = await import("../utils/ask-with-buttons.js");
+			const { escHtml } = await import("../utils/strings.js");
+			const key = "stonetop.character.moves.loveLetter.startFrom";
+			const named = { name: source.name };
+			const go = await confirmOutcome({
+				title: game.i18n.localize(`${key}.replaceTitle`),
+				content: `<p>${escHtml(game.i18n.format(`${key}.replaceText`, named))}</p>`,
+				yes: { label: game.i18n.format(`${key}.replaceYes`, named), icon: "fa-copy" },
+				no: { label: game.i18n.localize(`${key}.replaceNo`) },
+			});
+			if (go !== true || !root.isConnected) return;
+		}
+		this._fillLetter(root, source);
 	}
 
 	// Which result style the GM has toggled on ("prose" | "list"); defaults to prose.

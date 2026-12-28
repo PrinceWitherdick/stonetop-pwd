@@ -716,6 +716,13 @@ primary to **Next** until its last page ("Who it's for"), where Next goes dead, 
 itself, and **Send to chat** takes it. The commit button stays where it is, as a plain nav button,
 so a GM who knows the window can still send from any page.
 
+**An author that can start from something that exists** (the send window's "Start from an existing
+move", the love letter's "Start from an existing letter") offers it on a NEW thing only, as a
+`.stonetop-inline-btn` with `fa-copy` over the first field, as wide as its words. The pick is
+copied into the open form with no redraw; anything the form says that the copy does not carry (who
+it is for) stays, and the window asks before a copy replaces something written ("Replace it with
+{name}" / "Keep what I wrote"), but not before it replaces its own last copy.
+
 **The tabbed chooser** (`pickContentOption({ tabbed })`) is as tall as its tallest page. Give it a
 `height` when its pages differ greatly in length (the send window's "Start from an existing move":
 1 row to 28): `.stonetop-content-picker--paged` then pins the rail and scrolls each page by itself.
