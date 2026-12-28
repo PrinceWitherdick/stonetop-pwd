@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
 import {
 	formatCustomMoveDescription,
 	customMoveDescriptionToPlainText,
 	savedCustomMoveDescription,
 } from "../../module/utils/custom-move-text.js";
 import { escHtml } from "../../module/utils/strings.js";
+import { formatPlaybookText, formatPlaybookInline } from "../../module/playbooks/playbook-text.js";
 
 describe("formatCustomMoveDescription", () => {
 	it("returns '' for blank input", () => {
@@ -179,5 +181,55 @@ describe("savedCustomMoveDescription", () => {
 		expect(savedCustomMoveDescription(`${shown}\n\nThen rest.`, RICH)).toBe(formatCustomMoveDescription(`${shown}\n\nThen rest.`));
 		expect(savedCustomMoveDescription("", RICH)).toBe("");
 		for (const none of ["", null, undefined]) expect(savedCustomMoveDescription("a <b>", none)).toBe("<p>a &lt;b&gt;</p>");
+	});
+});
+
+// The key under the text box (templates/dialogs/partials/format-key.hbs) shows what to type beside
+// how it comes out. Each typed sample is run through the formatter here, so the key cannot promise
+// something the text box does not do.
+describe("the formatting key under the text box", () => {
+	const read = (rel) => fs.readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
+	const key = JSON.parse(read("languages/en.json")).stonetop.character.moves.custom.formatKey;
+	const hbs = read("templates/dialogs/partials/format-key.hbs");
+
+	it("types what the formatter reads", () => {
+		for (const typed of [key.triggerTyped, key.boldItalicTyped]) {
+			expect(formatCustomMoveDescription(typed)).toMatch(/^<p><strong><em>[^<*]+<\/em><\/strong><\/p>$/);
+		}
+		expect(formatCustomMoveDescription(key.boldTyped)).toMatch(/^<p><strong>[^<*]+<\/strong><\/p>$/);
+		expect(formatCustomMoveDescription(key.italicTyped)).toMatch(/^<p><em>[^<*]+<\/em><\/p>$/);
+		expect(formatCustomMoveDescription(key.listTyped)).toMatch(/^<ul><li>[^<]+<\/li><\/ul>$/);
+	});
+
+	// The Playbook Builder's boxes go through playbook-text.js, which reads the same marks.
+	it("types what a playbook's text reads too", () => {
+		for (const typed of [key.triggerTyped, key.boldItalicTyped, key.boldTyped, key.italicTyped, key.listTyped]) {
+			expect(formatPlaybookText(typed)).toBe(formatCustomMoveDescription(typed));
+		}
+		expect(formatPlaybookInline(key.boldTyped)).toMatch(/^<strong>[^<*]+<\/strong>$/);
+	});
+
+	it("shows each row as it comes out", () => {
+		const row = (typed, shown) => new RegExp(`formatKey\\.${typed}"\\}\\}</span>\\s*<span[^>]*>${shown}`);
+		expect(hbs).toMatch(row("triggerTyped", "<strong><em>\\{\\{"));
+		expect(hbs).toMatch(row("boldItalicTyped", "<strong><em>\\{\\{"));
+		expect(hbs).toMatch(row("boldTyped", "<strong>\\{\\{"));
+		expect(hbs).toMatch(row("italicTyped", "<em>\\{\\{"));
+		expect(hbs).toMatch(/formatKey\.listTyped"\}\}<\/span>\s*<span class="stonetop-format-key-bullet"/);
+		// A one-line box makes no list, so its key shows no list row.
+		expect(hbs).toMatch(/\{\{#unless this\.noList\}\}[^]*formatKey\.listTyped[^]*\{\{\/unless\}\}/);
+	});
+
+	// A move and a letter save through savedCustomMoveDescription; a background through
+	// formatPlaybookText; an introduction's step 3 through formatPlaybookInline, which makes no list.
+	it("sits under each text box that reads the marks", () => {
+		expect(read("templates/dialogs/custom-move.hbs")).toMatch(/name="description"[^]*?<\/textarea>\s*\{\{> "stonetop\.format-key"\}\}/);
+		expect(read("templates/dialogs/love-letter.hbs")).toMatch(/name="description"[^]*?<\/textarea>\s*\{\{> "stonetop\.format-key" noTrigger=true\}\}/);
+		const builder = read("templates/dialogs/playbook-builder.hbs");
+		expect(builder).toMatch(/backgrounds\.\{\{this\.ref\}\}\.description"[^]*?<\/textarea>\s*\{\{> "stonetop\.format-key" bullets=true\}\}/);
+		// A homebrew move's list is ticked from its card like any move's, so its key is the move window's.
+		expect(builder).toMatch(/moves\.\{\{this\.ref\}\}\.description"[^]*?<\/textarea>\s*\{\{> "stonetop\.format-key"\}\}/);
+		expect(builder).toMatch(/introductions\.step3"[^>]*>\s*\{\{> "stonetop\.format-key" noTrigger=true noList=true\}\}/);
+		expect(builder).not.toMatch(/asterisks|\*\*\*bold italic\*\*\*/);
 	});
 });

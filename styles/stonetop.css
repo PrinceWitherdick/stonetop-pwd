@@ -10109,6 +10109,32 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-custom-move-form select { width: 100%; }
 .stonetop-custom-move-form textarea { resize: vertical; min-height: 2.4em; }
 .stonetop-custom-move-hint { margin: 2px 0 0; font-size: var(--st-fs-xs); font-style: italic; color: var(--color-text-dark-secondary); }
+
+/* The formatting key under a text box that reads asterisks and dashed lines (partials/format-key.hbs): what
+   to type in one column, how it comes out in the other. Upright, where a hint is italic, or the
+   italic row would look like every other. Rows are subgrids so both columns line up down the key. */
+.stonetop-format-key {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 2px 16px;
+	margin-top: 2px;
+	font-size: var(--st-fs-xs);
+}
+.stonetop-format-key-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.stonetop-format-key-head { color: var(--st-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+.stonetop-format-key-typed { white-space: nowrap; }
+/* The list row comes out behind the bullet a list wears everywhere (STYLEGUIDE.md section 6). */
+.stonetop-format-key-bullet { position: relative; padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap)); }
+.stonetop-format-key-bullet::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.55;
+}
 .stonetop-custom-move-results {
 	display: flex;
 	flex-direction: column;

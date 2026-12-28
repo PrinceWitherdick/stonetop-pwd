@@ -529,6 +529,15 @@ number field wearing `.stonetop-cf-input` grows with its text (core pins both at
 which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
 to match a neighbour is sized in `em` and listed in `cf-field-height`.
 
+A text box that reads typed marks (a move's asterisks and dashed lines) explains them with a
+**formatting key** under it, not a sentence: the `stonetop.format-key` partial (`noTrigger` where
+the box holds no move, `noList` for a one-line box, `bullets` where nothing is ticked from the list). It is `.stonetop-format-key`, a two-column grid of
+`.stonetop-format-key-row`s under a `.stonetop-format-key-head` ("Type" / "To get"), what to type
+on the left (`.stonetop-format-key-typed`) and the same row's words drawn as they come out on the
+right. It is upright, never a hint's italic, so an italic row shows; each result names its style in
+words too, for a reader with "No Italics" on. `tests/utils/custom-move-text.test.js` runs every
+typed sample through the formatter.
+
 A field the script has found **wrong** carries `aria-invalid="true"`, beside words that say why. One
 rule paints every such field, `.stonetop :is(input, select, textarea)[aria-invalid="true"]`: a
 `--st-danger-ink` border doubled by a 1px outline. Don't write a window's own invalid look

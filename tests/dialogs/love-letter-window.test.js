@@ -18,6 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = fs.readFileSync(path.join(HERE, "../../templates/dialogs/love-letter.hbs"), "utf8");
 
 const hb = Handlebars.create();
+hb.registerPartial("stonetop.format-key", fs.readFileSync(path.join(HERE, "../../templates/dialogs/partials/format-key.hbs"), "utf8"));
 hb.registerHelper("localize", key => key);
 hb.registerHelper("eq", (a, b) => a === b);
 const draw = hb.compile(TEMPLATE);

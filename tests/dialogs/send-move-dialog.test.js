@@ -147,6 +147,7 @@ describe("the window, sending", () => {
 /** custom-move.hbs, rendered over a dialog's own data. */
 function render(dialog) {
 	const hb = Handlebars.create();
+	hb.registerPartial("stonetop.format-key", readRepo("templates/dialogs/partials/format-key.hbs"));
 	hb.registerHelper("localize", k => game.i18n.localize(String(k)));
 	hb.registerHelper("eq", (a, b) => a === b);
 	const host = document.createElement("div");

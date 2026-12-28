@@ -911,6 +911,7 @@ Hooks.once("init", () => {
 		"stonetop.introductions-dialog":      "systems/stonetop-pwd/templates/dialogs/introductions.hbs",
 		"stonetop.guide-toc":                 "systems/stonetop-pwd/templates/dialogs/partials/guide-toc.hbs",
 		"stonetop.guide-tabs":                "systems/stonetop-pwd/templates/dialogs/partials/guide-tabs.hbs",
+		"stonetop.format-key":                "systems/stonetop-pwd/templates/dialogs/partials/format-key.hbs",
 		"stonetop.expedition-load":           "systems/stonetop-pwd/templates/dialogs/partials/expedition-load.hbs",
 		"stonetop.expedition-trail":          "systems/stonetop-pwd/templates/dialogs/partials/expedition-trail.hbs",
 		// Plan an Expedition's steps, and the plan as Running the journey prints it (dialogs/expedition-plan-steps.js).

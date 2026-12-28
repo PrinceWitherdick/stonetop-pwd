@@ -51,7 +51,7 @@
 					<label for="stonetop-custom-move-desc-{{this.uid}}">{{localize "stonetop.character.moves.custom.descriptionLabel"}}</label>
 					<textarea id="stonetop-custom-move-desc-{{this.uid}}" name="description" rows="7"
 					          placeholder="{{localize 'stonetop.character.moves.custom.descriptionPlaceholder'}}">{{this.description}}</textarea>
-					<p class="stonetop-custom-move-hint">{{localize "stonetop.character.moves.custom.descriptionHint"}}</p>
+					{{> "stonetop.format-key"}}
 				</div>
 
 				{{!-- A prerequisite is checked against a sheet, and a sent move sits on none. --}}

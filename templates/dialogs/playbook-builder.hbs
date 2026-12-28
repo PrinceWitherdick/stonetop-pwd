@@ -174,7 +174,7 @@
 
 			{{!-- ── Backgrounds ── --}}
 			<section class="stonetop-custom-move-section stonetop-pb-builder-section" data-tab="backgrounds"{{#unless (eq this.activeTab "backgrounds")}} hidden{{/unless}}>
-				<p class="stonetop-custom-move-hint">Each character picks one. Write ***bold italic*** for a move's trigger and start a line with "- " for a bullet.</p>
+				<p class="stonetop-custom-move-hint">Each character picks one.</p>
 				{{#each this.backgrounds}}
 				{{!-- Each background is drawn as the playbook PDF prints it: a box and its name, its track at the
 				      right, its words, then what it gives. The pencil (on hover or focus) opens its text boxes;
@@ -202,6 +202,7 @@
 						<a class="stonetop-pb-builder-read-done stonetop-section-done" role="button" tabindex="0" data-action="done-part" data-part="bg:{{this.ref}}" aria-label="Done editing {{this.label}}" data-tooltip="Done: show it as the playbook prints it"><i class="fas fa-check" aria-hidden="true"></i></a>
 					</div>
 					<textarea data-field="playbook.backgrounds.{{this.ref}}.description" rows="4" aria-label="What the background says">{{this.description}}</textarea>
+					{{> "stonetop.format-key" bullets=true}}
 					<div class="stonetop-custom-move-field">
 						<label>Gives these moves</label>
 						<input type="text" data-field="playbook.backgrounds.{{this.ref}}.moves" data-parse="names" value="{{this.movesText}}" placeholder="Move names, separated by commas">
@@ -442,6 +443,7 @@
 						<div class="stonetop-custom-move-field">
 							<label>What it does</label>
 							<textarea data-field="moves.{{this.ref}}.description" rows="6">{{this.description}}</textarea>
+							{{> "stonetop.format-key"}}
 						</div>
 						<div class="stonetop-custom-move-field">
 							<label>Roll</label>
@@ -706,7 +708,7 @@
 					<div class="stonetop-custom-move-field">
 						<label for="stonetop-pb-step3-{{this.uid}}">Step 3: "On your third turn, …"</label>
 						<input type="text" id="stonetop-pb-step3-{{this.uid}}" data-field="playbook.introductions.step3" value="{{this.pb.introductions.step3}}" placeholder="tell us **where you belong**, your shame, and the side of you others fear.">
-						<p class="stonetop-custom-move-hint">Put **two asterisks** around words to set them in bold, as the book does.</p>
+						{{> "stonetop.format-key" noTrigger=true noList=true}}
 					</div>
 					<div class="stonetop-custom-move-field">
 						<label for="stonetop-pb-step4-{{this.uid}}">Step 4: questions naming people in Stonetop</label>
