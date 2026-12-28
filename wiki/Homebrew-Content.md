@@ -31,14 +31,14 @@ By default only the GM can add custom moves; turn off the world setting **Custom
 
 ### Sending a move to chat
 
-For a move that belongs to one moment (crossing the flooded ford, waking in the barrow) and has no business on anyone's sheet, the GM can send it to chat instead. On the GM Toolkit's **Prep** tab, under **Moves**, press **New move**. Write the move and its roll as above, then on the **Send** section:
+For a move that belongs to one moment (crossing the flooded ford, waking in the barrow) and has no business on anyone's sheet, the GM can send it to chat instead. On the GM Toolkit's **Prep** tab, under **Moves**, press **New move**. Write the move and its roll as above. **Next** walks the three sections, and on the last one, **Who it's for**:
 
-- **Who is it for?** Tick the characters it is for, or leave them all unticked to send it to everyone.
+- **Who can make this move?** **Everyone** is ticked to begin with. Tick names to give it to those characters alone: the card says who it is for, and only they can make it.
 - **Keep this move to send again** saves it to the **Moves** list. Kept moves are hidden from the players. Untick it for a true one-off.
 
 **Send to chat** posts the move as a card. Whoever it is for presses **Roll** on the card and rolls it as their own character, with their own stat, modifiers and XP on a miss; the roll is a card of their own, and nothing is added to their sheet. The sent card lists who has rolled so far and can be rolled again. A move with no roll but a list to pick from offers **Make this move** instead, which posts the list for that player to tick. The GM can press the button too, to roll for someone who is away.
 
-To send a kept move again, press **Send to chat** on it in the **Moves** list, or right-click it in the Items sidebar. Any world move made with **Create Item > Move** is in the list as well, and a kept move can still be dragged onto a sheet if it turns out to matter. A love letter is the other tool: private, for one character, and waiting on their sheet until they answer it (see [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters)).
+To send a kept move again, press **Send to chat** on it in the **Moves** list, or right-click it in the Items sidebar. The window opens on who it is for. Change the move there first if this telling needs it: **Save these changes to the kept move** then appears, ticked, and unticking it sends the changed move once and leaves the kept one as it was. Any world move made with **Create Item > Move** is in the list as well, and a kept move can still be dragged onto a sheet if it turns out to matter. A love letter is the other tool: private, for one character, and waiting on their sheet until they answer it (see [Chronicle, Journals and Love Letters](Chronicle-Journals-and-Love-Letters#love-letters)).
 
 ## Treasures and inventory items
 

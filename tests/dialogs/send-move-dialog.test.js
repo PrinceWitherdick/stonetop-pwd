@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// The move editor, sending a move to chat (sentMoveSaver): a Send panel in place of the resource
-// track and the bonuses, and "Send to chat" in the footer.
+// The move editor, sending a move to chat (sentMoveSaver): a "Who it's for" panel in place of the
+// resource track and the bonuses, and "Send to chat" in the footer.
 //
 // What breaks it quietly: a kept move sent with "save changes" losing the track and bonuses this
-// window never showed; a new move kept where the players can read ahead; and an unkept one leaving
-// an Item behind.
+// window never showed; a new move kept where the players can read ahead; an unkept one leaving
+// an Item behind; and "Everyone" ticked on the form while a character's tick still goes out.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import Handlebars from "handlebars";
 import { readRepo } from "../fakes/css.js";
@@ -17,7 +17,7 @@ vi.mock("../../module/sent-moves/sent-move-flow.js", () => flow);
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { partyCharacters } from "../../module/utils/playbook-actors.js";
 import { CustomMoveDialog, sentMoveSaver, worldMoveSaver } from "../../module/actors/character/dialogs/CustomMoveDialog.js";
-import { reopenCustomMove, writeFormFields } from "../../module/dialogs/authoring-restore.js";
+import { reopenCustomMove, trackFormFields, writeFormFields } from "../../module/dialogs/authoring-restore.js";
 
 const INPUT = {
 	name: "Cross the Ford", description: "When you wade the ford, roll +CON.", rollType: "con",
@@ -115,7 +115,7 @@ describe("sending from the editor", () => {
 });
 
 describe("the window, sending", () => {
-	it("walks the move, its roll and Send, and opens a kept move on Send", () => {
+	it("walks the move, its roll and who it is for, and opens a kept move on who it is for", () => {
 		const fresh = new CustomMoveDialog(sentMoveSaver()).getData();
 		expect(fresh.sendMode).toBe(true);
 		expect(fresh.sections.map(s => s.key)).toEqual(["move", "roll", "send"]);
@@ -126,6 +126,31 @@ describe("the window, sending", () => {
 		const kept = new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }).getData();
 		expect(kept.activeTab).toBe("send");
 		expect(kept.atLast).toBe(true);
+	});
+
+	// A kept move opens on who it is for, and nothing on that panel says which move it is.
+	it("names a kept move in its title", () => {
+		expect(new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }).title).toBe("Send Ford to Chat");
+		expect(new CustomMoveDialog(sentMoveSaver(), { item: { name: " ", system: {} } }).title).toBe("Send a Move to Chat");
+	});
+
+	it("says under each panel's title what the panel is for, and leaves the ordinary editor its one line", () => {
+		const subs = tab => {
+			const dialog = new CustomMoveDialog(sentMoveSaver());
+			dialog._activeTab = tab;
+			return dialog.getData().active.sub;
+		};
+		expect(subs("move")).toBe("What the players read on the card.");
+		expect(subs("roll")).toBe("What they roll, and what each result means.");
+		expect(subs("send")).toBe("Made from the chat card, as their own character.");
+		expect(new CustomMoveDialog(worldMoveSaver()).getData().active.sub).toBe("Custom move");
+
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		const form = render(dialog);
+		expect(form.querySelector(".stonetop-custom-move-banner-sub").textContent).toBe("What the players read on the card.");
+		dialog._selectTab(form, "send");
+		expect(form.querySelector(".stonetop-custom-move-banner-title").textContent).toBe("Who it's for");
+		expect(form.querySelector(".stonetop-custom-move-banner-sub").textContent).toBe("Made from the chat card, as their own character.");
 	});
 
 	it("offers every character still in play, by name, none ticked", () => {
@@ -156,7 +181,7 @@ function render(dialog) {
 }
 
 describe("the window's form, sending", () => {
-	it("has the Send panel and button, and nothing that needs a sheet", () => {
+	it("has the panel for who it is for and the Send button, and nothing that needs a sheet", () => {
 		const form = render(new CustomMoveDialog(sentMoveSaver()));
 		expect([...form.querySelectorAll(".stonetop-custom-move-section")].map(s => s.dataset.tab)).toEqual(["move", "roll", "send"]);
 		expect(form.querySelector(".stonetop-custom-move-save").textContent.trim()).toBe("Send to chat");
@@ -166,21 +191,133 @@ describe("the window's form, sending", () => {
 		expect(form.querySelector('section[data-tab="roll"] [name=noXpOnMiss]')).not.toBeNull();
 	});
 
-	it("ticks nobody, keeps by default, and labels the group for a screen reader", () => {
+	it("ticks Everyone and nobody by name, keeps by default, and labels the group for a screen reader", () => {
 		const form = render(new CustomMoveDialog(sentMoveSaver()));
 		const boxes = [...form.querySelectorAll(".stonetop-sent-move-for-list input")];
-		expect(boxes.map(b => [b.name, b.checked])).toEqual([["forActor-bram", false], ["forActor-wren", false]]);
+		expect(boxes.map(b => [b.name, b.checked])).toEqual([["", true], ["forActor-bram", false], ["forActor-wren", false]]);
+		expect(boxes[0].closest("label").textContent.trim()).toBe("Everyone");
 		expect(form.querySelector("[name=keep]").checked).toBe(true);
+		expect(form.querySelector(".stonetop-sent-move-keep").hidden).toBe(false);
 		const group = form.querySelector('[role="group"]');
-		expect(form.querySelector(`#${group.getAttribute("aria-labelledby")}`).textContent).toBe("Who is it for?");
+		expect(form.querySelector(`#${group.getAttribute("aria-labelledby")}`).textContent).toBe("Who can make this move?");
 		expect(form.querySelector("[name=keep]").closest("label").textContent.trim()).toBe("Keep this move to send again");
 	});
 
-	it("asks a kept move whether to save its changes", () => {
-		const form = render(new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }));
-		expect(form.querySelector("[name=keep]").closest("label").textContent.trim()).toBe("Save these changes to the move");
+	// "Everyone" is a tick the GM can see, where it used to be every box left empty.
+	it("keeps Everyone ticked exactly while nobody is named", () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		const form = render(dialog);
+		dialog._wireSendPanel(form);
+		const everyone = form.querySelector("[data-sent-move-everyone]");
+		const wren = form.querySelector("[name=forActor-wren]");
+		const press = (box, on) => { box.checked = on; box.dispatchEvent(new Event("change", { bubbles: true })); };
+
+		press(wren, true);
+		expect(everyone.checked).toBe(false);
+		press(wren, false);
+		expect(everyone.checked).toBe(true);
+
+		press(wren, true);
+		press(everyone, true);
+		expect([everyone.checked, wren.checked]).toEqual([true, false]);
+		expect(dialog._tickedRecipients(form).recipients).toEqual([]);
+
+		// Unticked by hand it would name nobody and say so nowhere.
+		press(everyone, false);
+		expect(everyone.checked).toBe(true);
+	});
+
+	// The names Everyone unticks are read for a reload by a listener of trackFormFields' own.
+	it("carries Everyone's unticking of a name across a reload", () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		const form = render(dialog);
+		dialog._wireSendPanel(form);
+		trackFormFields(dialog, form);
+		const wren = form.querySelector("[name=forActor-wren]");
+		wren.checked = true;
+		wren.dispatchEvent(new Event("change", { bubbles: true }));
+		expect(dialog.restoreView.fields["forActor-wren"]).toBe(true);
+		const everyone = form.querySelector("[data-sent-move-everyone]");
+		everyone.checked = true;
+		everyone.dispatchEvent(new Event("change", { bubbles: true }));
+		expect(dialog.restoreView.fields["forActor-wren"]).toBe(false);
+		expect(Object.keys(dialog.restoreView.fields)).not.toContain("");
+	});
+
+	// Opened only to send, a kept move has no changes to ask about.
+	it("asks a kept move whether to save its changes once it has some", () => {
+		// No roll, not +CON: happy-dom reads a select drawn on a later option as its second one.
+		const dialog = new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } });
+		const form = render(dialog);
+		dialog._wireSendPanel(form);
+		dialog._syncKeepRow(form);
+		const row = form.querySelector(".stonetop-sent-move-keep");
+		expect(form.querySelector("[name=keep]").closest("label").textContent.trim()).toBe("Save these changes to the kept move");
+		expect(form.querySelector("[name=keep]").checked).toBe(true);
+		expect(row.hidden).toBe(true);
 		expect(form.querySelector('section[data-tab="send"]').hidden).toBe(false);
 		expect(form.querySelector('section[data-tab="move"]').hidden).toBe(true);
+
+		const type = (name, value, event = "input") => {
+			const field = form.querySelector(`[name=${name}]`);
+			field.value = value;
+			field.dispatchEvent(new Event(event, { bubbles: true }));
+		};
+		type("name", "Ford, at night");
+		expect(row.hidden).toBe(false);
+		type("name", "Ford");
+		expect(row.hidden).toBe(true);
+		type("rollType", "wis", "change");
+		expect(row.hidden).toBe(false);
+		type("rollType", "", "change");
+		expect(row.hidden).toBe(true);
+		type("partial", "Soaked.");
+		expect(row.hidden).toBe(false);
+
+		// Who it is for is not part of the move.
+		type("partial", "");
+		form.querySelector("[name=forActor-wren]").checked = true;
+		form.querySelector("[name=forActor-wren]").dispatchEvent(new Event("change", { bubbles: true }));
+		expect(row.hidden).toBe(true);
+	});
+
+	// A reload writes the typed values back over the fresh form; they are still changes.
+	it("still asks after a reload brings a kept move's changes back", () => {
+		const dialog = new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } });
+		dialog._takeRestoredView({ tab: "send", fields: { name: "Ford, at night" } });
+		const form = render(dialog);
+		writeFormFields(form, dialog._restoredFields);
+		dialog._syncKeepRow(form);
+		expect(form.querySelector(".stonetop-sent-move-keep").hidden).toBe(false);
+	});
+
+	// From the first page Send to chat went to everyone, kept, with who it is for never seen.
+	it("makes Next the primary until the last page, and Send to chat the primary there", () => {
+		const PRIMARY = "stonetop-guide-btn--primary";
+		const dialog = new CustomMoveDialog(sentMoveSaver());
+		const form = render(dialog);
+		const save = form.querySelector(".stonetop-custom-move-save");
+		const next = form.querySelector(".stonetop-custom-move-next");
+		const primary = () => [save.classList.contains(PRIMARY), next.classList.contains(PRIMARY) && !next.disabled];
+		expect(primary()).toEqual([false, true]);
+		dialog._selectTab(form, "roll");
+		expect(primary()).toEqual([false, true]);
+		dialog._selectTab(form, "send");
+		expect(primary()).toEqual([true, false]);
+		dialog._selectTab(form, "move");
+		expect(primary()).toEqual([false, true]);
+
+		// A kept move opens on the last page.
+		const kept = render(new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }));
+		expect(kept.querySelector(".stonetop-custom-move-save").classList.contains(PRIMARY)).toBe(true);
+		expect(kept.querySelector(".stonetop-custom-move-next").disabled).toBe(true);
+
+		// The ordinary editor saves from any page.
+		const plain = new CustomMoveDialog(worldMoveSaver());
+		const editor = render(plain);
+		plain._selectTab(editor, "roll");
+		expect(editor.querySelector(".stonetop-custom-move-save").classList.contains(PRIMARY)).toBe(true);
+		expect(editor.querySelector(".stonetop-custom-move-next").classList.contains(PRIMARY)).toBe(false);
 	});
 
 	it("leaves the ordinary editor's form as it was", () => {
@@ -303,7 +440,9 @@ describe("across a reload", () => {
 		dialog._takeRestoredView({ tab: "send", fields: { name: "Cross the Ford", "forActor-cora": true, "forActor-lost": true, "forActor-bram": false } });
 		const form = render(dialog);
 		writeFormFields(form, dialog._restoredFields);
-		const boxes = [...form.querySelectorAll(".stonetop-sent-move-for-list input")];
+		dialog._syncEveryone(form);
+		expect(form.querySelector("[data-sent-move-everyone]").checked).toBe(false);
+		const boxes = [...form.querySelectorAll(".stonetop-sent-move-for-list input[name]")];
 		expect(boxes.map(b => [b.name, b.checked, b.closest("label").textContent.trim()])).toEqual([
 			["forActor-bram", false, "Bram"],
 			["forActor-wren", false, "Wren"],

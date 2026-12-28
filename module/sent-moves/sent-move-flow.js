@@ -59,7 +59,7 @@ export async function sendMoveToChat(source, { recipients = [] } = {}) {
 	})) ?? null;
 }
 
-/** Open the send window: on a saved move, at its Send panel, or on a new one. */
+/** Open the send window: on a saved move, at who it is for, or on a new one. */
 export async function openSendMove(item = null) {
 	if (!game.user?.isGM) return void ui.notifications?.warn?.(localize(`${KEY}.gmOnly`));
 	const { CustomMoveDialog, sentMoveSaver } = await import("../actors/character/dialogs/CustomMoveDialog.js");

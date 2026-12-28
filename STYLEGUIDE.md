@@ -709,6 +709,13 @@ every page tone and on a map. Being outside `.stonetop`, it gates its own pulse 
 `:root:not(.stonetop-less-motion)`. Do not reuse it for emphasis elsewhere; a row that needs
 pointing out inside our own window uses `flashHighlight`.
 
+**A stepped author** (the custom move, love letter and inventory item windows) keeps its save
+button and Cancel at one end of the nav and Back / Next at the other, and saves from any page. The
+exception is one whose last page says where the thing goes: **Send a Move to Chat** hands the
+primary to **Next** until its last page ("Who it's for"), where Next goes dead, drops the fill by
+itself, and **Send to chat** takes it. The commit button stays where it is, as a plain nav button,
+so a GM who knows the window can still send from any page.
+
 **The tabbed chooser** (`pickContentOption({ tabbed })`) is as tall as its tallest page. Give it a
 `height` when its pages differ greatly in length (the send window's "Start from an existing move":
 1 row to 28): `.stonetop-content-picker--paged` then pins the rail and scrolls each page by itself.

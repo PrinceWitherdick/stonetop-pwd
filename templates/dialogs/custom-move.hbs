@@ -5,9 +5,9 @@
       block (resource track, ongoing bonuses) is now a rail panel of its own. See
       actors/character/dialogs/CustomMoveDialog.js.
 
-      `sendMode` is the same window sending a move to chat (sentMoveSaver): a Send panel (who it is
-      for, whether to keep it) in place of the resource track and the bonuses, which need a sheet
-      to sit on, and "Send to chat" in the footer. --}}
+      `sendMode` is the same window sending a move to chat (sentMoveSaver): a "Who it's for" panel
+      (who can make it, whether to keep it) in place of the resource track and the bonuses, which
+      need a sheet to sit on, and "Send to chat" in the footer. --}}
 <form class="stonetop-custom-move-form" autocomplete="off">
 
 	<div class="stonetop-guide-split">
@@ -28,13 +28,13 @@
 
 		<div class="stonetop-guide-main stonetop-custom-move-main">
 
-			{{!-- Banner: the active section's icon + title + count (updated in JS on tab
-			      switch, so panels never re-render and keep what's been typed). --}}
+			{{!-- Banner: the active section's icon + title + sub-line + count (updated in JS on
+			      tab switch, so panels never re-render and keep what's been typed). --}}
 			<div class="stonetop-guide-banner">
 				<i class="fas {{active.icon}} stonetop-guide-banner-icon stonetop-custom-move-banner-icon" aria-hidden="true"></i>
 				<div class="stonetop-guide-banner-info">
 					<div class="stonetop-guide-banner-title stonetop-custom-move-banner-title">{{active.title}}</div>
-					<div class="stonetop-guide-banner-sub">{{this.bannerSub}}</div>
+					<div class="stonetop-guide-banner-sub stonetop-custom-move-banner-sub">{{active.sub}}</div>
 				</div>
 				<div class="stonetop-guide-count stonetop-custom-move-banner-count">{{active.count}}</div>
 			</div>
@@ -106,20 +106,25 @@
 			</section>
 
 			{{#if sendMode}}
-			{{!-- Send: who the move is for (none ticked: everyone), and whether it is kept. --}}
+			{{!-- Who it's for: who can make the move, and whether it is kept. "Everyone" has no name:
+			      it is never saved or sent, only the tick that shows no character is ticked
+			      (CustomMoveDialog#_syncEveryone). --}}
 			<section class="stonetop-custom-move-section" data-tab="send"{{#unless (eq activeTab "send")}} hidden{{/unless}}>
 				<div class="stonetop-custom-move-field" role="group" aria-labelledby="stonetop-sent-move-for-{{this.uid}}">
 					<label id="stonetop-sent-move-for-{{this.uid}}">{{localize "stonetop.sentMove.forLabel"}}</label>
-					{{#if recipients.length}}
 					<ul class="stonetop-sent-move-for-list">
+						<li class="stonetop-custom-move-check"><label><input type="checkbox" class="stonetop-check" data-sent-move-everyone checked> {{localize "stonetop.sentMove.forEveryone"}}</label></li>
 						{{#each recipients}}
 						<li class="stonetop-custom-move-check"><label><input type="checkbox" class="stonetop-check" name="{{this.field}}"> {{this.name}}</label></li>
 						{{/each}}
 					</ul>
-					{{/if}}
+					{{#if recipients.length}}
 					<p class="stonetop-custom-move-hint">{{localize "stonetop.sentMove.forHint"}}</p>
+					{{/if}}
 				</div>
-				<div class="stonetop-custom-move-field stonetop-custom-move-check">
+				{{!-- A kept move asks whether to save its changes only once there are some
+				      (CustomMoveDialog#_syncKeepRow). --}}
+				<div class="stonetop-custom-move-field stonetop-custom-move-check stonetop-sent-move-keep"{{#if isEdit}} hidden{{/if}}>
 					<label><input type="checkbox" class="stonetop-check" name="keep" checked> {{#if isEdit}}{{localize "stonetop.sentMove.keepChanges"}}{{else}}{{localize "stonetop.sentMove.keep"}}{{/if}}</label>
 					<p class="stonetop-custom-move-hint">{{#if isEdit}}{{localize "stonetop.sentMove.keepChangesHint"}}{{else}}{{localize "stonetop.sentMove.keepHint"}}{{/if}}</p>
 				</div>
@@ -173,17 +178,19 @@
 	</div>
 
 	{{!-- Pinned footer: the save/cancel pair at one end, the rail's Back/Next at the
-	      other (shared .stonetop-guide-nav row + button styling). --}}
+	      other (shared .stonetop-guide-nav row + button styling). Sending, Next is the primary
+	      until the last page, which is the one that says who the move goes to; disabled there,
+	      it drops the fill by itself and "Send to chat" takes it (CustomMoveDialog#_selectTab). --}}
 	<footer class="stonetop-guide-nav stonetop-custom-move-nav">
 		<span class="stonetop-custom-move-nav-btns">
-			<button type="button" class="stonetop-custom-move-save stonetop-guide-btn--primary">
+			<button type="button" class="stonetop-custom-move-save{{#if savePrimary}} stonetop-guide-btn--primary{{/if}}">
 				<i class="fas {{this.saveIcon}}" aria-hidden="true"></i> {{this.saveLabel}}
 			</button>
 			<button type="button" class="stonetop-custom-move-cancel">{{localize "Cancel"}}</button>
 		</span>
 		<span class="stonetop-custom-move-nav-btns">
 			<button type="button" class="stonetop-custom-move-back"{{#if atFirst}} disabled{{/if}}><span class="stonetop-nav-arrow stonetop-nav-arrow--back"></span>{{localize "stonetop.character.moves.custom.back"}}</button>
-			<button type="button" class="stonetop-custom-move-next"{{#if atLast}} disabled{{/if}}>{{localize "stonetop.character.moves.custom.next"}}<span class="stonetop-nav-arrow"></span></button>
+			<button type="button" class="stonetop-custom-move-next{{#if sendMode}} stonetop-guide-btn--primary{{/if}}"{{#if atLast}} disabled{{/if}}>{{localize "stonetop.character.moves.custom.next"}}<span class="stonetop-nav-arrow"></span></button>
 		</span>
 	</footer>
 </form>

@@ -19,6 +19,8 @@
 // @param {string} [opts.mainSelector]  selector for the scroll column to reset to its top.
 // @param {string} [opts.titleSelector] selector for the banner's title line.
 // @param {string} [opts.title]         the active section's title, written into that line.
+// @param {string} [opts.subSelector]   selector for the banner's sub-line, where each section has its own.
+// @param {string} [opts.sub]           the active section's sub-line, written into that line.
 // @param {string} [opts.countSelector] selector for the banner's "N / M" readout.
 // @param {number} [opts.index]         zero-based position of the active section in the rail.
 // @param {number} [opts.total]         how many sections the rail holds.
@@ -26,7 +28,7 @@
 // @param {string} [opts.nextSelector]  selector for the Next button, disabled at the last.
 export function applyGuideRail(root, {
 	key, dataKey, tabSelector, sectionSelector, iconSelector, icon, iconExtraClass, mainSelector,
-	titleSelector, title, countSelector, index, total, backSelector, nextSelector,
+	titleSelector, title, subSelector, sub, countSelector, index, total, backSelector, nextSelector,
 } = {}) {
 	if (!root) return;
 
@@ -50,6 +52,10 @@ export function applyGuideRail(root, {
 	if (titleSelector && title !== undefined) {
 		const titleEl = root.querySelector(titleSelector);
 		if (titleEl) titleEl.textContent = title;
+	}
+	if (subSelector && sub !== undefined) {
+		const subEl = root.querySelector(subSelector);
+		if (subEl) subEl.textContent = sub;
 	}
 	if (countSelector && Number.isFinite(index) && Number.isFinite(total)) {
 		const countEl = root.querySelector(countSelector);

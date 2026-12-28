@@ -44,8 +44,8 @@ export function worldMoveSaver() {
 
 /**
  * A "saver" for a move the GM SENDS TO CHAT for the table to make (sent-moves/sent-move-flow.js). The
- * window then has a Send panel in place of the resource track and bonuses, which need a sheet to sit
- * on: who the move is for, and whether to keep it. A kept move is a world `move` Item like
+ * window then has a "Who it's for" panel in place of the resource track and bonuses, which need a sheet
+ * to sit on: who can make the move, and whether to keep it. A kept move is a world `move` Item like
  * worldMoveSaver's, GM-only so the players cannot read ahead; an unkept one goes out as plain data.
  */
 export function sentMoveSaver() {
@@ -113,17 +113,41 @@ const SECTIONS = [
 	{ key: "bonuses",  titleKey: "sectionBonusesTitle",  icon: "fa-shield-heart" },
 ];
 
-// A move being sent to chat (sentMoveSaver): the Send panel in place of the last two.
+// A move being sent to chat (sentMoveSaver): who it is for in place of the last two. Each panel says
+// what it is for under its title (`subKey`, a `stonetop.sentMove.*` key): the GM is writing for a
+// card the players act on, which the ordinary editor's one line ("Custom move") never has to say.
 const SEND_SECTIONS = [
-	SECTIONS[0],
-	SECTIONS[1],
-	{ key: "send", titleKey: "sectionSendTitle", icon: "fa-paper-plane" },
+	{ ...SECTIONS[0], subKey: "subMove" },
+	{ ...SECTIONS[1], subKey: "subRoll" },
+	{ key: "send", titleKey: "sectionSendTitle", icon: "fa-paper-plane", subKey: "subSend" },
 ];
 
 /** The form field a character's "for" tick is saved under. */
 const FOR_FIELD = "forActor-";
+const FOR_BOXES = `input[name^="${FOR_FIELD}"]`;
+/** The "Everyone" tick: no name, so it is never saved or sent. It only shows that nobody is named. */
+const EVERYONE_BOX = "[data-sent-move-everyone]";
+
+/** The form's fields that are the move itself: what SENT_MOVE_FIELDS (and the name) are built from. */
+const MOVE_FIELD_NAMES = ["name", "description", "rollType", "success", "partial", "failure", "noXpOnMiss"];
 
 const sectionTitle = (s) => game.i18n.localize(`stonetop.character.moves.custom.${s.titleKey}`);
+const sectionSub = (s) => game.i18n.localize(s.subKey ? `stonetop.sentMove.${s.subKey}` : "stonetop.character.moves.custom.bannerSub");
+
+/**
+ * Whether a field no longer holds what the template drew it with. Read off the field's own default,
+ * which a reload's values written back over the form (trackFormFields) leave alone.
+ */
+function fieldChanged(el) {
+	if (!el) return false;
+	if (el.type === "checkbox") return el.checked !== el.defaultChecked;
+	if (el.tagName === "SELECT") {
+		const drawn = [...el.options].find(option => option.hasAttribute("selected")) ?? el.options[0];
+		return el.value !== (drawn?.value ?? "");
+	}
+	const lines = value => String(value ?? "").replace(/\r\n?/g, "\n");
+	return lines(el.value) !== lines(el.defaultValue);
+}
 
 export class CustomMoveDialog extends StonetopDialog {
 	/**
@@ -153,7 +177,7 @@ export class CustomMoveDialog extends StonetopDialog {
 		this._send = !!saver?.send;
 		this._sections = this._send ? SEND_SECTIONS : SECTIONS;
 		// Which rail panel is showing. Switching is client-side (see _selectTab), so this
-		// only seeds the first render. A saved move being sent is already written: it opens on Send.
+		// only seeds the first render. A saved move being sent is already written: it opens on who it is for.
 		this._activeTab = this._send && item ? "send" : this._sections[0].key;
 	}
 
@@ -197,7 +221,13 @@ export class CustomMoveDialog extends StonetopDialog {
 	}
 
 	get title() {
-		if (this._send) return game.i18n.localize("stonetop.sentMove.windowTitle");
+		if (this._send) {
+			// A kept move opens on who it is for, where nothing else says which move this is.
+			const name = String(this._item?.name ?? "").trim();
+			return name
+				? game.i18n.format("stonetop.sentMove.windowTitleKept", { name })
+				: game.i18n.localize("stonetop.sentMove.windowTitle");
+		}
 		return game.i18n.localize(this._item
 			? "stonetop.character.moves.custom.editTitle"
 			: "stonetop.character.moves.custom.createTitle");
@@ -219,9 +249,8 @@ export class CustomMoveDialog extends StonetopDialog {
 		const activeIndex = Math.max(0, sections.findIndex(s => s.key === this._activeTab));
 		return {
 			isEdit: !!this._item,
-			// Sent to chat: the Send panel, "Send to chat" in the footer, nothing that needs a sheet.
+			// Sent to chat: who it is for, "Send to chat" in the footer, nothing that needs a sheet.
 			sendMode: this._send,
-			bannerSub: game.i18n.localize(this._send ? "stonetop.sentMove.bannerSub" : "stonetop.character.moves.custom.bannerSub"),
 			saveIcon: this._send ? "fa-paper-plane" : "fa-check",
 			saveLabel: game.i18n.localize(this._send ? "stonetop.sentMove.send" : "stonetop.character.moves.custom.save"),
 			recipients: this._send ? this._formRecipientRows() : [],
@@ -239,10 +268,13 @@ export class CustomMoveDialog extends StonetopDialog {
 			active: {
 				icon:  sections[activeIndex].icon,
 				title: sectionTitle(sections[activeIndex]),
+				sub:   sectionSub(sections[activeIndex]),
 				count: this._countLabel(activeIndex),
 			},
 			atFirst: activeIndex === 0,
 			atLast:  activeIndex === sections.length - 1,
+			// Sending, the slate fill is Next's until the last page (`_selectTab` keeps it so).
+			savePrimary: !this._send || activeIndex === sections.length - 1,
 			name: source?.name ?? "",
 			description: customMoveDescriptionToPlainText(sys.description),
 			requires: sys.requirement?.note ?? "",
@@ -272,7 +304,7 @@ export class CustomMoveDialog extends StonetopDialog {
 		return `${index + 1} / ${this._sections.length}`;
 	}
 
-	// The Send panel's "who is it for" ticks: the party still in play, none ticked (everyone).
+	// The "who can make this move" ticks: the party still in play, none ticked (everyone).
 	_recipientRows() {
 		return partyInPlay()
 			.sort((a, b) => String(a.name).localeCompare(String(b.name)))
@@ -304,7 +336,7 @@ export class CustomMoveDialog extends StonetopDialog {
 		const rows = new Map(this._recipientRows().map(row => [row.field, row]));
 		const recipients = [];
 		const gone = [];
-		for (const box of root.querySelectorAll(`input[name^="${FOR_FIELD}"]`)) {
+		for (const box of root.querySelectorAll(FOR_BOXES)) {
 			if (!box.checked) continue;
 			const row = rows.get(box.name);
 			if (row) recipients.push(row);
@@ -321,13 +353,51 @@ export class CustomMoveDialog extends StonetopDialog {
 		if (save) save.disabled = false;
 	}
 
+	/** "Everyone" is ticked exactly while no character is. */
+	_syncEveryone(root) {
+		const everyone = root.querySelector(EVERYONE_BOX);
+		if (everyone) everyone.checked = !root.querySelector(`${FOR_BOXES}:checked`);
+	}
+
+	/**
+	 * A kept move's "save these changes" row shows only once the move has been changed: opened just
+	 * to send, there are no changes to ask about. A new move's "keep" row always shows.
+	 */
+	_syncKeepRow(root) {
+		if (!this._item) return;
+		const row = root.querySelector(".stonetop-sent-move-keep");
+		if (row) row.hidden = !MOVE_FIELD_NAMES.some(name => fieldChanged(root.querySelector(`[name=${name}]`)));
+	}
+
+	/** The send window's own ticks, kept in step. Call BEFORE trackFormFields (see activateListeners). */
+	_wireSendPanel(root) {
+		root.addEventListener("change", (ev) => {
+			// Ticking "Everyone" unnames everybody. Unticking it by hand does nothing: the sync below
+			// ticks it again, since only naming somebody takes it off.
+			if (ev.target?.matches?.(EVERYONE_BOX)) {
+				for (const box of root.querySelectorAll(FOR_BOXES)) box.checked = false;
+			}
+			this._syncEveryone(root);
+			this._syncKeepRow(root);
+		});
+		root.addEventListener("input", () => this._syncKeepRow(root));
+	}
+
 	activateListeners(html) {
 		super.activateListeners(html);
 		const root = html[0];
 
+		// Bound first: "Everyone" unticks the characters, and trackFormFields' own listener, bound
+		// after it, has to read the form once that is done or a reload brings the ticks back.
+		if (this._send) this._wireSendPanel(root);
+
 		// A reload's fields go back over the fresh form before anything below reads it, and the fields
 		// are kept as they are typed, for a reload.
 		trackFormFields(this, root);
+		if (this._send) {
+			this._syncEveryone(root);
+			this._syncKeepRow(root);
+		}
 
 		// Show the 10+/7-9/6- result fields only when the move actually rolls.
 		const results = root.querySelector(".stonetop-custom-move-results");
@@ -374,10 +444,17 @@ export class CustomMoveDialog extends StonetopDialog {
 			iconExtraClass: "stonetop-custom-move-banner-icon",
 			mainSelector: ".stonetop-custom-move-main",
 			titleSelector: ".stonetop-custom-move-banner-title", title: sectionTitle(active),
+			subSelector: ".stonetop-custom-move-banner-sub", sub: sectionSub(active),
 			countSelector: ".stonetop-custom-move-banner-count",
 			backSelector: ".stonetop-custom-move-back", nextSelector: ".stonetop-custom-move-next",
 			index, total: sections.length,
 		});
+		// Sending: "Send to chat" is the primary only on the last page, the one that says who the
+		// move goes to. Before it Next is, and Next drops the fill by itself once disabled there.
+		if (this._send) {
+			root.querySelector(".stonetop-custom-move-save")
+				?.classList.toggle("stonetop-guide-btn--primary", index === sections.length - 1);
+		}
 	}
 
 	async _save(root) {

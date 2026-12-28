@@ -10100,6 +10100,11 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    than the Back/Next beside it. Hand the weight back (Save's 600 comes from the primary
    modifier). Two classes to beat the single-class skin. */
 .stonetop-custom-move-nav .stonetop-custom-move-cancel { font-weight: normal; }
+/* "Send to chat" before the send window's last page, where Next is the primary instead
+   (custom-move.hbs): a plain nav button. The same skin's bold and its slate hover border outrank
+   the shared nav rule too. */
+.stonetop-custom-move-nav .stonetop-custom-move-save:not(.stonetop-guide-btn--primary) { font-weight: normal; }
+.stonetop-custom-move-nav .stonetop-custom-move-save:not(.stonetop-guide-btn--primary):hover { border-color: var(--color-border-dark); }
 
 .stonetop-custom-move-form { display: flex; flex-direction: column; gap: 10px; padding: 0 16px; font-size: var(--st-fs-base); }
 .stonetop-custom-move-field { display: flex; flex-direction: column; gap: 3px; }
@@ -10318,7 +10323,7 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-gm-custom-move-body .stonetop-item-description > :first-child { margin-top: 0; }
 .stonetop-gm-custom-move-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 
-/* The move editor's Send panel (custom-move.hbs, sendMode): who the move is for, a tick each. */
+/* The move editor's "Who it's for" panel (custom-move.hbs, sendMode): Everyone, then a tick each. */
 .stonetop-sent-move-for-list {
 	display: flex;
 	flex-wrap: wrap;
