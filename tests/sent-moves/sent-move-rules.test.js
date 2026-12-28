@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { loadPackDocs } from "../fakes/sourcePack.js";
 import { bookMoveName } from "../../module/actors/character/owns-move.js";
 import {
 	SENT_MOVE_BUTTON_CLASS, SENT_MOVE_FIELDS, SENT_MOVE_SLOT_CLASS,
@@ -216,6 +217,18 @@ describe("a new move started from one that exists", () => {
 		expect(startingMoveSeed(book[4]).system.rollType).toBeNull();
 		expect(startingMoveSeed(book[1]).system.rollType).toBe("ask");
 		expect(startingMoveSeed(prose).system).toMatchObject({ rollType: null, moveResults: null });
+	});
+
+	// The pack stores a steading's roll and Death's Door's "+nothing" as "ask", so a copy sent to a player
+	// opened the six-stat picker. Read off the shipped pack: a new such move is caught here.
+	it("offers a stat to pick only on the book moves that roll one", () => {
+		const asks = loadPackDocs("stonetop-items").filter(isStartingBookMove).filter(m => m.system.rollType === "ask");
+		const kept = asks.filter(m => startingMoveSeed(m, { book: true }).system.rollType === "ask").map(m => m.name).sort();
+		const left = asks.filter(m => startingMoveSeed(m, { book: true }).system.rollType === null).map(m => m.name).sort();
+		expect(kept).toEqual(["Defy Danger", "Interfere", "Struggle as One"]);
+		expect(left).toEqual(["Death's Door", "Deploy", "Muster", "Pull Together", "Requisition", "Seasons Change", "Trade & Barter"]);
+		// A kept move's "ask" is the GM's own choice, whatever its text says.
+		expect(startingMoveSeed(asks.find(m => m.name === "Deploy")).system.rollType).toBe("ask");
 	});
 
 	// The card's ladder takes a rung from the text wherever the text gives it (move-tiers.js).

@@ -16,7 +16,7 @@ import { format, localize } from "../utils/i18n.js";
 import { cardButtonFace, moveChatCard, pickableMoveDescription } from "../utils/chat.js";
 import { moveCardBody, proseTierKeys } from "../utils/move-tiers.js";
 import { TIER_KEYS } from "../utils/move-results.js";
-import { CUSTOM_MOVE_ROLL_TYPES, normalizeRollType, rollTypeLabel } from "../utils/roll-types.js";
+import { CUSTOM_MOVE_ROLL_TYPES, normalizeRollType, rollTypeLabel, STAT_KEYS } from "../utils/roll-types.js";
 import { escHtml, joinNames } from "../utils/strings.js";
 
 const KEY = "stonetop.sentMove";
@@ -128,23 +128,36 @@ function resultsWithout(moveResults, stated) {
 }
 
 /**
+ * Whether a book move's text rolls something no character has: "roll +Defenses", "roll +nothing". The
+ * pack stores those as "ask", the same as a move where the player does pick a stat (Defy Danger's
+ * "+STR...", Struggle as One's "+STAT"), so only the text tells them apart.
+ */
+function rollsNoCharacterStat(description) {
+	const named = /\brolls?\s+\+([a-z]+)/i.exec(description)?.[1]?.toLowerCase();
+	return !!named && named !== "stat" && !STAT_KEYS.includes(named);
+}
+
+/**
  * What a new move takes from an existing one: its name and SENT_MOVE_FIELDS. A roll the move editor
- * cannot offer (the Destined's Omens) is left off, as the editor would draw it.
+ * cannot offer (the Destined's Omens, a steading's Defenses) is left off, as the editor would draw it.
  *
  * @param {object}  source       plain item data
  * @param {object}  [how]
  * @param {boolean} [how.book]   one of the book's: the results its text gives are left out of its
- *                               stored ones (see above). A kept move is copied as the GM wrote it.
+ *                               stored ones (see above), and an "ask" its text contradicts is no
+ *                               roll. A kept move is copied as the GM wrote it.
  */
 export function startingMoveSeed(source, { book = false } = {}) {
 	const sys = source?.system ?? {};
 	const rollType = normalizeRollType(sys.rollType);
 	const description = String(sys.description ?? "");
+	const offered = CUSTOM_MOVE_ROLL_TYPES.includes(rollType)
+		&& !(book && rollType === "ask" && rollsNoCharacterStat(description));
 	return {
 		name: String(source?.name ?? "").trim(),
 		system: {
 			description,
-			rollType: CUSTOM_MOVE_ROLL_TYPES.includes(rollType) ? rollType : null,
+			rollType: offered ? rollType : null,
 			moveResults: resultsWithout(sys.moveResults, book ? proseTierKeys(description, sys.moveResults) : []),
 			noXpOnMiss: !!sys.noXpOnMiss,
 		},
