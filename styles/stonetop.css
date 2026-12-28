@@ -35918,6 +35918,36 @@ ul:has(> li.st-treasure-line:only-child) {
 	visibility: hidden;
 }
 .stonetop-content-picker-page.is-active { visibility: visible; }
+/* The tabbed chooser at a height of its own (pickContentOption's `height`: the send window's "Start
+   from an existing move", whose pages run from 1 row to 28). The body is a flex column the split
+   fills under the find box, so it has nothing left to scroll: the rail stays put (and scrolls by
+   itself on a short screen), a page that is not showing is gone, and the one showing scrolls by itself. */
+.stonetop-content-picker-form > .stonetop-content-picker--paged {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.stonetop-content-picker--paged .stonetop-content-picker-pages {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	overflow-y: auto;
+}
+.stonetop-content-picker--paged .stonetop-content-picker-page { flex: none; }
+.stonetop-content-picker--paged .stonetop-content-picker-page:not(.is-active) { display: none; }
+/* Finding by name (pickContentOption's `find`): the rail steps aside (hidden by the script, with the
+   rows and pages that hold no match) and every page with a match shows, one under another, each
+   under its own heading. After the rule above, which it has to outrank at the same weight. */
+.stonetop-content-picker--paged.is-searching .stonetop-content-picker-pages { padding-left: 0; }
+.stonetop-content-picker--paged.is-searching .stonetop-content-picker-page {
+	display: flex;
+	visibility: visible;
+}
+.stonetop-content-picker-none {
+	margin: 0;
+	font-style: italic;
+	color: var(--st-quiet-ink);
+}
 
 /* The window itself (ContentPickerDialog, AppV1). It opens hugging its rows, up to most of the
    screen; past that the rows scroll and the Continue button stays put. The cap is on the frame
@@ -56645,7 +56675,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 
 /* The find box: one control made of two elements, so the glass sits inside the field's own
    edge rather than beside it. */
-.stonetop-person-picker-find {
+.stonetop-person-picker-find,
+.stonetop-content-picker-find {
 	display: flex;
 	align-items: center;
 	gap: 0.4em;
@@ -56656,7 +56687,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 	background: var(--stonetop-bg);
 }
 
-.stonetop-person-picker-find > i {
+.stonetop-person-picker-find > i,
+.stonetop-content-picker-find > i {
 	flex: 0 0 auto;
 	color: var(--st-quiet-ink);
 }
@@ -56664,7 +56696,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 /* Borderless inside the box above, which is what makes the two read as one control. Height
    left to the content for the reason the view chooser gives: core anchors a form control's
    font-size in pixels, so an em-matched height drifts at other root sizes. */
-.stonetop-person-picker-find-input {
+.stonetop-person-picker-find-input,
+.stonetop-content-picker-find-input {
 	flex: 1 1 auto;
 	width: auto;
 	min-width: 0;

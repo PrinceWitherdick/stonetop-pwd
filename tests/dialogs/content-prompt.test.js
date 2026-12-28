@@ -286,6 +286,127 @@ describe("the tabbed chooser", () => {
 		expect(activePage(form)).toBe("1");
 	});
 
+	// Pages of very different lengths (a playbook's moves beside the kept ones): the window is given
+	// a height, and the stylesheet hangs the pinned rail and the page's own scroll on `--paged`.
+	it("takes a height of its own and says so on its body, and is as it was without one", async () => {
+		pickContentOption({ title: "t", options: GROUPED, tabbed: true, height: 720 });
+		expect(opened[0].options.height).toBe(720);
+		const paged = await show(opened[0]);
+		expect(paged.querySelector(".stonetop-content-picker").classList.contains("stonetop-content-picker--paged")).toBe(true);
+		const pages = paged.querySelector(".stonetop-content-picker-pages");
+		pages.scrollTop = 40;
+		paged.querySelector('.stonetop-content-picker-tab[data-tab="1"]').click();
+		expect(pages.scrollTop).toBe(0);
+
+		opened.length = 0;
+		pickContentOption({ title: "t", options: GROUPED, tabbed: true });
+		expect(opened[0].options.height).toBeUndefined();
+		const plain = await show(opened[0]);
+		expect(plain.querySelector(".stonetop-content-picker").classList.contains("stonetop-content-picker--paged")).toBe(false);
+	});
+
+	// The find box of a paged chooser (the send window's "Start from an existing move": 269 moves on
+	// 15 pages). What it must never do is leave Confirm making a row that is not on screen.
+	describe("with a find box", () => {
+		const FIND = { label: "Find a place by name", none: "No place has that in its name." };
+		const open = async (extra = {}) => {
+			const back = pickContentOption({ title: "t", options: GROUPED, tabbed: true, height: 720, find: FIND, ...extra });
+			const form = await show(opened[0]);
+			const type = text => {
+				const box = form.querySelector(".stonetop-content-picker-find-input");
+				box.value = text;
+				box.dispatchEvent(new Event("input", { bubbles: true }));
+			};
+			const showing = () => [...form.querySelectorAll(".stonetop-content-picker-option")].filter(r => !r.hidden && !r.closest("[hidden]")).map(r => r.querySelector("input").value);
+			return { back, form, type, showing };
+		};
+
+		it("is named, takes the focus, and is not drawn without a height or when not asked for", async () => {
+			const { form } = await open();
+			const box = form.querySelector(".stonetop-content-picker-find-input");
+			expect([box.placeholder, box.getAttribute("aria-label")]).toEqual([FIND.label, FIND.label]);
+			expect(document.activeElement).toBe(box);
+
+			for (const spec of [{ tabbed: true, find: FIND }, { tabbed: true, height: 720 }]) {
+				opened.length = 0;
+				pickContentOption({ title: "t", options: GROUPED, ...spec });
+				expect((await show(opened[0])).querySelector(".stonetop-content-picker-find-input")).toBeNull();
+			}
+		});
+
+		it("shows the rows of every page whose name holds each word typed, under their headings, with the rail aside", async () => {
+			const { form, type, showing } = await open();
+			expect(form.querySelector(".stonetop-content-picker-heading").hidden).toBe(true);
+			type("  A  ");
+			expect(showing()).toEqual(["marsh", "blank"]);
+			expect(form.querySelector(".stonetop-content-picker").classList.contains("is-searching")).toBe(true);
+			expect(form.querySelector(".stonetop-guide-toc").hidden).toBe(true);
+			expect([...form.querySelectorAll(".stonetop-content-picker-heading")].map(h => [h.textContent, h.hidden])).toEqual([["Places", false], ["Your own", false]]);
+			// Case and order of the words do not matter; a page with no match goes, heading and all.
+			type("LV de");
+			expect(showing()).toEqual(["delve"]);
+			expect([...form.querySelectorAll(".stonetop-content-picker-page")].map(p => p.hidden)).toEqual([false, true]);
+		});
+
+		it("picks the first match unless the pick is one, so Enter makes what is on screen", async () => {
+			const { back, form, type } = await open();
+			expect(checkedIn(form)).toBe("delve");
+			type("a");
+			expect(checkedIn(form)).toBe("marsh");
+			type("bl");
+			expect(checkedIn(form)).toBe("blank");
+			type("b");
+			expect(checkedIn(form)).toBe("blank");
+			confirm(form);
+			expect(await back).toBe("blank");
+		});
+
+		it("says so when nothing matches, and Confirm and Enter do nothing", async () => {
+			const { back, form, type, showing } = await open();
+			let settled = false;
+			back.then(() => { settled = true; });
+			type("zzz");
+			expect(showing()).toEqual([]);
+			const none = form.querySelector(".stonetop-content-picker-none");
+			expect([none.hidden, none.textContent]).toEqual([false, FIND.none]);
+			expect(form.querySelector(".stonetop-content-picker-confirm").disabled).toBe(true);
+			confirm(form);
+			await Promise.resolve();
+			expect(settled).toBe(false);
+
+			type("marsh");
+			expect(none.hidden).toBe(true);
+			expect(form.querySelector(".stonetop-content-picker-confirm").disabled).toBe(false);
+			confirm(form);
+			expect(await back).toBe("marsh");
+		});
+
+		it("goes back to the rail, on the page that holds the pick, when the box is cleared", async () => {
+			const { form, type, showing } = await open();
+			type("blank");
+			type("");
+			expect(form.querySelector(".stonetop-content-picker").classList.contains("is-searching")).toBe(false);
+			expect(form.querySelector(".stonetop-guide-toc").hidden).toBe(false);
+			expect(showing()).toEqual(["delve", "marsh", "blank"]);
+			expect([...form.querySelectorAll(".stonetop-content-picker-heading")].every(h => h.hidden)).toBe(true);
+			expect(checkedIn(form)).toBe("blank");
+			expect(activePage(form)).toBe("1");
+		});
+
+		// Arrowing through the matches must not turn a rail that is not showing, or send the list to its top.
+		it("leaves the pages alone when a match on another page is picked from the keyboard", async () => {
+			const { form, type } = await open();
+			type("a");
+			const column = form.querySelector(".stonetop-content-picker-pages");
+			column.scrollTop = 30;
+			const blank = form.querySelector('input[value="blank"]');
+			blank.checked = true;
+			blank.dispatchEvent(new Event("change", { bubbles: true }));
+			expect(column.scrollTop).toBe(30);
+			expect(activePage(form)).toBe("0");
+		});
+	});
+
 	it("falls back to the plain stack when the list does not open on a heading", async () => {
 		pickContentOption({ title: "t", options: GROUPED.slice(1), tabbed: true });
 		const form = await show(opened[0]);

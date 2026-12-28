@@ -43,9 +43,19 @@ import { applyGuideRail } from "../utils/guide-rail.js";
  *                                    heading may carry an `icon` for its rail entry. Ignored unless
  *                                    the list opens on a heading, since a row above the first one
  *                                    would have no page to sit on.
+ * @param {number} [params.height]    For a tabbed chooser whose pages differ greatly in length (a
+ *                                    playbook's 28 moves beside 3 kept ones): the window's height.
+ *                                    The rail then stays put and each page scrolls by itself, where
+ *                                    without it the window is as tall as its tallest page and every
+ *                                    shorter page scrolls into the room that leaves.
+ * @param {{label: string, none: string}} [params.find]  With `height`: a find box over the rail,
+ *                                    which takes the focus. `label` names it (its placeholder);
+ *                                    `none` is the line shown when no row's label holds what was
+ *                                    typed. While it holds anything the rail steps aside and the
+ *                                    matching rows of EVERY page show, each page under its heading.
  * @returns {Promise<string|null>}    The chosen option id, or null if the dialog was dismissed.
  */
-export function pickContentOption({ title, options, buttonLabel = "Continue", selected = null, tabbed = false }) {
+export function pickContentOption({ title, options, buttonLabel = "Continue", selected = null, tabbed = false, height = null, find = null }) {
 	// Whether the caller's default is actually one of the rows, worked out ONCE: asking per row
 	// would leave a list whose default is missing with nothing checked at all, and a radio group
 	// with no selection is a confirm button that resolves to undefined.
@@ -62,7 +72,7 @@ export function pickContentOption({ title, options, buttonLabel = "Continue", se
 			</span>
 		</label>`;
 
-	if (tabbed && options[0]?.heading) return _pickTabbed({ title, options, buttonLabel, pick, row });
+	if (tabbed && options[0]?.heading) return _pickTabbed({ title, options, buttonLabel, pick, row, height, find: height ? find : null });
 
 	const rows = options.map(opt => opt.heading
 		? `<div class="stonetop-content-picker-heading">${escHtml(opt.heading)}</div>`
@@ -92,9 +102,15 @@ export function pickContentOption({ title, options, buttonLabel = "Continue", se
  * cannot see.
  *
  * The pages share one grid cell, and the ones not showing are `visibility: hidden` rather than gone,
- * so the window is as tall as its tallest page and does not jump as the rail is clicked.
+ * so the window is as tall as its tallest page and does not jump as the rail is clicked. Given a
+ * `height` the window is that tall instead (`--paged`): the pages not showing are gone, and the one
+ * showing scrolls by itself beside a rail that stays put.
+ *
+ * A paged window may have a find box (`find`). What is picked stays on screen there too: typing picks
+ * the first match unless the pick is one, nothing matching leaves Confirm dead, and clearing the box
+ * turns the rail back to the page that holds the pick.
  */
-function _pickTabbed({ title, options, buttonLabel, pick, row }) {
+function _pickTabbed({ title, options, buttonLabel, pick, row, height = null, find = null }) {
 	const groups = [];
 	for (const opt of options) {
 		if (opt.heading) groups.push({ heading: opt.heading, icon: opt.icon || "fa-list", rows: [] });
@@ -110,26 +126,40 @@ function _pickTabbed({ title, options, buttonLabel, pick, row }) {
 				<span class="stonetop-guide-toc-count">${g.rows.length}</span>
 			</button>
 		</li>`).join("");
+	// A page's own heading shows only while the find box holds something: the rail names it otherwise.
+	const caption = g => (find ? `<div class="stonetop-content-picker-heading" hidden>${escHtml(g.heading)}</div>` : "");
 	const pages = groups.map((g, i) => `
-		<div class="stonetop-content-picker-page${i === open ? " is-active" : ""}" data-tab="${i}">${g.rows.map(row).join("")}</div>`).join("");
+		<div class="stonetop-content-picker-page${i === open ? " is-active" : ""}" data-tab="${i}">${caption(g)}${g.rows.map(row).join("")}</div>`).join("");
+	// A real label round the field, as the people chooser's find box has: the glass sits inside its edge.
+	const findBox = find ? `
+			<label class="stonetop-content-picker-find">
+				<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+				<input type="text" class="stonetop-content-picker-find-input" autocomplete="off" placeholder="${escHtml(find.label)}" aria-label="${escHtml(find.label)}">
+			</label>` : "";
+	const noneLine = find ? `<p class="stonetop-content-picker-none" role="status" hidden>${escHtml(find.none)}</p>` : "";
 
 	return ContentPickerDialog.ask({
 		title, buttonLabel, width: 600,
-		bodyClass: "stonetop-content-picker--tabbed",
+		...(height ? { height } : {}),
+		bodyClass: `stonetop-content-picker--tabbed${height ? " stonetop-content-picker--paged" : ""}`,
 		// The pages pin the window's height already (they share one grid cell), so it opens at that
 		// height and stays there.
-		body: `
+		body: `${findBox}
 			<div class="stonetop-guide-split">
 				<nav class="stonetop-guide-toc" aria-label="${escHtml(title)}">
 					<ol class="stonetop-guide-toc-list">${tabs}</ol>
 				</nav>
-				<div class="stonetop-content-picker-pages">${pages}</div>
+				<div class="stonetop-content-picker-pages">${noneLine}${pages}</div>
 			</div>`,
 		read: _checkedPick,
+		// The find box takes the focus the confirm button would: finding is what the window is opened for.
+		...(find ? { onShow: root => root.querySelector(".stonetop-content-picker-find-input")?.focus?.() } : {}),
 		wire: root => {
+			const searching = () => !!root.querySelector(".stonetop-content-picker.is-searching");
 			const show = key => {
 				// The rail as every guide rail syncs it; the pages are this window's own (visibility, not `hidden`).
-				applyGuideRail(root, { key, dataKey: "tab", tabSelector: ".stonetop-content-picker-tab" });
+				// A paged window's page column is a scroller, and the next page starts at its top.
+				applyGuideRail(root, { key, dataKey: "tab", tabSelector: ".stonetop-content-picker-tab", mainSelector: ".stonetop-content-picker-pages" });
 				let page = null;
 				root.querySelectorAll(".stonetop-content-picker-page").forEach(p => {
 					const on = p.dataset.tab === key;
@@ -148,9 +178,65 @@ function _pickTabbed({ title, options, buttonLabel, pick, row }) {
 			root.querySelectorAll(".stonetop-content-picker-page input[type=radio]").forEach(radio =>
 				radio.addEventListener("change", () => {
 					const page = radio.closest(".stonetop-content-picker-page");
+					// Every page with a match is showing while the find box narrows them.
+					if (searching()) return;
 					if (radio.checked && page && !page.classList.contains("is-active")) show(page.dataset.tab);
 				}));
+			if (find) _wireFind(root, show);
 		},
+	});
+}
+
+/** A label folded for the find box: case, accents and curly apostrophes set aside. */
+const _foldLabel = text => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[’‘`]/g, "'").toLowerCase();
+
+/**
+ * The paged chooser's find box (`_pickTabbed`): narrow the rows of every page to those whose label
+ * holds each word typed. `show(key)` turns the rail to a page.
+ */
+function _wireFind(root, show) {
+	const body = root.querySelector(".stonetop-content-picker");
+	const input = root.querySelector(".stonetop-content-picker-find-input");
+	const rail = root.querySelector(".stonetop-guide-toc");
+	const column = root.querySelector(".stonetop-content-picker-pages");
+	const none = root.querySelector(".stonetop-content-picker-none");
+	const confirm = root.querySelector(".stonetop-content-picker-confirm");
+	if (!body || !input) return;
+	const rows = [...root.querySelectorAll(".stonetop-content-picker-option")].map(el => ({
+		el,
+		radio: el.querySelector("input[type=radio]"),
+		label: _foldLabel(el.querySelector(".stonetop-content-picker-label")?.textContent),
+	}));
+	const narrow = () => {
+		const words = _foldLabel(input.value).split(/\s+/).filter(Boolean);
+		const on = words.length > 0;
+		body.classList.toggle("is-searching", on);
+		if (rail) rail.hidden = on;
+		for (const row of rows) row.el.hidden = on && !words.every(word => row.label.includes(word));
+		const matches = rows.filter(row => !row.el.hidden);
+		root.querySelectorAll(".stonetop-content-picker-page").forEach(page => {
+			page.hidden = on && !matches.some(row => page.contains(row.el));
+			const caption = page.querySelector(".stonetop-content-picker-heading");
+			if (caption) caption.hidden = !on;
+		});
+		if (none) none.hidden = matches.length > 0;
+		if (confirm) confirm.disabled = !matches.length;
+		const picked = rows.find(row => row.radio?.checked);
+		if (on) {
+			if (matches.length && !matches.includes(picked)) matches[0].radio.checked = true;
+			if (column) column.scrollTop = 0;
+		} else if (picked) {
+			show(picked.el.closest(".stonetop-content-picker-page")?.dataset.tab);
+			picked.el.scrollIntoView?.({ block: "nearest" });
+		}
+	};
+	input.addEventListener("input", narrow);
+	// Enter in the box confirms the pick, as it does anywhere in a chooser. With nothing matching, the
+	// pick is a row that is not on screen: bound before the window's own submit, so it never hears it.
+	root.addEventListener("submit", (event) => {
+		if (!confirm?.disabled) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
 	});
 }
 

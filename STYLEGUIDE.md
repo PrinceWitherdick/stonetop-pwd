@@ -709,6 +709,14 @@ every page tone and on a map. Being outside `.stonetop`, it gates its own pulse 
 `:root:not(.stonetop-less-motion)`. Do not reuse it for emphasis elsewhere; a row that needs
 pointing out inside our own window uses `flashHighlight`.
 
+**The tabbed chooser** (`pickContentOption({ tabbed })`) is as tall as its tallest page. Give it a
+`height` when its pages differ greatly in length (the send window's "Start from an existing move":
+1 row to 28): `.stonetop-content-picker--paged` then pins the rail and scrolls each page by itself.
+A paged chooser with more rows than a reader will page through takes a `find` box too (the people
+chooser's skin, `.stonetop-content-picker-find`): while it holds anything the rail steps aside and
+the matching rows of every page show under their headings, the first match picked, so Enter makes
+it. Nothing matching leaves Confirm disabled.
+
 Character creation and level-up have their own chrome (`.stonetop-onboarding-*`,
 `.stonetop-levelup-*`): a slate header band with progress dots, an uppercase slate step title, an
 italic hint, then option cards (`padding: 8px 10px`, 2px border, slate when hovered or selected).
