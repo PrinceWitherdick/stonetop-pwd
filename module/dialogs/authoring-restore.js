@@ -201,6 +201,11 @@ export async function reopenCustomMove(key) {
 		if (!item && !game.user?.isGM && !game.user?.can?.("ITEM_CREATE")) return null;
 		return new mod.CustomMoveDialog(mod.worldMoveSaver(), { item, restoreId: k.windowId });
 	}
+	// A move being sent to chat: the GM's alone (sent-moves/sent-move-flow.js#sendMoveToChat).
+	if (k.saver === "sentMove") {
+		if (!game.user?.isGM) return null;
+		return new mod.CustomMoveDialog(mod.sentMoveSaver(), { item, restoreId: k.windowId });
+	}
 	return null;
 }
 

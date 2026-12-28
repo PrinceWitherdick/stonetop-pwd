@@ -344,7 +344,7 @@ describe("Going home's Reset Inventory card", () => {
 		expect(html).toMatch(/data-actor="b1"[^>]*disabled/);
 		expect(html).toContain("Nothing to clear");
 		expect(html).toContain("is-follower");
-		expect(html).toMatch(/<input type="checkbox" class="stonetop-exp-home-reset-convalesce-check">/);
+		expect(html).toMatch(/<input type="checkbox" class="stonetop-check stonetop-exp-home-reset-convalesce-check">/);
 		expect(html).toContain("stonetop-exp-home-reset-btn");
 	});
 

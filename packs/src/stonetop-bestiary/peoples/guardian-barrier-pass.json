@@ -1,0 +1,95 @@
+{
+  "name": "Guardian (Barrier Pass)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 6,
+        "max": 6
+      },
+      "armor": {
+        "value": 3,
+        "source": "bronze shields, mail"
+      },
+      "damage": {
+        "value": "bronze mace d8 (close, forceful), mancatcher d6 (reach, grabby), or bola d6 (thrown, grabby, awkward)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to subdue or drive off threats"
+      }
+    },
+    "concept": "The guardians of Barrier Pass, armed to subdue rather than to kill.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, organized, skilled",
+    "qualities": "",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.uGh38GPx9hdbQ0XH",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Guardian (Barrier Pass)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "beR5vYEiAXtL8Kzz",
+      "name": "Deftly execute a group maneuver",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!55yufwS4qUdk82Ad.beR5vYEiAXtL8Kzz"
+    },
+    {
+      "_id": "xfHIzmgGD2qYUTNe",
+      "name": "Ensnare a foe",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!55yufwS4qUdk82Ad.xfHIzmgGD2qYUTNe"
+    },
+    {
+      "_id": "MqHaBYujcRaSRHwR",
+      "name": "Club someone senseless",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!55yufwS4qUdk82Ad.MqHaBYujcRaSRHwR"
+    },
+    {
+      "_id": "d1DhNrPjl5l4eZUe",
+      "name": "Resort to deadly force in the heat of the moment",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!55yufwS4qUdk82Ad.d1DhNrPjl5l4eZUe"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "55yufwS4qUdk82Ad",
+  "_key": "!actors!55yufwS4qUdk82Ad"
+}

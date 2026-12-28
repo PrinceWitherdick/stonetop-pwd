@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import {
 	SUPPLY_PAY_QUERY, supplyPayersFor, spendPayerSupplies, payOthersSupplies, handleSupplyPayQuery,
 } from "../../../module/actors/character/supply-payer.js";
+import { practiceFlags } from "../../../module/tutorial/practice.js";
 import { SUPPLY_PURPOSE, supplyPursesFor, otherSupplyPayers } from "../../../module/actors/character/supply-cost.js";
 import { OWNER_ASK_VERIFY_QUERY } from "../../../module/utils/owner-ask.js";
 import { readRepo as read } from "../../fakes/css.js";
@@ -50,6 +51,15 @@ describe("who could pay", () => {
 		const npc = { id: "npc", type: "npc" };
 		const payers = otherSupplyPayers(bram, [bram, wren, empty, npc], SUPPLY_PURPOSE.RECOVER);
 		expect(payers.map(p => [p.id, p.purses.total])).toEqual([["wren", 3]]);
+	});
+
+	// The Tutorial's practice characters Recover too, and must not be offered the campaign's supplies.
+	it("keeps the campaign's payers and the practice ground's apart", () => {
+		const bram = character({ id: "bram", name: "Bram" }).actor;
+		const wren = character({ id: "wren", name: "Wren" }).actor;
+		const hero = Object.assign(character({ id: "hero", name: "Practice" }).actor, { flags: practiceFlags("hero", "u1") });
+		expect(otherSupplyPayers(bram, [bram, wren, hero], SUPPLY_PURPOSE.RECOVER).map(p => p.id)).toEqual(["wren"]);
+		expect(otherSupplyPayers(hero, [bram, wren, hero], SUPPLY_PURPOSE.RECOVER)).toEqual([]);
 	});
 
 	it("leaves out the payers nobody here can answer for", () => {

@@ -322,6 +322,47 @@ describe("the Fight window at the table", () => {
 		expect(win.fightWindowPosition()).toEqual({ left: 40, top: 50, width: 500, height: 600 });
 	});
 
+	describe("moved off the sidebar", () => {
+		/** The Fight window, standing where it is told, in a page whose sidebar's left edge is at 1252. */
+		function standing({ left, width = 300, rendered = true, minimized = false, detached = false }) {
+			const { tab } = table();
+			globalThis.document = { getElementById: id => (id === "sidebar" ? { getBoundingClientRect: () => ({ width: 348, left: 1252 }) } : null) };
+			const element = {
+				ownerDocument: detached ? {} : globalThis.document,
+				getBoundingClientRect: () => ({ left, width, right: left + width }),
+			};
+			return tab.popout = { rendered, minimized, element, setPosition: vi.fn() };
+		}
+
+		it("goes back beside it, when the sidebar opened underneath", () => {
+			const popout = standing({ left: 1156 });
+			expect(win.clearFightWindowOfSidebar()).toBe(true);
+			expect(popout.setPosition).toHaveBeenCalledWith({ left: 1252 - 300 - 16 });
+		});
+
+		it("stays on the screen, however wide it was dragged", () => {
+			const popout = standing({ left: 100, width: 1400 });
+			expect(win.clearFightWindowOfSidebar()).toBe(true);
+			expect(popout.setPosition).toHaveBeenCalledWith({ left: 0 });
+		});
+
+		it.each([
+			["is clear of it already", { left: 936 }],
+			["is shut", { left: 1156, rendered: false }],
+			["is folded to its title bar", { left: 1156, minimized: true }],
+			["was pulled out into a browser window of its own", { left: 1156, detached: true }],
+		])("does not move when it %s", (_when, at) => {
+			const popout = standing(at);
+			expect(win.clearFightWindowOfSidebar()).toBe(false);
+			expect(popout.setPosition).not.toHaveBeenCalled();
+		});
+
+		it("asks nothing of a world with no pop-out yet", () => {
+			table();
+			expect(win.clearFightWindowOfSidebar()).toBe(false);
+		});
+	});
+
 	it("tells Start a fight whether the window will show the fight", async () => {
 		const { tab } = table();
 		expect(win.fightWindowWillShow({ started: true })).toBe(true);

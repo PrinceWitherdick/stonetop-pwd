@@ -150,7 +150,7 @@ describe("getPlayerCharacters", () => {
 	});
 
 	it("is empty when there are no actors", () => {
-		global.game = { actors: {} };
+		global.game = { actors: { contents: [] } };
 		expect(getPlayerCharacters()).toEqual([]);
 	});
 });

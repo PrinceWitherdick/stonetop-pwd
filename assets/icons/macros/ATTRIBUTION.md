@@ -21,6 +21,7 @@ Where our filename differs from the original, the game-icons.net source name is 
 | sun-cloud.svg | sun-cloud | Delapouite | https://delapouite.com |
 | treasure-map.svg | treasure-map | Lorc | https://lorcblog.blogspot.com |
 | truce.svg | truce | Delapouite | https://delapouite.com |
+| tutorial.svg | archery-target | Lorc | https://lorcblog.blogspot.com |
 
 `spring.svg` (used by the Seasons Change macro) is the project's own seasonal flower icon, and
 `arcanum.svg` is the project's own redrawing of the triple spiral the rulebooks stamp beside an

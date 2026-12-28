@@ -14,6 +14,13 @@ const COMPENDIUM = [
 	{ _id: "aaaaaaaaaaaaaaa4", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa4", type: "monster", name: "The Suileach", system: { concept: "The Wurm with Two-Hundred Eyes." } },
 	{ _id: "aaaaaaaaaaaaaaa5", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa5", type: "monster", name: "Tcaventes, Shackle and Key", system: { concept: "A mad archon." } },
 	{ _id: "aaaaaaaaaaaaaaa6", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa6", type: "monster", name: "Wolf", system: { concept: "Pack hunters." } },
+	// A creature the book prints in kinds: one actor per kind, and none bears the family's bare name.
+	{ _id: "aaaaaaaaaaaaaaa7", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa7", type: "monster", name: "Wee Folk (Worker)", system: { concept: "Laying up stores." } },
+	{ _id: "aaaaaaaaaaaaaaa8", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa8", type: "monster", name: "Wee Folk (Guardian)", system: { concept: "On guard." } },
+	// A denylisted family, split the same way, and a kind whose family has an actor of its own.
+	{ _id: "aaaaaaaaaaaaaaa9", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaaa9", type: "monster", name: "Monk (Empty Sky)", system: { concept: "Still." } },
+	{ _id: "aaaaaaaaaaaaaab1", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaab1", type: "monster", name: "Horned Drake (Young)", system: { concept: "A calf." } },
+	{ _id: "aaaaaaaaaaaaaab2", uuid: "Compendium.x.Actor.aaaaaaaaaaaaaab2", type: "monster", name: "Horned Drake", system: { concept: "A behemoth." } },
 ];
 
 function setGame(actors = []) {
@@ -97,5 +104,59 @@ describe("monster reference index", () => {
 		setGame([{ uuid: "Actor.new-thing", type: "monster", name: "Grochslon", system: { concept: "Eyeless cave predator." } }]);
 		await buildMonsterRefIndex();
 		expect(lookupMonsterRef("Grochslon")?.uuid).toBe("Actor.new-thing");
+	});
+});
+
+describe("a creature shipped as one actor per kind", () => {
+	beforeAll(async () => {
+		invalidateMonsterRefIndex();
+		setGame([]);
+		await buildMonsterRefIndex();
+	});
+
+	// Prose says "wee folk", and no actor is called that any more.
+	it("links the family's bare name to one of its kinds, the first by name", () => {
+		expect(lookupMonsterRef("Wee Folk").uuid).toBe("Compendium.x.Actor.aaaaaaaaaaaaaaa8");
+		expect(matchAll("The wee folk watched.")[0].rec.name).toBe("Wee Folk (Guardian)");
+	});
+
+	it("still links a kind by its full name", () => {
+		expect(lookupMonsterRef("Wee Folk (Worker)").uuid).toBe("Compendium.x.Actor.aaaaaaaaaaaaaaa7");
+	});
+
+	// "Monk" is on the denylist because it is an ordinary word; splitting the Monk must not undo that.
+	it("does not put a denylisted family's bare name back", () => {
+		expect(lookupMonsterRef("Monk")).toBeNull();
+		expect(matchAll("A monk walked by.")).toEqual([]);
+	});
+
+	it("leaves a family name to the actor that bears it", () => {
+		expect(lookupMonsterRef("Horned Drake").uuid).toBe("Compendium.x.Actor.aaaaaaaaaaaaaab2");
+	});
+
+	// The world's own copy of a kind still takes the click, as every world copy does.
+	it("links the family's bare name to the world's copy of a kind, where there is one", async () => {
+		invalidateMonsterRefIndex();
+		setGame([{ uuid: "Actor.my-worker", type: "monster", name: "Wee Folk (Worker)", system: {} }]);
+		await buildMonsterRefIndex();
+		expect(lookupMonsterRef("Wee Folk").uuid).toBe("Actor.my-worker");
+	});
+
+	// A bracket on a GM's own actor names no family: "boy" and "guard" are ordinary words.
+	it("never takes a family from a world actor the pack does not ship", async () => {
+		invalidateMonsterRefIndex();
+		setGame(["Boy (possessed)", "Guard (Night Watch)"].map((name, i) => ({ uuid: `Actor.own${i}`, type: "monster", name, system: {} })));
+		await buildMonsterRefIndex();
+		expect(matchAll("A boy ran past the guard.")).toEqual([]);
+		expect(lookupMonsterRef("Boy (possessed)").uuid).toBe("Actor.own0");
+	});
+
+	// A bracketed name is one a GM types too: their "Wolf (dead)" is not where "wolf" should lead.
+	it("leaves it to a pack actor over a world actor's kind", async () => {
+		invalidateMonsterRefIndex();
+		setGame([{ uuid: "Actor.dead-wolf", type: "monster", name: "Wolf (dead)", system: {} }]);
+		await buildMonsterRefIndex();
+		expect(lookupMonsterRef("Wolf").uuid).toBe("Compendium.x.Actor.aaaaaaaaaaaaaaa6");
+		expect(lookupMonsterRef("Wolf (dead)").uuid).toBe("Actor.dead-wolf");
 	});
 });

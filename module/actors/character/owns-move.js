@@ -11,6 +11,7 @@
  */
 
 import { SYSTEM_ID, LEGACY_FLAG_SCOPES, isCutOver } from "../../system-id.js";
+import { campaignActors } from "../../tutorial/practice.js";
 
 /** Does this actor own a MOVE by that exact name? */
 export function ownsMoveNamed(actor, name) {
@@ -82,8 +83,7 @@ export function learnedHolders(actors, name) {
  * cannot tell which character is behind its roll (Logistics, Pathfinder).
  */
 export function worldLearnedHolderNames(name) {
-	const actors = globalThis.game?.actors;
-	return learnedHolders(actors?.contents ?? actors ?? [], name).map(a => a.name);
+	return learnedHolders(campaignActors("character"), name).map(a => a.name);
 }
 
 /**

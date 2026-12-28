@@ -45,6 +45,7 @@ import { localize, format } from "../../utils/i18n.js";
 import { localizedOnce } from "../../utils/localized-once.js";
 import { toggleDisclosure } from "../../utils/disclosure.js";
 import { GM_PREP_GRID_SELECTOR, wireGmPrepMasonry } from "./gm-prep-masonry.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 /*
  * NEITHER TAB HAS AN EDIT PENCIL, and neither should grow one back. There was a
@@ -271,7 +272,7 @@ export function withGmPrepTabs(Base) {
 		 * registration that a falsy check would re-register on every re-render.
 		 */
 		_wirePrepPageSync() {
-			if (this._prepSyncHooks) return;
+			if (this._stopPrepSync) return;
 			// DEBOUNCED, because the commonest write through here is a doom-track tick, and the
 			// browser has already painted that checkbox. Walking a threat's three grim portents
 			// plus its impending doom would otherwise be four full rebuilds of all four tabs —
@@ -303,16 +304,14 @@ export function withGmPrepTabs(Base) {
 				}
 				rerender();
 			};
-			this._prepSyncHooks = ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]
-				.map(event => ({ event, id: Hooks.on(event, doc => onChange(doc, event)) }));
+			this._stopPrepSync = watchHooks(["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]
+				.map(event => [event, doc => onChange(doc, event)]));
 		}
 
 		/** Drop the page-sync hooks. Call from the host's close. */
 		_unwirePrepPageSync() {
-			for (const { event, id } of this._prepSyncHooks ?? []) {
-				if (id != null) Hooks.off(event, id);
-			}
-			this._prepSyncHooks = null;
+			this._stopPrepSync?.();
+			this._stopPrepSync = null;
 		}
 
 		/** Is this card drawn collapsed? Its kind's default, unless the user has said otherwise. */

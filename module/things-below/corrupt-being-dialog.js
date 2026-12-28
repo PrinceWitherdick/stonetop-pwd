@@ -7,6 +7,7 @@ import { THEMES, ASPECTS, EMANATION_ORIGINS, rollOnTable, rollDistinct, themeLab
 import { GIFTS, MARKS, EMANATION_BASE, applyCorruption } from "../data/corruption-tables.js";
 import { BESTIARY_PACK } from "../system-id.js";
 import { ensurePackIndex } from "../utils/pack-index.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 // ── CorruptBeingDialog ───────────────────────────────────────────────────────
 // The lighter "corruption layer" wizard for two Book II flows:
@@ -105,7 +106,7 @@ export class CorruptBeingDialog extends StepperDialog {
 
 	// The monster actors a GM can corrupt (world actors of type "monster").
 	_sourceMonsters() {
-		return (globalThis.game?.actors?.filter?.(a => a.type === "monster") ?? [])
+		return campaignActors("monster")
 			.map(a => ({ id: a.id, name: a.name }))
 			.sort((a, b) => a.name.localeCompare(b.name));
 	}

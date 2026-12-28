@@ -28,6 +28,7 @@ import { deletionUpdate } from "../../utils/foundry-compat.js";
 import { holdsLoreOption } from "./insert-lore.js";
 import { cardButton } from "./post-death-card-button.js";
 import { format, localize } from "../../utils/i18n.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 export const BODYSNATCHER = "Bodysnatcher";
 
@@ -214,18 +215,17 @@ export async function onUpdateGhost(actor, changes, _options, userId, deps = {})
  * @returns {() => void} stops listening
  */
 export function installBodysnatcherHooks({ hooks = globalThis.Hooks } = {}) {
-	const ids = [
-		["preUpdateActor", hooks.on("preUpdateActor", (actor, changes, options) => onPreUpdateHost(actor, changes, options))],
+	return watchHooks([
+		["preUpdateActor", (actor, changes, options) => onPreUpdateHost(actor, changes, options)],
 		// Every actor write on every client: the cheap synchronous half of each hook's own first check
 		// (an HP loss carried on the options; a host recorded on a character) before the async call.
-		["updateActor", hooks.on("updateActor", (actor, changes, options, userId) => {
+		["updateActor", (actor, changes, options, userId) => {
 			if (options?.[HOST_HP_LOST_OPTION]) {
 				onUpdateHost(actor, changes, options, userId).catch(err => console.error("Stonetop | Bodysnatcher could not mirror the host's damage", err));
 			}
 			if (actor?.type === "character" && storedHost(actor)) {
 				onUpdateGhost(actor, changes, options, userId).catch(err => console.error("Stonetop | Bodysnatcher could not end a possession", err));
 			}
-		})],
-	];
-	return () => { for (const [name, id] of ids) hooks.off(name, id); };
+		}],
+	], hooks);
 }

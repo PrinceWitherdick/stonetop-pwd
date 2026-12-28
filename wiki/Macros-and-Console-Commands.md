@@ -85,6 +85,7 @@ These are for GMs who are comfortable opening the browser console (`F12`, then t
 | `game.stonetop.openCampaignYear()` | **Set the Year**, as on the time bar (GM only). |
 | `game.stonetop.openWeather()` | The Weather window (GM only). |
 | `game.stonetop.openLoveLetter()` | The love letter writer (GM only). |
+| `game.stonetop.sendMove()` | **Send a Move to Chat**, on a blank move (GM only). |
 | `game.stonetop.openEndOfSession()` | End of Session (GM only). |
 | `game.stonetop.saveChronicle()` | Compile and open the Chronicle journals. |
 | `game.stonetop.rollDieOfFate()` | Roll the Die of Fate. |

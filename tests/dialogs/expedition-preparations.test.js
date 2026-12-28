@@ -64,14 +64,6 @@ beforeEach(() => {
 			set: (_ns, key, value) => { store[key] = value; return Promise.resolve(value); },
 		},
 	};
-	globalThis.foundry.utils.setProperty = (obj, path, value) => {
-		const keys = path.split(".");
-		const last = keys.pop();
-		let at = obj;
-		for (const key of keys) at = (at[key] ??= {});
-		at[last] = value;
-		return true;
-	};
 });
 
 describe("the way ahead, on Running the journey", () => {

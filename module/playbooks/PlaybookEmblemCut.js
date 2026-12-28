@@ -2,6 +2,7 @@ import { PortraitFrameDialog } from "../utils/PortraitFrameDialog.js";
 import { normalizeRect, rectToBox, stageFor } from "../utils/portrait-frame.js";
 import { squareAround, defaultSquare, cutPlan } from "./pdf/emblem-square.js";
 import { inkToAlpha } from "./pdf/emblem-box.js";
+import { pdfSource } from "../utils/pdfjs-loader.js";
 
 /**
  * CUT A HOMEBREW PLAYBOOK'S PICTURE FROM ITS PDF, BY HAND. The Playbook Builder takes the emblem
@@ -237,7 +238,7 @@ export async function openEmblemCutter({ pdfjs, data, fileName = "", hint = null
 	for (const w of Object.values(ui.windows ?? {})) if (w instanceof PlaybookEmblemCutDialog) await w.close();
 	let doc = null;
 	try {
-		doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), isEvalSupported: false }).promise;
+		doc = await pdfjs.getDocument(pdfSource({ data: new Uint8Array(data.slice(0)), isEvalSupported: false })).promise;
 	} catch (err) {
 		console.error("Stonetop | couldn't open that PDF to cut a picture from", err);
 		ui.notifications?.error("That PDF couldn't be opened. Is it a PDF file, and not password-protected?");

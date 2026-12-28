@@ -80,6 +80,7 @@ Each player can also quiet pin names on the current map for themselves; see [Chr
 |---|---|---|
 | **Relationship Map** | On | Off takes away the steading's map tab, the Journal sidebar button and the hotbar macro, for everyone. Nothing drawn is lost. See [The Relationship Map](The-Relationship-Map). |
 | **Timeline** | Everywhere | Where the timeline appears, for everyone. **Everywhere**: the steading and every character have a Timeline tab, and the Chronicle folder holds the Timeline journal. **Steading sheet only**: character sheets lose their tab; the steading's tab and the journal stay. **Off**: no tabs and no journal. It keeps recording in the background, so nothing is missing when you turn it back on. Each player can also hide the tab from their own sheets with **Timeline Tab on My Sheets**. See [The Timeline](The-Timeline). |
+| **Disable Rules on Pause Screen** | Off | On takes the basic moves and rules off the pause screen for everyone, and every screen shows the plain Game Paused banner instead. While it is off, each player chooses for themselves with **Rules on the Pause Screen**. It also sits on the **Preferences** tab of your GM Toolkit, under **Pause Screen**. |
 
 ## Layout
 

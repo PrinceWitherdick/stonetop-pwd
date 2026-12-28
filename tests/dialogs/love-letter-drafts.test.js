@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { STONETOP_SCOPE } from "../../module/actors/character/StonetopFlags.js";
 import {
-	createLoveLetter, sendLoveLetter, isDraftLoveLetter, loveLetterDrafts, buildLoveLetterData,
+	createLoveLetter, updateLoveLetter, sendLoveLetter, isDraftLoveLetter, loveLetterDrafts, buildLoveLetterData,
 	LOVE_LETTER_DRAFT_FLAG, LOVE_LETTER_SENT_FLAG, LOVE_LETTER_RESOLVED_FLAG,
 } from "../../module/actors/character/love-letters.js";
 import { ownedLoveLetters } from "../../module/actors/character/love-letter-notice.js";
@@ -60,6 +60,15 @@ describe("a draft's data", () => {
 
 	it("is not in the shape an edit rewrites, so saving a draft again keeps it a draft", () => {
 		expect(buildLoveLetterData({ name: "Hi" }).flags[STONETOP_SCOPE][LOVE_LETTER_DRAFT_FLAG]).toBeUndefined();
+	});
+
+	it("keeps a description nobody touched as Foundry's editor stored it", async () => {
+		const item = letterItem("x");
+		item.system.description = "<h2>Dear Bram</h2><p>Come&nbsp;home.</p>";
+		await updateLoveLetter(item, { name: "Hi", description: "Dear Bram\n\nCome home." });
+		expect(item.update.mock.calls[0][0].system.description).toBe(item.system.description);
+		await updateLoveLetter(item, { name: "Hi", description: "Stay away." });
+		expect(item.update.mock.calls[1][0].system.description).toBe("<p>Stay away.</p>");
 	});
 
 	it("stops being a draft when sent, and arrives now", async () => {

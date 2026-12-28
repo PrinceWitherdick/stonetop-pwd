@@ -16,15 +16,15 @@
 //   - ***text*** is a move trigger (bold italic), **bold**, *italic*.
 
 import { clipText } from "../utils/strings.js";
-import { formatCustomMoveDescription, customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
+import { formatCustomMoveInline, customMoveDescriptionToPlainText } from "../utils/custom-move-text.js";
 
 const BULLET = /^\s*(?:[-*•])\s+/;
 
-/** Inline emphasis on already-escaped text: reuse the custom-move formatter's, minus its <p>. */
-function _inline(raw) {
-	const html = formatCustomMoveDescription(String(raw ?? "").replace(/\n+/g, " "));
-	return html.replace(/^<p>/, "").replace(/<\/p>$/, "");
-}
+/**
+ * One line, escaped, with the custom-move asterisks' emphasis. Not the custom-move block formatter:
+ * that one turns a line opening with a dash into a list, and a label is drawn inside its own row.
+ */
+const _inline = formatCustomMoveInline;
 
 /**
  * One line of text, escaped, with emphasis: for a label or a lore option, stored as HTML and

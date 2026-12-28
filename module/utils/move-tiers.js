@@ -519,6 +519,17 @@ export function parseTiersFromProse(description, stored = null, { minRows = 2 } 
 	return moveTierRows(results).length >= minRows ? results : null;
 }
 
+/**
+ * The rungs a description states itself, in card order. A card reads each of them from the prose
+ * whatever the move's stored row says (`_buildMoveBodyHtml`), so text kept against one in a results
+ * box reaches no ladder: a writer is shown which they are (CustomMoveDialog#_syncStatedTiers), and
+ * a book move copied to be changed leaves their boxes empty (sent-move-rules.js#startingMoveSeed).
+ */
+export function proseTierKeys(description, stored = null) {
+	const parsed = parseTiersFromProse(description, stored);
+	return MOVE_TIERS.filter(({ key }) => parsed?.[key]).map(({ key }) => key);
+}
+
 // A roll that is MADE ("roll +WIS", "rolls +Fortunes", "roll 1d4+Population"), as opposed to one
 // that is only mentioned ("if you roll a 6-").
 const _ROLL_MENTION = String.raw`\b(?:roll|rolls|rolling)\s+(?:\+|\d*d\d)`;

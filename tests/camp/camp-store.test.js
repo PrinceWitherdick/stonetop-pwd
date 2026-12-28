@@ -659,9 +659,11 @@ describe("the world's watch on camps", () => {
 	});
 
 	it("redraws the camp cards in the log when a camp changes state", async () => {
-		const card  = { getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
-		const other = { getFlag: () => undefined };
-		const { aeliana } = campParty({ messages: [other, card] });
+		const card  = { logged: true, getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
+		const other = { logged: true, getFlag: () => undefined };
+		// This client has not drawn it: core would post it at the foot of the log.
+		const undrawn = { ...card, logged: false };
+		const { aeliana } = campParty({ messages: [undrawn, other, card] });
 		await hostCamp(aeliana);
 		onUpdateActorCamp(aeliana, { flags: { [SYSTEM_ID]: { camp: { status: CAMP_STATUS.CANCELLED } } } });
 		expect(ui.chat.updateMessage).toHaveBeenCalledTimes(1);
@@ -679,7 +681,7 @@ describe("the world's watch on camps", () => {
 	// A card's button reads who is sitting at its camp as well as whether that camp is open, and a
 	// host who moves to another fire writes only their own record, which names the new camp.
 	it("redraws the camp cards when anybody sits down or gets up", async () => {
-		const card = { getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
+		const card = { logged: true, getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
 		const { aeliana, bram } = campParty({ messages: [card] });
 		await joinCamp(bram, await hostCamp(aeliana));
 		onUpdateActorCamp(bram, { flags: { [SYSTEM_ID]: { camp: { id: campOf(bram).id, host: "aeliana" } } } });
@@ -700,7 +702,7 @@ describe("the world's watch on camps", () => {
 		} finally {
 			globalThis.Hooks = setupHooks;
 		}
-		const card = { getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
+		const card = { logged: true, getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
 		const { aeliana, bram } = campParty({ messages: [card] });
 		onDeleteActorCamp(bram);
 		expect(ui.chat.updateMessage).not.toHaveBeenCalled();
@@ -710,7 +712,7 @@ describe("the world's watch on camps", () => {
 	});
 
 	it("leaves the cards alone for a choice made at the fire", async () => {
-		const card = { getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
+		const card = { logged: true, getFlag: (scope, key) => (key === "campJoin" ? { campId: "camp-x", hostId: "aeliana" } : undefined) };
 		const { aeliana } = campParty({ messages: [card] });
 		await hostCamp(aeliana);
 		onUpdateActorCamp(aeliana, { flags: { [SYSTEM_ID]: { camp: { ready: true } } } });

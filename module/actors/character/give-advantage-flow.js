@@ -209,7 +209,7 @@ export async function offerAdvantage(message, giver, moveName, {
 		globalThis.ui?.notifications?.warn?.(format("stonetop.heldAdvantage.noneHeld", { move: rule.spendHeld }));
 		return false;
 	}
-	const recipients = advantageRecipients(giver, moveName, selfOnly ? [] : party({ exclude: giver?.id }));
+	const recipients = advantageRecipients(giver, moveName, selfOnly ? [] : party({ exclude: giver?.id, beside: giver }));
 	if (!recipients.length) {
 		globalThis.ui?.notifications?.info?.("There is no other player character to give it to.");
 		return false;

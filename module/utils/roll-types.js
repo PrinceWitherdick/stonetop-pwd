@@ -19,7 +19,14 @@ export const ROLL_LABELS_BY_TYPE = {
 	omens: "Omens",
 	// A love letter can roll the steading's Fortunes (love-letters.js).
 	fortunes: "Fortunes",
+	// Choose a stat each time.
+	ask: "ANY",
 };
+
+/** One roll type as those chips spell it; one the table does not know, in capitals. */
+export function rollTypeLabel(type) {
+	return ROLL_LABELS_BY_TYPE[type] ?? String(type ?? "").toUpperCase();
+}
 
 export function normalizeRollType(rollType) {
 	if (rollType == null || rollType === "") return null;

@@ -161,10 +161,10 @@ describe("what each map is labelled with", () => {
 	it("letters the country the World's End crosses, in reading order down the page", () => {
 		const regions = posterMapPins(posterMap("worlds-end"), SCENE).filter(p => p.family === "region");
 		expect(regions.map(p => p.name)).toEqual([
-			"Whitefang Mountains", "The Great Wood", "The Flats", "Ferrier's Fen",
+			"Whitefang Mountains", "The Golden Oak", "The Great Wood", "The Flats", "Ferrier's Fen",
 			"Huffel Peaks", "South Manmarch",
 		]);
-		// All six open the gazetteer's write-up of that country.
+		// All seven open the gazetteer's write-up of that country.
 		expect(regions.every(p => p.journalId)).toBe(true);
 	});
 
@@ -180,7 +180,7 @@ describe("what each map is labelled with", () => {
 		const kinds = Object.fromEntries(regions.map(p => [p.name, p.kind]));
 		expect(kinds).toEqual({
 			"Whitefang Mountains": "peak", "Huffel Peaks": "peak",
-			"The Great Wood": "place", "The Flats": "place",
+			"The Golden Oak": "place", "The Great Wood": "place", "The Flats": "place",
 			"Ferrier's Fen": "place", "South Manmarch": "place",
 		});
 		// The two halves of the march are drawn alike, whichever list each of them lives in.
@@ -403,8 +403,8 @@ describe("where the pins land", () => {
 			"the-foothills", "stonetop", "the-crossroads", "the-ruined-tower",
 			"to-steplands", "the-highway", "the-west-road", "the-flats",
 			"tors-fist", "barrier-pass", "stonetop", "north-manmarch", "marshedge",
-			"blackwater-lake", "three-coven-lake", "dread-river-ruins", "ferriers-fen", "huffel-peaks",
-			"south-manmarch",
+			"blackwater-lake", "three-coven-lake", "dread-river-ruins", "the-golden-oak", "ferriers-fen",
+			"huffel-peaks", "south-manmarch",
 		]);
 		// The Ringwall is measured off the refit, not placed, so it makes no such claim.
 		expect(seen).not.toContain("the-ringwall");

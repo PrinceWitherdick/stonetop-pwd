@@ -87,11 +87,11 @@ import {worldLearnedHolderNames} from "../character/owns-move.js";
 import {
 	preparationRollOffers, takenPreparationOffer, claimPreparationOffer, returnPreparationOffer, announcePreparationOffer,
 } from "../character/bolster.js";
-import {partyCharacters} from "../../utils/playbook-actors.js";
-import {isOutOfPlaySafe} from "../character/deaths-door-actor.js";
+import {partyInPlay} from "../../utils/characters-in-play.js";
 import { countOf, plural } from "../../utils/plural.js";
 import {readSharedRoute, sharedRouteChip, sharedRouteChipHtml} from "../../utils/shared-route.js";
 import {openSharedRoute} from "../../dialogs/SharedRouteWindow.js";
+import { isPractice } from "../../tutorial/practice.js";
 
 /**
  * What the member-photo WINDOW shows, given the path a member actually wears.
@@ -1247,7 +1247,7 @@ export function createStonetopSteadingSheetClass(Base) {
 					const data = getDragEventData(ev);
 					if (data?.type !== "Actor" || !data.uuid) return;
 					const actor = await fromUuid(data.uuid);
-					if (!actor) return;
+					if (!actor || isPractice(actor)) return;
 					if (actor.type === "character") {
 						await this._onDropPlayerCharacter(actor);
 					} else if (actor.type === "npc") {
@@ -2668,7 +2668,7 @@ export function createStonetopSteadingSheetClass(Base) {
 							const stormMiss = { key: "stormMiss", label: "Automatically a 6- (a terrible storm's curse, Book II)", applied: false };
 							// The party still in play, as every other party list reads it, not every
 							// character actor in the world (a retired PC, a GM's spare).
-							const prepOffers = preparationRollOffers(partyCharacters().filter(a => !isOutOfPlaySafe(a)));
+							const prepOffers = preparationRollOffers(partyInPlay());
 							const prompted = await promptRoll({ title: "Seasons Change: Spring", askModifier: true, offers: [stormMiss, ...prepOffers] });
 							if (!prompted) { askHopefulBtn.disabled = false; return; }
 							const { taken: prepPicked, extra: prepExtra } = takenPreparationOffer(prepOffers, prompted.takenOffers);

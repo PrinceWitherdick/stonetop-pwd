@@ -14,7 +14,8 @@ import { ANIMAL_COMPANION_MOVE } from "../actors/character/animal-companion.js";
 // that stamp and read that time can sit hours apart on their own clocks.
 import { deletionTarget, serverNow } from "../utils/foundry-compat.js";
 import { asArray, playsCharacter } from "../utils/playbook-actors.js";
-import { postMoveToChat, rolledTotalCard } from "../utils/chat.js";
+import { actorsBeside } from "../tutorial/practice.js";
+import { postMoveToChat, redrawLoggedCard, rolledTotalCard } from "../utils/chat.js";
 import { capitalizeFirst } from "../utils/strings.js";
 import { touchesFlag } from "../utils/touches-flag.js";
 import {
@@ -466,9 +467,12 @@ export function isCampWriter(actor) {
  */
 export { playsCharacter };
 
-/** The living characters this user plays and can write, which are the ones they can bring to a camp. */
-export function myCampCharacters() {
-	return characters().filter(a => canCamp(a) && a.isOwner && playsCharacter(a));
+/**
+ * The living characters this user plays and can write, which are the ones they can bring to `host`'s
+ * camp: a practice character to a practice camp only, and the party's to the party's (tutorial/practice.js).
+ */
+export function myCampCharacters(host) {
+	return actorsBeside(host, "character").filter(a => canCamp(a) && a.isOwner && playsCharacter(a));
 }
 
 /**
@@ -970,7 +974,7 @@ export function refreshCampCards(campId = null) {
 	for (const message of messages.slice(-CARD_REFRESH_WINDOW)) {
 		const card = message?.getFlag?.(SYSTEM_ID, CAMP_CARD_FLAG);
 		if (!card || (campId && card.campId !== campId)) continue;
-		ui.chat?.updateMessage?.(message);
+		redrawLoggedCard(message);
 	}
 }
 

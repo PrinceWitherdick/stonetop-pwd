@@ -3,7 +3,11 @@
       which group of fields is shown, client-side, so the single <form> keeps every
       value as you move around. What used to sit behind an "Advanced options" details
       block (resource track, ongoing bonuses) is now a rail panel of its own. See
-      actors/character/dialogs/CustomMoveDialog.js. --}}
+      actors/character/dialogs/CustomMoveDialog.js.
+
+      `sendMode` is the same window sending a move to chat (sentMoveSaver): a "Who it's for" panel
+      (who can make it, whether to keep it) in place of the resource track and the bonuses, which
+      need a sheet to sit on, and "Send to chat" in the footer. --}}
 <form class="stonetop-custom-move-form" autocomplete="off">
 
 	<div class="stonetop-guide-split">
@@ -24,19 +28,24 @@
 
 		<div class="stonetop-guide-main stonetop-custom-move-main">
 
-			{{!-- Banner: the active section's icon + title + count (updated in JS on tab
-			      switch, so panels never re-render and keep what's been typed). --}}
+			{{!-- Banner: the active section's icon + title + sub-line + count (updated in JS on
+			      tab switch, so panels never re-render and keep what's been typed). --}}
 			<div class="stonetop-guide-banner">
 				<i class="fas {{active.icon}} stonetop-guide-banner-icon stonetop-custom-move-banner-icon" aria-hidden="true"></i>
 				<div class="stonetop-guide-banner-info">
 					<div class="stonetop-guide-banner-title stonetop-custom-move-banner-title">{{active.title}}</div>
-					<div class="stonetop-guide-banner-sub">{{localize "stonetop.character.moves.custom.bannerSub"}}</div>
+					<div class="stonetop-guide-banner-sub stonetop-custom-move-banner-sub">{{active.sub}}</div>
 				</div>
 				<div class="stonetop-guide-count stonetop-custom-move-banner-count">{{active.count}}</div>
 			</div>
 
 			{{!-- The move: name + what it does --}}
 			<section class="stonetop-custom-move-section" data-tab="move"{{#unless (eq activeTab "move")}} hidden{{/unless}}>
+				{{!-- A new move being sent can be filled in from a kept move or one of the book's
+				      (CustomMoveDialog#_startFromExisting). --}}
+				{{#if canStartFrom}}
+				<button type="button" class="stonetop-inline-btn stonetop-custom-move-start-from"><i class="fas fa-copy" aria-hidden="true"></i> {{localize "stonetop.sentMove.startFrom.button"}}</button>
+				{{/if}}
 				<div class="stonetop-custom-move-field">
 					<label for="stonetop-custom-move-name-{{this.uid}}">{{localize "stonetop.character.moves.custom.nameLabel"}}</label>
 					<input type="text" id="stonetop-custom-move-name-{{this.uid}}" name="name" value="{{this.name}}"
@@ -47,15 +56,18 @@
 					<label for="stonetop-custom-move-desc-{{this.uid}}">{{localize "stonetop.character.moves.custom.descriptionLabel"}}</label>
 					<textarea id="stonetop-custom-move-desc-{{this.uid}}" name="description" rows="7"
 					          placeholder="{{localize 'stonetop.character.moves.custom.descriptionPlaceholder'}}">{{this.description}}</textarea>
-					<p class="stonetop-custom-move-hint">{{localize "stonetop.character.moves.custom.descriptionHint"}}</p>
+					{{> "stonetop.format-key"}}
 				</div>
 
+				{{!-- A prerequisite is checked against a sheet, and a sent move sits on none. --}}
+				{{#unless sendMode}}
 				<div class="stonetop-custom-move-field">
 					<label for="stonetop-custom-move-requires-{{this.uid}}">{{localize "stonetop.character.moves.custom.requiresLabel"}}</label>
 					<input type="text" id="stonetop-custom-move-requires-{{this.uid}}" name="requires" value="{{this.requires}}"
 					       placeholder="{{localize 'stonetop.character.moves.custom.requiresPlaceholder'}}">
 					<p class="stonetop-custom-move-hint">{{localize "stonetop.character.moves.custom.requiresHint"}}</p>
 				</div>
+				{{/unless}}
 				{{!-- A world move is copied onto a sheet when dropped there; an edit here never reaches
 				      a copy already handed out. --}}
 				{{#if worldMove}}
@@ -77,6 +89,9 @@
 
 				<div class="stonetop-custom-move-results{{#unless hasRoll}} is-hidden{{/unless}}">
 					<h4 class="stonetop-custom-move-results-title">{{localize "stonetop.character.moves.custom.resultsTitle"}}</h4>
+					{{!-- Which results the move's own text already gives, while it gives any
+					      (CustomMoveDialog#_syncStatedTiers). --}}
+					<p class="stonetop-custom-move-hint stonetop-custom-move-stated" hidden></p>
 					<div class="stonetop-custom-move-field">
 						<label for="stonetop-custom-move-success-{{this.uid}}">{{localize "stonetop.character.moves.custom.success"}}</label>
 						<textarea id="stonetop-custom-move-success-{{this.uid}}" name="success" rows="2">{{results.success}}</textarea>
@@ -89,9 +104,40 @@
 						<label for="stonetop-custom-move-failure-{{this.uid}}">{{localize "stonetop.character.moves.custom.failure"}}</label>
 						<textarea id="stonetop-custom-move-failure-{{this.uid}}" name="failure" rows="2">{{results.failure}}</textarea>
 					</div>
+					{{!-- The miss rule sits with the bonuses below; a sent move has no such panel. --}}
+					{{#if sendMode}}
+					<div class="stonetop-custom-move-field stonetop-custom-move-check">
+						<label><input type="checkbox" class="stonetop-check" name="noXpOnMiss" {{#if noXpOnMiss}}checked{{/if}}> {{localize "stonetop.character.moves.custom.noXpOnMiss"}}</label>
+					</div>
+					{{/if}}
 				</div>
 			</section>
 
+			{{#if sendMode}}
+			{{!-- Who it's for: who can make the move, and whether it is kept. "Everyone" has no name:
+			      it is never saved or sent, only the tick that shows no character is ticked
+			      (CustomMoveDialog#_syncEveryone). --}}
+			<section class="stonetop-custom-move-section" data-tab="send"{{#unless (eq activeTab "send")}} hidden{{/unless}}>
+				<div class="stonetop-custom-move-field" role="group" aria-labelledby="stonetop-sent-move-for-{{this.uid}}">
+					<label id="stonetop-sent-move-for-{{this.uid}}">{{localize "stonetop.sentMove.forLabel"}}</label>
+					<ul class="stonetop-sent-move-for-list">
+						<li class="stonetop-custom-move-check"><label><input type="checkbox" class="stonetop-check" data-sent-move-everyone checked> {{localize "stonetop.sentMove.forEveryone"}}</label></li>
+						{{#each recipients}}
+						<li class="stonetop-custom-move-check"><label><input type="checkbox" class="stonetop-check" name="{{this.field}}"> {{this.name}}</label></li>
+						{{/each}}
+					</ul>
+					{{#if recipients.length}}
+					<p class="stonetop-custom-move-hint">{{localize "stonetop.sentMove.forHint"}}</p>
+					{{/if}}
+				</div>
+				{{!-- A kept move asks whether to save its changes only once there are some
+				      (CustomMoveDialog#_syncKeepRow). --}}
+				<div class="stonetop-custom-move-field stonetop-custom-move-check stonetop-sent-move-keep"{{#if isEdit}} hidden{{/if}}>
+					<label><input type="checkbox" class="stonetop-check" name="keep" checked> {{#if isEdit}}{{localize "stonetop.sentMove.keepChanges"}}{{else}}{{localize "stonetop.sentMove.keep"}}{{/if}}</label>
+					<p class="stonetop-custom-move-hint">{{#if isEdit}}{{localize "stonetop.sentMove.keepChangesHint"}}{{else}}{{localize "stonetop.sentMove.keepHint"}}{{/if}}</p>
+				</div>
+			</section>
+			{{else}}
 			{{!-- Resource track: a row of circles the move holds/spends --}}
 			<section class="stonetop-custom-move-section" data-tab="resource"{{#unless (eq activeTab "resource")}} hidden{{/unless}}>
 				<p class="stonetop-custom-move-hint">{{localize "stonetop.character.moves.custom.resourceHint"}}</p>
@@ -133,23 +179,26 @@
 					<label><input type="checkbox" class="stonetop-check" name="noXpOnMiss" {{#if noXpOnMiss}}checked{{/if}}> {{localize "stonetop.character.moves.custom.noXpOnMiss"}}</label>
 				</div>
 			</section>
+			{{/if}}
 
 		</div>
 
 	</div>
 
 	{{!-- Pinned footer: the save/cancel pair at one end, the rail's Back/Next at the
-	      other (shared .stonetop-guide-nav row + button styling). --}}
+	      other (shared .stonetop-guide-nav row + button styling). Sending, Next is the primary
+	      until the last page, which is the one that says who the move goes to; disabled there,
+	      it drops the fill by itself and "Send to chat" takes it (CustomMoveDialog#_selectTab). --}}
 	<footer class="stonetop-guide-nav stonetop-custom-move-nav">
 		<span class="stonetop-custom-move-nav-btns">
-			<button type="button" class="stonetop-custom-move-save stonetop-guide-btn--primary">
-				<i class="fas fa-check" aria-hidden="true"></i> {{localize "stonetop.character.moves.custom.save"}}
+			<button type="button" class="stonetop-custom-move-save{{#if savePrimary}} stonetop-guide-btn--primary{{/if}}">
+				<i class="fas {{this.saveIcon}}" aria-hidden="true"></i> {{this.saveLabel}}
 			</button>
 			<button type="button" class="stonetop-custom-move-cancel">{{localize "Cancel"}}</button>
 		</span>
 		<span class="stonetop-custom-move-nav-btns">
 			<button type="button" class="stonetop-custom-move-back"{{#if atFirst}} disabled{{/if}}><span class="stonetop-nav-arrow stonetop-nav-arrow--back"></span>{{localize "stonetop.character.moves.custom.back"}}</button>
-			<button type="button" class="stonetop-custom-move-next"{{#if atLast}} disabled{{/if}}>{{localize "stonetop.character.moves.custom.next"}}<span class="stonetop-nav-arrow"></span></button>
+			<button type="button" class="stonetop-custom-move-next{{#if sendMode}} stonetop-guide-btn--primary{{/if}}"{{#if atLast}} disabled{{/if}}>{{localize "stonetop.character.moves.custom.next"}}<span class="stonetop-nav-arrow"></span></button>
 		</span>
 	</footer>
 </form>

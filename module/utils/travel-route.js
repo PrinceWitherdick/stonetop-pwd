@@ -33,6 +33,7 @@ import {
 	arrowOnly, arrowRemainder, customStops, estimateSpan, normalizeCustom, placeSpot, pricedLeg,
 	spanOfHours, spotDistance, tierPace,
 } from "./custom-route.js";
+import { chartHasLine } from "../data/chart-places.js";
 import { hasStart, normalizeStart, startKey, startName, storedStart } from "./journey-start.js";
 import { hasFillBlank, fillBlank } from "./fill-blanks.js";
 import { countOf } from "./plural.js";
@@ -789,9 +790,9 @@ export function chartBlankHint(key, route, picked = []) {
 	return chartBlankValue(key, route);
 }
 
-/** Has the trip chosen "First travel to ___"? Then its days are charted per leg. */
+/** Has the trip chosen "First travel to ___", or a place's line that says it? Then its days are charted per leg. */
 export function chartsFirstTravel(picked) {
-	return (Array.isArray(picked) ? picked : []).some(entry => entry?.key === "firstTravel");
+	return chartHasLine(picked, "firstTravel");
 }
 
 /**

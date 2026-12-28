@@ -257,6 +257,7 @@
         "hover": "On Hover Info",
         "timeline": "Timeline",
         "arcana": "Arcana",
+        "pauseScreen": "Pause Screen",
         "fights": "Fights",
         "printing": "Printing",
         "printThis": "Print This Sheet…",
@@ -327,6 +328,7 @@
         "expeditions": "Expeditions",
         "sites": "Sites",
           "letters": "Love letters",
+          "customMoves": "Moves",
         "wonder": "I Wonder..."
       },
       "prep": {
@@ -335,6 +337,7 @@
         "countExpeditions": "{count} to run",
         "countSites": "{count} written up",
           "countLetters": "{count} to send or waiting on a player",
+          "countCustomMoves": "{count} kept to send",
         "aboutView": "About this view"
       },
       "moves": {
@@ -583,6 +586,19 @@
         "add": "New letter",
         "emptyTitle": "No love letters yet",
         "empty": "Write a character a letter about what happened while the table was away, with a roll if it calls for one. Drafts you save and letters you send are listed here."
+      },
+      "customMoves": {
+        "lead": "Moves of your own, sent to chat for the players to make.",
+        "intro": "A custom move is one you wrote for a moment in play: crossing the flooded ford, waking in the barrow. Send one to chat and whoever it is for rolls it from the card as their own character, with their own modifiers and XP on a miss. Nothing is added to a sheet, and a move can be sent as often as you like. Players can't see this list. To give a character a move to keep, drag it from the Items sidebar onto their sheet.",
+        "add": "New move",
+        "emptyTitle": "No custom moves yet",
+        "empty": "Write a move for a moment in play and send it to chat. The players it is for roll it from the card, and it never has to go on a sheet. Moves you keep are listed here to send again.",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteTitle": "Delete {name}?",
+        "deleteText": "{name} will be gone from this list and from the Items sidebar. Cards already sent to chat keep their own copy and still work.",
+        "deleteYes": "Delete the move",
+        "deleteNo": "Keep it"
       },
       "threats": {
         "intro": "Ongoing problems that will trouble Stonetop if left unchecked (Book I, Threats). Written up here for your eyes only. Drag a card onto a scene to pin it to the map.",
@@ -1473,6 +1489,22 @@
         "boostedBy": " <strong>(with {moves})</strong>"
       }
     },
+    "pauseRules": {
+      "next": "Click for the next rule",
+      "cards": {
+        "rolls": {
+          "title": "Rolling for a Move",
+          "text": "<p>When a move says to <strong>roll +STAT</strong>, roll 2d6 and add that stat.</p><ul><li><strong>10+</strong> is a strong hit: the best you can hope for.</li><li><strong>7-9</strong> is a weak hit: only some of what you wanted, or all of it at a cost.</li><li><strong>6-</strong> is a miss: mark XP (unless the move says otherwise), and the GM says what happens. It will be bad.</li></ul>"
+        },
+        "debilities": {
+          "title": "Debilities"
+        },
+        "harm": {
+          "title": "Damage, Armor and HP",
+          "text": "<p>When you take damage, your armor reduces it: 3 damage against 1 armor costs you 2 HP. Gear that says \"1 armor\" or \"2 armor\" doesn't stack, so use the higher number. Gear that says \"+1 armor\" does stack.</p><p>At 0 HP you are out of the action. If what hurt you could have killed you, you are at Death's Door.</p>"
+        }
+      }
+    },
     "moments": {
       "fight": {
         "title": "A fight breaks out",
@@ -1687,6 +1719,14 @@
       "timeBannerShown": {
         "name": "Weather and Season Bar",
         "hint": "Show the weather, the season and the year at the top of the screen. This only affects your own screen."
+      },
+      "pauseRules": {
+        "name": "Rules on the Pause Screen",
+        "hint": "While the game is paused, show the basic moves and rules in the middle of the screen, one at a time. Click a rule for the next one, or rest the pointer on it to keep it up. If the GM has turned the rules off for the table, they stay off whatever this says. This only affects your own screen."
+      },
+      "pauseRulesDisabled": {
+        "name": "Disable Rules on Pause Screen",
+        "hint": "Turn this on to take the basic moves and rules off the pause screen for everyone, and show the plain Game Paused banner instead. While it is off (the default), each player chooses for themselves with Rules on the Pause Screen."
       },
       "timelineTabShown": {
         "name": "Timeline Tab on My Sheets",
@@ -2025,6 +2065,12 @@
       "noMoves": "No moves yet.",
       "moveNamePlaceholder": "Move name",
       "moveFormulaHint": "Rollable dice formula (e.g. d6, 1d8+2)",
+      "choicesHeading": "Choices to make",
+      "choicesLead": "The book leaves these to you. Set each, or leave the stat block as it is printed.",
+      "choiceRoll": "Roll {die}",
+      "choiceLeave": "Leave as printed",
+      "choiceStop": "Stop asking",
+      "choiceMax": "Up to {max}",
       "armorBoostApply": "Click to set Armor to {value}",
       "armorBoostRevert": "Click to revert Armor to normal",
       "armorBoostReverted": "reverted",
@@ -2512,6 +2558,7 @@
           "sectionRollTitle": "Dice roll",
           "sectionResourceTitle": "Resource track",
           "sectionBonusesTitle": "Bonuses & XP",
+          "sectionSendTitle": "Who it's for",
           "back": "Back",
           "next": "Next",
           "addButton": "Create a move",
@@ -2523,15 +2570,31 @@
           "worldCopiesHint": "Copies already on character sheets keep their old text. To update one, remove the old copy from that sheet, then drag this move onto it again.",
           "descriptionLabel": "What happens? (the trigger and effect)",
           "descriptionPlaceholder": "When you…",
-          "descriptionHint": "Wrap the trigger in ***three asterisks*** for the book's bold italic. **Two** make bold, *one* makes italic. A blank line starts a new paragraph.",
+          "formatKey": {
+            "label": "How to format the text",
+            "type": "Type",
+            "get": "To get",
+            "triggerTyped": "***When you…***",
+            "trigger": "The trigger, in bold italic",
+            "boldItalicTyped": "***word***",
+            "boldItalic": "Bold italic",
+            "boldTyped": "**word**",
+            "bold": "Bold",
+            "italicTyped": "*word*",
+            "italic": "Italic",
+            "listTyped": "- an option",
+            "list": "A list to pick from, one line each",
+            "bullets": "A bulleted list, one line each"
+          },
           "requiresLabel": "Requires (optional)",
           "requiresPlaceholder": "e.g. Prophet background, or Read the Land",
           "requiresHint": "The prerequisite as the book prints it. It is shown under the move and not checked.",
-          "rollLabel": "Dice roll",
+          "rollLabel": "Stat to roll",
           "rollNone": "No roll: text only",
           "rollAsk": "Ask: choose a stat each time",
           "rollHint": "Pick a stat to make this a 2d6+stat move. Leave on \"No roll\" for a pure narrative move.",
           "resultsTitle": "Roll results (optional)",
+          "statedInText": "The move's text already gives these results: {tiers}. Cards read them from the text, so change them there and leave their boxes empty.",
           "success": "On a 10+",
           "partial": "On a 7–9",
           "failure": "On a 6-",
@@ -2619,7 +2682,24 @@
           "noticeOne": "A love letter has arrived",
           "noticeMany": "{count} love letters have arrived",
           "noticeFor": "{text} for {name}",
-          "noticeOpen": "Open it"
+          "noticeOpen": "Open it",
+          "startFrom": {
+            "button": "Start from an existing letter",
+            "title": "Start from an Existing Letter",
+            "choose": "Start from this letter",
+            "groupBook": "The book's examples",
+            "groupWritten": "Letters you have written",
+            "hint": "For {name}: {how}",
+            "hintBook": "For {name}: {how} (Book I, p.{page})",
+            "shapeRead": "read aloud, no roll",
+            "shapeRoll": "rolls +{roll}",
+            "shapeProse": "rolls +{roll}, with an outcome for each result",
+            "shapeList": "rolls +{roll}, then picks from a list",
+            "replaceTitle": "Replace what you have written?",
+            "replaceText": "{name} will take the place of the title, letter, roll, results and sign-off in this window. Who the letter is for stays as it is.",
+            "replaceYes": "Replace it with {name}",
+            "replaceNo": "Keep what I wrote"
+          }
         }
       },
       "lore": {
@@ -5479,6 +5559,62 @@
       "formed": "Shield Wall: they hold formation, and can go on the offensive without losing Readiness.",
       "broken": "{name} break formation: the shield wall is gone."
     },
+    "sentMove": {
+      "unnamed": "A move",
+      "gmOnly": "Only the GM can send a move to chat.",
+      "windowTitle": "Send a Move to Chat",
+      "windowTitleKept": "Send {name} to Chat",
+      "subMove": "What the players read on the card.",
+      "subRoll": "What they roll, and what each result means.",
+      "subSend": "Made from the chat card, as their own character.",
+      "forLabel": "Who can make this move?",
+      "forEveryone": "Everyone",
+      "forHint": "Tick names to give it to them alone. The card says who it is for, and only they can make it.",
+      "goneRecipients": "No longer in the party: {names}. Untick them, then send the move.",
+      "goneRecipient": "A character no longer in this world",
+      "notPosted": "The move was not posted to chat. This window still has it: press Send to chat to try again.",
+      "keep": "Keep this move to send again",
+      "keepHint": "Kept moves wait on the GM Toolkit's Prep tab, under Moves, where players can't see them. Untick to send it this once.",
+      "keepChanges": "Save these changes to the kept move",
+      "keepChangesHint": "Untick to send it changed this once and leave the kept move as it was.",
+      "send": "Send to chat",
+      "for": "For {names}",
+      "roll": "Roll",
+      "rollAgain": "Roll again",
+      "rollStat": "Roll +{stat}",
+      "rollStatAgain": "Roll +{stat} again",
+      "make": "Make this move",
+      "makeAgain": "Make it again",
+      "rolledBy": "Rolled by {names}",
+      "madeBy": "Made by {names}",
+      "chipNoRoll": "No roll",
+      "pickTitle": "{move}: who makes this move?",
+      "pickHint": "The move is made as this character, on a card of their own.",
+      "pickButton": "Choose someone",
+      "pickButtonNamed": "Make it as {name}",
+      "notYours": "That move isn't for a character you play.",
+      "failed": "That move could not be made. See the console for details.",
+      "menuSend": "Send to Chat",
+      "startFrom": {
+        "button": "Start from an existing move",
+        "find": "Find a move by name",
+        "findNone": "No move has that in its name.",
+        "title": "Start from an Existing Move",
+        "choose": "Start from this move",
+        "rolls": "Rolls {roll}",
+        "groupKept": "Your kept moves",
+        "groupBasic": "Basic moves",
+        "groupSpecial": "Special moves",
+        "groupExpedition": "Expedition moves",
+        "groupHomefront": "Homefront moves",
+        "groupFollower": "Follower moves",
+        "none": "There are no moves to start from.",
+        "replaceTitle": "Replace what you have written?",
+        "replaceText": "{name} will take the place of the name, text, roll and results in this window.",
+        "replaceYes": "Replace it with {name}",
+        "replaceNo": "Keep what I wrote"
+      }
+    },
     "rollBoosts": {
       "button": {
         "diligence": "Diligence: +1",
@@ -5559,6 +5695,352 @@
         "chipTooltipNoPurpose": "Preparation (Bolster): {held} held. Spend 1 for +1 on a roll your efforts apply to, from its card.",
         "chipClick": "Click to change what it's for, or let it go.",
         "dropButton": "It no longer applies"
+      }
+    },
+    "tutorial": {
+      "title": "Tutorial",
+      "lessonsLabel": "Lessons",
+      "done": "done",
+      "seats": {
+        "player": "For Players",
+        "gm": "For the GM"
+      },
+      "showMe": "Show me",
+      "carryOn": "Carry on",
+      "skip": "Skip this step",
+      "restart": "Start this lesson again",
+      "finished": "Lesson finished.",
+      "next": "Next: {title}",
+      "notShown": "That isn't on screen yet. The step before it may still be to do. If the lesson can't go on, skip this step.",
+      "lacks": {
+        "ground": {
+          "gm": "This lesson is played on a practice ground: a plain map, with a practice character and a Sparring Partner for everyone at the table. Nothing in your game is rolled on, hit or changed, and one button puts it all away again.",
+          "player": "This lesson is played on a practice ground, which the GM sets out. Nothing in your game is rolled on, hit or changed there."
+        },
+        "fight": {
+          "gm": "This lesson needs a fight on the Practice Field. Start one here, or play Running a Fight and start it by hand.",
+          "player": "This lesson needs a fight on the Practice Field, and only the GM can start one."
+        }
+      },
+      "actions": {
+        "open": "Open the Tutorial",
+        "setOut": "Set Out the Practice Ground",
+        "askGround": "Ask the GM to set it out",
+        "fetchKit": "Get my practice character",
+        "startFight": "Start the Practice Fight",
+        "askFight": "Ask the GM to start it"
+      },
+      "asks": {
+        "setOut": "{name} would like to play the Tutorial, which needs the practice ground set out.",
+        "startFight": "{name} would like to play the Tutorial's fight lesson, which needs a fight on the Practice Field."
+      },
+      "ground": {
+        "name": "Tutorial Practice",
+        "field": "The Practice Field",
+        "building": "Setting out the practice ground...",
+        "setOut": "The practice ground is set out. Everyone has a practice character and a Sparring Partner on the Practice Field, and nothing done there touches your game.",
+        "failed": "The practice ground couldn't be changed. The console (F12) says why.",
+        "kitFailed": "No practice character could be made for: {names}. The console (F12) says why. They get one when they next connect, or when they ask for one in the Tutorial.",
+        "needsGm": "A GM has to be connected for that.",
+        "needsFightTab": "The fight lessons are played on the Fight tab, which is switched off in this world's settings.",
+        "noRequisition": "A practice character can't Requisition: the assets belong to your real steading.",
+        "putAway": "The practice ground is put away.",
+        "putAwayButton": "Put Away the Practice Ground",
+        "putAwayHint": "Deletes the Practice Field, every practice character and Sparring Partner, and the chat cards played there. Everyone keeps their place in the lessons.",
+        "putAwayTitle": "Put the practice ground away?",
+        "putAwayConfirm": "The Practice Field, every practice character and Sparring Partner, and the chat cards played there are deleted. Everyone keeps their place in the lessons, and nothing in your game changes.",
+        "putAwayYes": "Put it away",
+        "putAwayNo": "Keep it out"
+      },
+      "hero": {
+        "name": "{name}'s Practice Heavy"
+      },
+      "foe": {
+        "name": "{name}'s Sparring Partner",
+        "instinct": "To give you something to hit",
+        "concept": "A villager with a padded stave and a great deal of patience.",
+        "move": "Rap them with the stave",
+        "moveText": "Deal your damage to whoever left themselves open."
+      },
+      "lessons": {
+        "sheet": {
+          "title": "Your Character Sheet",
+          "aim": "Open a sheet, roll on it, and read what comes back.",
+          "steps": {
+            "open": {
+              "title": "Open your practice character",
+              "text": "A ready-made Heavy, yours alone to practise on. Show me opens the sheet. Your own character opens the same way, from the Actors sidebar."
+            },
+            "stat": {
+              "title": "Roll a stat",
+              "text": "Your six stats are on the Moves page. Click one to roll 2d6 plus that stat."
+            },
+            "move": {
+              "title": "Roll a basic move",
+              "text": "The Basic Moves are listed beside your own moves. Click a move's name to roll it: Defy Danger, say. If it asks which stat, pick the one that fits what you are doing."
+            },
+            "card": {
+              "title": "Read the card",
+              "text": "Every roll lands in chat. 10 or more is a full success. 7 to 9 is a success with a cost or a complication. 6 or less is a miss: the GM makes a move, and you mark XP. The card says which it was and marks the XP for you."
+            },
+            "debility": {
+              "title": "Mark a debility",
+              "text": "Weakened, dazed and miserable are ticked beside your stats. Hover each to read what it does. Tick one, then untick it."
+            },
+            "vitals": {
+              "title": "Your vitals",
+              "text": "Damage, HP, Armor, XP and Level sit with your stats. Hover a label to read what it means. Click your damage die to roll it. When your XP reaches the cost of a level, a level-up icon appears beside Level."
+            },
+            "details": {
+              "title": "Turn to Details",
+              "text": "Your background, instinct, appearance, origin, lore and relationships."
+            },
+            "notes": {
+              "title": "Turn to Notes",
+              "text": "Your plans and your own notes, kept with the character."
+            },
+            "preferences": {
+              "title": "Turn to Preferences",
+              "text": "This page is yours, not the character's: text size, font, page colour and high contrast, and how you like to roll. Change any of it at any time. A GM's own Preferences are on the GM Toolkit instead, so a GM skips this step."
+            }
+          }
+        },
+        "fight": {
+          "title": "A Fight",
+          "aim": "Step up to a foe, Clash, deal damage, then shoot from range with a target.",
+          "steps": {
+            "field": {
+              "title": "Go to the Practice Field",
+              "text": "The Practice Field is in the bar of maps at the top of the screen. Your practice character stands on the left of your lane, and your Sparring Partner on the right."
+            },
+            "tab": {
+              "title": "Find the Fight tab",
+              "text": "Stonetop has no turns and no initiative. The Fight tab, where Foundry's Combat tab used to be, shows who is fighting whom. It also opens in a window of its own, titled Combat, while a fight is on."
+            },
+            "engage": {
+              "title": "Step up to your Sparring Partner",
+              "text": "Drag your token until it stands next to your Sparring Partner. A line joins the two of you: you are fighting. You can also drag your row onto theirs on the Fight tab."
+            },
+            "ring": {
+              "title": "Click your token",
+              "text": "Left-click your own token, with no keys held. Buttons appear round it: your moves on one side and your damage die on the other. Each does what the same click on your sheet does."
+            },
+            "clash": {
+              "title": "Clash",
+              "text": "Press Clash. Nobody is targeted, so it is aimed at whoever you are fighting. It is dealt with the sword you carry."
+            },
+            "damage": {
+              "title": "Roll your damage",
+              "text": "On a 7 or more, the card has a Roll your damage button: press it, and Roll damage again in the window that opens. On a miss there is no damage to roll, and your Sparring Partner strikes back instead: that card's Apply damage is yours to press. Clash again until you land one."
+            },
+            "apply": {
+              "title": "The GM applies it",
+              "text": "Damage to a foe is the GM's to apply: in play, your GM presses Apply damage on the card. On the Practice Field it is applied for you. The card that follows says what the foe took: your damage, less its Armor. A blow that lands on you is yours to apply, with the same button."
+            },
+            "target": {
+              "title": "Step back and target with T",
+              "text": "Drag your token a few squares away. Now hover the pointer over your Sparring Partner and press T. Markers appear on its corners: it is your target, and a dashed arrow shows you are shooting at it. T on it again lets it go. (A GM's own targets aim the GM's rolls but draw no arrow.)"
+            },
+            "letFly": {
+              "title": "Let Fly",
+              "text": "Click your token again and press Let Fly. It asks whether the shot is easy or tricky: an easy one just deals your damage, a tricky one is rolled. Your target is who it hits."
+            },
+            "defend": {
+              "title": "Defend",
+              "text": "Press Defend. On a hit you hold Readiness, shown over your token, to spend while you stand your ground: to take a blow for somebody, or to strike back."
+            },
+            "door": {
+              "title": "When it goes badly",
+              "text": "At 0 HP a character is at Death's Door, and a window opens for their player to make that roll. Start this lesson again at any time to put you and your Sparring Partner back on your feet."
+            }
+          }
+        },
+        "gear": {
+          "title": "Gear, Camp and Recovery",
+          "aim": "Find what you carry, pick it up and put it down, and make camp.",
+          "steps": {
+            "inventory": {
+              "title": "Turn to Inventory",
+              "text": "Everything your character owns and carries is on this page."
+            },
+            "carry": {
+              "title": "Pick something up",
+              "text": "Tick the rope. You set out with a few undefined ◆, so the sheet asks whether you had it all along, which spends one of them: that is Have What You Need. Your sword and crossbow are ticked already, further down: a weapon you own but do not carry is not in your hand when you Clash or Let Fly."
+            },
+            "load": {
+              "title": "Read your load",
+              "text": "Your load is counted for you as you tick. A heavier load costs you in a fight and on the road, and some moves need a light one."
+            },
+            "add": {
+              "title": "Add an item",
+              "text": "Press the add button to look through the gear lists, or to write in something of your own. You can also drag an item onto the sheet from the Items sidebar."
+            },
+            "camp": {
+              "title": "Make Camp",
+              "text": "Make Camp is among the Expedition Moves, beside your own moves. Press it to open a camp: who eats, who keeps watch, and who rests. A practice camp is yours alone."
+            },
+            "recover": {
+              "title": "Recover",
+              "text": "Recover, Convalesce and Level Up are on the Special Moves page, each with a button. A move that is not open to you right now says why."
+            }
+          }
+        },
+        "runFight": {
+          "title": "Running a Fight",
+          "aim": "Start a fight, set a foe on a hero, deal its damage, and end it.",
+          "steps": {
+            "field": {
+              "title": "Go to the Practice Field",
+              "text": "Everyone's practice character and Sparring Partner stand there, a lane each."
+            },
+            "start": {
+              "title": "Start a fight",
+              "text": "On the Fight tab, press Start a fight. The window lists who is on the map, heroes and foes. Tick who is in it and press the button at the bottom, which counts both sides. If a fight is already on here, end it first."
+            },
+            "lineUp": {
+              "title": "Line everyone up",
+              "text": "Line everyone up puts whoever is not yet fighting anybody into two lines, heroes on the left and foes on the right."
+            },
+            "send": {
+              "title": "Send a foe at a hero",
+              "text": "Drag a foe's row onto a hero's row on the Fight tab, and its token steps up next to them on the map. A line joins the two."
+            },
+            "foeRing": {
+              "title": "Click the foe's token",
+              "text": "Left-click your own Sparring Partner's token. A monster's buttons are the attacks its stat block rolls, aimed at whoever it is fighting."
+            },
+            "foeDamage": {
+              "title": "Deal its damage",
+              "text": "Press its damage button. You do not roll to hit for a monster: it deals damage when a player's roll, or the fiction, says it does."
+            },
+            "apply": {
+              "title": "Apply it to the hero",
+              "text": "Apply damage on the card takes the hero's Armor off and their HP down. Beside it, Ignores armor is yours to tick when the fiction says armor cannot stop the blow."
+            },
+            "menu": {
+              "title": "Right-click a row",
+              "text": "A row's right-click menu moves a fighter to the other side, marks them out of the fight, merges or splits a group, and opens their sheet."
+            },
+            "end": {
+              "title": "End the fight",
+              "text": "End the fight takes everyone out of it. Tokens stay where they are."
+            }
+          }
+        },
+        "toolkit": {
+          "title": "The GM Toolkit",
+          "aim": "Turn through the GM's own sheet, a page at a time.",
+          "steps": {
+            "open": {
+              "title": "Open the GM Toolkit",
+              "text": "The Toolkit is the GM's character, so it is in the Actors sidebar and nobody else can see it. Its pages are the icons down the edge of the window; hover one for its name."
+            },
+            "homefront": {
+              "title": "Homefront",
+              "text": "The GM playbook's Homefront page, for when the party is home: what folk are doing this season, questions to ask, aftermath and downtime. Nothing here rolls or is stored."
+            },
+            "moves": {
+              "title": "GM Moves",
+              "text": "Your move lists: GM Moves, Exploration and Homefront. The line under a move's name opens what the book says about it."
+            },
+            "post": {
+              "title": "Post a move",
+              "text": "Click a move's name to post it to chat, whispered to the GMs. Its card has a Share with Players button. The die beside a heading draws one move from that list at random."
+            },
+            "threats": {
+              "title": "Threats and Dangers",
+              "text": "Your threats on their trackers, your hazards, and the book's guidance on writing both. Drag a card onto a map to pin it there."
+            },
+            "prep": {
+              "title": "Prep",
+              "text": "Everything you prepare ahead of the night: encounters, expeditions, sites, love letters and moves of your own."
+            },
+            "prepViews": {
+              "title": "The switcher",
+              "text": "The switcher across the top of Prep picks which of the five you are looking at, each with a count of what is waiting. Every view starts with its own New button."
+            },
+            "wonder": {
+              "title": "I Wonder...",
+              "text": "Your list of open questions, and what the players said they wish for."
+            },
+            "loop": {
+              "title": "Core Loop",
+              "text": "The GM playbook's two flowcharts, with your agenda and principles."
+            },
+            "preferences": {
+              "title": "Preferences",
+              "text": "Your own text size and other settings, and the switches that show or hide parts of the system for the whole table."
+            }
+          }
+        },
+        "steading": {
+          "title": "The Steading and the Seasons",
+          "aim": "Find your way round the village's own sheet and the bar that keeps its time.",
+          "steps": {
+            "real": {
+              "title": "This one is real",
+              "text": "There is no practice steading: this lesson opens your own. It only turns pages, and nothing changes unless you change it yourself."
+            },
+            "open": {
+              "title": "Open the steading",
+              "text": "The steading is an actor like any other, and every player owns it. The button with its name, in the header of this sheet and of the GM Toolkit, opens it too."
+            },
+            "overview": {
+              "title": "Overview",
+              "text": "The village at a glance: its size, Fortunes, Surplus, Population, Prosperity and Defenses, across the top, with its assets and places of interest."
+            },
+            "moves": {
+              "title": "Homefront Moves",
+              "text": "The steading's own moves, rolled from here with its own stats. Seasons Change is the one that turns the year."
+            },
+            "people": {
+              "title": "Residents",
+              "text": "Who lives here, and the neighbors beyond. Each person is an actor of their own: click a name to open their sheet, or drag a person in from the Actors sidebar."
+            },
+            "improvements": {
+              "title": "Improvements",
+              "text": "What the village could build, and what it has. Ticking one records it and applies what it gives."
+            },
+            "notes": {
+              "title": "Notes",
+              "text": "Notes the whole table can read and add to."
+            },
+            "banner": {
+              "title": "The time bar",
+              "text": "The bar across the top of the screen shows the weather, the season and the year, for everyone."
+            },
+            "season": {
+              "title": "Seasons Change",
+              "text": "Click the season on the bar for its menu. Next Season makes the Seasons Change move for the table. Leave it be until the season really turns: it is your campaign's own clock."
+            }
+          }
+        },
+        "expedition": {
+          "title": "Expeditions",
+          "aim": "Open the planner and walk its steps, from the idea to the review.",
+          "steps": {
+            "open": {
+              "title": "Open the planner",
+              "text": "Plan an Expedition is prep, for before the session. Opening it writes nothing: a plan is kept only once you name it or fill something in, and then it is listed in the GM Toolkit, under Prep, in Expeditions."
+            },
+            "rail": {
+              "title": "The steps",
+              "text": "The steps run down the left: the expedition, Chart a Course, the route, points of interest and legs, encounters, Die of Fate tables, who they will meet, and the review. Click any of them to go straight there."
+            },
+            "chart": {
+              "title": "Chart a Course",
+              "text": "Click Chart a Course on the rail. This is where the destination is chosen and the requirements the players must meet are set."
+            },
+            "review": {
+              "title": "Review",
+              "text": "Click Review, the last step. It shows the plan as it stands; anything left blank is simply not there. From here a plan is run at the table."
+            },
+            "run": {
+              "title": "Run it",
+              "text": "At the table, the Run an Expedition macro on your hotbar walks the same trip: charting the course, the journey leg by leg, making camp, and coming home."
+            }
+          }
+        }
       }
     }
   }

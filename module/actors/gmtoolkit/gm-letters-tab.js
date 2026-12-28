@@ -5,7 +5,7 @@
 // THE ONE LIST OF LETTERS (templates/dialogs/partials/love-letter-lists.hbs, built by
 // loveLetterLists): the writing window is the letter alone, and this is where what was written is
 // found again. A draft opens in the writing window, and a sent letter unfolds in place to be read, with its sign-off, its outcome, and a button onto the character's sheet at
-// the letter. Which letters are unfolded is the sheet's to remember (wireLetterFolds), because it
+// the letter. Which letters are unfolded is the sheet's to remember (wireOpenFolds), because it
 // repaints for every letter written anywhere. The letters themselves stay where they are kept, as
 // move items on the recipients' sheets; this view writes nothing.
 //
@@ -13,8 +13,9 @@
 // a sheet is only re-rendered for writes to its own document. `watchLoveLetters` is that missing
 // signal, hooked while the sheet is open, the shape the prep-page sync and the season sync take.
 import { isLoveLetter, openLoveLetterOnSheet } from "../character/love-letters.js";
-import { loveLetterLists, wireLetterFolds } from "../character/love-letter-lists.js";
+import { loveLetterLists } from "../character/love-letter-lists.js";
 import { LoveLetterDialog } from "../../dialogs/LoveLetterDialog.js";
+import { watchHooks } from "../../utils/watch-hooks.js";
 
 /** The view's pane, which every listener here is scoped to. */
 export const LETTERS_PANE_SELECTOR = ".tab.letters";
@@ -26,9 +27,6 @@ export const LETTERS_ADD_SELECTOR = ".stonetop-gm-letter-add-btn";
 export function gmLoveLettersContext(actors, { open = null } = {}) {
 	return loveLetterLists(actors, { open });
 }
-
-/** Remember which letters the GM unfolds to read, across the sheet's repaints. */
-export { wireLetterFolds };
 
 /**
  * The view's buttons, delegated on the sheet's root and re-bound with it every render. Each is
@@ -75,10 +73,9 @@ export function watchLoveLetters(onChange) {
 	const onActorUpdate = (actor, changed) => {
 		if ((changed?.items !== undefined || changed?.name !== undefined) && holdsLetters(actor)) onChange();
 	};
-	const hooks = [
-		...["createItem", "updateItem", "deleteItem"].map(event => [event, Hooks.on(event, onItem)]),
-		...["createActor", "deleteActor"].map(event => [event, Hooks.on(event, onActor)]),
-		["updateActor", Hooks.on("updateActor", onActorUpdate)],
-	];
-	return () => { for (const [event, id] of hooks) Hooks.off(event, id); };
+	return watchHooks([
+		...["createItem", "updateItem", "deleteItem"].map(event => [event, onItem]),
+		...["createActor", "deleteActor"].map(event => [event, onActor]),
+		["updateActor", onActorUpdate],
+	]);
 }

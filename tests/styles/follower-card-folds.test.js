@@ -37,6 +37,7 @@ import { readCss, readRepo, declarations, ownRule, stripComments } from "../fake
 const CSS = readCss();
 const TPL = readRepo("templates/actor/partials/tab-followers.hbs");
 const SHEET = readRepo("module/actors/character/StonetopCharacterSheet.js");
+const FOLDS = stripComments(readRepo("module/utils/open-folds.js"));
 
 const BAND = ".stonetop-follower-card:not(.is-editing) .stonetop-follower-vitals";
 
@@ -303,10 +304,9 @@ describe("every fold on the card opens from the same edge", () => {
 describe("each fold opens on its own", () => {
 	it("never shuts a card's other folds when one opens (the user's call: no accordion)", () => {
 		const code = stripComments(SHEET);
-		expect(code).toMatch(/this\._wireDetailsFolds\(html, "\.stonetop-crew-collapsible"/);
-		const handler = code.slice(code.indexOf("_wireDetailsFolds(html, selector"));
-		const body = handler.slice(0, handler.indexOf("persist?.()"));
-		expect(body).not.toMatch(/\.open = false/);
+		expect(code).toMatch(/wireOpenFolds\(html\[0\], this\._openCrewSections \?\?= new Set\(\), \{\s*selector: "\.stonetop-crew-collapsible"/);
+		expect(FOLDS).toContain("persist?.()");
+		expect(FOLDS).not.toMatch(/\.open = false/);
 		expect(code).not.toMatch(/pinFold/);
 	});
 });
@@ -332,12 +332,10 @@ describe("editing overrides the folds without overwriting them", () => {
 		expect(SHEET).toMatch(/card\.detailsForced\s*=\s*editing && !this\._openCrewSections\.has\(`details:\$\{cardId\}`\)/);
 		const fold = TPL.match(/<details class="[^"]*stonetop-follower-details-fold[^"]*"[^>]*>/)?.[0];
 		expect(fold).toContain("{{#if detailsForced}} data-forced-open{{/if}}");
-		const code = stripComments(SHEET);
-		const handler = code.slice(code.indexOf("_wireDetailsFolds(html, selector"));
-		const guard = handler.indexOf('if (fold.open && "forcedOpen" in fold.dataset) return;');
+		const guard = FOLDS.indexOf('(fold.open && "forcedOpen" in fold.dataset)');
 		expect(guard).toBeGreaterThan(-1);
 		// Before anything is recorded or shut.
-		expect(guard).toBeLessThan(handler.indexOf("open.add(id)"));
+		expect(guard).toBeLessThan(FOLDS.indexOf("open.add(id)"));
 	});
 
 	it("marks the card so the band can fall back to a column", () => {

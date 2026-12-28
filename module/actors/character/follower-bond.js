@@ -26,6 +26,7 @@ import { inSpenderTurn } from "../../utils/spender-queue.js";
 import { moveChatCard } from "../../utils/chat.js";
 import { escHtml } from "../../utils/strings.js";
 import { format } from "../../utils/i18n.js";
+import { campaignActors } from "../../tutorial/practice.js";
 
 /** How long the GM's client checks back that a Loyalty ask is still waited on (ms), well inside the asker's 10s. */
 const LOYALTY_VERIFY_MS = 3000;
@@ -99,7 +100,7 @@ export function loyaltyMover(character, user, actors = globalThis.game?.actors) 
 	let hasCharacter = null;
 	return (ftype, slug) => {
 		if (!followsPartyAsWhole(readableFlags(character), ftype, slug)) return false;
-		hasCharacter ??= [...(actors ?? [])].some(a => a?.type === "character" && a.testUserPermission?.(user, "OWNER"));
+		hasCharacter ??= campaignActors("character", actors).some(a => a.testUserPermission?.(user, "OWNER"));
 		return hasCharacter;
 	};
 }

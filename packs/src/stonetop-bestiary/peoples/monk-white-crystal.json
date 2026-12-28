@@ -1,0 +1,83 @@
+{
+  "name": "Monk (White Crystal)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 10,
+        "max": 10
+      },
+      "armor": {
+        "value": 0
+      },
+      "damage": {
+        "value": "staff d8 w/disadvantage (close)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to impose order"
+      }
+    },
+    "concept": "A monk of Barrier Pass's White Crystal sect, which is devoted to order.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, cautious, disciplined, hardy",
+    "qualities": "<p>Spirit sight; inured to hunger, cold, and deprivation.</p>",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.iXAH0ry7QKDChAqE",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Monk (White Crystal)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "RHkVo3lQYbxmawbm",
+      "name": "Take charge",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!r6d2vn7HBi9gZIsF.RHkVo3lQYbxmawbm"
+    },
+    {
+      "_id": "reLjrhQi1SE0Yk4w",
+      "name": "Do their duty",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!r6d2vn7HBi9gZIsF.reLjrhQi1SE0Yk4w"
+    },
+    {
+      "_id": "hNQPjh4sSXDt8Urd",
+      "name": "Suppress the emotions of others",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!r6d2vn7HBi9gZIsF.hNQPjh4sSXDt8Urd"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "r6d2vn7HBi9gZIsF",
+  "_key": "!actors!r6d2vn7HBi9gZIsF"
+}

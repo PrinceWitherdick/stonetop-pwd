@@ -72,7 +72,7 @@ export const PREFERENCE_GROUPS = [
 	{
 		id: "appearance",
 		titleKey: "stonetop.sheet.preferences.appearance",
-		keys: ["sheetFont", "sheetLayout", "editPencilRevealDelay", "timeBannerShown", "loveLetterJingle"],
+		keys: ["sheetFont", "sheetLayout", "editPencilRevealDelay", "timeBannerShown", "pauseRules", "loveLetterJingle"],
 	},
 	{
 		id: "rolling",
@@ -124,6 +124,14 @@ export const PREFERENCE_GROUPS = [
 		// whether a Seeker may start with any major, and the homebrew row it governs straight under it
 		// (drawn plain, as every row is: its hint says it only matters while the first is on).
 		keys: ["arcanaSeekerDrawsHomebrew", "seekerAnyMajorArcanum", "seekerAnyMajorHomebrew"],
+	},
+	{
+		id: "pauseScreen",
+		titleKey: "stonetop.sheet.preferences.pauseScreen",
+		// A GM-only, world-scoped row: the rule cards on the pause screen taken off every screen at
+		// once. The reader's own switch for them (`pauseRules`) stays up in Look and Feel, where a
+		// player looks; this one sits down here with the other table switches.
+		keys: ["pauseRulesDisabled"],
 	},
 	{
 		id: "fights",
@@ -179,7 +187,7 @@ export const PREFERENCE_KEYS = new Set(PREFERENCE_GROUPS.flatMap(group => group.
  * refusing the key would leave the setting one hand-edited attribute from being written anyway.
  */
 // `printMonsterArt`: monsters are the GM's to print; a player who may see one prints it without.
-export const GM_ONLY_KEYS = new Set(["openSheetsInEditMode", "fightTab", "showTimeline", "arcanaSeekerDrawsHomebrew", "seekerAnyMajorArcanum", "seekerAnyMajorHomebrew", "printMonsterArt"]);
+export const GM_ONLY_KEYS = new Set(["openSheetsInEditMode", "fightTab", "showTimeline", "pauseRulesDisabled", "arcanaSeekerDrawsHomebrew", "seekerAnyMajorArcanum", "seekerAnyMajorHomebrew", "printMonsterArt"]);
 
 /**
  * Keys the tab offers to a player and not to a GM: the other way round from GM_ONLY_KEYS.

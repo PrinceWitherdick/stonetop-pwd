@@ -1,9 +1,8 @@
 import { StonetopDialog } from "../utils/stonetop-dialog.js";
 import { openOrFocus } from "../utils/open-or-focus.js";
 import { isDefaultImg } from "../utils/strings.js";
-import { partyCharacters } from "../utils/playbook-actors.js";
+import { partyInPlay } from "../utils/characters-in-play.js";
 import { personOptionLabel } from "../utils/people-groups.js";
-import { isOutOfPlay } from "../actors/character/deaths-door-actor.js";
 import { ownsLearnedMoveNamed } from "../actors/character/owns-move.js";
 import { STRUGGLE_MOVES } from "./struggle-rules.js";
 import { followerKey, newSetupDraft, setupHelpers, setupRows, setupView } from "./struggle-setup.js";
@@ -71,11 +70,6 @@ async function rosterEntry(actor) {
 		overloaded,
 		followers: followers.map(f => ({ ...f, fkey: followerKey(actor.id, f.ftype, f.slug) })),
 	};
-}
-
-/** The characters a GM can call on: the party, less whoever has left play (deaths-door-actor.js#isOutOfPlay). */
-function callable() {
-	return partyCharacters().filter(a => !isOutOfPlay(a));
 }
 
 /**
@@ -220,7 +214,7 @@ export class StruggleSetupDialog extends StonetopDialog {
 	}
 
 	async getData() {
-		if (!this._roster) this._roster = await Promise.all(callable().map(rosterEntry));
+		if (!this._roster) this._roster = await Promise.all(partyInPlay().map(rosterEntry));
 		if (!this._draft) {
 			this._draft = newSetupDraft(this._roster, {
 				danger: this._ask?.danger ?? "",

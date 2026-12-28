@@ -9,7 +9,8 @@
         "max": 6
       },
       "armor": {
-        "value": 1
+        "value": 0,
+        "source": "human hide (0 or 1)"
       },
       "damage": {
         "value": "obsidian-tipped bone spear d8 (close, thrown, crude), femur d8 (close, crude), hair-rope net (thrown, crude, grabby), bite d6 (hand)",

@@ -56,7 +56,7 @@ export function ledgerRowsHtml(items, canDelete = () => true) {
 		// them back off the row instead of re-deriving them from the rendered text — and so the
 		// noun it matches on is character-for-character the one the dropdown offers.
 		return `${header}<li class="stonetop-ledger-entry" data-id="${escHtml(entry.id)}" data-order="${index}" data-noun="${escHtml(ledgerSubject(entry))}" data-category="${escHtml(categoryForEntry(entry))}" data-date-key="${escHtml(date.key)}" data-date-label="${escHtml(date.label)}">
-			<input type="checkbox" class="stonetop-ledger-row-check" aria-label="${escHtml(boxName)}"${locked ? ` disabled data-tooltip="${LOCKED}"` : ""}>
+			<input type="checkbox" class="stonetop-check stonetop-ledger-row-check" aria-label="${escHtml(boxName)}"${locked ? ` disabled data-tooltip="${LOCKED}"` : ""}>
 			<div class="stonetop-ledger-entry-content">
 				<div class="stonetop-ledger-entry-main">${escHtml(entry.action)}${entry.move ? ` <span class="stonetop-ledger-entry-move">via ${escHtml(entry.move)}</span>` : ""}</div>
 				<div class="stonetop-ledger-entry-user">Changed by ${escHtml(entry.userName)}</div>

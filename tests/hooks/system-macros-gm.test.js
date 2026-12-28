@@ -37,7 +37,7 @@ afterEach(() => {
 	global.CONST = priorConst;
 });
 
-function world(macros) {
+function world(macros, settings = {}) {
 	const list = Object.assign([...macros], { get: id => list.find(m => m.id === id) });
 	const user = {
 		hotbar: {},
@@ -48,10 +48,10 @@ function world(macros) {
 	let n = 0;
 	global.Macro = {
 		create: vi.fn(async data => { const doc = macroDoc(`new${++n}`, data); list.push(doc); return doc; }),
-		deleteDocuments: vi.fn(async () => {}),
+		deleteDocuments: vi.fn(async ids => { for (const id of ids) list.splice(list.findIndex(m => m.id === id), 1); }),
 	};
 	// Past every re-snap, and no compendium or script file to seed the two directory macros from.
-	const stored = { systemHotbarLayoutVersion: 999 };
+	const stored = { systemHotbarLayoutVersion: 999, ...settings };
 	global.game = {
 		...priorGame, macros: list, user, folders: [], packs: { get: () => undefined },
 		settings: { get: (scope, key) => (scope === SYSTEM_ID ? stored[key] : undefined), set: async () => {} },
@@ -132,8 +132,7 @@ describe("_ensureSystemMacros", () => {
 		expect(Object.values(global.game.user.hotbar)).toHaveLength(names.filter(n => n !== "Print Sheets").length);
 	});
 
-	// A new world's GM bar: 1-6 filled with no gap, 7-9 empty, End of Session on the 0 key. Write a
-	// Love Letter is not among them: its door is the GM Toolkit's Prep tab now (New letter).
+	// A new world's GM bar: 1-6 filled with no gap, 7-9 empty, End of Session on the 0 key. Write a Love Letter is not among them: its door is the GM Toolkit's Prep tab now (New letter).
 	it("fills a new world's bar 1-6 with no Write a Love Letter, and End of Session on 0", async () => {
 		world([]);
 		await _ensureSystemMacros();
@@ -144,6 +143,21 @@ describe("_ensureSystemMacros", () => {
 			undefined, undefined, undefined, "End of Session",
 		]);
 		expect(macros.map(m => m.name)).not.toContain("Write a Love Letter");
+	});
+
+	// Where the Tutorial is switched on (tests/tutorial/tutorial-flag.test.js has it off) it is everybody's, and never moves what a GM has on the bar: with its own slot taken
+	// it goes in the first free one.
+	it("opens the Tutorial macro to everyone, and puts it in the first free slot when 7 is taken", async () => {
+		const own = macroDoc("mine", { name: "My macro", command: "1", img: "" });
+		world([own], { tutorialEnabled: true });
+		global.game.user.hotbar[7] = "mine";
+		await _ensureSystemMacros();
+		const { macros, user } = global.game;
+		const tutorial = macros.find(m => m.name === "Tutorial");
+		expect(tutorial.command).toBe("game.stonetop?.openTutorial?.()");
+		expect(tutorial.ownership?.default).toBe(CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER);
+		expect(user.hotbar[7]).toBe("mine");
+		expect(user.hotbar[8]).toBe(tutorial.id);
 	});
 
 	// A legacy macro is kept up where a world already has one, and left where its GM put it.

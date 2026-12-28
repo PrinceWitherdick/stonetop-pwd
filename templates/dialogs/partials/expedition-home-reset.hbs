@@ -13,7 +13,7 @@
     {{#each this.homeReset.rows}}
     <li class="stonetop-exp-asset stonetop-exp-home-reset-row{{#if this.follower}} is-follower{{/if}}{{#unless this.canReset}} is-clean{{/unless}}">
       <label class="stonetop-exp-home-reset-label">
-        <input type="checkbox" class="stonetop-exp-home-reset-check" data-actor="{{this.actorId}}" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-name="{{this.label}}" {{#if this.canReset}}checked{{else}}disabled{{/if}}>
+        <input type="checkbox" class="stonetop-check stonetop-exp-home-reset-check" data-actor="{{this.actorId}}" data-ftype="{{this.ftype}}" data-slug="{{this.slug}}" data-name="{{this.label}}" {{#if this.canReset}}checked{{else}}disabled{{/if}}>
         <span class="stonetop-exp-home-reset-name">{{this.name}}</span>
         {{#if this.sub}}<span class="stonetop-exp-home-reset-sub">{{this.sub}}</span>{{/if}}
         {{#unless this.canReset}}<span class="stonetop-exp-home-reset-sub">{{localize "stonetop.expedition.homeReset.clean"}}</span>{{/unless}}
@@ -27,7 +27,7 @@
           rules (Torment's Blessing, the Unliving, the dying), so this opens each PC's own Convalesce window
           rather than writing HP here. Unticked: a few days' rest is the table's to say. --}}
     <label class="stonetop-exp-home-reset-convalesce">
-      <input type="checkbox" class="stonetop-exp-home-reset-convalesce-check">
+      <input type="checkbox" class="stonetop-check stonetop-exp-home-reset-convalesce-check">
       <span>{{localize "stonetop.expedition.homeReset.convalesce"}}</span>
     </label>
     <button type="button" class="stonetop-exp-home-reset-btn"><i class="fas fa-eraser" aria-hidden="true"></i> {{localize "stonetop.expedition.homeReset.button"}}</button>

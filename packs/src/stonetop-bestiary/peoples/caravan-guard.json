@@ -1,5 +1,5 @@
 {
-  "name": "Caravan Guard",
+  "name": "Caravan Guard (Professional)",
   "type": "monster",
   "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
   "system": {
@@ -17,14 +17,14 @@
         "rollFormula": "d6"
       },
       "instinct": {
-        "value": "(professional) to keep their ward(s) safe"
+        "value": "to keep their ward(s) safe"
       }
     },
     "concept": "Hired muscle protecting a merchant caravan on the long road north.",
     "organization": "horde",
     "size": "",
     "tags": "horde, organized, cautious, alert",
-    "qualities": "<p>Craven guards instead instinct to avoid real danger: suggest a safer course, make a show of force, or flee, surrender, or betray their client.</p>",
+    "qualities": "",
     "count": 6,
     "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.eLDyz1PDrdPnbnG9",
     "notes": "",
@@ -34,7 +34,7 @@
     "width": 1,
     "height": 1,
     "depth": 1,
-    "name": "Caravan Guard",
+    "name": "Caravan Guard (Professional)",
     "actorLink": false,
     "disposition": -1,
     "texture": {

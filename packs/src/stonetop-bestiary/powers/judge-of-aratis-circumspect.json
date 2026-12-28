@@ -1,0 +1,84 @@
+{
+  "name": "Judge of Aratis (Circumspect)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 8,
+        "max": 8
+      },
+      "armor": {
+        "value": 2,
+        "source": "shield, leather cuirass"
+      },
+      "damage": {
+        "value": "mallet d8 w/disadvantage (hand) or maul d8+2 w/disadvantage (close, forceful, awkward)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to try to make everyone happy"
+      }
+    },
+    "concept": "A Judge of Aratis who tries to keep everyone happy.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, leader, organized, friendly, cautious",
+    "qualities": "<p>Bound by the requirements of a true disciple, at least publicly.</p>",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.uOeCgccQc6YApFdV",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Judge of Aratis (Circumspect)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "11O9jJIZHuVVAGRl",
+      "name": "Stall, delay, make excuses",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!xsS3z9rNQiGTnX2K.11O9jJIZHuVVAGRl"
+    },
+    {
+      "_id": "XWZT8jEv5xEy3YZh",
+      "name": "See both sides of an issue",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!xsS3z9rNQiGTnX2K.XWZT8jEv5xEy3YZh"
+    },
+    {
+      "_id": "TPYsydJyTva1jt75",
+      "name": "Find a different way",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!xsS3z9rNQiGTnX2K.TPYsydJyTva1jt75"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "Ewhy71l313P5C1Jd",
+  "_id": "xsS3z9rNQiGTnX2K",
+  "_key": "!actors!xsS3z9rNQiGTnX2K"
+}

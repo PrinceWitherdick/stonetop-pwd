@@ -1,5 +1,5 @@
 import { CUSTOM_MOVE_ROLL_TYPES } from "./roll-types.js";
-import { formatCustomMoveDescription } from "./custom-move-text.js";
+import { savedCustomMoveDescription } from "./custom-move-text.js";
 import { buildMoveTierResults, parseTierInput } from "./move-results.js";
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { clampInt } from "./clamp-int.js";
@@ -17,12 +17,12 @@ import { clampInt } from "./clamp-int.js";
  *
  * @param {object} input
  * @param {object} [opts]
- * @param {object|null} [opts.requirement] the move's stored requirement, when this is an EDIT:
- *        the dialog only shows its `note`, so the rest (the moves, stats or marks a move
- *        duplicated from a book one carries) is kept rather than wiped by a save that never
- *        showed it.
+ * @param {object|null} [opts.stored] the move's stored `system`, when this is an EDIT, for the two
+ *        fields the dialog shows only part of. Of its requirement that is the `note`, so the rest
+ *        (the moves, stats or marks a move duplicated from a book one carries) is kept. Of its
+ *        description it is the plain text, so one nobody touched is kept as stored.
  */
-export function buildCustomMoveData(input, { requirement: stored = null } = {}) {
+export function buildCustomMoveData(input, { stored = null } = {}) {
 	const { rollType, success, partial, failure } = parseTierInput(input, CUSTOM_MOVE_ROLL_TYPES);
 	const moveResults = (rollType && (success || partial || failure))
 		? buildMoveTierResults({ success, partial, failure })
@@ -44,7 +44,8 @@ export function buildCustomMoveData(input, { requirement: stored = null } = {}) 
 	const requires = String(input?.requires ?? "").replace(/\s+/g, " ").trim();
 	// Anything else the stored requirement says rides along. Its note goes to null rather than
 	// away when cleared, since an update merges into the stored object.
-	const { note: _note, ...kept } = (stored && typeof stored === "object") ? stored : {};
+	const had = stored?.requirement;
+	const { note: _note, ...kept } = (had && typeof had === "object") ? had : {};
 	const requirement = Object.keys(kept).length
 		? { ...kept, note: requires || null }
 		: (requires ? { note: requires } : null);
@@ -52,7 +53,7 @@ export function buildCustomMoveData(input, { requirement: stored = null } = {}) 
 		name: String(input?.name ?? "").trim() || "New Move",
 		system: {
 			moveType: "other",
-			description: formatCustomMoveDescription(input?.description ?? ""),
+			description: savedCustomMoveDescription(input?.description, stored?.description),
 			rollType,
 			moveResults,
 			resource,

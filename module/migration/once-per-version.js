@@ -28,6 +28,7 @@
 
 
 import { getObjectSetting, setSetting } from "../settings.js";
+import { inTurn } from "../utils/turn-queue.js";
 
 const SETTING = "repairSweepVersions";
 
@@ -53,6 +54,21 @@ export function sweptThisVersion(key) {
 }
 
 /**
+ * Change the stamps. In turn, and read inside the turn: they share one setting, and the world's setup runs
+ * its lanes side by side (hooks/WorldSetup.js), so two sweeps finishing together would each write back the
+ * stamps without the other's, and the one lost would run again on the next load.
+ *
+ * @param {(stamps: Record<string, string>) => void} change
+ */
+function restamp(change) {
+	return inTurn(SETTING, () => {
+		const stamps = { ...getObjectSetting(SETTING) };
+		change(stamps);
+		return setSetting(SETTING, stamps);
+	});
+}
+
+/**
  * Run `work` unless it has already run under this system version, then record that it has.
  *
  * With no version to stamp against, `work` simply runs: a caller must never silently do nothing
@@ -68,18 +84,13 @@ export async function oncePerVersion(key, work) {
 
 	await work();
 
-	if (version) {
-		const stamped = { ...getObjectSetting(SETTING), [key]: version };
-		await setSetting(SETTING, stamped);
-	}
+	if (version) await restamp(stamps => { stamps[key] = version; });
 	return true;
 }
 
 /** For tests and the dev loop: forget a stamp so the sweep runs again on the next load. */
 export async function forgetSweep(key) {
-	const stamped = { ...getObjectSetting(SETTING) };
-	delete stamped[key];
-	await setSetting(SETTING, stamped);
+	await restamp(stamps => { delete stamps[key]; });
 }
 
 export const REPAIR_SWEEP_SETTING = SETTING;

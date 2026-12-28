@@ -100,14 +100,6 @@ beforeEach(() => {
 		},
 	};
 	// The log writer sets dotted paths on a trip; tests/setup.js fakes getProperty but not this.
-	globalThis.foundry.utils.setProperty = (obj, path, value) => {
-		const keys = path.split(".");
-		const last = keys.pop();
-		let at = obj;
-		for (const key of keys) at = (at[key] ??= {});
-		at[last] = value;
-		return true;
-	};
 });
 
 describe("the route step sits in the walkthrough", () => {

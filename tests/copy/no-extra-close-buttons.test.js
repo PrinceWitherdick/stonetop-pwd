@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import { readRepo, repoPath, stripComments } from "../fakes/css.js";
+import { moduleFiles, readRepo, stripComments } from "../fakes/css.js";
 import { templateSources } from "../fakes/hbs.js";
 
 // NO EXTRA CLOSE BUTTONS (STYLEGUIDE §8, Footer buttons). Every window closes from the × in its
@@ -24,13 +23,6 @@ const ALLOWED = {
 const LABEL_CLOSE = /\blabel\s*:\s*(["'`])Close\1/;
 // A <button> whose visible text, once any icon or span markup is taken out, is exactly "Close".
 const BUTTON = /<button\b[^>]*>([\s\S]*?)<\/button>/g;
-
-/** Every module source, repo-relative. */
-function moduleFiles(rel = "module") {
-	return fs.readdirSync(repoPath(rel), { withFileTypes: true }).flatMap(e => e.isDirectory()
-		? moduleFiles(`${rel}/${e.name}`)
-		: e.name.endsWith(".js") ? [`${rel}/${e.name}`] : []);
-}
 
 function closeButtonsIn(source) {
 	const text = stripComments(source);

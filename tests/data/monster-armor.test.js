@@ -101,7 +101,8 @@ describe("the shipped bestiary", () => {
 	it("prints an exception the damage card's box can read on the stat blocks that have one", () => {
 		const gated = statBlocks().filter(j => monsterArmorGate(j.system).conditional > 0).map(j => j.name);
 		expect(gated.length).toBeGreaterThan(30);
-		expect(gated).toEqual(expect.arrayContaining(["Wretch", "Wee Folk"]));
+		// Every kind of Wee Folk keeps the family's "Armor 2 vs. iron".
+		expect(gated).toEqual(expect.arrayContaining(["Wretch", "Wee Folk (Guardian)", "Wee Folk (Worker)", "Wee Folk (Hooligan)"]));
 	});
 
 	it("holds the book's Jellied Horror damage line, its engulf a move of its own (Book II)", () => {

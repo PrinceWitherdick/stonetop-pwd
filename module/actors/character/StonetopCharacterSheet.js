@@ -105,10 +105,11 @@ import {normalizeRollType} from "../../utils/roll-types.js";
 import {moveRollable} from "../../utils/move-rollable.js";
 import {escHtml, isDefaultImg, normalizePlaybookGlyphs, composeInstinct, stripHtmlToText} from "../../utils/strings.js";
 import {partyCharacters, playerOf} from "../../utils/playbook-actors.js";
+import {wireOpenFolds} from "../../utils/open-folds.js";
 import { playbookAvatar, isHomebrewPlaybookItem, isHomebrewPublished, homebrewPlaybookBySlug, homebrewPlaybookInserts } from "../../playbooks/playbook-catalog.js";
 import { INSERT_FORM_DEFAULTS } from "../../playbooks/homebrew-bundle.js";
 import { carriedCopyOf } from "../../playbooks/homebrew-missing.js";
-import {postMoveToChat, moveChatCard, pickableMoveDescription, whisperedAs} from "../../utils/chat.js";
+import {cardButtonFace, postMoveToChat, moveChatCard, pickableMoveDescription, whisperedAs} from "../../utils/chat.js";
 import {moveBodyHtml, moveCardBody} from "../../utils/move-tiers.js";
 import {statApproaches} from "../../utils/stat-approaches.js";
 import {wirePickTally} from "../../utils/pick-tally.js";
@@ -134,6 +135,7 @@ import {knowThingsRollOptions, latestMoveCard} from "./know-things.js";
 import {enigmaForItem, enigmaHeld, gainEnigma, spendEnigma, ENIGMA_MAX, WANDERING_ENIGMA} from "./enigma.js";
 import {readInventoryItemData} from "../../utils/inventory-item-data.js";
 import {getStonetopSteadingActor} from "../../utils/world.js";
+import { isPractice } from "../../tutorial/practice.js";
 import {openChroniclePageForActor} from "../../utils/chronicle.js";
 import {getDragEventData, deletionEntry, enrichHTML, imagePopout, renderTemplate, currentChatMode} from "../../utils/foundry-compat.js";
 import { enrichWriteup } from "../../utils/enrich-writeup.js";
@@ -837,7 +839,7 @@ export function restFollowersHtml(bodies, { legend, gain, food = null }) {
 		${notes.map(note => `<p class="stonetop-homestead-note">${_esc(note)}</p>`).join("")}
 		<ul class="stonetop-rest-follower-list">
 			${bodies.map(b => `<li><label class="stonetop-rest-follower"${b.healable === false ? ` data-tooltip="${_esc(game.i18n.localize("stonetop.specialMoves.recover.followerNeedsGm"))}"` : ""}>
-				<input type="checkbox" class="stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${foodData(b)}${b.healable === false ? " disabled" : ""}>
+				<input type="checkbox" class="stonetop-check stonetop-rest-follower-check" name="restFollower" value="${_esc(b.id)}"${foodData(b)}${b.healable === false ? " disabled" : ""}>
 				<span>${_esc(b.name)} <span class="stonetop-supply-purse-left">(${b.from}/${b.max} HP &rarr; ${gain(b)})</span></span>
 			</label></li>`).join("")}
 		</ul>
@@ -1425,7 +1427,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		// by both the sidebar move groups and the Arcana sections — both use a custom
 		// toggle (not <details>) so the content keeps contributing layout, and both
 		// track COLLAPSED ids (default expanded). `getSet` returns the live Set to
-		// mutate; `persist` writes it back. (Native <details> folds use _wireDetailsFolds.)
+		// mutate; `persist` writes it back. (Native <details> folds use wireOpenFolds.)
 		//
 		// `tracksExpanded` flips which half of the state the Set holds, for a fold that defaults
 		// SHUT rather than open (the gear rows' write-ups): the id goes in when the fold is
@@ -1445,28 +1447,6 @@ export function createStonetopCharacterSheetClass(Base) {
 				onToggle?.(wrap, collapsed);
 			};
 			html.find(summarySel).on("click", ev => toggle(ev.currentTarget));
-		}
-
-		// Remember which native <details> folds (`selector`, each named by `data-<key>`) are open
-		// across re-renders: <details> already updates the DOM, so only the state is recorded (no
-		// re-render), for the next render to honour. `getSet` returns the live Set of OPEN ids;
-		// `persist`, if given, writes it back. Guarded by tests/styles/follower-card-folds.test.js.
-		_wireDetailsFolds(html, selector, { key, getSet, persist = null }) {
-			html.find(selector).on("toggle", ev => {
-				const fold = ev.currentTarget;
-				const id   = fold.dataset[key];
-				if (!id) return;
-				const open = getSet();
-				// A fold only the pencil holds open (withFolds) fires that same parse-time toggle, but
-				// the player did not open it: recorded, it would outlive the pencil.
-				if (fold.open && "forcedOpen" in fold.dataset) return;
-				// Nothing to record when the set already agrees: a fold rendered open fires a toggle
-				// as it is parsed.
-				if (fold.open === open.has(id)) return;
-				if (fold.open) open.add(id);
-				else           open.delete(id);
-				persist?.();
-			});
 		}
 
 		static get defaultOptions() {
@@ -4790,7 +4770,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				ev.stopPropagation();
 				if (!this.isEditable) return;
 				const called = new Set(toughLoveHeld(this.actor).map(entry => entry.id));
-				const others = partyCharacters({ exclude: this.actor.id }).filter(actor => !called.has(actor.id));
+				const others = partyCharacters({ exclude: this.actor.id, beside: this.actor }).filter(actor => !called.has(actor.id));
 				if (!others.length) {
 					ui.notifications?.info(localize("stonetop.fight.heroMoves.toughLove.nobody"));
 					return;
@@ -6257,10 +6237,10 @@ export function createStonetopCharacterSheetClass(Base) {
 			//
 			// Each fold opens and shuts on its own: opening one never closes its neighbours
 			// (the user's call; an accordion that did was taken out).
-			this._wireDetailsFolds(html, ".stonetop-crew-collapsible", {
-				key:     "section",
-				getSet:  () => (this._openCrewSections ??= new Set()),
-				persist: () => this._persistCrewSections(),
+			wireOpenFolds(html[0], this._openCrewSections ??= new Set(), {
+				selector: ".stonetop-crew-collapsible",
+				key:      "section",
+				persist:  () => this._persistCrewSections(),
 			});
 
 			// And the caret that folds a whole follower card down to its header strip —
@@ -6769,10 +6749,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 
 			// The Past letters fold and each letter in it, remembered for this sheet's life.
-			this._wireDetailsFolds(html, ".stonetop-love-letter-fold", {
-				key:    "fold",
-				getSet: () => (this._openLoveLetterFolds ??= new Set()),
-			});
+			wireOpenFolds(html[0], this._openLoveLetterFolds ??= new Set(), { selector: ".stonetop-fold", key: "fold" });
 			// Love letters (Book I p.568). "Read letter" opens the letter in a reader modal;
 			// resolving from there rolls/posts it like any move, then moves it to Past letters
 			// (single-use, but never deleted: the GM can Resend it). Edit, delete and resend are
@@ -7731,10 +7708,15 @@ export function createStonetopCharacterSheetClass(Base) {
 			}
 			if (stat === "fortunes") return this._rollLoveLetterFortunes(item);
 
-			const rollable = this._makeSyntheticRollable(item);
-			const prompted = await this._promptRollOptions({ rollable, title: item.name, moveItem: item });
+			return this._promptThenRoll(item, this._makeSyntheticRollable(item));
+		}
+
+		// Ask the roll prompt for a move, then roll it. `carried` rides to onRoll as it is. False when
+		// either was backed out of, so nothing posted.
+		async _promptThenRoll(item, rollable, { shiftKey = false, carried = null } = {}) {
+			const prompted = await this._promptRollOptions({ shiftKey, rollable, title: item.name, moveItem: item });
 			if (!prompted) return false;
-			const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, prompted);
+			const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { ...prompted, ...carried });
 			return !!handled && handled !== "cancel";
 		}
 
@@ -7767,6 +7749,21 @@ export function createStonetopCharacterSheetClass(Base) {
 				...(terms.conditionNotes.length ? { conditionNotes: terms.conditionNotes } : {}),
 			});
 			return true;
+		}
+
+		// Roll a move this character does not hold: one the GM sent to chat (sent-moves/sent-move-flow.js),
+		// handed over as an unsaved Item whose parent is this actor. The standard prompt and engine, as a
+		// love letter's roll, and never _resolveMoveRollPrompts, whose name-keyed branches belong to the
+		// book's moves. `messageFlags` stamps the roll's card. False when nothing was rolled. Settles only
+		// once the roll is made or backed out of, the stat chooser included: the caller holds off a second
+		// press until then.
+		async rollBorrowedMove(item, { shiftKey = false, messageFlags = null } = {}) {
+			if (!item || !this.isEditable) return false;
+			const rollable = this._makeSyntheticRollable(item);
+			if (!rollable) return false;
+			const carried = { borrowed: item, messageFlags };
+			if (normalizeRollType(item.system?.rollType) === "ask") return this._promptStatChoice(item, rollable, undefined, { shiftKey, carried });
+			return this._promptThenRoll(item, rollable, { shiftKey, carried });
 		}
 
 		// The detached stand-in for a move row's rollable title (utils/move-rollable.js#moveRollable): null
@@ -8065,28 +8062,41 @@ export function createStonetopCharacterSheetClass(Base) {
 		//
 		// `rows` are the ALT_STAT_GRANTS rows that opened it: the one that granted the stat picked may owe
 		// the card a line (Penitent's "the GM asks who you wronged back then"), passed as a condition note.
-		_promptStatChoice(item, rollable, statKeys = _STAT_KEYS, { shiftKey = false, grants = [], rows = [] } = {}) {
+		//
+		// `carried` rides to onRoll as it is: a move this character does not hold, and its card's stamp (rollBorrowedMove).
+		//
+		// Resolves once the chooser is done with: true when it rolled, false when it, the roll prompt or the
+		// roll was backed out of.
+		_promptStatChoice(item, rollable, statKeys = _STAT_KEYS, { shiftKey = false, grants = [], rows = [], carried = null } = {}) {
 			const stats = this.actor.system?.stats ?? {};
+			let settle;
+			const settled = new Promise(resolve => { settle = resolve; });
+			// The first press is the roll: core leaves the buttons live while the window closes, so a fast
+			// double click presses twice (borrowed-move-roll.test.js).
+			let rolling;
 			const buttons = {};
 			for (const key of statKeys) {
 				const value = stats[key]?.value ?? 0;
 				const label = Handlebars.helpers.statLabel(key);
 				const notes = altStatNotes(rows, key);
 				const noted = notes.length ? { conditionNotes: notes } : {};
+				// Offer the roll prompt once the stat is chosen, mirroring the inline roll
+				// path; Shift on the original click skips it, a cancel aborts the roll.
+				const roll = async () => {
+					if (!item) {
+						const prompted = await this._promptRollOptions({ shiftKey, rollable, title: `Roll +${key.toUpperCase()}` });
+						if (!prompted) return false;
+						await this._stonetopCharacter.onDirectStatRoll(key, { ...prompted, ...noted });
+						return true;
+					}
+					const prompted = await this._promptRollOptions({ shiftKey, title: item.name, moveItem: item });
+					if (!prompted) return false;
+					const handled = await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted, ...carried });
+					return !!handled && handled !== "cancel";
+				};
 				buttons[key] = {
-					// Offer the roll prompt once the stat is chosen, mirroring the inline roll
-					// path; Shift on the original click skips it, a cancel aborts the roll.
-					callback: async () => {
-						if (!item) {
-							const prompted = await this._promptRollOptions({ shiftKey, rollable, title: `Roll +${key.toUpperCase()}` });
-							if (!prompted) return;
-							await this._stonetopCharacter.onDirectStatRoll(key, { ...prompted, ...noted });
-							return;
-						}
-						const prompted = await this._promptRollOptions({ shiftKey, title: item.name, moveItem: item });
-						if (!prompted) return;
-						await this._stonetopCharacter.onRoll({ currentTarget: rollable }, { statOverride: key, ...prompted, ...noted });
-					},
+					// Settled with the roll as it starts, so the window closing behind it changes nothing.
+					callback: () => { settle(rolling ??= roll()); return settled; },
 					label: `${label} (${sign(value)})`,
 				};
 			}
@@ -8122,7 +8132,9 @@ export function createStonetopCharacterSheetClass(Base) {
 				content: `<p>Which stat are you rolling with?</p>${approachHtml}${whyHtml}`,
 				buttons,
 				render: bringDialogToFront,
+				close: () => settle(false),
 			}, { width: 480, classes: ["dialog", "stonetop", "stonetop-stat-picker-dialog"] }).render(true);
+			return settled;
 		}
 
 		/**
@@ -10029,6 +10041,12 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		_onRequisition() {
+			// The assets are the campaign's steading's, and one taken would stay marked out after the
+			// practice ground is put away (tutorial/practice.js).
+			if (isPractice(this.actor)) {
+				ui.notifications.info(localize("stonetop.tutorial.ground.noRequisition"));
+				return;
+			}
 			const steading = this._stonetopCharacter?.getSteadingActor();
 			if (!steading) {
 				ui.notifications.warn("This character isn't linked to a steading.");
@@ -10609,7 +10627,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		async _piety() {
 			if (!this.isEditable || !ownsLearnedMoveNamed(this.actor, PIETY)) return;
 			await holdBlessing(this.actor);
-			const party = partyCharacters({ exclude: this.actor.id });
+			const party = partyCharacters({ exclude: this.actor.id, beside: this.actor });
 			if (!party.length) return;
 			const ids = await pickPersonOnMap({
 				options: party.map(actor => ({ id: actor.id, name: actor.name, actor })),
@@ -11537,7 +11555,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			if (!cost) return "";
 			return `<div class="card-buttons stonetop-roll-actions">
 				<button type="button" class="stonetop-spend-stock" data-action="spendStock" data-amount="${cost.amount}" data-move-id="${_esc(item.id ?? item._id ?? "")}">
-					<i class="fas fa-mortar-pestle" aria-hidden="true"></i> Spend ${cost.amount} ${_esc(cost.label)}
+					${cardButtonFace("fa-mortar-pestle", `Spend ${cost.amount} ${cost.label}`)}
 				</button>
 			</div>`;
 		}
@@ -12349,7 +12367,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					+ `${game.i18n.format("stonetop.invocations.noticeNeedsSun", { name: escHtml(sunNotice) })}</p>`;
 				if (canEmpower) {
 					const loc = key => escHtml(game.i18n.localize(key));
-					content += `<label class="stonetop-invoke-empower"><input type="checkbox" class="stonetop-invoke-check" name="empower"> `
+					content += `<label class="stonetop-invoke-empower"><input type="checkbox" class="stonetop-check stonetop-invoke-check" name="empower"> `
 						+ `<span>${loc("stonetop.invocations.empowerLabel")}</span></label>`
 						+ `<div class="stonetop-empower-effect">${empoweredHtml}</div>`;
 					// Which one, asked here because the move asks it here: only a roll pays it, so only
@@ -12371,7 +12389,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (canInvoke && partners.length) {
 					const loc = key => escHtml(game.i18n.localize(key));
 					const opts = list => list.map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join("");
-					content += `<label class="stonetop-invoke-burn-twice"><input type="checkbox" class="stonetop-invoke-check" name="burnTwice"${prices.length ? "" : " disabled"}> `
+					content += `<label class="stonetop-invoke-burn-twice"><input type="checkbox" class="stonetop-check stonetop-invoke-check" name="burnTwice"${prices.length ? "" : " disabled"}> `
 						+ `<span>${loc("stonetop.invocations.burnTwiceLabel")}</span></label>`;
 					content += prices.length
 						? `<div class="stonetop-burn-twice-fields">`
@@ -16103,6 +16121,8 @@ export function createStonetopCharacterSheetClass(Base) {
 		 * the old one (_fillExistingBackgroundNeighbor).
 		 */
 		async _applyBackgroundNeighbors(backgroundSetup, selections, { previousTraits = {} } = {}) {
+			// A practice character's neighbors are nobody's: the steading is the campaign's (tutorial/practice.js).
+			if (isPractice(this.actor)) return;
 			const additions = this._backgroundSetupNeighbors(backgroundSetup, selections);
 			if (!additions.length) return;
 			const previousByName = new Map((backgroundSetup?.neighbors ?? [])

@@ -407,6 +407,11 @@ its neighbours to match, leaving them half empty (`tests/styles/vitals-armor-cap
 - **"Add a row"** is a full-width dashed button: `.steading-list-add` (or one of its siblings) —
   `1px dashed var(--color-border-light)`, `--st-radius`, transparent, `--st-fs-xs`, a `fa-plus`
   then the label, hover `var(--st-on-dark-raised, hsl(210 10% 92%))`.
+- **A list of things to unfold** is a `.stonetop-fold` per entry (a native `<details>`, with
+  `.stonetop-fold-summary` and `.stonetop-fold-caret`), remembered through redraws by `data-fold` and
+  `wireOpenFolds` (`module/utils/open-folds.js`). Laid out as tiles side by side, as the GM Toolkit's
+  Love letters and Custom moves are, add `.stonetop-fold-tiles` to the list, `.stonetop-fold-tile` to
+  the `<details>` and `.stonetop-fold-tile-summary` to its summary; the open card is the view's own.
 
 ### Tables
 
@@ -435,7 +440,16 @@ Four skins. Pick one; do not restate its colours in a new rule.
 - **Icon-only**: no box at rest, muted ink, and a visible hover (a 6% ink wash, or `--st-red-bg`
   for a remove). Needs an `aria-label` and a `data-tooltip`.
 - **Chat cards**: `.card-buttons button` (tan, uppercase) for secondary actions; the roll's main
-  follow-up ("Roll your damage") is slate.
+  follow-up ("Roll your damage") is slate. That skin is scoped to `.pbta-chat-card`. A posted
+  move's card (`.stonetop-chat-move`) is not one, so the skin's button rules name both
+  (`:is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button`). Their row is `.card-buttons.stonetop-roll-actions`;
+  on such a card it wraps, and a long label wraps inside its button, since these say whole sentences.
+  All are tan but a sent move's Roll, which is the one thing its card is for. A button in a posted
+  move's action row takes its face from `cardButtonFace` (`utils/chat.js`), which wraps the label in
+  `.stonetop-chip-text`, because that row's `line-height: 1.3` lifts a bare label off its icon. A roll card's
+  button keeps its label bare: on core's leading the flex row centres it within 1px in every sheet font, and the
+  wrap measures no better (in Libre Caslon, half a pixel worse). Give no other card button a fractional
+  `line-height`.
 - Core gives every button in a V1 window `width: 100%`, `line-height: 28px` and
   `transition: all 0.5s`. The shared classes undo all three; a hand-rolled button has to as well.
 - **Outside any window** (a layer of ours over the canvas, such as the relationship map's bars on a
@@ -452,8 +466,9 @@ Four skins. Pick one; do not restate its colours in a new rule.
   (a printed page) or `.stonetop-text-link` (anywhere else, e.g. the character Notes tab's "Steading's
   Notes tab"). Same look: inline, bold, the sentence's own font and ink, no underline, and NO tooltip: the
   words say where it goes. A citation darkens on hover unless the partial is passed `quiet=true`
-  (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put one in a flex
-  row: the row's gap would split the sentence around it.
+  (`.stonetop-book-cite--quiet`, the Plans hint's); `.stonetop-text-link` does not. Never put a sentence that holds
+  one in a flex row: the row's gap would split the words around it. `.stonetop-text-link` alone in a row of
+  buttons, with no sentence round it, is fine (the Tutorial's Skip this step).
 - **A name in a running list that opens its own window of actions** (a wound's name on the sheet's
   wounds line, `.stonetop-wound-open`) is a `<span role="button" tabindex="0">`, not a `<button>`: a
   button is one box and never splits across lines, and the list is running text that a narrow sheet
@@ -469,6 +484,21 @@ Four skins. Pick one; do not restate its colours in a new rule.
   partial's included. Name the book: a bare "(p.216)" is linked only
   when its own paragraph named a book before it. Nothing wires a click: one capture-phase listener serves
   the whole client.
+
+### A decision the sheet is waiting on
+
+Something the rules leave to the reader, which the sheet can set for them but must never block on
+(a stat block the book prints with "Armor 1 to 3", a card of tick boxes), is a **strip of lines**,
+one per decision: `.stonetop-monster-choices` is the first, between the monster sheet's header and
+its tabs. It wears the gold caution rule down its left edge and no fill, as every flagged-not-blocked
+note does. Each line is a question in bold, the book's own words under it where they need saying,
+then a `.stonetop-field-btns` row: the list or text box, and Inline buttons that name the outcome
+("Set its Armor"), with "Leave as printed" last to dismiss the line for good. A line goes away once
+it is answered or dismissed, and the strip with its last line. The exception is a line the book has
+settled again in play (`repeat`, a vortex's size): it stays, open on its last answer, and its last
+button reads "Stop asking". Setting one line redraws the sheet, so what is picked or typed on the
+others is kept and drawn back. Do not ask in a dialog as the thing
+is created: nobody is there when a seed or a fight creates it.
 
 ### Buttons beside a field
 
@@ -499,6 +529,15 @@ number field wearing `.stonetop-cf-input` grows with its text (core pins both at
 which cuts words off at the larger Sheet Text Sizes); don't give one a fixed `height`. A field sized
 to match a neighbour is sized in `em` and listed in `cf-field-height`.
 
+A text box that reads typed marks (a move's asterisks and dashed lines) explains them with a
+**formatting key** under it, not a sentence: the `stonetop.format-key` partial (`noTrigger` where
+the box holds no move, `noList` for a one-line box, `bullets` where nothing is ticked from the list). It is `.stonetop-format-key`, a two-column grid of
+`.stonetop-format-key-row`s under a `.stonetop-format-key-head` ("Type" / "To get"), what to type
+on the left (`.stonetop-format-key-typed`) and the same row's words drawn as they come out on the
+right. It is upright, never a hint's italic, so an italic row shows; each result names its style in
+words too, for a reader with "No Italics" on. `tests/utils/custom-move-text.test.js` runs every
+typed sample through the formatter.
+
 A field the script has found **wrong** carries `aria-invalid="true"`, beside words that say why. One
 rule paints every such field, `.stonetop :is(input, select, textarea)[aria-invalid="true"]`: a
 `--st-danger-ink` border doubled by a 1px outline. Don't write a window's own invalid look
@@ -508,7 +547,8 @@ rule paints every such field, `.stonetop :is(input, select, textarea)[aria-inval
 
 - **Checkbox**: the SVG-skinned box, `--st-check-size` square (15px × scale). Use
   `class="stonetop-check"`. A checkbox with a class that is not in the master selector list falls
-  back to the browser's own box, and `tests/styles/checkbox-skin-coverage.test.js` will say so.
+  back to the browser's own box, and `tests/styles/checkbox-skin-coverage.test.js` will say so. The
+  shared class also fades a disabled box, so a box with a class of its own carries both.
 - **Radio**: native with `accent-color: var(--st-accent-fill)`, or the drawn 13px slate ring whose
   checked state is `radial-gradient(circle, var(--st-accent-fill) 0 44%, transparent 48%)`.
 - **Game marks** are glyphs, not form controls in disguise: ◇ diamonds for load and uses, ○
@@ -651,6 +691,46 @@ scoped to `.stonetop-cs-host`, which every window that draws them lists in its `
 Site, the expedition window, the world's Die of Fate tables window). Add the class to a new host;
 don't copy the rules under its own root, and don't borrow another window's root class for them.
 
+**The Tutorial** (`module/tutorial/`, switched off until it is ready: `isTutorialEnabled`) wears the guide shell without the nav's Back and Next: its
+rail lists lessons under an eyebrow per seat (`.stonetop-tutorial-seat`), and its main column is a
+list of numbered steps (`.stonetop-tutorial-steps`). Only the current step shows its words and
+buttons. A step's mark is its number, blue while it is the one to do and a green tick once done; the
+bold title and the tick's `role="img"` label say the same without the colour. The current step has
+one primary (`.stonetop-cta`: **Show me**, or **Carry on** on a step that is only read), a lesser
+**Show me** as an Inline button beside **Carry on**, and **Skip this step** as a quiet line of
+italic words (`.stonetop-text-link` with `.stonetop-tutorial-skip`), never a second box. Its foot is a
+`.stonetop-guide-nav--end` of secondary buttons.
+
+**The Tutorial's ring** (`.stonetop-tutorial-ring`) is the one mark this system draws over other
+people's chrome: round a button on any sheet, in core's sidebar or on the map. It is on `<body>`,
+`position: fixed` at `--st-z-above-windows`, and takes no pointer events, so the button under it
+is what gets pressed. Two lines (`--st-blue-text` inside `--st-page`) so one of them shows on
+every page tone and on a map. Being outside `.stonetop`, it gates its own pulse on
+`:root:not(.stonetop-less-motion)`. Do not reuse it for emphasis elsewhere; a row that needs
+pointing out inside our own window uses `flashHighlight`.
+
+**A stepped author** (the custom move, love letter and inventory item windows) keeps its save
+button and Cancel at one end of the nav and Back / Next at the other, and saves from any page. The
+exception is one whose last page says where the thing goes: **Send a Move to Chat** hands the
+primary to **Next** until its last page ("Who it's for"), where Next goes dead, drops the fill by
+itself, and **Send to chat** takes it. The commit button stays where it is, as a plain nav button,
+so a GM who knows the window can still send from any page.
+
+**An author that can start from something that exists** (the send window's "Start from an existing
+move", the love letter's "Start from an existing letter") offers it on a NEW thing only, as a
+`.stonetop-inline-btn` with `fa-copy` over the first field, as wide as its words. The pick is
+copied into the open form with no redraw; anything the form says that the copy does not carry (who
+it is for) stays, and the window asks before a copy replaces something written ("Replace it with
+{name}" / "Keep what I wrote"), but not before it replaces its own last copy.
+
+**The tabbed chooser** (`pickContentOption({ tabbed })`) is as tall as its tallest page. Give it a
+`height` when its pages differ greatly in length (the send window's "Start from an existing move":
+1 row to 28): `.stonetop-content-picker--paged` then pins the rail and scrolls each page by itself.
+A paged chooser with more rows than a reader will page through takes a `find` box too (the people
+chooser's skin, `.stonetop-content-picker-find`): while it holds anything the rail steps aside and
+the matching rows of every page show under their headings, the first match picked, so Enter makes
+it. Nothing matching leaves Confirm disabled.
+
 Character creation and level-up have their own chrome (`.stonetop-onboarding-*`,
 `.stonetop-levelup-*`): a slate header band with progress dots, an uppercase slate step title, an
 italic hint, then option cards (`padding: 8px 10px`, 2px border, slate when hovered or selected).
@@ -679,6 +759,14 @@ New steps in those flows reuse those classes.
   palette tests measure every `:root` `-ink` against the sheet's page. The letter notice, the
   moment and the paused band (`--stonetop-pause-*` on `#pause`) declare theirs on the element
   itself, out of those tests' reach, and measure their own contrast in their own tests.
+- **The rules on the pause screen** (`.stonetop-pause-rules`, `module/pause-rules/`) are the one
+  HUD that carries body text, so its ground is denser than the paused band's and every lettering
+  on it holds 7:1 over white (`tests/styles/pause-overlay.test.js`). It stands in for core's
+  `#pause`, which it hides while up. It sits outside every `.stonetop` window, so it names its own
+  `--stonetop-bullet-size` and the light spiral, and sizes its words with
+  `calc(Xrem * var(--stonetop-font-scale, 1))`. Its cards are stacked in one grid cell so the band
+  keeps the height of the longest; they change by an opacity fade whose two durations the script
+  mirrors (`FADE_MS`, `QUICK_FADE_MS`).
 - **Pop-overs and tooltips** on the paper use `var(--st-on-dark-raised, #fffdf7)` with a
   `--st-radius-lg` corner.
 - **Hover help is Foundry's tooltip, never a native `title`.** A `title` is drawn by the operating

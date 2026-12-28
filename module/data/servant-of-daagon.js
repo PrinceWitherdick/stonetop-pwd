@@ -89,7 +89,8 @@ export const SERVANT_NUMBER_OPTIONS = {
 	4: { key: "solitary", label: "solitary", countFormula: "1",     hp: 12, die: "d10" },
 };
 
-// Size aspect: adjusts HP and damage and sets the melee range tag.
+// Size aspect: adjusts HP and damage and sets the melee range tag. Book II p.561's numbers for the
+// Servants the Ring calls up; the stat block on p.56 prints others (monster-choices.js), and both are right.
 export const SERVANT_SIZE_OPTIONS = {
 	1: { key: "small",  label: "small",  hpMod: -2, dmgMod: -2, ranges: ["hand"] },
 	2: { key: "medium", label: "medium", hpMod: 0,  dmgMod: 0,  ranges: ["close"] },

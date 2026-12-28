@@ -1,0 +1,83 @@
+{
+  "name": "Monk (Unmoved Mountain)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 10,
+        "max": 10
+      },
+      "armor": {
+        "value": 0
+      },
+      "damage": {
+        "value": "staff d8 w/disadvantage (close)",
+        "rollFormula": "d8"
+      },
+      "instinct": {
+        "value": "to push and test themselves"
+      }
+    },
+    "concept": "A monk of Barrier Pass's Unmoved Mountain sect, which pushes its adherents to test themselves.",
+    "organization": "group",
+    "size": "",
+    "tags": "group, cautious, disciplined, hardy",
+    "qualities": "<p>Spirit sight; inured to hunger, cold, and deprivation.</p>",
+    "count": 3,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.iXAH0ry7QKDChAqE",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Monk (Unmoved Mountain)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "oesiM66fpSnQ5ELZ",
+      "name": "Perform a feat of extreme athleticism or endurance",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!srecxBGukmcktu94.oesiM66fpSnQ5ELZ"
+    },
+    {
+      "_id": "upWInkcNnffB6AZm",
+      "name": "Endure or absorb raw elemental power",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!srecxBGukmcktu94.upWInkcNnffB6AZm"
+    },
+    {
+      "_id": "HXZyhG9VPMj5hVwt",
+      "name": "Refuse to adapt or change",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!srecxBGukmcktu94.HXZyhG9VPMj5hVwt"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "srecxBGukmcktu94",
+  "_key": "!actors!srecxBGukmcktu94"
+}

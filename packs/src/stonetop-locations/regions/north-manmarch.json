@@ -73,7 +73,7 @@
             "heading": "Lore",
             "group": "place",
             "danger": false,
-            "body": "<p>Everyone has heard of the Manmarchers’ warlike ways. They fight mostly among themselves, the violence fueled by bloodfeuds, treachery, and ambition. The area might see a decade or two of peace, but only after war leaves the best part of a generation dead or maimed.</p><p>Something interesting: When one Manmarcher kills or harms another in times of peace, the victim’s family is owed a wergild—coin, livestock, or other wealth. The victim’s chief sets the wergild (usually Value 2, or Value 3 for a person of import). Failure by the accused or their kin to pay is grounds for blood-feud.</p><p>Something useful: Scheming chiefs will justify violence by setting an unreasonable or highly specific wergild. Should the wergild be paid, though, the feud must be called off. A paid wergild is sacrosanct—a chief who ignores it invites a curse upon their people.</p>",
+            "body": "<p>Everyone has heard of the Manmarchers’ warlike ways. They fight mostly among themselves, the violence fueled by bloodfeuds, treachery, and ambition. The area might see a decade or two of peace, but only after war leaves the best part of a generation dead or maimed.</p><p><strong>Something interesting:</strong> When one Manmarcher kills or harms another in times of peace, the victim’s family is owed a wergild—coin, livestock, or other wealth. The victim’s chief sets the wergild (usually Value 2, or Value 3 for a person of import). Failure by the accused or their kin to pay is grounds for blood-feud.</p><p><strong>Something useful:</strong> Scheming chiefs will justify violence by setting an unreasonable or highly specific wergild. Should the wergild be paid, though, the feud must be called off. A paid wergild is sacrosanct—a chief who ignores it invites a curse upon their people.</p>",
             "pairs": []
           },
           {
@@ -187,7 +187,7 @@
             "groups": [
               {
                 "heading": "Hazards",
-                "body": "<ul><li>Nasty turn in the weather: lashing wind, bitter cold, blistering heat, sleet/ hail/rain/snow; lightning</li><li>Flash flooding in valleys/on slopes</li><li>Prairie fire on the plains</li><li>Mudslides and rockslides on the hills</li><li>Fire in a hamlet or hillfort</li></ul>"
+                "body": "<ul><li>Nasty turn in the weather: lashing wind, bitter cold, blistering heat, sleet/hail/rain/snow; lightning</li><li>Flash flooding in valleys/on slopes</li><li>Prairie fire on the plains</li><li>Mudslides and rockslides on the hills</li><li>Fire in a hamlet or hillfort</li></ul>"
               },
               {
                 "heading": "Monsters",

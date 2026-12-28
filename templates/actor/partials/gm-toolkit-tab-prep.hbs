@@ -1,7 +1,8 @@
 {{!-- PREP — everything a GM gathers ahead of the night, behind one rail button: the Encounters
-      for a session, the Expeditions for a trip, the Sites a trip is for, and the Love letters
-      written between sessions. A switcher at the top of the tab chooses between them;
-      module/actors/gmtoolkit/gm-prep-views.js says why it is one button and not four.
+      for a session, the Expeditions for a trip, the Sites a trip is for, the Love letters
+      written between sessions, and the moves of the GM's own to send. A switcher at the top of
+      the tab chooses between them;
+      module/actors/gmtoolkit/gm-prep-views.js says why it is one button and not one each.
 
       A TAB GROUP INSIDE A TAB. This panel is the rail's (`data-group="primary"`); the switcher
       and the panes under it are a second group of their own (`data-group="prep"`), bound by
@@ -24,8 +25,8 @@
       `aria-selected` and a roving `tabindex` stamped from the render context, and kept right
       between renders by the sheet's `_onChangeTab`; the arrow keys from gm-prep-views.js. Each
       segment's pill counts what is LIVE in its view — the encounters and expeditions still to run,
-      every site, and the love letters not yet sent or answered — so the number says how much prep
-      is waiting, not how much has ever been made.
+      every site, the love letters not yet sent or answered, and every kept move — so the number
+      says how much prep is waiting, not how much has ever been made.
 
       NOT `sheet-tabs` on the nav. The rail's own controller finds its nav by that class, and a
       second match is a thing only source order would be saving us from.
@@ -53,5 +54,6 @@
 		{{> "stonetop.gm-toolkit-tab-expeditions"}}
 		{{> "stonetop.gm-toolkit-tab-sites"}}
 		{{> "stonetop.gm-toolkit-tab-letters"}}
+		{{> "stonetop.gm-toolkit-tab-custom-moves"}}
 	</div>
 </div>

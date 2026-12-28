@@ -12,7 +12,7 @@
 // The letters are drawn by the page (steading-pages.js#VILLAGE_LETTERS), not taken from the book.
 
 import { hasRulebook, isSpreadsEdition, rulebookFileUrl, rulebookPath, spreadPageFor } from "../books/rulebooks.js";
-import { loadPdfjs } from "../utils/pdfjs-loader.js";
+import { loadPdfjs, pdfSource } from "../utils/pdfjs-loader.js";
 
 /** Book I's printed page that has the drawing. */
 export const VILLAGE_PAGE = 65;
@@ -103,7 +103,7 @@ export function villageMapUrl() {
 async function renderVillage(path) {
 	const pdfjs = await loadPdfjs();
 	// Only the pages asked for: Book I is a large file and this reads one page of it.
-	const doc = await pdfjs.getDocument({ url: rulebookFileUrl(path), disableAutoFetch: true, disableStream: true, isEvalSupported: false }).promise;
+	const doc = await pdfjs.getDocument(pdfSource({ url: rulebookFileUrl(path), disableAutoFetch: true, disableStream: true, isEvalSupported: false })).promise;
 	try {
 		const where = villagePageOf(doc.numPages);
 		if (where.page > doc.numPages) return null;

@@ -145,7 +145,10 @@
 //             inventory gear), "Monster" (an Actor folder of three stat blocks), and "NPCs" (an
 //             Actor folder holding one fully-filled example NPC) — so the sidebar Create-Item,
 //             Make-a-Monster, and Create-NPC outputs are exercised without hand authoring, each
-//             document filled to show the full range of fields its flow offers. The example NPC
+//             document filled to show the full range of fields its flow offers. A fifth, "Moves
+//             to Send", holds three moves kept for Send a Move to Chat (GM Toolkit > Prep >
+//             Moves), hidden from the players: a stat roll, a roll that asks for the stat and
+//             has a list to tick, and a list with no roll ("Make this move"). The example NPC
 //             (Gethin Iron-Hand) populates every field of the interaction-first `npc` sheet:
 //             identity + up to three impressions + instinct, the drives (connections /
 //             motivations / GM embodiment note), per-PC relationship hearts + notes, the optional
@@ -4678,6 +4681,56 @@
     };
   };
 
+  // Three moves kept to SEND TO CHAT (GM Toolkit > Prep > Moves), one per button a sent card can
+  // show: "Roll +DEX", "Roll" with the stat asked for, and "Make this move" for a list with no
+  // roll. Shaped as sentMoveSaver keeps one: hidden from the players, no track, no bonuses.
+  // `descriptionHtml` is the text as the move editor stores it (formatCustomMoveDescription), since
+  // escLoveLetterBody writes neither the bold italic trigger nor a list. No apostrophes or quotes
+  // in it: the editor stores those as entities.
+  const TEST_SENT_MOVES = [
+    {
+      name: "Cross the Flooded Ford",
+      descriptionHtml: "<p><strong><em>When you wade the ford while the river is in flood</em></strong>, roll +DEX.</p>",
+      rollType: "dex",
+      results: {
+        success: "You make the far bank with everything you carried.",
+        partial: "You make the far bank, but the river takes its due: mark a debility, or let go of something you were carrying. Your choice.",
+        failure: "The river has you. The GM says where it lets you go, and what it kept.",
+      },
+    },
+    // The list is ticked on the roll's own card, capped by the tier rolled.
+    {
+      name: "Wake in the Barrow",
+      descriptionHtml: "<p><strong><em>When you wake in the dark of the barrow</em></strong>, say how you get your bearings "
+        + "and roll with the stat that fits. On a 10+, pick 2; on a 7-9, pick 1:</p>"
+        + "<ul><li>You still have your light</li><li>You know which way is out</li>"
+        + "<li>Nothing else down here has noticed you</li></ul>",
+      rollType: "ask",
+      results: {
+        success: "You are on your feet and ready before anything else stirs.",
+        partial: "You are up, but slow and shaken. The GM tells you what you hear in the dark.",
+        failure: "Something found you first. The GM says what, and how close it is. This move never marks XP on a miss.",
+      },
+      noXpOnMiss: true,
+    },
+    {
+      name: "What the Flood Left Behind",
+      descriptionHtml: "<p><strong><em>When the water drops and you walk the fields at first light</em></strong>, "
+        + "pick 1 thing the flood left for you to find:</p>"
+        + "<ul><li>A boat from upriver, sound and empty</li>"
+        + "<li>Tracks in the silt, leading up toward the Old Wall</li>"
+        + "<li>Something bronze, half buried and humming faintly</li></ul>",
+      rollType: "",
+    },
+  ];
+
+  const buildSentMoveItem = (m) => {
+    const item = buildWorldMoveItem(m);
+    item.system.description = m.descriptionHtml;
+    item.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
+    return item;
+  };
+
   // Uses/ammo circle track, mirroring buildUsesResource: ammo labels the last two circles
   // "low ammo" / "all out" (or a single circle "all out"); a plain track is unlabelled.
   const buildUses = (n, isAmmo) => {
@@ -4894,6 +4947,10 @@
     const movesFolder = await ensureTestFolder("Item", "Moves");
     await Item.createDocuments(TEST_WORLD_MOVES.map(m => ({ ...buildWorldMoveItem(m), folder: movesFolder.id })));
 
+    // A folder of their own, so the sidebar tells the hidden ones from the draggable ones.
+    const sentFolder = await ensureTestFolder("Item", "Moves to Send");
+    await Item.createDocuments(TEST_SENT_MOVES.map(m => ({ ...buildSentMoveItem(m), folder: sentFolder.id })));
+
     // The plain gear and the three treasures share a folder and a builder: a treasure is an
     // inventory item that happens to carry the marker and the four artifact fields, which is
     // the point — the same drag, the same row, one extra state on it.
@@ -4906,7 +4963,7 @@
     for (const mon of TEST_MONSTERS) {
       monsters.push(await Actor.create({ ...buildTestMonsterData(mon), folder: monsterFolder.id }, { stonetopMonsterBuilt: true }));
     }
-    console.log(`[TEST] Seeded world content: ${TEST_WORLD_MOVES.length} moves, ${TEST_WORLD_ITEMS.length} items + ${TEST_TREASURES.length} treasures, ${TEST_MONSTERS.length} monsters.`);
+    console.log(`[TEST] Seeded world content: ${TEST_WORLD_MOVES.length} moves, ${TEST_SENT_MOVES.length} moves kept to send to chat, ${TEST_WORLD_ITEMS.length} items + ${TEST_TREASURES.length} treasures, ${TEST_MONSTERS.length} monsters.`);
     return monsters.filter(Boolean);
   };
 
@@ -7169,7 +7226,7 @@
   // is somehow run before onReady wires up the API.)
   await game.stonetop?.saveChronicle?.();
 
-  ui.notifications.info(`[TEST] Done: ${playbookDocs.length} characters${maxLevel ? " (played up to level " + (created[0]?.system?.attributes?.level?.value ?? "?") + "+ over the three years, arcana found along the way)" : ""}, ${buried.length} in the Graveyard (1st level, whatever the roster did), each with a test custom move + follower, ${gone.length} gone from play (retired, left Stonetop, turned threat), ${TEST_WORLD_MOVES.length} world moves, ${TEST_WORLD_ITEMS.length} world items + ${TEST_TREASURES.length} treasures, ${homebrewArcana ? `${homebrewArcana} homebrew example arcana on the Seeker, ` : ""}${TEST_MONSTERS.length} monsters and one example NPC, ${steading ? `${testVillagers.length} resident/neighbor NPCs, seeded steading members, Notes + ${TEST_PLANS.length} plans + content guidelines, ${TEST_THREATS.length} threats (one crossed off) + ${TEST_SITES.length} sites (both pinned on the books' maps), settlement standings, ${testSettlements.length ? `${testSettlements.length} settlement sheets, ` : ""}` : ""}${wonders ? `${wonders.added} "I wonder..." questions on the GM Toolkit, ` : ""}${encounters ? `${encounters.added} prepared encounters (${encounters.entries} collected rows), ` : ""}${expeditions ? `${expeditions.added} prepped expeditions (${expeditions.bound} bound to a logged trip), ` : ""}${timelineTracks ? `a ${TEST_TIMELINE_YEARS}-year timeline on ${timelineTracks} threads${testAges ? ` under ${testAges} Ages` : ""}, ` : ""}${relCount} relationship ratings, ${brandCount} Condemn brands on the Judge, ${relmap ? `a relationship map (${relmap.home.people} people and ${relmap.home.lines} lines on the village board, ${relmap.party.people} and ${relmap.party.lines} on the party board, ${relmap.test.people} and ${relmap.test.lines} on the hidden "Test" board), ` : ""} introductions answers, ${examples.length} example expeditions${tripKit.taken ? ` (${tripKit.taken} steading asset${tripKit.taken === 1 ? "" : "s"} requisitioned, ${tripKit.held} still out)` : ""}, and the compiled Chronicle.`);
+  ui.notifications.info(`[TEST] Done: ${playbookDocs.length} characters${maxLevel ? " (played up to level " + (created[0]?.system?.attributes?.level?.value ?? "?") + "+ over the three years, arcana found along the way)" : ""}, ${buried.length} in the Graveyard (1st level, whatever the roster did), each with a test custom move + follower, ${gone.length} gone from play (retired, left Stonetop, turned threat), ${TEST_WORLD_MOVES.length} world moves, ${TEST_SENT_MOVES.length} moves kept to send to chat, ${TEST_WORLD_ITEMS.length} world items + ${TEST_TREASURES.length} treasures, ${homebrewArcana ? `${homebrewArcana} homebrew example arcana on the Seeker, ` : ""}${TEST_MONSTERS.length} monsters and one example NPC, ${steading ? `${testVillagers.length} resident/neighbor NPCs, seeded steading members, Notes + ${TEST_PLANS.length} plans + content guidelines, ${TEST_THREATS.length} threats (one crossed off) + ${TEST_SITES.length} sites (both pinned on the books' maps), settlement standings, ${testSettlements.length ? `${testSettlements.length} settlement sheets, ` : ""}` : ""}${wonders ? `${wonders.added} "I wonder..." questions on the GM Toolkit, ` : ""}${encounters ? `${encounters.added} prepared encounters (${encounters.entries} collected rows), ` : ""}${expeditions ? `${expeditions.added} prepped expeditions (${expeditions.bound} bound to a logged trip), ` : ""}${timelineTracks ? `a ${TEST_TIMELINE_YEARS}-year timeline on ${timelineTracks} threads${testAges ? ` under ${testAges} Ages` : ""}, ` : ""}${relCount} relationship ratings, ${brandCount} Condemn brands on the Judge, ${relmap ? `a relationship map (${relmap.home.people} people and ${relmap.home.lines} lines on the village board, ${relmap.party.people} and ${relmap.party.lines} on the party board, ${relmap.test.people} and ${relmap.test.lines} on the hidden "Test" board), ` : ""} introductions answers, ${examples.length} example expeditions${tripKit.taken ? ` (${tripKit.taken} steading asset${tripKit.taken === 1 ? "" : "s"} requisitioned, ${tripKit.held} still out)` : ""}, and the compiled Chronicle.`);
   } finally {
     if (pendingClockRestore) {
       await pendingClockRestore().catch(err => console.error("[TEST] Could not put the steading's clock back.", err));

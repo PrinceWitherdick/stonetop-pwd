@@ -49,6 +49,7 @@
 import { SYSTEM_ID } from "../../system-id.js";
 import { format, localize } from "../../utils/i18n.js";
 import { escHtml } from "../../utils/strings.js";
+import { redrawLoggedCard } from "../../utils/chat.js";
 import { touchesFlag } from "../../utils/touches-flag.js";
 import { inCardTurn } from "../../utils/card-queue.js";
 import { inSpenderTurn } from "../../utils/spender-queue.js";
@@ -67,6 +68,7 @@ import { deathsDoorRollMarker } from "./deaths-door-actor.js";
 import { ownsLearnedMoveNamed, ownedMove } from "./owns-move.js";
 import { heldOnTrack, learnedTrack, takeBackHeld } from "./MoveResources.js";
 import { STRUGGLE_MESSAGE_FLAG } from "../../struggle/struggle-rules.js";
+import { sameGround } from "../../tutorial/practice.js";
 
 const KEY = "stonetop.rollBoosts";
 
@@ -257,7 +259,7 @@ export function boostOffers({ message, roller, helpers = [], user, ownersOf = ow
 	const struggle = isStruggleRoll(message, scope);
 	// This user's helpers first: on a player's client that is their own character, so the item scans
 	// below run for one sheet rather than every character in the world, on every render of the card.
-	const mine = helpers.filter(h => h?.type === "character" && (anyone ? ownersOf(h).some(o => o.active) : actsForHelper(user, ownersOf(h))));
+	const mine = helpers.filter(h => h?.type === "character" && sameGround(h, roller) && (anyone ? ownersOf(h).some(o => o.active) : actsForHelper(user, ownersOf(h))));
 	const offers = [];
 	for (const source of BOOST_SOURCES) {
 		const { move, cost, on, held: holds, notInStruggle, onSteading, onePerRoll, stacks } = SOURCES[source];
@@ -442,13 +444,12 @@ export function deathsDoorPlusOnes(message, roller, { user = globalThis.game?.us
  * tier has landed loses them. The marker is written with `render: false`, and a card only redraws when IT
  * changes, so nothing else would. The latest few cards only: the roll's card is always among them.
  */
-export function onUpdateActorDoorPlusOnes(actor, changes, { messages = globalThis.game?.messages, redraw = m => globalThis.ui?.chat?.updateMessage?.(m) } = {}) {
+export function onUpdateActorDoorPlusOnes(actor, changes, { messages = globalThis.game?.messages, redraw = redrawLoggedCard } = {}) {
 	if (actor?.type !== "character") return;
 	if (!touchesFlag(changes, DEATHS_DOOR_ROLLING_FLAG)) return;
 	for (const message of asArray(messages).slice(-DOOR_CARD_REDRAW_DEPTH)) {
-		// Not a card this client has not drawn: core's updateMessage would post it at the foot of the log.
 		if (!message?.logged || !isDeathsDoorCard(message) || speakerActor(message)?.id !== actor.id) continue;
-		try { redraw(message); } catch { /* the log is not drawn on this client */ }
+		redraw(message);
 	}
 }
 

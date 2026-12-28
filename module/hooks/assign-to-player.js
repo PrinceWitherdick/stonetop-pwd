@@ -2,6 +2,7 @@ import { actorOfSidebarRow as actorOfRow, contextMenuEntry, deletionUpdate } fro
 import { askWithButtons } from "../utils/ask-with-buttons.js";
 import { escHtml as esc } from "../utils/strings.js";
 import { PERSON_ACTOR_TYPES } from "../utils/actor-types.js";
+import { isPractice } from "../tutorial/practice.js";
 
 /**
  * "Assign to Player…" on an actor's right-click menu in the Actors sidebar, GM only.
@@ -29,7 +30,7 @@ export function assignToPlayerEntry() {
 		icon: "fa-solid fa-user-plus",
 		visible: target => {
 			const actor = actorOfRow(target);
-			return !!game.user.isGM && !!actor && PERSON_ACTOR_TYPES.has(actor.type) && players().length > 0;
+			return !!game.user.isGM && !!actor && PERSON_ACTOR_TYPES.has(actor.type) && !isPractice(actor) && players().length > 0;
 		},
 		run: target => assignToPlayer(actorOfRow(target)),
 	});

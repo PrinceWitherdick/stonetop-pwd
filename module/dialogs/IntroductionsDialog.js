@@ -31,6 +31,7 @@ import { findOpenApp } from "../utils/open-windows.js";
 import { merge3, diffHunks, mapIndex } from "../utils/text-rebase.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { touchesFlag, touchesKey } from "../utils/touches-flag.js";
+import { watchHooks } from "../utils/watch-hooks.js";
 
 /** Whether this client runs the Introductions: the GM at the table (primary), the only one who writes it. */
 const runsIntroductions = () => isActingPrimaryGM();
@@ -207,7 +208,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		this._phase       = 0;
 		this._pcIndex     = 0;
 		this._pcs         = [];
-		this._rosterHooks = null;
+		this._stopRosterWatch = null;
 		this._introHook   = null;
 		this._liveDraftTimer = null;
 		// One-shot: a commit has just cleared the live draft, so the re-render that follows
@@ -1631,7 +1632,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	// PC with a playbook joins it at the end, which is where the saved order puts somebody it has
 	// not placed yet (see introductions-order.js). Everyone else follows the cursor.
 	_registerRosterHooks() {
-		if (this._rosterHooks) return;
+		if (this._stopRosterWatch) return;
 		const onDelete = (actor) => {
 			if (this._phase === 0) return this.render(false);
 			if (!this._pcs?.some(pc => pc.id === actor?.id)) return;
@@ -1649,11 +1650,7 @@ export class IntroductionsDialog extends StonetopDialog {
 			if (actor?.type !== "character" || !touchesKey(changes?.system, "playbook")) return;
 			onJoin(actor);
 		};
-		this._rosterHooks = [
-			["createActor", Hooks.on("createActor", onJoin)],
-			["deleteActor", Hooks.on("deleteActor", onDelete)],
-			["updateActor", Hooks.on("updateActor", onUpdate)],
-		];
+		this._stopRosterWatch = watchHooks([["createActor", onJoin], ["deleteActor", onDelete], ["updateActor", onUpdate]]);
 	}
 
 	// Primary GM: a PC deleted mid-session leaves the run. When it was their turn, the turn goes to
@@ -1692,9 +1689,8 @@ export class IntroductionsDialog extends StonetopDialog {
 	}
 
 	_unregisterRosterHooks() {
-		if (!this._rosterHooks) return;
-		for (const [name, id] of this._rosterHooks) Hooks.off(name, id);
-		this._rosterHooks = null;
+		this._stopRosterWatch?.();
+		this._stopRosterWatch = null;
 	}
 
 	// Live-sync listener for the answer/ask steps: when a PC's intro flag changes (a

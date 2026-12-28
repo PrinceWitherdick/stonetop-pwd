@@ -35,6 +35,7 @@ import { isOutOfPlaySafe, isUnliving, recoveredHpTo } from "./deaths-door-actor.
 import { expeditionUnderwayFor } from "../../campaign/level-up-at-home.js";
 import { DEATHS_DOOR_STATE } from "./deaths-door.js";
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
+import { sameGround } from "../../tutorial/practice.js";
 
 export const HEALERS_ARTS = "Healer's Arts";
 /** The move's price: "If you also spend 1 Stock". */
@@ -66,6 +67,8 @@ export function recoverCarerActors(actors, patient, { log = null } = {}) {
 	const tripOf = id => (id && log ? expeditionUnderwayFor(id, log)?.trip ?? null : null);
 	const patientTrip = tripOf(patient?.id);
 	return healersArtsCarers(actors).filter(actor => {
+		// Nobody of the campaign's tends a practice character, nor spends Stock on one (tutorial/practice.js).
+		if (!sameGround(actor, patient)) return false;
 		if (isOutOfPlaySafe(actor)) return false;
 		if (actor.typedActor?.canFaceDeathsDoor) return false;
 		// Both at home, or both on the same trip: a carer at home cannot tend someone on the road, nor

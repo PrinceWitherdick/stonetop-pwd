@@ -27,12 +27,13 @@ import { followerActorFromLink } from "./follower-actors.js";
 import { nextFollowerOrder } from "../../data/follower-build.js";
 import { askGMClient, deletionEntry, queryAsker, resolveSync } from "../../utils/foundry-compat.js";
 import { isActingPrimaryGM } from "../../utils/primary-gm.js";
+import { actorsBeside } from "../../tutorial/practice.js";
 
 export const FOLLOWER_HANDOFF_QUERY = "stonetop.followerHandoff";
 
-/** The characters a follower can be handed to: every character but the leader. PURE. */
+/** The characters a follower can be handed to: every character but the leader, of the leader's own ground (tutorial/practice.js). PURE. */
 export function handOffTargets(from, actors = globalThis.game?.actors ?? []) {
-	return [...(actors ?? [])].filter(a => a?.type === "character" && a.id !== from?.id);
+	return actorsBeside(from, "character", actors).filter(a => a.id !== from?.id);
 }
 
 /**

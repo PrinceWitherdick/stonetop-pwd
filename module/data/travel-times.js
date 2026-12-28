@@ -533,7 +533,7 @@ export const TRAVEL_EXITS = Object.freeze([
  *
  * `kind` is the DRAWING, and a caption with none is lettered onto the map bare. Bare is still what
  * a caption gets for asking for nothing, it is what every row below started as, and NOTHING uses
- * it any more: all seventeen have since been given a drawing, a tier at a time, as each map came
+ * it any more: every one has since been given a drawing, a tier at a time, as each map came
  * up at the table.
  *
  * That is worth writing down rather than tidying away, because the argument for bare is a good one
@@ -589,6 +589,12 @@ export const MAP_CAPTIONS = Object.freeze([
 	// terrain symbol and the other four a teardrop, which is this tier conceding last what the
 	// other two conceded first: see `kind` above for the argument and how it went.
 	Object.freeze({ slug: "whitefang-mountains", mapLabel: "Whitefang Mountains", map: "worlds-end", kind: "peak", fx: 0.555, fy: 0.111, journalId: "5vFbBIn18TKtCF91" }),
+	// The one row here the map does not letter. It DRAWS it: the lone tree standing out of the wood
+	// above the "G" of "Great", and the spot is the foot of its trunk. A caption rather than a
+	// TRAVEL_PLACES row because no leg reaches it ("you never reach it", Book II p.186: only the Fae
+	// paths do), so it would be a node the graph's reachability test rightly refuses. A GM who
+	// thinks a pin says too much deletes it, and the marker pass leaves a deleted pin deleted.
+	Object.freeze({ slug: "the-golden-oak",      mapLabel: "The Golden Oak",      map: "worlds-end", kind: "place", fx: 0.5135, fy: 0.2821, placed: true, journalId: "2NsZu7ZKzdrEHfjk" }),
 	Object.freeze({ slug: "the-great-wood",      mapLabel: "The Great Wood",      map: "worlds-end", kind: "place", fx: 0.572, fy: 0.334, journalId: "6kt1b8ozEREDCi4k" }),
 	Object.freeze({ slug: "the-flats",           mapLabel: "The Flats",           map: "worlds-end", kind: "place", fx: 0.267, fy: 0.473, journalId: "nBvsH19B1bG2d4Di" }),
 	Object.freeze({ slug: "ferriers-fen",        mapLabel: "Ferrier's Fen",       map: "worlds-end", kind: "place", fx: 0.6397, fy: 0.5311, placed: true, journalId: "UstvXnD6EA9IBBO3" }),

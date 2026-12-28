@@ -35,6 +35,7 @@ import { improvementCategoryKey } from "../../data/improvement-categories.js";
 import { steadingSystemValue } from "./steading-system-value.js";
 import { format } from "../../utils/i18n.js";
 import { reminderChips } from "../character/gear-reminders.js";
+import { campaignActors, isPractice } from "../../tutorial/practice.js";
 
 /** Which season's Inn roll ("whoever is friendliest rolls +Fortunes") has been handed to the table. */
 export const INN_ROLL_SEASON_STEP = "innRoll";
@@ -1049,7 +1050,8 @@ export class StonetopSteading {
 	 * @returns {Promise<boolean>} whether a row was appended
 	 */
 	async addPlayerRow(actor) {
-		if (actor?.type !== "character") return false;
+		// A practice character is nobody's PC, by whichever door it comes (tutorial/practice.js).
+		if (actor?.type !== "character" || isPractice(actor)) return false;
 		const rows = foundry.utils.deepClone(this._flags.players ?? STEADING_DEFAULTS.players);
 		if (playerRowIndex(rows, actor) >= 0) return false;
 		rows.push({
@@ -2887,12 +2889,10 @@ export class StonetopSteading {
 		const f = this._flags;
 		const storedImps = f.improvements ?? {};
 
-		const allActors = (typeof game !== "undefined" && game?.actors) ? game.actors : { filter: () => [], get: () => null };
-		const allCharacters = allActors.filter(a => a.type === "character");
 		// One lowercase-name index reused for every resident/neighbor/player lookup below,
 		// rather than a fresh linear scan (with per-name toLowerCase) per entry each render.
 		const characterByName = new Map();
-		for (const a of allCharacters) {
+		for (const a of campaignActors("character")) {
 			const key = a.name?.toLowerCase();
 			if (key && !characterByName.has(key)) characterByName.set(key, a);
 		}
@@ -2914,7 +2914,7 @@ export class StonetopSteading {
 			// playerRowIndex), so the name lookup is belt-and-braces here: it costs one map
 			// hit and can only ever ADD a resolution, which is why this path keeps it while
 			// the duplicate check doesn't.
-			const actor = (p.id ? allActors.get(p.id) : null)
+			const actor = (p.id ? globalThis.game?.actors?.get(p.id) : null)
 				|| (p.name ? characterByName.get(p.name.toLowerCase()) : null)
 				|| null;
 			// A playbook isn't an occupation — players may hold any job — so the

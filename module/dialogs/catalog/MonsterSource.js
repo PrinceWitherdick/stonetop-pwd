@@ -4,6 +4,7 @@ import { CREATURE_TYPES, creatureTypeIcon, creatureTypeLabel } from "../../besti
 import { isBestiaryPlaceholderImg } from "../../bestiary/monster-portrait.js";
 import { BESTIARY_SECTIONS, MONSTER_ORGANIZATIONS, bestiarySectionForFolder } from "../../bestiary/bestiary-sections.js";
 import { PERSON_DEFAULT_IMG } from "../../utils/person-portrait.js";
+import { campaignActors } from "../../tutorial/practice.js";
 
 const BESTIARY_PACK = packId("stonetop-bestiary");
 
@@ -75,7 +76,7 @@ export class MonsterSource extends CatalogSource {
 	 * when a GM has made their own version, that is the one they mean.
 	 */
 	async loadRows() {
-		const world = [...(game.actors ?? [])].filter(a => a.type === "monster");
+		const world = campaignActors("monster");
 		const taken = new Set(world.map(a => a.name));
 		const rows  = world.map(doc => this._row(doc, /* homebrew */ true));
 		rows.push(...(await this._packRows()).filter(row => !taken.has(row.title)));

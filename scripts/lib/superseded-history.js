@@ -4,7 +4,7 @@
 // for why, and for the comparison both sides share.
 
 import {
-	fieldsFor, fieldValue, fieldPaths, valueHash, valueAt, isGear, entryFingerprint,
+	fieldsFor, fieldValue, fieldPaths, valueHash, valueAt, isGear, entryFingerprint, matchingMove,
 } from "../../module/migration/superseded-values.js";
 
 const category = doc => (isGear(doc) ? "gear" : "move");
@@ -103,9 +103,12 @@ export function supersededValues(history, current) {
 }
 
 /**
- * The bestiary's former values: `{ [actorId]: { paths: { [path]: hash[] }, items: { [itemId]: { [path]: hash[] } } } }`.
+ * The bestiary's former values: `{ [actorId]: { paths: { [path]: hash[] }, items: { [itemId]: { [path]: hash[] } },
+ * retired?: { [itemId]: { [path]: hash[] } }, came?: itemId[] } }`.
  * A historical stat block is a version of the current one with the same id; its moves, of the current
- * move with the same id, else the same name. A value equal to the current one is never listed. PURE.
+ * move with the same id, else the same name. A value equal to the current one is never listed. A move that
+ * is a version of no current one is `retired`, under every value each of its fields shipped with (all of
+ * them former: there is no current one to leave out); and a current move that no version holding a retired one had is listed as having `came` in their place. PURE.
  *
  * @param {object[]} history  every historical version of every stat block
  * @param {object[]} current  the bestiary pack's stat blocks now
@@ -114,6 +117,8 @@ export function supersededValues(history, current) {
 export function bestiarySuperseded(history, current, paths) {
 	const byId = new Map(current.map(e => [e._id, e]));
 	const sets = new Map(); // key -> Set(hash), key = `${actorId}|${itemId ?? ""}|${path}`
+	const retired = new Set(); // `${actorId}|${itemId}`: the moves that are a version of no current one
+	const beside = new Map(); // actorId -> Set(itemId): the current moves shipped beside a retired one
 	const add = (key, value) => {
 		if (!sets.has(key)) sets.set(key, new Set());
 		sets.get(key).add(valueHash(value, { top: false }));
@@ -122,15 +127,25 @@ export function bestiarySuperseded(history, current, paths) {
 		const entry = byId.get(doc?._id);
 		if (!entry) continue;
 		for (const path of paths.actor) add(`${entry._id}||${path}`, valueAt(doc, path));
-		for (const move of doc.items ?? []) {
-			const now = (entry.items ?? []).find(m => m._id === move._id) ?? (entry.items ?? []).find(m => m.name === move.name);
-			if (!now) continue;
-			for (const path of paths.move) add(`${entry._id}|${now._id}|${path}`, valueAt(move, path));
+		const matched = (doc.items ?? []).map(move => ({ move, now: matchingMove(entry.items ?? [], move) }));
+		if (matched.some(m => !m.now)) {
+			if (!beside.has(entry._id)) beside.set(entry._id, new Set());
+			for (const { now } of matched) if (now) beside.get(entry._id).add(now._id);
+		}
+		for (const { move, now } of matched) {
+			const id = (now ?? move)._id;
+			if (!now) retired.add(`${entry._id}|${id}`);
+			for (const path of paths.move) add(`${entry._id}|${id}|${path}`, valueAt(move, path));
 		}
 	}
 	const out = {};
 	for (const [key, hashes] of [...sets].sort(([a], [b]) => a.localeCompare(b))) {
 		const [actorId, itemId, path] = key.split("|");
+		if (retired.has(`${actorId}|${itemId}`)) {
+			out[actorId] ??= { paths: {}, items: {} };
+			((out[actorId].retired ??= {})[itemId] ??= {})[path] = [...hashes].sort();
+			continue;
+		}
 		const entry = byId.get(actorId);
 		const source = itemId ? entry.items.find(m => m._id === itemId) : entry;
 		const nowHash = valueHash(valueAt(source, path), { top: false });
@@ -139,6 +154,10 @@ export function bestiarySuperseded(history, current, paths) {
 		out[actorId] ??= { paths: {}, items: {} };
 		if (itemId) (out[actorId].items[itemId] ??= {})[path] = former;
 		else out[actorId].paths[path] = former;
+	}
+	for (const [actorId, stood] of beside) {
+		const came = byId.get(actorId).items.filter(m => !stood.has(m._id)).map(m => m._id);
+		if (came.length) out[actorId].came = came;
 	}
 	return out;
 }

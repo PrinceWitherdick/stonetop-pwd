@@ -1,0 +1,41 @@
+{{!-- The formatting key under a text box that reads typed marks (utils/custom-move-text.js): what to
+      type for the book's emphasis and its lists, each beside how it comes out. Not a hint: a hint
+      is italic, and the italic row has to show.
+
+      Context, all optional:
+        noTrigger  the box holds no move (a love letter, an introduction question): the first row
+                   is plain bold italic.
+        noList     the box is one line (playbooks/playbook-text.js#formatPlaybookInline): no list row.
+        bullets    nothing is ticked from the box's lists (a playbook's background): the list row
+                   says bullets, not a list to pick from.
+
+      tests/utils/custom-move-text.test.js runs every typed sample through the formatter. --}}
+<div class="stonetop-format-key" role="table" aria-label="{{localize 'stonetop.character.moves.custom.formatKey.label'}}">
+	<div class="stonetop-format-key-row stonetop-format-key-head" role="row">
+		<span role="columnheader">{{localize "stonetop.character.moves.custom.formatKey.type"}}</span>
+		<span role="columnheader">{{localize "stonetop.character.moves.custom.formatKey.get"}}</span>
+	</div>
+	<div class="stonetop-format-key-row" role="row">
+		{{#if this.noTrigger}}
+		<span class="stonetop-format-key-typed" role="cell">{{localize "stonetop.character.moves.custom.formatKey.boldItalicTyped"}}</span>
+		<span role="cell"><strong><em>{{localize "stonetop.character.moves.custom.formatKey.boldItalic"}}</em></strong></span>
+		{{else}}
+		<span class="stonetop-format-key-typed" role="cell">{{localize "stonetop.character.moves.custom.formatKey.triggerTyped"}}</span>
+		<span role="cell"><strong><em>{{localize "stonetop.character.moves.custom.formatKey.trigger"}}</em></strong></span>
+		{{/if}}
+	</div>
+	<div class="stonetop-format-key-row" role="row">
+		<span class="stonetop-format-key-typed" role="cell">{{localize "stonetop.character.moves.custom.formatKey.boldTyped"}}</span>
+		<span role="cell"><strong>{{localize "stonetop.character.moves.custom.formatKey.bold"}}</strong></span>
+	</div>
+	<div class="stonetop-format-key-row" role="row">
+		<span class="stonetop-format-key-typed" role="cell">{{localize "stonetop.character.moves.custom.formatKey.italicTyped"}}</span>
+		<span role="cell"><em>{{localize "stonetop.character.moves.custom.formatKey.italic"}}</em></span>
+	</div>
+	{{#unless this.noList}}
+	<div class="stonetop-format-key-row" role="row">
+		<span class="stonetop-format-key-typed" role="cell">{{localize "stonetop.character.moves.custom.formatKey.listTyped"}}</span>
+		<span class="stonetop-format-key-bullet" role="cell">{{#if this.bullets}}{{localize "stonetop.character.moves.custom.formatKey.bullets"}}{{else}}{{localize "stonetop.character.moves.custom.formatKey.list"}}{{/if}}</span>
+	</div>
+	{{/unless}}
+</div>

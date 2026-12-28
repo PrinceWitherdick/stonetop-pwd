@@ -11,7 +11,7 @@ import { allLoveLetters } from "./love-letter-outcome.js";
  *
  * Each sent letter carries what it takes to read it in place, opened like a fold: its text, its
  * sign-off, and what came of it (loveLetterOutcomeView, null while it waits). `open` is the host's
- * Set of letter ids the GM has unfolded (wireLetterFolds), so a redraw draws them as they were left.
+ * Set of letter ids the GM has unfolded (utils/open-folds.js), so a redraw draws them as they were left.
  *
  * `live` counts what still wants the GM: drafts not sent yet, and sent letters still waiting. The
  * toolkit's switcher pill reads it, as the other Prep views count only what is still to run.
@@ -62,27 +62,4 @@ export function loveLetterLists(actors = globalThis.game?.actors ?? [], { open =
 		drafts, sections, waiting, answered, waitingCount, answeredCount, allLettersCount,
 		total: drafts.length + allLettersCount, live: drafts.length + waitingCount,
 	};
-}
-
-/** A sent letter's fold in the lists (templates/dialogs/partials/love-letter-lists.hbs). */
-export const LETTER_FOLD_SELECTOR = ".stonetop-love-letter-entry";
-
-/**
- * Remember which letters the GM has unfolded, in `open`, for the next draw to honour: the toolkit
- * repaints whenever a letter changes anywhere, and a native <details> forgets it was open.
- *
- * Listened for in the CAPTURE phase on the host's root, because `toggle` does not bubble; one
- * listener then covers every fold under it. Bind it once per root. A fold drawn open fires a toggle as it is parsed, which agrees with the set and is
- * left alone.
- */
-export function wireLetterFolds(root, open) {
-	if (!root?.addEventListener || !open) return;
-	root.addEventListener("toggle", (ev) => {
-		const fold = ev.target;
-		if (!fold?.matches?.(LETTER_FOLD_SELECTOR)) return;
-		const id = fold.dataset.letter;
-		if (!id || fold.open === open.has(id)) return;
-		if (fold.open) open.add(id);
-		else open.delete(id);
-	}, true);
 }

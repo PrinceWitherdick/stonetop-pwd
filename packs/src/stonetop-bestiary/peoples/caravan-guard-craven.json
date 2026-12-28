@@ -1,0 +1,84 @@
+{
+  "name": "Caravan Guard (Craven)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 3,
+        "max": 3
+      },
+      "armor": {
+        "value": 2,
+        "source": "shield, leather cuirass"
+      },
+      "damage": {
+        "value": "iron spear d6 (close, thrown) or dagger d6 (hand)",
+        "rollFormula": "d6"
+      },
+      "instinct": {
+        "value": "to avoid real danger"
+      }
+    },
+    "concept": "Hired muscle on a merchant caravan, more careful of their own skin than of their client.",
+    "organization": "horde",
+    "size": "",
+    "tags": "horde, organized, cautious, alert",
+    "qualities": "",
+    "count": 6,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.eLDyz1PDrdPnbnG9",
+    "notes": "",
+    "creatureType": "human-group"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Caravan Guard (Craven)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/human-group.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "PQeuo7Wevh1ri1fu",
+      "name": "Suggest a safer course of action",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!nROlmYjnnYISKeTj.PQeuo7Wevh1ri1fu"
+    },
+    {
+      "_id": "qs6bZ9bFl1Ws23Hk",
+      "name": "Make a show of force",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!nROlmYjnnYISKeTj.qs6bZ9bFl1Ws23Hk"
+    },
+    {
+      "_id": "LbERCdaO6TqlgHfX",
+      "name": "Flee, surrender, or betray their client",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!nROlmYjnnYISKeTj.LbERCdaO6TqlgHfX"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "fIZNnlnThiDJnrj1",
+  "_id": "nROlmYjnnYISKeTj",
+  "_key": "!actors!nROlmYjnnYISKeTj"
+}

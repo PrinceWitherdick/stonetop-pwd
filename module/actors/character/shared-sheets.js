@@ -26,6 +26,7 @@
 
 import { STONETOP_SCOPE } from "./StonetopFlags.js";
 import { deletionEntry, ownershipLevels } from "../../utils/foundry-compat.js";
+import { isPractice } from "../../tutorial/practice.js";
 
 /** The flag on a character whose default level the switch moves. */
 export const SHARED_WITH_TABLE_FLAG = "sharedWithTable";
@@ -124,7 +125,8 @@ export function sharedSheetAdoptions(actors) {
 	const { NONE } = ownershipLevels();
 	const adopt = [];
 	for (const actor of actors ?? []) {
-		if (actor?.type !== "character" || isFlagged(actor)) continue;
+		// A practice character is its learner's alone (tutorial/practice-ground.js), whatever the switch says.
+		if (actor?.type !== "character" || isFlagged(actor) || isPractice(actor)) continue;
 		if ((actor.ownership?.default ?? NONE) === NONE) adopt.push(actor);
 	}
 	return adopt;

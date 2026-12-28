@@ -1140,6 +1140,201 @@ body {
 	text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
+/* THE RULES ON THE PAUSE SCREEN (pause-rules/pause-overlay.js): the basic moves and rules, one card
+   at a time, on a band of their own with the pause caption at its head. A HUD like the band above,
+   so the same fixed bone on umber in every palette, with its tokens on the element. The ground is
+   denser than the banner's because this is body text over a map: tests/styles/pause-overlay.test.js
+   holds every lettering to 7:1 on it over white, the bar for the table's low-vision player.
+
+   Centred by its auto margins, not a translate: a translate of half an odd height lands the words
+   on a half pixel, and the browser snaps a box edge but not a transform. The pointer goes through
+   the band to the map; only the card takes it (a click brings the next, a hover keeps it up). */
+.stonetop-pause-rules {
+	/* Dense enough that tokens on the map under it do not show through the words. */
+	--stonetop-pause-ground: rgb(27 16 9 / 0.95);
+	--stonetop-pause-lettering: #f4ecd8;
+	--stonetop-pause-lettering-soft: #d9ceb5;
+	--stonetop-pause-hairline: rgb(244 236 216 / 0.3);
+	/* How wide the words run. Grows with the text, so a line holds the same words at every size. */
+	--stonetop-pause-column: calc(48rem * var(--stonetop-font-scale, 1));
+	/* Outside any .stonetop window, so the bullet's size and its light art are named here. */
+	--stonetop-bullet-size: calc(11px * var(--stonetop-font-scale, 1));
+	--stonetop-spiral-icon: url('/systems/stonetop-pwd/assets/icons/steading/check-spiral-light.svg');
+
+	position: fixed;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	inset: 0;
+	box-sizing: border-box;
+	height: fit-content;
+	max-height: 100vh;
+	margin-block: auto;
+	padding: 1.25rem 1rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	/* Solid behind the whole column, however narrow the window, fading out past it as core's band does. */
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--stonetop-pause-ground) calc(50% - var(--stonetop-pause-column) / 2 - 3rem),
+		var(--stonetop-pause-ground) calc(50% + var(--stonetop-pause-column) / 2 + 3rem),
+		transparent
+	);
+	color: var(--stonetop-pause-lettering);
+	font-family: var(--font-stonetop);
+	pointer-events: none;
+	user-select: none;
+}
+
+/* A short window (a laptop at a large Sheet Text Size) gets a wider column before the longest
+   move, Let Fly, would run off it. */
+@media (max-height: 820px) {
+	.stonetop-pause-rules {
+		--stonetop-pause-column: calc(54rem * var(--stonetop-font-scale, 1));
+	}
+}
+
+/* Core's banner stands down while ours is up: one caption, and no pulse under words being read.
+   Core's `display: flex` is in a layer, so this wins at any weight. */
+.stonetop-pause-rules ~ #pause {
+	display: none;
+}
+
+/* The caption core's banner would have shown, lettered as that one is. `text-indent` balances the
+   tracking after the last letter, which would otherwise stand the words left of centre. */
+.stonetop-pause-rules-caption {
+	font-size: calc(1.5rem * var(--stonetop-font-scale, 1));
+	font-weight: bold;
+	line-height: 1.2;
+	letter-spacing: 0.3em;
+	text-indent: 0.3em;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+.stonetop-pause-rules-card {
+	box-sizing: border-box;
+	width: min(100%, var(--stonetop-pause-column));
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	font-size: calc(1.1rem * var(--stonetop-font-scale, 1));
+	line-height: 1.4;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+/* Every card stacked in the one cell, so the band is as tall as the longest and keeps its height as
+   they change. Scrolls only where even the wider column cannot fit the window. */
+.stonetop-pause-rules-deck {
+	min-height: 0;
+	display: grid;
+	align-items: center;
+	overflow-y: auto;
+}
+
+/* Opacity only, and literal durations: FADE_MS and QUICK_FADE_MS in the script are these two. */
+.stonetop-pause-rules-rule {
+	grid-area: 1 / 1;
+	min-width: 0;
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity 1.2s ease-in-out;
+}
+
+.stonetop-pause-rules-rule.is-up {
+	visibility: visible;
+	opacity: 1;
+}
+
+.stonetop-pause-rules.is-fading .stonetop-pause-rules-rule {
+	opacity: 0;
+}
+
+.stonetop-pause-rules.is-quick .stonetop-pause-rules-rule {
+	transition-duration: 0.2s;
+}
+
+/* Less motion: the next card is simply there (the script does not wait for a fade either). */
+:root.stonetop-less-motion .stonetop-pause-rules-rule {
+	transition: none;
+}
+
+.stonetop-pause-rules-title {
+	margin: 0 0 0.6em;
+	padding: 0 0 0.35em;
+	border: none;
+	border-bottom: 1px solid var(--stonetop-pause-hairline);
+	color: inherit;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-xl);
+	font-weight: bold;
+	line-height: 1.2;
+	text-align: center;
+}
+
+.stonetop-pause-rules-words {
+	text-align: start;
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+}
+
+.stonetop-pause-rules-words p,
+.stonetop-pause-rules-words ul,
+.stonetop-pause-rules-words ol {
+	margin: 0 0 0.5em;
+	padding: 0;
+	list-style: none;
+}
+
+.stonetop-pause-rules-words > :last-child {
+	margin-bottom: 0;
+}
+
+.stonetop-pause-rules-words li {
+	position: relative;
+	margin: 0 0 0.2em;
+	padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap));
+}
+
+.stonetop-pause-rules-words li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.7;
+}
+
+/* A run of continuation lines (Defy Danger's "... +STR to power through"), which pause-cards.js
+   gathers into a list. No spiral: each already leads with the book's own "...". Two columns, so
+   six stats stand three rows high and those two cards stop setting the band's height. */
+.stonetop-pause-rules-words .stonetop-pause-rules-options {
+	columns: 2;
+	column-gap: 2em;
+}
+
+.stonetop-pause-rules-words .stonetop-pause-rules-options li {
+	margin: 0;
+	padding-left: 0;
+	break-inside: avoid;
+}
+
+.stonetop-pause-rules-words .stonetop-pause-rules-options li::before {
+	content: none;
+}
+
+.stonetop-pause-rules-next {
+	margin: 0.75em 0 0;
+	color: var(--stonetop-pause-lettering-soft);
+	font-size: var(--st-fs-sm);
+	font-style: italic;
+	text-align: center;
+}
+
 /* Actor sidebar thumbnails, cropped top-anchored like every other portrait surface — see the
    shared crop rule for why the top rather than the middle.
 
@@ -4865,10 +5060,8 @@ input.stonetop-name-field {
 .stonetop-cf-armor-mod,
 .stonetop-share-visible,
 .stonetop-share-owner,
-.stonetop-ledger-row-check,
 .stonetop-ledger-edit-check,
 .stonetop-ledger-select-all,
-.stonetop-welcome-dontshow-input,
 .stonetop-season-gain-check,
 .stonetop-onboarding-check,
 .stonetop-bg-action-check,
@@ -4889,7 +5082,6 @@ input.stonetop-name-field {
 .stonetop-pdc-subpick,
 .stonetop-pdi-writein-pick,
 .stonetop-person-picker-check,
-.steading-plan-check,
 .spe-req-done,
 .bt-monster,
 .bt-out-of-play,
@@ -4918,10 +5110,9 @@ input.stonetop-name-field {
 .road-pack-animal,
 .undeath-forced-miss,
 .undeath-tether-destroyed,
+.undeath-effect-check,
 .stonetop-identify-adv,
-.stonetop-rest-follower-check,
 .stonetop-camp-extra-check,
-.stonetop-invoke-check,
 .stonetop-convalesce-wound-check,
 .stonetop-battle-hold-check,
 .stonetop-fight-targets-check,
@@ -4968,10 +5159,8 @@ input.stonetop-name-field {
 .stonetop-cf-armor-mod:checked,
 .stonetop-share-visible:checked,
 .stonetop-share-owner:checked,
-.stonetop-ledger-row-check:checked,
 .stonetop-ledger-edit-check:checked,
 .stonetop-ledger-select-all:checked,
-.stonetop-welcome-dontshow-input:checked,
 .stonetop-season-gain-check:checked,
 .stonetop-onboarding-check:checked,
 .stonetop-bg-action-check:checked,
@@ -4992,7 +5181,6 @@ input.stonetop-name-field {
 .stonetop-pdc-subpick:checked,
 .stonetop-pdi-writein-pick:checked,
 .stonetop-person-picker-check:checked,
-.steading-plan-check:checked,
 .spe-req-done:checked,
 .bt-monster:checked,
 .bt-out-of-play:checked,
@@ -5021,10 +5209,9 @@ input.stonetop-name-field {
 .road-pack-animal:checked,
 .undeath-forced-miss:checked,
 .undeath-tether-destroyed:checked,
+.undeath-effect-check:checked,
 .stonetop-identify-adv:checked,
-.stonetop-rest-follower-check:checked,
 .stonetop-camp-extra-check:checked,
-.stonetop-invoke-check:checked,
 .stonetop-convalesce-wound-check:checked,
 .stonetop-battle-hold-check:checked,
 .stonetop-fight-targets-check:checked,
@@ -5090,6 +5277,8 @@ input.stonetop-name-field {
 	opacity: 0.35;
 	cursor: default;
 }
+/* Its label stops offering a click too. The words keep their strength: they are still worth reading. */
+label:has(.stonetop-check:disabled) { cursor: default; }
 
 /* Pick-budget badge for repeat-scaling markOptions moves (Veteran Crew, Beast of
    Legend, Well Versed …): "{used} / {max} chosen". Greens when the budget is fully
@@ -6764,6 +6953,9 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .success { color: var(--st-tier-success-text); }
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .critical { color: var(--st-tier-success-text); }
 
+/* A posted move's card (`.stonetop-chat-move`: a move's text with its buttons, and a move sent to
+   chat) is not a `.pbta-chat-card`, so this skin's button rules name both cards.
+   Not beside the row's: its row is `.stonetop-roll-actions`, which lays itself out. */
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons {
 	display: flex;
 	flex-wrap: wrap;
@@ -6775,7 +6967,7 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 	display: none;
 }
 
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button {
+:is(#chat, #chat-notifications, #chat-popout) .message :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button {
 	font-family: var(--font-stonetop);
 	font-size: var(--st-fs-floor-sm);
 	font-weight: bold;
@@ -6790,12 +6982,30 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
 	min-height: unset;
 }
 
+/* A posted move's buttons say whole sentences ("Spend 1 Command: bring down the targeted foe"), and
+   in this skin's capitals one is wider than the chat column. So the label wraps inside its button and
+   the row wraps its buttons, where the action row's own rule keeps each on one line. Core pins a
+   button's height; a wrapped label needs it let go, with the one-line height kept as the floor. */
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .stonetop-roll-actions {
+	flex-wrap: wrap;
+}
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .stonetop-roll-actions button {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+	height: auto;
+	min-height: 32px;
+	line-height: 1.3;
+	text-align: left;
+	white-space: normal;
+}
+
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button[data-action="shiftUp"],
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button[data-action="shiftDown"] {
 	flex: 1 1 0;
 }
 
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button:hover:not(:disabled) {
+:is(#chat, #chat-notifications, #chat-popout) .message :is(.pbta-chat-card, .stonetop-chat-move) .card-buttons button:hover:not(:disabled) {
 	background: rgba(159, 146, 117, 0.28);
 	box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
 }
@@ -6924,13 +7134,15 @@ body.stonetop-hide-roll-descriptions :is(#chat, #chat-notifications, #chat-popou
    for. The "Which attack?" buttons deliberately stay plain: they are a CHOICE among several, and
    three slate CTAs side by side would be three competing primaries with no primary among them. */
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-apply-damage,
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-suffer-deal {
+:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-suffer-deal,
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .card-buttons button.stonetop-sent-move-make {
 	background: var(--st-btn-primary-bg);
 	border-color: var(--st-btn-primary-border);
 	color: var(--st-btn-primary-text);
 }
 :is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-apply-damage:hover:not(:disabled),
-:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-suffer-deal:hover:not(:disabled) {
+:is(#chat, #chat-notifications, #chat-popout) .message .pbta-chat-card .card-buttons button.stonetop-suffer-deal:hover:not(:disabled),
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-chat-move .card-buttons button.stonetop-sent-move-make:hover:not(:disabled) {
 	background: var(--st-btn-primary-bg-hover, var(--st-btn-primary-bg));
 }
 /* "Leave off the +1" beside Apply stays a plain button: Apply is the card's one primary action, and
@@ -9888,6 +10100,11 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    than the Back/Next beside it. Hand the weight back (Save's 600 comes from the primary
    modifier). Two classes to beat the single-class skin. */
 .stonetop-custom-move-nav .stonetop-custom-move-cancel { font-weight: normal; }
+/* "Send to chat" before the send window's last page, where Next is the primary instead
+   (custom-move.hbs): a plain nav button. The same skin's bold and its slate hover border outrank
+   the shared nav rule too. */
+.stonetop-custom-move-nav .stonetop-custom-move-save:not(.stonetop-guide-btn--primary) { font-weight: normal; }
+.stonetop-custom-move-nav .stonetop-custom-move-save:not(.stonetop-guide-btn--primary):hover { border-color: var(--color-border-dark); }
 
 .stonetop-custom-move-form { display: flex; flex-direction: column; gap: 10px; padding: 0 16px; font-size: var(--st-fs-base); }
 .stonetop-custom-move-field { display: flex; flex-direction: column; gap: 3px; }
@@ -9897,6 +10114,32 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-custom-move-form select { width: 100%; }
 .stonetop-custom-move-form textarea { resize: vertical; min-height: 2.4em; }
 .stonetop-custom-move-hint { margin: 2px 0 0; font-size: var(--st-fs-xs); font-style: italic; color: var(--color-text-dark-secondary); }
+
+/* The formatting key under a text box that reads asterisks and dashed lines (partials/format-key.hbs): what
+   to type in one column, how it comes out in the other. Upright, where a hint is italic, or the
+   italic row would look like every other. Rows are subgrids so both columns line up down the key. */
+.stonetop-format-key {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 2px 16px;
+	margin-top: 2px;
+	font-size: var(--st-fs-xs);
+}
+.stonetop-format-key-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.stonetop-format-key-head { color: var(--st-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+.stonetop-format-key-typed { white-space: nowrap; }
+/* The list row comes out behind the bullet a list wears everywhere (STYLEGUIDE.md section 6). */
+.stonetop-format-key-bullet { position: relative; padding-left: calc(var(--stonetop-bullet-size, 10px) + var(--stonetop-spiral-gap)); }
+.stonetop-format-key-bullet::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc((1lh - var(--stonetop-bullet-size, 10px)) / 2 - var(--st-caps-lift));
+	width: var(--stonetop-bullet-size, 10px);
+	height: var(--stonetop-bullet-size, 10px);
+	background: var(--stonetop-spiral-icon) no-repeat center / contain;
+	opacity: 0.55;
+}
 .stonetop-custom-move-results {
 	display: flex;
 	flex-direction: column;
@@ -9940,14 +10183,17 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    under the pane bar, as one column. */
 .stonetop-love-letter-lists { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
 /* The drafts, one outline button each, stacked. */
-/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down). */
+/* The Moves tab's Past letters stack the same way (.stonetop-love-letter-archive-list, further down),
+   and fold tiles start from it. */
 .stonetop-love-letter-drafts-list,
-.stonetop-love-letter-archive-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.stonetop-love-letter-drafts-list > li { margin: 0; }
+.stonetop-love-letter-archive-list,
+.stonetop-fold-tiles { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stonetop-love-letter-drafts-list > li,
+.stonetop-fold-tiles > li { margin: 0; }
 .stonetop-love-letter-drafts-list > li > button { width: 100%; justify-content: flex-start; font-weight: normal; text-align: left; }
 /* The same window's All letters fold (GM): every sent letter by character, each a row like a
    draft's with where it stands at its right. It borrows the Moves tab's Past letters fold
-   (.stonetop-love-letter-fold-*) and its tier chip, whose inks here are the window's own. */
+   (.stonetop-fold-*) and its tier chip, whose inks here are the window's own. */
 .stonetop-love-letter-all-recipient { margin: 8px 0 4px; font-size: var(--st-fs-sm); }
 .stonetop-love-letter-all-name { flex: 1 1 auto; min-width: 0; }
 /* A sent letter in those lists (love-letter-lists.hbs): a native <details>. SHUT, it is a row,
@@ -9957,19 +10203,24 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    rather than stretched across the pane, with its rule, its drop shadow, the maroon edge down its
    left, and its row become the card's header over a rule. The paper's tokens are declared with the
    sheet card's and the reader window's, in every palette. Which letters are open is the host's to
-   keep (love-letter-lists.js#wireLetterFolds). */
-.stonetop-love-letter-entry {
+   keep (utils/open-folds.js).
+
+   The shut row is the FOLD TILE, shared with the Custom moves view: .stonetop-fold-tile on the
+   <details>, .stonetop-fold-tile-summary on its <summary>, in a .stonetop-fold-tiles list. Each view
+   draws its own open card. */
+.stonetop-fold-tile {
 	border: 1px solid rgb(var(--st-ink-rgb) / 0.25);
 	border-radius: var(--st-radius-sm);
 }
-.stonetop-love-letter-entry-summary {
-	padding: 6px 14px 6px 10px;
+.stonetop-fold-tile-summary {
+	padding: 6px 10px;
 	border-radius: var(--st-radius-sm);
 	line-height: 1.4;
 	transition: background-color var(--st-duration);
 }
-.stonetop-love-letter-entry:not([open]) > .stonetop-love-letter-entry-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
-.stonetop-love-letter-entry-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+.stonetop-fold-tile:not([open]) > .stonetop-fold-tile-summary:hover { background: rgb(var(--st-ink-rgb) / 0.06); }
+.stonetop-fold-tile-summary:focus-visible { outline: 2px solid var(--st-btn-primary-border); outline-offset: 2px; }
+.stonetop-love-letter-entry-summary { padding-right: 14px; }
 
 /* The card. Its numbers are the sheet card's, so the two read as the same sheet of paper; the 400px
    cap is .stonetop-move-group .stonetop-item's. No top margin, so it lines up with a shut tile beside
@@ -10033,13 +10284,13 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
    toolkit's 770px pane. 18rem fits two from about 600px, grows to the cap, and grows with the
    reader's font size, so large text wraps sooner. Tops aligned, so a shut tile beside an open card
    stays a tile. */
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list {
+.stonetop-fold-tiles {
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: flex-start;
 	column-gap: 16px;
 }
-.stonetop-love-letter-all .stonetop-love-letter-drafts-list > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
+.stonetop-fold-tiles > li { flex: 1 1 18rem; min-width: 0; max-width: 400px; }
 
 /* WAITING and ANSWERED, told apart at a glance (loveLetterLists#sections). A letter still open keeps
    full ink and its envelope, and its badge is read in the body ink rather than the muted one; an
@@ -10049,6 +10300,45 @@ ul.stonetop-move-tiers[data-rolled-tier="failure"] > li[data-tier="failure"] { -
 .stonetop-love-letter-entry.is-answered:not([open]) { border-color: rgb(var(--st-ink-rgb) / 0.14); }
 .stonetop-love-letter-entry.is-answered:not([open]) .stonetop-love-letter-all-name { color: var(--st-text-muted); }
 .stonetop-love-letter-answered-mark { color: var(--st-tier-success-text); }
+
+/* The GM Toolkit's Custom moves view (gm-toolkit-tab-custom-moves.hbs): the kept moves, each a
+   native <details> drawn as a fold tile (.stonetop-fold-tile, with the letters, above), so a shut move
+   is a short tile and an open one a card. The page's own paper, not the letter's: a move is not a
+   letter. */
+.stonetop-gm-custom-moves-list { margin: 4px 0 0; }
+.stonetop-gm-custom-move-name { flex: 1 1 auto; min-width: 0; }
+.stonetop-gm-custom-move-summary .stonetop-move-roll-chip { flex: none; }
+.stonetop-gm-custom-move[open] {
+	margin: 0 0 12px;
+	background: var(--st-card-fill);
+}
+.stonetop-gm-custom-move[open] > .stonetop-gm-custom-move-summary {
+	border-bottom: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius-sm) var(--st-radius-sm) 0 0;
+	font-weight: bold;
+}
+.stonetop-gm-custom-move-body { padding: 8px 10px 10px; }
+/* The shared description's 20px indent lines it up under a move card's name; here it sits flush. */
+.stonetop-gm-custom-move-body .stonetop-item-description { padding-left: 0; margin-top: 0; }
+.stonetop-gm-custom-move-body .stonetop-item-description > :first-child { margin-top: 0; }
+.stonetop-gm-custom-move-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+
+/* The send window's "Start from an existing move" (custom-move.hbs) and the love letter's "Start
+   from an existing letter" (love-letter.hbs): as wide as its words, where the panel's column would
+   stretch it to a full row. */
+.stonetop-custom-move-start-from,
+.stonetop-love-letter-start-from { align-self: flex-start; }
+
+/* The move editor's "Who it's for" panel (custom-move.hbs, sendMode): Everyone, then a tick each. */
+.stonetop-sent-move-for-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 18px;
+	margin: 2px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.stonetop-sent-move-for-list > li { margin: 0; }
 
 
 /* Moves-tab affordances for player-authored moves: the edit pencil mirrors the
@@ -10950,24 +11240,25 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    archive itself (one quiet line on the sheet's own ground, so its ink is the sheet's muted
    text, not the letter's) and, inside it, each letter as a one-line strip of the same paper
    that opens onto the letter and its outcome. Both start shut; the sheet reopens the ones the
-   reader left open (StonetopCharacterSheet: .stonetop-love-letter-fold's toggle handler). */
-.stonetop-love-letter-fold-summary {
+   reader left open (StonetopCharacterSheet: .stonetop-fold's toggle handler). */
+/* The fold's own skin, a caret that turns, shared with the GM Toolkit's letters and kept moves. */
+.stonetop-fold-summary {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	cursor: pointer;
 	list-style: none;
 }
-.stonetop-love-letter-fold-summary::-webkit-details-marker { display: none; }
-.stonetop-love-letter-fold-caret {
+.stonetop-fold-summary::-webkit-details-marker { display: none; }
+.stonetop-fold-caret {
 	flex: none;
 	width: 0.8em;
 	font-size: var(--st-fs-xs);
 	opacity: 0.6;
 	transition: transform var(--st-duration);
 }
-.stonetop-love-letter-fold-summary:hover .stonetop-love-letter-fold-caret { opacity: 1; }
-.stonetop-love-letter-fold:not([open]) > .stonetop-love-letter-fold-summary > .stonetop-love-letter-fold-caret {
+.stonetop-fold-summary:hover .stonetop-fold-caret { opacity: 1; }
+.stonetop-fold:not([open]) > .stonetop-fold-summary > .stonetop-fold-caret {
 	transform: rotate(-90deg);
 }
 .stonetop-love-letter-archive-summary {
@@ -10990,7 +11281,7 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .tab.moves .stonetop-item.stonetop-love-letter.is-past::before { top: 0.3rem; bottom: 0.3rem; }
 .stonetop-love-letter-past .stonetop-item-name { font-weight: normal; }
 .stonetop-love-letter-past[open] .stonetop-item-name { font-weight: bold; }
-.stonetop-love-letter-past[open] > .stonetop-love-letter-fold-summary {
+.stonetop-love-letter-past[open] > .stonetop-fold-summary {
 	margin-bottom: 6px;
 	padding-bottom: 4px;
 	border-bottom: 1px solid var(--tc-rule);
@@ -11456,6 +11747,23 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 }
 :is(#chat, #chat-notifications, #chat-popout) .message .stonetop-pc-ask-lead {
 	font-weight: bold;
+}
+
+/* ── A move the GM sent to chat (sent-moves/sent-move-flow.js) ────────────
+   The move's own card, with who it is for above its text and, under it, who has made it so far and
+   the button for a viewer who can: the chat-card button skin, slate as the one thing the card is
+   for (both with `.pbta-chat-card .card-buttons button`, above). */
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-sent-move-for {
+	font-weight: bold;
+}
+/* Under the move's text and in line with it: the description's size and its 8px side padding. */
+:is(#chat, #chat-notifications, #chat-popout) .message .stonetop-sent-move-made {
+	margin: 0;
+	padding: 0 8px;
+	font-size: calc(0.85rem * var(--stonetop-font-scale, 1));
+	font-style: italic;
+	line-height: 1.4;
+	color: var(--st-text-body);
 }
 
 /* A NUMBERED list (Level Up's steps) already has its marker: the number. The spiral every
@@ -17748,6 +18056,8 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	font-size: var(--st-fs-base);
 	cursor: pointer;
 }
+/* Centred on the line box alone, the tick sits up to 1.5px below its words' capitals. */
+.undeath-toggle > input { position: relative; top: -0.5px; }
 
 .undeath-pick-label {
 	margin: 4px 0 0;
@@ -17790,6 +18100,16 @@ button.stonetop-mark-sign-btn.is-active:hover {
 	font-size: var(--st-fs-base);
 	line-height: 1.35;
 	cursor: pointer;
+}
+/* A checkbox beside a label that wraps (undeath's effects, Burn Twice as Bright), on the capitals of its
+   first line: at the top of the row it sits up to 3px high, and on the baseline 2.5px. 1lh is read off
+   the input's own leading, which is the row's line only once inherited. Under half the caps lift: in
+   Signika at roots 14-18px, half or more of it left the box up to 1.3px high. */
+.undeath-effect-label > .undeath-effect-check,
+.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check {
+	font-size: inherit;
+	line-height: inherit;
+	margin: calc((1lh - var(--st-check-size)) / 2 - var(--st-caps-lift) * 0.4) 0 0;
 }
 
 .undeath-effect-select,
@@ -18567,7 +18887,7 @@ button.stonetop-mark-sign-btn.is-active:hover {
 .vtt .stonetop.character.stonetop-past-death.window-app .window-content
 	:is(.stonetop-item-check, .stonetop-lore-option-check, .stonetop-move-mark-check,
 	    .stonetop-onboarding-check, .stonetop-bg-action-check,
-	    .stonetop-arcanum-unlock-check):disabled {
+	    .stonetop-arcanum-unlock-check, .steading-plan-check):disabled {
 	opacity: 1;
 }
 
@@ -28813,13 +29133,14 @@ ul.stonetop-pb-review-unsure-where { margin: 3px 0; padding-left: 0; list-style:
    pays for it) indented under it. */
 .stonetop-invoke-dialog .stonetop-invoke-burn-twice {
 	display: flex;
-	align-items: baseline;
+	align-items: flex-start;
 	gap: 6px;
 	margin: 8px 0 0;
 	cursor: pointer;
 }
 
-.stonetop-invoke-dialog .stonetop-invoke-burn-twice input { flex: none; }
+/* Its margin, which sets it on the label's first line, is declared with undeath's effects. */
+.stonetop-invoke-dialog .stonetop-invoke-burn-twice .stonetop-invoke-check { flex: none; }
 
 .stonetop-invoke-dialog .stonetop-burn-twice-fields {
 	display: flex;
@@ -33240,6 +33561,100 @@ li.question-bullet::before {
 	flex-direction: column;
 }
 
+/* ── Choices to make ─────────────────────────────────────────────────────────────────────
+   What the book leaves open on a stat block ("Armor 1 to 3 (skill, armor, and/or shield)",
+   "pick or roll 1d6"), between the header and the tabs: one line per decision until it is set or
+   dismissed (module/data/monster-choices.js, templates/actor/monster.hbs).
+
+   The gold caution rule down its left edge and nothing louder, as every "flagged, never
+   blocked" note in the system wears: this is a reminder under which the stat block already
+   works as printed, not a gate in front of it. No fill, so it reads as part of the page on the
+   dark pages and in high contrast alike.
+
+   Each line's controls are a `.stonetop-field-btns` row, which is what sizes the buttons to the
+   list or the text box beside them; nothing here gives a button a height. The row wraps, so the
+   two or three buttons drop under a long list on a narrow sheet. */
+.stonetop-monster-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 8px 0 4px;
+	padding: 6px 10px 8px;
+	border-left: 3px solid var(--st-on-dark-caution, var(--st-gold-text));
+}
+
+.stonetop-monster-choices-head {
+	margin: 0;
+	border: 0;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-base);
+	font-weight: 600;
+	color: var(--st-text);
+}
+
+.stonetop-monster-choices-lead,
+.stonetop-monster-choice-hint {
+	margin: 0;
+	font-size: var(--st-fs-xs);
+	color: var(--st-text-secondary);
+}
+
+.stonetop-monster-choice {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.stonetop-monster-choice-label {
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	font-weight: 600;
+	color: var(--st-text);
+}
+
+.stonetop-monster-choice-max {
+	font-weight: 400;
+	color: var(--st-text-secondary);
+}
+
+.stonetop-monster-choice-row {
+	flex-wrap: wrap;
+}
+
+/* The list or the text box takes the row's slack and the buttons keep their words. A floor
+   on it, so a narrow sheet wraps the buttons under the field instead of crushing it. */
+.stonetop-monster-choice-row > :is(select, input) {
+	flex: 1 1 14em;
+	min-width: 0;
+}
+
+/* `line-height: normal` and 5px of padding, so a row of buttons with no field beside it (the
+   tick-box kind) comes out the height the others are stretched to by their list or text box.
+   Core's 28px button line made that one row 5px taller than the rest. Padding, not a height:
+   beside a field the shared rule still sizes the button to the field. */
+.stonetop-monster-choice-row > button {
+	padding-block: 5px;
+	line-height: normal;
+	white-space: nowrap;
+}
+
+/* The tick-box kind: one option per line, the box and its words centred on each other. A row of
+   entries is spaced by `gap`, and core's margin under a label is taken off. */
+.stonetop-monster-choice-ticks {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.stonetop-monster-choice-option {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: var(--st-fs-sm);
+	color: var(--st-text);
+}
+
 /* The two tab panels (Stat Block, Write-up) under the header. The window still scrolls as one
    unit through .window-content, as it did before there were tabs: nearly every creature fits
    its window, so a scrollport per tab would buy nothing, and keeping one scroller leaves
@@ -35514,6 +35929,36 @@ ul:has(> li.st-treasure-line:only-child) {
 	visibility: hidden;
 }
 .stonetop-content-picker-page.is-active { visibility: visible; }
+/* The tabbed chooser at a height of its own (pickContentOption's `height`: the send window's "Start
+   from an existing move", whose pages run from 1 row to 28). The body is a flex column the split
+   fills under the find box, so it has nothing left to scroll: the rail stays put (and scrolls by
+   itself on a short screen), a page that is not showing is gone, and the one showing scrolls by itself. */
+.stonetop-content-picker-form > .stonetop-content-picker--paged {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.stonetop-content-picker--paged .stonetop-content-picker-pages {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	overflow-y: auto;
+}
+.stonetop-content-picker--paged .stonetop-content-picker-page { flex: none; }
+.stonetop-content-picker--paged .stonetop-content-picker-page:not(.is-active) { display: none; }
+/* Finding by name (pickContentOption's `find`): the rail steps aside (hidden by the script, with the
+   rows and pages that hold no match) and every page with a match shows, one under another, each
+   under its own heading. After the rule above, which it has to outrank at the same weight. */
+.stonetop-content-picker--paged.is-searching .stonetop-content-picker-pages { padding-left: 0; }
+.stonetop-content-picker--paged.is-searching .stonetop-content-picker-page {
+	display: flex;
+	visibility: visible;
+}
+.stonetop-content-picker-none {
+	margin: 0;
+	font-style: italic;
+	color: var(--st-quiet-ink);
+}
 
 /* The window itself (ContentPickerDialog, AppV1). It opens hugging its rows, up to most of the
    screen; past that the rows scroll and the Continue button stays put. The cap is on the frame
@@ -36660,18 +37105,155 @@ th:has(> .stonetop-roll-table-btn) {
 	border-top: 1px solid var(--st-card-rule);
 }
 
+/* ── The Tutorial ──────────────────────────────────────────────────────────────
+   module/tutorial/TutorialWindow.js: the lessons down the shared guide rail, the lesson being played
+   beside it as numbered steps, and the ring a step's Show me draws round the real button
+   (module/tutorial/tutorial-ring.js). Full-bleed, like the Welcome guide: the rail and the lesson
+   fill the space above a pinned foot and scroll on their own, by the Welcome guide's own rules
+   below and the rail dialogs' (.stonetop-guide-main). */
+
+/* Whose lessons these are, over each run of them on the rail: an eyebrow, not a heading to read. */
+.stonetop-tutorial-seat {
+	margin: 14px 8px 6px;
+	padding: 0;
+	border: none;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-2xs);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--st-quiet-ink);
+}
+.stonetop-tutorial-seat:first-child { margin-top: 0; }
+
+.stonetop-tutorial-steps {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Its number or its tick, then its words: both stand on the title's line, however long the
+   words under it run. */
+.stonetop-tutorial-step {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+	border-top: 1px solid rgb(var(--st-ink-rgb) / 0.08);
+}
+.stonetop-tutorial-step:first-child { border-top: none; }
+
+/* Blue is a numbered step waiting on the reader and green one done (STYLEGUIDE section 3); the
+   tick and the bold title say the same without the colour. */
+.stonetop-tutorial-mark {
+	flex: none;
+	width: 1.6em;
+	text-align: right;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--st-text-secondary);
+}
+.stonetop-tutorial-step.is-current .stonetop-tutorial-mark { color: var(--st-blue-text); }
+.stonetop-tutorial-step.is-done .stonetop-tutorial-mark { color: var(--st-green-text); }
+
+.stonetop-tutorial-body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+/* A step done, or one still to come, steps back for the one being played. */
+.stonetop-tutorial .stonetop-tutorial-step-title {
+	margin: 0;
+	padding: 0;
+	border: none;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-base);
+	font-weight: 400;
+	color: var(--st-text-secondary);
+}
+.stonetop-tutorial .stonetop-tutorial-step.is-current .stonetop-tutorial-step-title {
+	font-size: var(--st-fs-md);
+	font-weight: 700;
+	color: var(--st-text);
+}
+
+.stonetop-tutorial .stonetop-tutorial-text { margin: 0; }
+
+/* A row of buttons, each as wide as its words. */
+.stonetop-tutorial-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Skipping is there, and quiet: a line of words (.stonetop-text-link takes the button's box off),
+   not a button beside Show me. */
+.stonetop-tutorial button.stonetop-tutorial-skip {
+	flex: none;
+	font-size: var(--st-fs-xs);
+	font-style: italic;
+	font-weight: 400;
+	color: var(--st-text-secondary);
+	transition: color var(--st-duration-sm);
+}
+.stonetop-tutorial button.stonetop-tutorial-skip:is(:hover, :focus-visible) { color: var(--st-text); }
+
+/* What a lesson can't be played without and the button that puts it right, and the lesson's end:
+   a boxed well, the card recipe. */
+.stonetop-tutorial-note {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 14px;
+	border: 1px solid var(--st-card-rule);
+	border-radius: var(--st-radius);
+	background: var(--st-card-fill);
+}
+.stonetop-tutorial .stonetop-tutorial-note p { margin: 0; }
+.stonetop-tutorial-note--finished p > i { color: var(--st-green-text); }
+
+/* The ring round the button a step asks for. It lies over whatever holds the button, a sheet,
+   Foundry's own sidebar or the map, and takes no click, so the button itself is pressed. Two
+   lines, the step blue inside the page tone, so one of them shows on parchment, on the dark pages
+   and on any map. It is on <body>, outside the Reduce Motion blanket, so it gates its own pulse;
+   the rule below is the still look (tests/styles/reduced-motion-exits.test.js). */
+.stonetop-tutorial-ring {
+	position: fixed;
+	z-index: var(--st-z-above-windows);
+	box-sizing: border-box;
+	border: 3px solid var(--st-blue-text);
+	border-radius: var(--st-radius-lg);
+	outline: 2px solid var(--st-page);
+	pointer-events: none;
+}
+:root:not(.stonetop-less-motion) .stonetop-tutorial-ring {
+	animation: stonetop-tutorial-ring 1.2s ease-in-out infinite alternate;
+}
+@keyframes stonetop-tutorial-ring {
+	to { opacity: 0.45; }
+}
+
 /* ── Welcome / first-session guide ─────────────────────────────────────────── */
 
 /* Full-bleed flex column: the rail + panel split fills the space above a pinned
    footer, mirroring the Expedition / Make-a-Monster steppers. */
-.stonetop-welcome-dialog .window-content {
+.stonetop-welcome-dialog .window-content,
+.stonetop-tutorial-window .window-content {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 }
 
-.stonetop-welcome {
+.stonetop-welcome,
+.stonetop-tutorial {
 	display: flex;
 	flex-direction: column;
 	flex: 1 1 auto;
@@ -37521,6 +38103,7 @@ ul.stonetop-welcome-points li::before {
 .stonetop-love-letter-dialog .stonetop-guide-main,
 .stonetop-improvement-builder .stonetop-guide-main,
 .stonetop-intro-questions-app .stonetop-guide-main,
+.stonetop-tutorial-window .stonetop-guide-main,
 .deaths-door-choices-main {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -42562,7 +43145,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 1 1 100%; min-width: 0; margin: 0; cursor: pointer;
 	font-family: var(--font-stonetop); font-size: var(--st-fs-xs); line-height: 1.35;
 }
-.stonetop-expedition-dialog .stonetop-exp-home-reset-check { flex: 0 0 auto; margin: 0; }
+/* Lifted onto its words' capitals: centred on the line box, it sits about 1px low (tick-rows-centre.mjs). */
+.stonetop-expedition-dialog .stonetop-exp-home-reset-check { flex: 0 0 auto; margin: 0; position: relative; top: -0.75px; }
 .stonetop-expedition-dialog .stonetop-exp-home-reset-sub {
 	font-size: var(--st-fs-2xs); color: var(--st-text-muted); font-style: italic;
 }
@@ -45355,7 +45939,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* A card's own action row, and the XP receipt's Undo ------------------------
    `.stonetop-roll-actions` is deliberately NOT `.stonetop-card-buttons`: that row is shared
    property that roll-shifting injects into and Burn Brightly appends to, both by exact class.
-   This one belongs to the card that rendered it. */
+   This one belongs to the card that rendered it. On a posted move's card it wraps instead, and so do
+   its labels: see `.stonetop-chat-move .stonetop-roll-actions`, with the chat-card button skin. */
 :is(.stonetop-roll-card, .stonetop-chat-move) .stonetop-roll-actions {
 	display: flex;
 	justify-content: flex-end;
@@ -45372,7 +45957,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	flex: 0 0 auto;
 	padding: 0.15rem 0.6rem;
 	font-size: var(--st-fs-2xs);
-	line-height: 1.6;
+	/* No line-height of its own: a fractional one leaves a label up to 1.4px high of its icon at some
+	   text sizes. Core's height for the button is what sets the row. */
 }
 
 /* An undo is a correction, not an action anyone should be drawn towards, so it sits quiet
@@ -47884,10 +48470,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	display: block;
 }
 
-/* THE SWITCHER — a segmented strip, three equal segments, each an icon, a label and a count of
-   what is live in that view. Equal rather than content-width so the three read as one control
-   with three positions, the way a GM thinks of them, rather than as three buttons that happen to
-   share a row; and so the active segment does not shift the other two when the counts change.
+/* THE SWITCHER — a segmented strip, one segment per view, each an icon, a label and a count of
+   what is live in that view. The segments fill the strip, each as wide as its own label needs plus
+   an equal share of what is left: equal segments clip the longest label at the sheet's default width.
 
    THE STRIP IS A WELL, the segments sit in it. A faint card fill and one hairline make the
    control's edge; the ACTIVE segment is a slate wash with a slate rule along its foot, which is
@@ -47918,17 +48503,17 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 /* Core's button rules are a full-width block with a border, a fill, a 28px line box and a glow
    on hover; every one of them is stated away here rather than left to win in some theme. */
 .stonetop-gm-prep-switcher .stonetop-gm-prep-view {
-	flex: 1 1 0;
+	flex: 1 1 auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 7px;
+	gap: 6px;
 	width: auto;
 	min-width: 0;
 	height: auto;
 	min-height: 0;
 	margin: 0;
-	padding: 6px 10px;
+	padding: 6px 8px;
 	border: 0;
 	border-radius: var(--st-radius-sm);
 	background: transparent;
@@ -48045,6 +48630,8 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-view[data-tab="sites"]       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
 /* Love letters wear the envelope their hotbar macro does, its backing square punched transparent. */
 .stonetop-gm-prep-view[data-tab="letters"]     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
+/* Custom moves wear the glyph the Moves tab does on every rail. */
+.stonetop-gm-prep-view[data-tab="custommoves"] { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/move.svg'); }
 
 :root.stonetop-less-motion .stonetop-gm-prep-switcher .stonetop-gm-prep-view { transition: none; }
 
@@ -50804,6 +51391,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop-gm-prep-empty--expeditions { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/direction-signs.svg'); }
 .stonetop-gm-prep-empty--sites       { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/site-mound.svg'); }
 .stonetop-gm-prep-empty--letters     { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/love-letter.svg'); }
+.stonetop-gm-prep-empty--custommoves { --st-prep-icon: url('/systems/stonetop-pwd/assets/icons/tabs/move.svg'); }
 
 /* An <h3>, stated in full: core and the sheet both give headings a rule and margins of their own. */
 .stonetop-gm-prep-empty-title {
@@ -56098,7 +56686,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 
 /* The find box: one control made of two elements, so the glass sits inside the field's own
    edge rather than beside it. */
-.stonetop-person-picker-find {
+.stonetop-person-picker-find,
+.stonetop-content-picker-find {
 	display: flex;
 	align-items: center;
 	gap: 0.4em;
@@ -56109,7 +56698,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 	background: var(--stonetop-bg);
 }
 
-.stonetop-person-picker-find > i {
+.stonetop-person-picker-find > i,
+.stonetop-content-picker-find > i {
 	flex: 0 0 auto;
 	color: var(--st-quiet-ink);
 }
@@ -56117,7 +56707,8 @@ button.stonetop-relmap-subtitle:focus-visible {
 /* Borderless inside the box above, which is what makes the two read as one control. Height
    left to the content for the reason the view chooser gives: core anchors a form control's
    font-size in pixels, so an em-matched height drifts at other root sizes. */
-.stonetop-person-picker-find-input {
+.stonetop-person-picker-find-input,
+.stonetop-content-picker-find-input {
 	flex: 1 1 auto;
 	width: auto;
 	min-width: 0;

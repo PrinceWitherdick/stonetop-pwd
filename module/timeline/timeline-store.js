@@ -26,6 +26,7 @@ import {
 	TIMELINE_SEASON_SOURCE, TIMELINE_TRACK_STEADING, entriesById, entriesDiff, isLeftover, trackKey, trackIdFromKey, readEntries, sortEntries,
 } from "./timeline-core.js";
 import { deletionEntry, ownershipLevels, replacementEntry } from "../utils/foundry-compat.js";
+import { isPractice } from "../tutorial/practice.js";
 
 /** The journal, inside The Chronicle folder. */
 export const TIMELINE_JOURNAL_NAME = "Timeline";
@@ -59,7 +60,8 @@ export function ensureTimelineJournal() {
  * and the legacy `system.customType` form, so this must not hand-roll a type test.
  */
 export function trackForActor(actor) {
-	if (!actor) return null;
+	// A practice character keeps no thread: nothing done on the Tutorial's ground is the campaign's history.
+	if (!actor || isPractice(actor)) return null;
 	if (isSteadingActor(actor)) return { trackId: TIMELINE_TRACK_STEADING, trackKind: "steading", name: actor.name };
 	if (actor.type === "character") return { trackId: actor.id, trackKind: "character", name: actor.name };
 	return null;

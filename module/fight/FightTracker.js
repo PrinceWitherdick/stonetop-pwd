@@ -50,6 +50,7 @@ import { escHtml } from "../utils/strings.js";
 import { themedDialogClasses } from "../utils/window-theme.js";
 import { askWithButtons, confirmOutcome } from "../utils/ask-with-buttons.js";
 import { contentElement } from "../utils/dialogv2-content.js";
+import { wireOpenFolds } from "../utils/open-folds.js";
 
 // Plain literals, not built from SYSTEM_ID: the precache check in tests finds template paths by
 // searching the source for them.
@@ -244,14 +245,8 @@ export function createFightTrackerClass(Base) {
 		/** @inheritDoc */
 		_attachFrameListeners() {
 			super._attachFrameListeners();
-			// A fold's open state, remembered so a token moving does not snap it shut. `toggle` does not
-			// bubble, hence the capture.
-			this.element.addEventListener("toggle", event => {
-				const key = event.target?.dataset?.rulesKey;
-				if (!key) return;
-				if (event.target.open) this._openRules.add(key);
-				else this._openRules.delete(key);
-			}, true);
+			// A fold's open state, remembered so a token moving does not snap it shut.
+			wireOpenFolds(this.element, this._openRules, { selector: "[data-rules-key]", key: "rulesKey" });
 			this.element.addEventListener("dragstart", event => this._onFightDragStart(event));
 			this.element.addEventListener("dragend", event => this._onFightDragEnd(event));
 			this.element.addEventListener("dragover", event => this._onFightDragOver(event));

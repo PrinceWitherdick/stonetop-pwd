@@ -1,4 +1,4 @@
-import { registerSettings, getSetting, applyMoveDescriptionBodyClass, FEATURE_SWITCH_HOOK } from "./module/settings.js";
+import { registerSettings, getSetting, applyMoveDescriptionBodyClass, isTutorialEnabled, FEATURE_SWITCH_HOOK } from "./module/settings.js";
 import { createStonetopActorClass } from "./module/actors/StonetopActor.js";
 import { createStonetopItemClass } from "./module/item/StonetopItem.js";
 import { createStonetopArcanumSheetClass } from "./module/item/StonetopArcanumSheet.js";
@@ -89,7 +89,7 @@ import { hideBrokenJournalArt } from "./module/journal/hide-broken-art.js";
 import { addJournalShareButton } from "./module/journal/share-journal.js";
 import { patchJournalImagePopoutTitles } from "./module/journal/journal-image-titles.js";
 import { patchCoreConfirms } from "./module/hooks/core-confirms.js";
-import { onRenderPause } from "./module/hooks/RenderPause.js";
+import { registerPauseRules } from "./module/pause-rules/pause-overlay.js";
 import { registerBookBroadcast } from "./module/books/book-broadcast.js";
 import { registerEndOfSessionBroadcast } from "./module/dialogs/end-of-session-broadcast.js";
 import { registerMomentBroadcast } from "./module/moments/moment-broadcast.js";
@@ -198,6 +198,8 @@ import { FOLLOWER_NPC_HP_QUERY, handleFollowerNpcHpQuery } from "./module/actors
 import { RECRUITED_NPC_STATS_QUERY, handleRecruitedNpcStatsQuery } from "./module/actors/character/recruited-npc-stats.js";
 import { registerFollowerFateQueries } from "./module/actors/character/follower-fate-pick.js";
 import { wireCampCard } from "./module/camp/camp-flow.js";
+import { PRACTICE_QUERY, onPracticeQuery, registerPracticeGround } from "./module/tutorial/practice-ground.js";
+import { listenForPlay } from "./module/tutorial/tutorial-play.js";
 import { registerSharedRouteHooks, wireSharedRouteCard } from "./module/dialogs/SharedRouteWindow.js";
 import { registerCampWindowRestore } from "./module/camp/CampWindow.js";
 import { registerTimelineWindowRestore } from "./module/dialogs/TimelineWindow.js";
@@ -212,6 +214,7 @@ import { registerCreateHazardRestore } from "./module/hazards/create-hazard-rest
 import { registerTimelineEntryRestore } from "./module/dialogs/timeline-entry-restore.js";
 import { registerStruggleHooks } from "./module/struggle/struggle-flow.js";
 import { registerPcAskHooks, wirePcAskCard } from "./module/pc-asks/pc-ask-flow.js";
+import { registerSentMoveHooks, registerSentMoveMenu, wireSentMoveCard } from "./module/sent-moves/sent-move-flow.js";
 import { registerFightTab } from "./module/fight/fight-boot.js";
 import { wireRollBoosts, BOOST_QUERY, handleBoostQuery, BLESSING_QUERY, handleBlessingQuery, onUpdateActorDoorPlusOnes } from "./module/actors/character/roll-boosts.js";
 import { reconcileTierEffects } from "./module/actors/character/tier-effects.js";
@@ -268,6 +271,15 @@ Hooks.once("init", () => {
 	try { registerFightTab(); }
 	catch (err) { console.error("Stonetop | the Fight tab could not be set up; using Foundry's Combat tab", err); }
 
+	// The Tutorial, where it is switched on (settings.js#isTutorialEnabled). Its practice ground's cards are
+	// marked as they are posted and its own cards get their buttons (module/tutorial/practice-ground.js), so
+	// this comes before the chat log is drawn; what is played is heard once the game is ready, on every client,
+	// and ticks a step only while that client has the Tutorial open (module/tutorial/tutorial-play.js).
+	if (isTutorialEnabled()) {
+		registerPracticeGround();
+		Hooks.once("ready", listenForPlay);
+	}
+
 	// A player's Apply on a damage card the GM wrote is applied by the GM's client (attack-flow.js).
 	if (CONFIG.queries) CONFIG.queries[APPLY_QUERY] = (data, context) => handleApplyQuery(data, context);
 	// And a player's Readiness spend on such a card (fight/defend-spend.js).
@@ -298,6 +310,9 @@ Hooks.once("init", () => {
 	if (CONFIG.queries) CONFIG.queries[INSPIRATION_QUERY] = (data, context) => handleInspirationQuery(data, context, INSPIRATION_DEPS);
 	// And Bolster's +1 from Preparation on a damage card the holder's player cannot write (preparation-damage.js).
 	if (CONFIG.queries) CONFIG.queries[PREPARATION_DAMAGE_QUERY] = (data, context) => handlePreparationDamageQuery(data, context, INSPIRATION_DEPS);
+	// And the Tutorial, where it is switched on: a player's practice character and foe are made, and their foe
+	// mended, by the GM's client (tutorial/practice-ground.js).
+	if (CONFIG.queries && isTutorialEnabled()) CONFIG.queries[PRACTICE_QUERY] = (data, context) => onPracticeQuery(data, context);
 	// And Bath of Healing Light, on a patient the Lightbearer's player does not own (invocation-apply.js).
 	if (CONFIG.queries) CONFIG.queries[BATH_QUERY] = (data, context) => handleBathQuery(data, context);
 	// And "you or an ally gain advantage" (Countermeasures, Sage Advice, Everything Burns, Work With What
@@ -390,6 +405,7 @@ Hooks.once("init", () => {
 	registerCampaignActorMenu();
 	registerPrintActorMenu();
 	registerHomebrewPlaybookMenu();
+	registerSentMoveMenu();
 	registerMissingPlaybookNotice();
 	registerMovePossessionGrants();
 	registerPlaybookLibrary();
@@ -857,6 +873,7 @@ Hooks.once("init", () => {
 		"stonetop.gm-toolkit-tab-prep":       "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-prep.hbs",
 		"stonetop.gm-toolkit-tab-sites":      "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-sites.hbs",
 		"stonetop.gm-toolkit-tab-letters":    "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-letters.hbs",
+		"stonetop.gm-toolkit-tab-custom-moves": "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-custom-moves.hbs",
 		"stonetop.gm-toolkit-tab-homefront":  "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-homefront.hbs",
 		"stonetop.gm-toolkit-tab-wonder":     "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-wonder.hbs",
 		"stonetop.gm-toolkit-tab-encounters": "systems/stonetop-pwd/templates/actor/partials/gm-toolkit-tab-encounters.hbs",
@@ -894,6 +911,7 @@ Hooks.once("init", () => {
 		"stonetop.introductions-dialog":      "systems/stonetop-pwd/templates/dialogs/introductions.hbs",
 		"stonetop.guide-toc":                 "systems/stonetop-pwd/templates/dialogs/partials/guide-toc.hbs",
 		"stonetop.guide-tabs":                "systems/stonetop-pwd/templates/dialogs/partials/guide-tabs.hbs",
+		"stonetop.format-key":                "systems/stonetop-pwd/templates/dialogs/partials/format-key.hbs",
 		"stonetop.expedition-load":           "systems/stonetop-pwd/templates/dialogs/partials/expedition-load.hbs",
 		"stonetop.expedition-trail":          "systems/stonetop-pwd/templates/dialogs/partials/expedition-trail.hbs",
 		// Plan an Expedition's steps, and the plan as Running the journey prints it (dialogs/expedition-plan-steps.js).
@@ -955,12 +973,9 @@ Hooks.once("init", () => {
 	recordBootPhase("init");
 });
 
-// -- RENDER PAUSE ----------------------------------------------
-// "renderPause" (v11) was renamed in v12+; cover all known variants and
-// pauseGame so the text override fires whenever pause state changes.
-Hooks.on("renderPause", onRenderPause);
-Hooks.on("renderPauseBanner", onRenderPause);
-Hooks.on("pauseGame", (paused) => paused && onRenderPause());
+// -- PAUSE SCREEN ----------------------------------------------
+// The basic rules, one card at a time, while the game is paused (module/pause-rules/).
+registerPauseRules();
 
 // -- ATTACK EFFECTS --------------------------------------------
 // Sequencer fires this on every client as it draws an effect, so each reader's own reduced-motion
@@ -1460,6 +1475,11 @@ function _chatProseTreatment(message, html) {
 function _chatWireStartupWelcome(message, html) {
 	const btn = html.querySelector(".stonetop-startup-open-welcome");
 	if (!btn) return;
+	// The Tutorial's button is everybody's: its lessons are a player's as much as a GM's. A card posted
+	// while the Tutorial was switched on loses it once it is off.
+	const tutorial = html.querySelector(".stonetop-startup-open-tutorial");
+	if (isTutorialEnabled()) tutorial?.addEventListener("click", () => game.stonetop?.openTutorial?.());
+	else tutorial?.remove();
 	if (!game.user.isGM) { btn.style.display = "none"; return; }
 	btn.addEventListener("click", () => game.stonetop?.openWelcome?.());
 }
@@ -3147,6 +3167,9 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 	// Aid, Interfere and Persuade (vs. PCs): the other person's answer, drawn where the move asks
 	// for it (pc-asks/pc-ask-flow.js).
 	wirePcAskCard(message, html);
+	// A move the GM sent to chat: who has made it, and the button for whoever it is for
+	// (sent-moves/sent-move-flow.js).
+	wireSentMoveCard(message, html);
 	// A GM move card, drawn or clicked off the GM Toolkit or the expedition rail: its "Share with
 	// Players", for a GM while the card is still whispered (gm-toolkit/random-gm-move.js).
 	wireGmMoveShare(message, html);
@@ -3190,6 +3213,8 @@ registerStruggleHooks();
 // -- AID, INTERFERE, PERSUADE (VS. PCS) -----------------------
 // On every client: an answer posted to one of these cards (or deleted) redraws the card it answers.
 registerPcAskHooks();
+// A move sent to chat: a card made from it (or deleted) redraws it, on every client.
+registerSentMoveHooks();
 registerFollowerBalkHooks();
 
 // -- CLASH: A COUNTER-ATTACK THE 10+ AVOIDED ------------------

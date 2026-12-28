@@ -1,0 +1,106 @@
+{
+  "name": "Wee Folk (Hooligan)",
+  "type": "monster",
+  "img": "systems/stonetop-pwd/assets/icons/bestiary/fae.svg",
+  "system": {
+    "attributes": {
+      "hp": {
+        "value": 1,
+        "max": 1
+      },
+      "armor": {
+        "value": 6,
+        "source": "resilience, size, speed"
+      },
+      "damage": {
+        "value": "stings/darts d6-2 (hand or reach)",
+        "rollFormula": "d6-2"
+      },
+      "instinct": {
+        "value": "to amuse themselves at the expense of others"
+      }
+    },
+    "concept": "Tiny winged fae who amuse themselves at the expense of others.",
+    "organization": "horde",
+    "size": "tiny",
+    "tags": "horde, tiny, fae, magical, stealthy, organized",
+    "qualities": "<p><strong>@UUID[Compendium.stonetop-pwd.stonetop-journal.JournalEntry.Ej5WiMs30baKNXW3]{Fae nature}</strong>. Armor 2 vs. iron.</p>",
+    "count": 6,
+    "entry": "Compendium.stonetop-pwd.stonetop-journal.JournalEntry.aThMYefGFmE0mG73",
+    "notes": "",
+    "creatureType": "fae"
+  },
+  "prototypeToken": {
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "name": "Wee Folk (Hooligan)",
+    "actorLink": false,
+    "disposition": -1,
+    "texture": {
+      "src": "systems/stonetop-pwd/assets/icons/bestiary/fae.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "C47QaaGrUbqUw4jD",
+      "name": "Dart about on agile wings",
+      "type": "monsterMove",
+      "img": "icons/skills/movement/figure-running-gray.webp",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!aROMPNNep81Gj1Rw.C47QaaGrUbqUw4jD"
+    },
+    {
+      "_id": "EjJYKCki1OmDU25t",
+      "name": "Blend in, watch unseen",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!aROMPNNep81Gj1Rw.EjJYKCki1OmDU25t"
+    },
+    {
+      "_id": "ZPHDK0ic9sh1dgJv",
+      "name": "Weave illusions to dissuade, distract, or confound",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!aROMPNNep81Gj1Rw.ZPHDK0ic9sh1dgJv"
+    },
+    {
+      "_id": "e6MnPMvZBarXdHET",
+      "name": "Rile up beasts or spirits",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!aROMPNNep81Gj1Rw.e6MnPMvZBarXdHET"
+    },
+    {
+      "_id": "iZ5lcSPVedz5dbfk",
+      "name": "Play pranks",
+      "type": "monsterMove",
+      "img": "icons/svg/sword.svg",
+      "system": {
+        "description": "",
+        "rollFormula": ""
+      },
+      "_key": "!actors.items!aROMPNNep81Gj1Rw.iZ5lcSPVedz5dbfk"
+    }
+  ],
+  "effects": [],
+  "flags": {},
+  "folder": "Ewhy71l313P5C1Jd",
+  "_id": "aROMPNNep81Gj1Rw",
+  "_key": "!actors!aROMPNNep81Gj1Rw"
+}

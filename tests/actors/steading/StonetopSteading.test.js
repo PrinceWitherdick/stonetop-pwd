@@ -145,7 +145,7 @@ describe("StonetopSteading", () => {
 			system: { attributes: { gearTags: [{ tag: "cumbersome", items: ["Hauberk"] }] }, reminders: ["Owes Gwen a favor"] },
 		};
 		const prevActors = game.actors;
-		game.actors = { get: (id) => (id === "hero" ? hero : null), filter: (fn) => [hero].filter(fn) };
+		game.actors = { get: (id) => (id === "hero" ? hero : null), contents: [hero] };
 		try {
 			const actor = makeSteadingActor({
 				steadingFlags: { players: [{ id: "hero", uuid: "Actor.hero", name: "Wren", img: "wren.webp", checked: true }] },
@@ -163,7 +163,7 @@ describe("StonetopSteading", () => {
 			system: { playbook: { name: "The Blessed", slug: "the-blessed" } },
 		};
 		const prevActors = game.actors;
-		game.actors = { get: (id) => (id === "hero" ? hero : null), filter: (fn) => [hero].filter(fn) };
+		game.actors = { get: (id) => (id === "hero" ? hero : null), contents: [hero] };
 		try {
 			const actor = makeSteadingActor({
 				steadingFlags: {
@@ -187,7 +187,7 @@ describe("StonetopSteading", () => {
 	it("shows a player's live name, not the name stored when they were dropped", async () => {
 		const hero = { id: "hero", type: "character", name: "Wren Fairweather", img: "new.webp", system: {} };
 		const prevActors = game.actors;
-		game.actors = { get: (id) => (id === "hero" ? hero : null), filter: (fn) => [hero].filter(fn) };
+		game.actors = { get: (id) => (id === "hero" ? hero : null), contents: [hero] };
 		try {
 			const actor = makeSteadingActor({
 				steadingFlags: { players: [{ id: "hero", uuid: "Actor.hero", name: "Wren", img: "wren.webp", checked: true }] },
@@ -314,7 +314,7 @@ describe("StonetopSteading", () => {
 		game.actors = {
 			get: (id) => (id === "wren" ? wren : null),
 			find: (fn) => [wren].find(fn) ?? null,
-			filter: (fn) => [wren].filter(fn),
+			contents: [wren],
 		};
 		try {
 			const actor = makeSteadingActor({
@@ -350,7 +350,7 @@ describe("StonetopSteading", () => {
 		game.actors = {
 			get: (id) => (id === "bala" ? bala : null),
 			find: (fn) => [bala].find(fn) ?? null,
-			filter: (fn) => [bala].filter(fn),
+			contents: [bala],
 		};
 		try {
 			const actor = makeSteadingActor({

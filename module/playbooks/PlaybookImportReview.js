@@ -7,6 +7,7 @@ import { BLOCK_KINDS, assemblePlaybook, blockOptionLines, INSERT_ALWAYS, INSERT_
 import { homebrewPlaybookByName } from "./playbook-catalog.js";
 import { countOf } from "../utils/plural.js";
 import { truncateValue } from "../utils/ledger-core.js";
+import { campaignActors } from "../tutorial/practice.js";
 
 /**
  * "This world already has The Familiar Face": said on Start here, before the GM answers anything, so
@@ -16,7 +17,7 @@ function _existingNote(name) {
 	let doc = null;
 	try { doc = name ? homebrewPlaybookByName(name) : null; } catch { doc = null; }
 	if (!doc) return "";
-	const players = (globalThis.game?.actors ?? []).filter?.(a => a.type === "character" && a.system?.playbook?.slug === doc.system?.slug).length ?? 0;
+	const players = campaignActors("character").filter(a => a.system?.playbook?.slug === doc.system?.slug).length;
 	const who = players === 1 ? "one character plays it" : players > 1 ? `${players} characters play it` : "no character plays it yet";
 	return `This world already has ${doc.name} (${who}). When you finish, you can update it from this PDF, keeping what you changed by hand, or keep this as a separate playbook.`;
 }

@@ -9,7 +9,7 @@
         "max": 6
       },
       "armor": {
-        "value": 1,
+        "value": 0,
         "source": "hides, shields (up to 2)"
       },
       "damage": {

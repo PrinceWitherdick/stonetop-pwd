@@ -123,6 +123,14 @@ describe("nothing imported is stored as live markup", () => {
 		expect(formatPlaybookInline("a & b <i>")).toBe("a &amp; b &lt;i&gt;");
 	});
 
+	// A label is drawn inside its own row: the custom-move formatter's dashed-line lists would put
+	// a list in it and take the dash away.
+	it("keeps one line a line, even one that opens with a dash", () => {
+		expect(formatPlaybookInline("- none of the above")).toBe("- none of the above");
+		expect(formatPlaybookInline("- ***none*** of\nthe above")).toBe("- <strong><em>none</em></strong> of the above");
+		expect(formatPlaybookText("- - twice dashed")).toBe("<ul><li>- twice dashed</li></ul>");
+	});
+
 	it("reads a shipped move's HTML back into the text a GM would type", () => {
 		const html = "<p>When you <strong><em>get the drop</em></strong>, roll:</p><ul><li>Deal +1d4 damage</li><li>Slip away</li></ul>";
 		const txt = playbookTextFromHtml(html);

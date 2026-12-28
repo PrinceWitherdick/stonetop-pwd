@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { cardButtonFace } from "../../../module/utils/chat.js";
 import { readRepo as read, readCss, ownRule, stripComments } from "../../fakes/css.js";
 
 // The steading header's "See the route" chip: the route the GM is showing the players
@@ -19,10 +20,13 @@ describe("the steading header's See the route chip", () => {
 		expect(CHIP_FN).toContain('data-action="see-shared-route"');
 	});
 
-	// A labelled chip, so a screen reader has a name to read rather than a bare glyph.
+	// A labelled chip, so a screen reader has a name to read rather than a bare glyph: cardButtonFace
+	// hides the icon and escapes the label.
 	it("names itself in words and hides its glyph", () => {
-		expect(CHIP_FN).toContain("${escHtml(chip.label)}");
-		expect(CHIP_FN).toContain('aria-hidden="true"');
+		expect(CHIP_FN).toContain('cardButtonFace("fa-route", chip.label)');
+		const face = cardButtonFace("fa-route", "See <the> route");
+		expect(face).toContain('aria-hidden="true"');
+		expect(face).toContain(">See &lt;the&gt; route<");
 	});
 
 	it("sits just ahead of the clock, which gives up its auto margin to it", () => {

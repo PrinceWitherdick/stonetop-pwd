@@ -48,6 +48,7 @@ The groups and rows below appear in this order on the tab. Defaults are what a n
 | **Sheet Layout (Just for Me)** | **Use this world's setting**, **Modern (icon tabs down the side)**, **Classic (tab names across the top)** | Use this world's setting | Overrides the table's layout in this browser only. Picking Modern or Classic sticks across every world you open in this browser. |
 | **Edit Pencil Reveal Delay** | slider, 0 to 3 seconds in steps of 0.1 | 1 | How long you hover a section before its edit pencil fades in. The pencils are clickable while still invisible. 0 shows them at once. |
 | **Weather and Season Bar** | on / off | on | Shows the weather, the season and the year at the top of the screen. |
+| **Rules on the Pause Screen** | on / off | on | While the game is paused, shows the basic moves and rules in the middle of the screen, one at a time. Everyone at the table sees the same rule. Click a rule for the next one, or rest the pointer on it to keep it up. If the GM has turned on **Disable Rules on Pause Screen**, the rules stay off whatever this says. |
 | **Love Letter Jingle** | on / off | on | Rings a short jingle when a love letter arrives for you. The red notice still appears when this is off. See [Relationships, Notes and Reminders](Relationships-Notes-and-Reminders#love-letters). |
 
 ### Rolling and Chat
@@ -112,6 +113,10 @@ This group holds one row. Players and the GM see different ones, never both.
 |---|---|---|---|---|
 | **Timeline Tab on My Sheets** | Players | on / off | on | Off takes the Timeline tab off your own character and steading sheets. The Timeline journal stays in the Chronicle folder and the timeline goes on recording. If the GM has turned the Timeline off for the table, the tab stays hidden whatever this says. |
 | **Timeline** | GM | **Everywhere**, **Steading sheet only**, **Off** | Everywhere | The world setting: where the timeline appears for everyone. The row says it is the whole table's. It takes effect without a reload. See [World Settings Reference](World-Settings-Reference#features-on-and-off). |
+
+### Pause Screen
+
+On the Preferences tab, this group holds one row, and only the GM sees it: **Disable Rules on Pause Screen**. It is a world setting, and the row says so: turning it on takes the rules off the pause screen for the whole table and shows the plain Game Paused banner. It takes effect without a reload. Each player's own switch is **Rules on the Pause Screen**, under Look and Feel.
 
 ### Fights
 

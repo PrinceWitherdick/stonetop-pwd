@@ -9,6 +9,8 @@ import { hasLeftPlay } from "../../../campaign/left-play.js";
 import { shippedPlaybookInfo, homebrewPickerRows, isHomebrewPlaybookItem, isHomebrewPublished } from "../../../playbooks/playbook-catalog.js";
 import { escHtml } from "../../../utils/strings.js";
 import { touchesFlag } from "../../../utils/touches-flag.js";
+import { campaignActors } from "../../../tutorial/practice.js";
+import { watchHooks } from "../../../utils/watch-hooks.js";
 
 /**
  * The player a character belongs to: whoever holds it as their assigned character, else the
@@ -103,32 +105,31 @@ export class PlaybookPickerDialog extends StonetopDialog {
 	// (or committing) a playbook, a character arriving or leaving, or a sheet changing hands.
 	// Debounced, since a player clicking through onboarding writes their progress on every page.
 	_registerHooks() {
-		if (this._hooks) return;
+		if (this._stopWatching) return;
 		const refresh = foundry.utils.debounce(() => {
 			if (this.rendered && !this._picking) this.render(false);
 		}, 200);
 		const ifCharacter = actor => { if (actor?.type === "character") refresh(); };
 		// A world homebrew playbook made, edited (published or hidden), or deleted: its card follows.
 		const ifHomebrew = item => { if (!item?.parent && isHomebrewPlaybookItem(item)) refresh(); };
-		this._hooks = [
-			["createActor", Hooks.on("createActor", ifCharacter)],
-			["deleteActor", Hooks.on("deleteActor", ifCharacter)],
-			["updateActor", Hooks.on("updateActor", (actor, changes) => {
+		this._stopWatching = watchHooks([
+			["createActor", ifCharacter],
+			["deleteActor", ifCharacter],
+			["updateActor", (actor, changes) => {
 				if (actor?.type !== "character" || actor.id === this._actorId) return;
 				if ("ownership" in (changes ?? {}) || changes?.system?.playbook !== undefined) { refresh(); return; }
 				if (touchesFlag(changes, "onboardingProgress")) refresh();
-			})],
-			["updateUser", Hooks.on("updateUser", (_user, changes) => { if (changes && "character" in changes) refresh(); })],
-			["createItem", Hooks.on("createItem", ifHomebrew)],
-			["updateItem", Hooks.on("updateItem", ifHomebrew)],
-			["deleteItem", Hooks.on("deleteItem", ifHomebrew)],
-		];
+			}],
+			["updateUser", (_user, changes) => { if (changes && "character" in changes) refresh(); }],
+			["createItem", ifHomebrew],
+			["updateItem", ifHomebrew],
+			["deleteItem", ifHomebrew],
+		]);
 	}
 
 	_unregisterHooks() {
-		if (!this._hooks) return;
-		for (const [name, id] of this._hooks) Hooks.off(name, id);
-		this._hooks = null;
+		this._stopWatching?.();
+		this._stopWatching = null;
 	}
 
 	async getData() {
@@ -167,9 +168,10 @@ export class PlaybookPickerDialog extends StonetopDialog {
 		const homebrew = homebrewPickerRows({ isGM: !!game.user?.isGM });
 		const allPlaybooks = [...this._playbooks, ...homebrew];
 		// Read fresh each render rather than cached with the playbooks: another player may pick
-		// while this one is choosing. Display only; nothing is written.
+		// while this one is choosing. Display only; nothing is written. Every practice character is a
+		// Heavy, and none of them takes the playbook.
 		const holders = playbookHolders({
-			actors:         game.actors,
+			actors:         campaignActors("character"),
 			users:          game.users,
 			excludeActorId: this._actorId,
 			playbooks:      allPlaybooks,

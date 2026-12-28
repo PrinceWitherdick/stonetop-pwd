@@ -9,7 +9,7 @@
         "max": 8
       },
       "armor": {
-        "value": 1,
+        "value": 0,
         "source": "thick hides, shield (0–2)"
       },
       "damage": {

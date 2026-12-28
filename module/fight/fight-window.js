@@ -39,6 +39,7 @@ import { combatOnScene, fightOnScene, fighterOf, each } from "./fight-state.js";
 import { getObjectSetting, isFightWindowAuto, setSettingQuietly } from "../settings.js";
 import { finitePlace } from "../utils/window-restore.js";
 import { coalesceFrame } from "../utils/coalesce.js";
+import { elementOf } from "../utils/detached-window.js";
 
 /**
  * The client setting holding where this reader left the window and the fight they closed it on.
@@ -292,16 +293,43 @@ export function noteFightWindowClosed() {
 	if (decided) writeRecord({ closed: decided });
 }
 
+/** The sidebar's left edge on screen, or null where there is no sidebar. */
+function sidebarEdge() {
+	const box = globalThis.document?.getElementById?.("sidebar")?.getBoundingClientRect?.();
+	return box?.width ? box.left : null;
+}
+
+/** The box of a window standing open on this page: not one folded to its title bar, nor pulled out into a browser window of its own. */
+export function fightWindowBox() {
+	const popout = globalThis.ui?.combat?.popout;
+	const element = popout?.rendered && !popout.minimized ? elementOf(popout) : null;
+	return element && element.ownerDocument === globalThis.document ? element.getBoundingClientRect() : null;
+}
+
+/**
+ * Move an open window off the sidebar, to where it stands beside it. It opens against the sidebar as that
+ * was then, so one folded at the time slides out underneath it. For the Tutorial's Show me, whose button is
+ * in the sidebar: a reader who opens the sidebar themselves keeps the window where it is.
+ *
+ * @returns {boolean} Whether it was in the way.
+ */
+export function clearFightWindowOfSidebar() {
+	const box = fightWindowBox();
+	const edge = sidebarEdge();
+	if (!box || edge === null || box.right <= edge) return false;
+	globalThis.ui.combat.popout.setPosition({ left: Math.max(0, Math.round(edge - box.width - MARGIN)) });
+	return true;
+}
+
 /**
  * Where the window opens, from where the reader last left it and where the sidebar is now.
  * Read by FightTracker when core builds the pop-out.
  */
 export function fightWindowPosition() {
-	const sidebar = globalThis.document?.getElementById?.("sidebar")?.getBoundingClientRect?.();
 	return fightWindowPlacement({
 		saved: readRecord().position,
 		viewport: { width: globalThis.innerWidth ?? 1920, height: globalThis.innerHeight ?? 1080 },
-		sidebarLeft: sidebar?.width ? sidebar.left : null,
+		sidebarLeft: sidebarEdge(),
 	});
 }
 
