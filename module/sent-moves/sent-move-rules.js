@@ -14,8 +14,9 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { format, localize } from "../utils/i18n.js";
 import { cardButtonFace, moveChatCard, pickableMoveDescription } from "../utils/chat.js";
-import { moveCardBody } from "../utils/move-tiers.js";
-import { normalizeRollType, rollTypeLabel } from "../utils/roll-types.js";
+import { moveCardBody, proseTierKeys } from "../utils/move-tiers.js";
+import { TIER_KEYS } from "../utils/move-results.js";
+import { CUSTOM_MOVE_ROLL_TYPES, normalizeRollType, rollTypeLabel } from "../utils/roll-types.js";
 import { escHtml, joinNames } from "../utils/strings.js";
 
 const KEY = "stonetop.sentMove";
@@ -87,6 +88,104 @@ export function sentMoveButtonLabel(system, { again = false, act = sentMoveAct(s
 export function sentMoveRollChip(system) {
 	const rollType = normalizeRollType(system?.rollType);
 	return rollType ? `+${rollTypeLabel(rollType)}` : localize(`${KEY}.chipNoRoll`);
+}
+
+// ── A new move started from one that exists ──────────────────────────────────────────────────────
+// The send window can fill itself in from a move the GM kept or one of the book's, to be changed
+// there. What it takes is a COPY of the same four fields a card carries; the move copied is never
+// written to.
+//
+// A BOOK MOVE SAYS MOST RESULTS TWICE: in its text, and shorter in its stored results, for the roll
+// card. Every card reads a result from the text where the text gives it (move-tiers.js
+// #proseTierKeys), so a box filled from the stored one would take edits no card shows. The copy
+// leaves those boxes empty: the text is the one place such a result is changed.
+
+/** The book's moves offered, by `system.moveType`, in the chooser's order. A playbook's follow, by playbook. */
+const START_FROM_GROUPS = [
+	{ type: "basic", label: "groupBasic", icon: "fa-dice-d6" },
+	{ type: "special", label: "groupSpecial", icon: "fa-star" },
+	{ type: "expedition", label: "groupExpedition", icon: "fa-person-hiking" },
+	{ type: "homefront", label: "groupHomefront", icon: "fa-house-chimney" },
+	{ type: "follower", label: "groupFollower", icon: "fa-people-group" },
+];
+const PLAYBOOK_MOVE = "playbook";
+/** What a book move's row id opens with in the chooser; a kept move's opens with "kept". */
+const BOOK_ROW = "book";
+
+/** Whether a pack move is one the chooser offers: not gear (a `move` too), not an insert's. */
+export function isStartingBookMove(entry) {
+	const type = entry?.system?.moveType;
+	return entry?.type === "move" && (type === PLAYBOOK_MOVE || START_FROM_GROUPS.some(g => g.type === type));
+}
+
+/** A copy of a move's results without the rungs in `stated`; null once none of them says anything. */
+function resultsWithout(moveResults, stated) {
+	if (!moveResults) return null;
+	const left = structuredClone(moveResults);
+	if (!stated.length) return left;
+	for (const key of stated) delete left[key];
+	return TIER_KEYS.some(key => String(left[key]?.value ?? "").trim()) ? left : null;
+}
+
+/**
+ * What a new move takes from an existing one: its name and SENT_MOVE_FIELDS. A roll the move editor
+ * cannot offer (the Destined's Omens) is left off, as the editor would draw it.
+ *
+ * @param {object}  source       plain item data
+ * @param {object}  [how]
+ * @param {boolean} [how.book]   one of the book's: the results its text gives are left out of its
+ *                               stored ones (see above). A kept move is copied as the GM wrote it.
+ */
+export function startingMoveSeed(source, { book = false } = {}) {
+	const sys = source?.system ?? {};
+	const rollType = normalizeRollType(sys.rollType);
+	const description = String(sys.description ?? "");
+	return {
+		name: String(source?.name ?? "").trim(),
+		system: {
+			description,
+			rollType: CUSTOM_MOVE_ROLL_TYPES.includes(rollType) ? rollType : null,
+			moveResults: resultsWithout(sys.moveResults, book ? proseTierKeys(description, sys.moveResults) : []),
+			noXpOnMiss: !!sys.noXpOnMiss,
+		},
+	};
+}
+
+/**
+ * The chooser's rows (dialogs/content-picker.js#pickContentOption, tabbed: a page per heading) and
+ * the seed behind each row's id. `kept` and `book` are plain item data; a group with nothing in it
+ * is left out.
+ *
+ * @returns {{ options: object[], sources: Map<string, object> }}
+ */
+export function startingMoveChoices({ kept = [], book = [] } = {}) {
+	const options = [];
+	const sources = new Map();
+	const group = (heading, icon, prefix, moves) => {
+		if (!moves.length) return;
+		options.push({ heading, icon });
+		for (const move of [...moves].sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+			const id = `${prefix}:${move._id ?? move.id}`;
+			const seed = startingMoveSeed(move, { book: prefix === BOOK_ROW });
+			sources.set(id, seed);
+			options.push({
+				id,
+				label: seed.name,
+				icon: seed.system.rollType ? "fa-dice" : "fa-feather-pointed",
+				hint: seed.system.rollType
+					? format(`${KEY}.startFrom.rolls`, { roll: sentMoveRollChip(seed.system) })
+					: localize(`${KEY}.chipNoRoll`),
+			});
+		}
+	};
+	group(localize(`${KEY}.startFrom.groupKept`), "fa-bookmark", "kept", kept);
+	const ofType = type => book.filter(move => move?.system?.moveType === type);
+	for (const g of START_FROM_GROUPS) group(localize(`${KEY}.startFrom.${g.label}`), g.icon, BOOK_ROW, ofType(g.type));
+	const playbookMoves = ofType(PLAYBOOK_MOVE).filter(move => move.system.playbook);
+	for (const playbook of [...new Set(playbookMoves.map(move => move.system.playbook))].sort((a, b) => a.localeCompare(b))) {
+		group(playbook, "fa-book-open", BOOK_ROW, playbookMoves.filter(move => move.system.playbook === playbook));
+	}
+	return { options, sources };
 }
 
 /**

@@ -2594,6 +2594,7 @@
           "rollAsk": "Ask: choose a stat each time",
           "rollHint": "Pick a stat to make this a 2d6+stat move. Leave on \"No roll\" for a pure narrative move.",
           "resultsTitle": "Roll results (optional)",
+          "statedInText": "The move's text already gives these results: {tiers}. Cards read them from the text, so change them there and leave their boxes empty.",
           "success": "On a 10+",
           "partial": "On a 7–9",
           "failure": "On a 6-",
@@ -5576,7 +5577,26 @@
       "pickButtonNamed": "Make it as {name}",
       "notYours": "That move isn't for a character you play.",
       "failed": "That move could not be made. See the console for details.",
-      "menuSend": "Send to Chat"
+      "menuSend": "Send to Chat",
+      "startFrom": {
+        "button": "Start from an existing move",
+        "find": "Find a move by name",
+        "findNone": "No move has that in its name.",
+        "title": "Start from an Existing Move",
+        "choose": "Start from this move",
+        "rolls": "Rolls {roll}",
+        "groupKept": "Your kept moves",
+        "groupBasic": "Basic moves",
+        "groupSpecial": "Special moves",
+        "groupExpedition": "Expedition moves",
+        "groupHomefront": "Homefront moves",
+        "groupFollower": "Follower moves",
+        "none": "There are no moves to start from.",
+        "replaceTitle": "Replace what you have written?",
+        "replaceText": "{name} will take the place of the name, text, roll and results in this window.",
+        "replaceYes": "Replace it with {name}",
+        "replaceNo": "Keep what I wrote"
+      }
     },
     "rollBoosts": {
       "button": {

@@ -41,6 +41,11 @@
 
 			{{!-- The move: name + what it does --}}
 			<section class="stonetop-custom-move-section" data-tab="move"{{#unless (eq activeTab "move")}} hidden{{/unless}}>
+				{{!-- A new move being sent can be filled in from a kept move or one of the book's
+				      (CustomMoveDialog#_startFromExisting). --}}
+				{{#if canStartFrom}}
+				<button type="button" class="stonetop-inline-btn stonetop-custom-move-start-from"><i class="fas fa-copy" aria-hidden="true"></i> {{localize "stonetop.sentMove.startFrom.button"}}</button>
+				{{/if}}
 				<div class="stonetop-custom-move-field">
 					<label for="stonetop-custom-move-name-{{this.uid}}">{{localize "stonetop.character.moves.custom.nameLabel"}}</label>
 					<input type="text" id="stonetop-custom-move-name-{{this.uid}}" name="name" value="{{this.name}}"
@@ -84,6 +89,9 @@
 
 				<div class="stonetop-custom-move-results{{#unless hasRoll}} is-hidden{{/unless}}">
 					<h4 class="stonetop-custom-move-results-title">{{localize "stonetop.character.moves.custom.resultsTitle"}}</h4>
+					{{!-- Which results the move's own text already gives, while it gives any
+					      (CustomMoveDialog#_syncStatedTiers). --}}
+					<p class="stonetop-custom-move-hint stonetop-custom-move-stated" hidden></p>
 					<div class="stonetop-custom-move-field">
 						<label for="stonetop-custom-move-success-{{this.uid}}">{{localize "stonetop.character.moves.custom.success"}}</label>
 						<textarea id="stonetop-custom-move-success-{{this.uid}}" name="success" rows="2">{{results.success}}</textarea>

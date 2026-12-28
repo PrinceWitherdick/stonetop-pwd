@@ -2,16 +2,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/dialogs/RelationshipLinkDialog.js", () => ({ pickPersonOnMap: vi.fn() }));
+vi.mock("../../module/dialogs/content-picker.js", () => ({ pickContentOption: vi.fn(async () => null) }));
 vi.mock("../../module/utils/playbook-actors.js", async importOriginal => ({ ...(await importOriginal()), partyCharacters: vi.fn() }));
 vi.mock("../../module/actors/character/deaths-door-actor.js", () => ({ isOutOfPlaySafe: vi.fn(actor => !!actor?.dead) }));
 
-import { SYSTEM_ID } from "../../module/system-id.js";
+import { ITEMS_PACK, SYSTEM_ID } from "../../module/system-id.js";
 import { fakeHooks } from "../fakes/hooks.js";
+import { indexingPack } from "../fakes/indexing-pack.js";
+import { pickContentOption } from "../../module/dialogs/content-picker.js";
 import { pickPersonOnMap } from "../../module/dialogs/RelationshipLinkDialog.js";
 import { partyCharacters } from "../../module/utils/playbook-actors.js";
 import { SENT_MOVE_BUTTON_CLASS, SENT_MOVE_FLAG, SENT_MOVE_ROLL_FLAG, sentMoveCardHtml } from "../../module/sent-moves/sent-move-rules.js";
 import {
-	isSendableMove, makeSentMove, registerSentMoveHooks, sendMoveToChat, sendableMoves, sentMoveMenuEntries, wireSentMoveCard,
+	isSendableMove, makeSentMove, pickStartingMove, registerSentMoveHooks, sendMoveToChat, sendableMoves, sentMoveMenuEntries,
+	wireSentMoveCard,
 } from "../../module/sent-moves/sent-move-flow.js";
 
 // The documents half of a move sent to chat: the card posted, its button drawn for whoever can make
@@ -259,6 +263,54 @@ describe("making a sent move", () => {
 		// And once it has landed, the card can be made again.
 		await makeSentMove(card);
 		expect(actors.bram.sheet.rollBorrowedMove).toHaveBeenCalledTimes(2);
+	});
+});
+
+// The chooser a new move is started from. The pack is one whose index holds only the fields asked
+// for, as a live one does: a field the seed reads and nobody requested is undefined in a world.
+describe("choosing a move to start from", () => {
+	const SEEK = {
+		_id: "seek", name: "Seek Insight", type: "move",
+		system: {
+			moveType: "basic", rollType: "wis", description: "<p>When you study a situation.</p>", noXpOnMiss: true,
+			moveResults: { success: { label: "10+", value: "Ask 3." }, partial: { label: "7-9", value: "Ask 1." }, failure: { label: "6-", value: "" } },
+		},
+	};
+	const LAMP = { _id: "lamp", name: "Self-burning lamp", type: "move", system: { moveType: "inventory" } };
+	const kept = { id: "k1", type: "move", name: "Cross the Ford", system: { moveType: "other" }, flags: { [SYSTEM_ID]: { custom: true } }, toObject() { return { _id: "k1", ...FORD }; } };
+	const stock = (entries = [SEEK, LAMP], items = [kept]) => {
+		game.packs = { get: id => (id === ITEMS_PACK ? indexingPack(entries) : null) };
+		game.items = items;
+	};
+
+	it("offers the kept moves and the book's on a page each, and answers with a copy of the one picked", async () => {
+		stock();
+		pickContentOption.mockResolvedValueOnce("book:seek");
+		const seed = await pickStartingMove();
+		const asked = pickContentOption.mock.calls[0][0];
+		expect(asked).toMatchObject({ title: "Start from an Existing Move", buttonLabel: "Start from this move", tabbed: true });
+		// Pages of 1 row and of 28: a height of its own, or the short ones scroll into the long one's room.
+		expect(asked.height).toBeGreaterThan(0);
+		// 269 moves in a real world: found by name.
+		expect(asked.find).toEqual({ label: "Find a move by name", none: "No move has that in its name." });
+		expect(asked.options.map(o => o.heading ?? o.id)).toEqual(["Your kept moves", "kept:k1", "Basic moves", "book:seek"]);
+		// Every field of the seed came off the index, the miss rule included.
+		expect(seed).toEqual({ name: "Seek Insight", system: { description: SEEK.system.description, rollType: "wis", moveResults: SEEK.system.moveResults, noXpOnMiss: true } });
+
+		pickContentOption.mockResolvedValueOnce("kept:k1");
+		expect(await pickStartingMove()).toMatchObject({ name: "Cross the Ford", system: { rollType: "con" } });
+	});
+
+	it("answers null when the chooser is closed", async () => {
+		stock();
+		expect(await pickStartingMove()).toBeNull();
+	});
+
+	it("says so, and opens nothing, when there is no move to offer", async () => {
+		stock([LAMP], []);
+		expect(await pickStartingMove()).toBeNull();
+		expect(pickContentOption).not.toHaveBeenCalled();
+		expect(ui.notifications.warn).toHaveBeenCalledWith("There are no moves to start from.");
 	});
 });
 

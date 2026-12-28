@@ -31,7 +31,7 @@ By default only the GM can add custom moves; turn off the world setting **Custom
 
 ### Sending a move to chat
 
-For a move that belongs to one moment (crossing the flooded ford, waking in the barrow) and has no business on anyone's sheet, the GM can send it to chat instead. On the GM Toolkit's **Prep** tab, under **Moves**, press **New move**. Write the move and its roll as above. **Next** walks the three sections, and on the last one, **Who it's for**:
+For a move that belongs to one moment (crossing the flooded ford, waking in the barrow) and has no business on anyone's sheet, the GM can send it to chat instead. On the GM Toolkit's **Prep** tab, under **Moves**, press **New move**. Write the move and its roll as above, or press **Start from an existing move** to copy in one of the book's moves (basic, special, expedition, homefront, follower or any playbook's) or one you have kept, and change what you need; the move you copied is left as it was. Where a book move's own text says what happens on a 10+ or a 7-9, change it in the text: its box under **Roll results** is left empty, and a note there names the results the text already gives. Type part of a name in the box at the top of that list to find a move on any of its pages. **Next** walks the three sections, and on the last one, **Who it's for**:
 
 - **Who can make this move?** **Everyone** is ticked to begin with. Tick names to give it to those characters alone: the card says who it is for, and only they can make it.
 - **Keep this move to send again** saves it to the **Moves** list. Kept moves are hidden from the players. Untick it for a true one-off.

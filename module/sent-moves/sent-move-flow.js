@@ -15,8 +15,8 @@ import { contextMenuEntry, itemOfSidebarRow } from "../utils/foundry-compat.js";
 import { format, localize } from "../utils/i18n.js";
 import {
 	SENT_MOVE_BUTTON_CLASS, SENT_MOVE_FLAG, SENT_MOVE_ROLL_FLAG, SENT_MOVE_SLOT_CLASS,
-	allHaveMade, findSentMoveRolls, sentMoveAct, sentMoveCardHtml, sentMoveItemData, sentMoveRollers,
-	sentMoveSlotHtml, sentMoveSnapshot,
+	allHaveMade, findSentMoveRolls, isStartingBookMove, sentMoveAct, sentMoveCardHtml, sentMoveItemData,
+	sentMoveRollers, sentMoveSlotHtml, sentMoveSnapshot, startingMoveChoices,
 } from "./sent-move-rules.js";
 
 const KEY = "stonetop.sentMove";
@@ -64,6 +64,39 @@ export async function openSendMove(item = null) {
 	if (!game.user?.isGM) return void ui.notifications?.warn?.(localize(`${KEY}.gmOnly`));
 	const { CustomMoveDialog, sentMoveSaver } = await import("../actors/character/dialogs/CustomMoveDialog.js");
 	new CustomMoveDialog(sentMoveSaver(), { item }).render(true);
+}
+
+/**
+ * Ask which existing move a new one starts from: the GM's kept moves, then the book's. Resolves to
+ * `{ name, system }` (sent-move-rules.js#startingMoveSeed), or null when the chooser was closed.
+ */
+export async function pickStartingMove() {
+	const [{ FoundryPackStore }, { MOVE_DEFINITION_FIELDS }, { ITEMS_PACK }, { pickContentOption }] = await Promise.all([
+		import("../actors/character/repositories/FoundryPackStore.js"),
+		import("../actors/character/repositories/FoundryMoveRepository.js"),
+		import("../system-id.js"),
+		import("../dialogs/content-picker.js"),
+	]);
+	// The sheet's own index fields and the one more a seed reads: asked for by name, since an index
+	// entry holds nothing that was not (utils/pack-index.js keeps the union).
+	const store = new FoundryPackStore(ITEMS_PACK, [...MOVE_DEFINITION_FIELDS, "system.noXpOnMiss"]);
+	const book = await store.filterEntries(isStartingBookMove);
+	const { options, sources } = startingMoveChoices({ kept: sendableMoves().map(item => item.toObject()), book });
+	if (!sources.size) {
+		ui.notifications?.warn?.(localize(`${KEY}.startFrom.none`));
+		return null;
+	}
+	const id = await pickContentOption({
+		title: localize(`${KEY}.startFrom.title`),
+		options,
+		buttonLabel: localize(`${KEY}.startFrom.choose`),
+		tabbed: true,
+		// A playbook's page is some 28 rows and the kept moves' may be one. Tall enough for the ten
+		// basic moves under the find box; the window's own cap (90vh) holds it on a short screen.
+		height: 760,
+		find: { label: localize(`${KEY}.startFrom.find`), none: localize(`${KEY}.startFrom.findNone`) },
+	});
+	return (id && sources.get(id)) || null;
 }
 
 /** Who has made this sent card's move, in log order. */

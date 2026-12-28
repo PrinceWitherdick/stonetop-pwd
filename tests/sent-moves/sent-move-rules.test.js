@@ -3,8 +3,9 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { bookMoveName } from "../../module/actors/character/owns-move.js";
 import {
 	SENT_MOVE_BUTTON_CLASS, SENT_MOVE_FIELDS, SENT_MOVE_SLOT_CLASS,
-	allHaveMade, findSentMoveRolls, sentMoveAct, sentMoveButtonLabel, sentMoveCardHtml, sentMoveItemData,
-	sentMoveRollChip, sentMoveRollers, sentMoveSlotHtml, sentMoveSnapshot,
+	allHaveMade, findSentMoveRolls, isStartingBookMove, sentMoveAct, sentMoveButtonLabel, sentMoveCardHtml,
+	sentMoveItemData, sentMoveRollChip, sentMoveRollers, sentMoveSlotHtml, sentMoveSnapshot, startingMoveChoices,
+	startingMoveSeed,
 } from "../../module/sent-moves/sent-move-rules.js";
 
 // A move the GM sends to chat for the table to make. These are the rules and the words;
@@ -182,5 +183,125 @@ describe("the slot, for one viewer", () => {
 	it("says Made, not Rolled, for a move with no roll, and draws nothing for plain text", () => {
 		expect(sentMoveSlotHtml(sentMoveSnapshot(omen), { rolls, canMake: true })).toContain("Made by Bram &amp; Wren");
 		expect(sentMoveSlotHtml(sentMoveSnapshot(prose), { rolls, canMake: true })).toBe("");
+	});
+});
+
+// The send window can fill itself in from a move that exists, for the GM to change.
+//
+// What breaks it quietly: a seed that is the move itself rather than a copy (the window then edits
+// the book's results); gear, which is a `move` in the pack too, listed among the moves; a roll
+// the editor cannot offer carried into a move nobody can then roll; and a book move's stored result
+// copied into a box for a rung its text gives, where a card reads the text and never shows the edit.
+describe("a new move started from one that exists", () => {
+	const book = [
+		{ _id: "b1", name: "Seek Insight", type: "move", system: { moveType: "basic", rollType: "wis", description: "<p>When you study.</p>", moveResults: results } },
+		{ _id: "b2", name: "Defy Danger", type: "move", system: { moveType: "basic", rollType: "ask" } },
+		{ _id: "s1", name: "End of Session", type: "move", system: { moveType: "special" } },
+		{ _id: "p1", name: "Unstoppable", type: "move", system: { moveType: "playbook", playbook: "The Heavy" } },
+		{ _id: "p2", name: "Omens of Fate", type: "move", system: { moveType: "playbook", playbook: "The Blessed", rollType: "omens" } },
+		{ _id: "p3", name: "Armored", type: "move", system: { moveType: "playbook", playbook: "The Heavy" } },
+	];
+
+	it("takes a copy of the move's name, text, roll and results, and none of what needs a sheet", () => {
+		const seed = startingMoveSeed({ ...ford, system: { ...ford.system, noXpOnMiss: true } });
+		expect(seed).toEqual({
+			name: "Cross the Ford",
+			system: { description: ford.system.description, rollType: "con", moveResults: results, noXpOnMiss: true },
+		});
+		expect(Object.keys(seed.system).sort()).toEqual([...SENT_MOVE_FIELDS].sort());
+		expect(seed.system.moveResults.success).not.toBe(results.success);
+	});
+
+	it("leaves off a roll the move editor cannot offer", () => {
+		expect(startingMoveSeed(book[4]).system.rollType).toBeNull();
+		expect(startingMoveSeed(book[1]).system.rollType).toBe("ask");
+		expect(startingMoveSeed(prose).system).toMatchObject({ rollType: null, moveResults: null });
+	});
+
+	// The card's ladder takes a rung from the text wherever the text gives it (move-tiers.js).
+	describe("a book move whose text gives its own results", () => {
+		const clash = {
+			_id: "c1", name: "Clash", type: "move",
+			system: {
+				moveType: "basic", rollType: "str",
+				description: "<p>When you fight in melee, roll +STR: on a 10+, your maneuver works and pick 1; on a 7-9, it works, mostly, but you suffer their attack.</p><ul><li>Avoid their attack</li><li>Strike hard</li></ul>",
+				moveResults: {
+					success: { label: "10+", value: "Deal your damage and pick 1." },
+					partial: { label: "7-9", value: "Deal your damage, suffer their attack." },
+					failure: { label: "6-", value: "The GM makes a move." },
+				},
+			},
+		};
+
+		it("leaves those results out of the boxes, and keeps the one the text does not give", () => {
+			const seed = startingMoveSeed(clash, { book: true });
+			expect(seed.system.description).toBe(clash.system.description);
+			expect(seed.system.moveResults).toEqual({ failure: { label: "6-", value: "The GM makes a move." } });
+			expect(clash.system.moveResults.success.value).toBe("Deal your damage and pick 1.");
+		});
+
+		it("so a result changed in a box is the one the sent card shows", () => {
+			const seed = startingMoveSeed(clash, { book: true });
+			seed.system.moveResults.failure.value = "You are thrown back.";
+			const html = sentMoveCardHtml(sentMoveSnapshot(seed));
+			expect(html).toContain("You are thrown back.");
+			expect(html).toContain("you suffer their attack");
+			expect(html).not.toContain("Deal your damage, suffer their attack.");
+		});
+
+		it("has no stored results left once its text gives all three", () => {
+			const all = { ...clash, system: { ...clash.system, description: "<p>When you bargain, roll +CHA: on a 10+, they agree; on a 7-9, they ask for more; on a 6-, they walk away.</p>" } };
+			expect(startingMoveSeed(all, { book: true }).system.moveResults).toBeNull();
+		});
+
+		it("copies one whose text gives no result, and any kept move, results and all", () => {
+			const silent = { ...clash, system: { ...clash.system, description: "<p>When you draw on the storm, roll +WIS.</p>" } };
+			expect(startingMoveSeed(silent, { book: true }).system.moveResults).toEqual(clash.system.moveResults);
+			expect(startingMoveSeed(clash).system.moveResults).toEqual(clash.system.moveResults);
+		});
+
+		it("is told apart from a kept move by the chooser", () => {
+			const { sources } = startingMoveChoices({ kept: [{ ...clash, _id: "k9" }], book: [clash] });
+			expect(Object.keys(sources.get("book:c1").system.moveResults)).toEqual(["failure"]);
+			expect(Object.keys(sources.get("kept:k9").system.moveResults)).toEqual(["success", "partial", "failure"]);
+		});
+	});
+
+	it("offers the book's moves, and not gear or a post-death insert's", () => {
+		expect(book.every(isStartingBookMove)).toBe(true);
+		for (const moveType of ["expedition", "homefront", "follower"]) expect(isStartingBookMove({ type: "move", system: { moveType } }), moveType).toBe(true);
+		expect(isStartingBookMove({ type: "move", system: { moveType: "inventory" } })).toBe(false);
+		expect(isStartingBookMove({ type: "move", system: { moveType: "post-death", playbook: "ghost" } })).toBe(false);
+		expect(isStartingBookMove({ type: "playbook", system: { moveType: "basic" } })).toBe(false);
+	});
+
+	it("lists the kept moves first, then the book's by kind, then each playbook's, by name", () => {
+		const { options, sources } = startingMoveChoices({ kept: [{ _id: "k1", ...ford }], book });
+		expect(options.map(o => o.heading ?? `  ${o.label} | ${o.hint}`)).toEqual([
+			"Your kept moves",
+			"  Cross the Ford | Rolls +CON",
+			"Basic moves",
+			"  Defy Danger | Rolls +ANY",
+			"  Seek Insight | Rolls +WIS",
+			"Special moves",
+			"  End of Session | No roll",
+			"The Blessed",
+			"  Omens of Fate | No roll",
+			"The Heavy",
+			"  Armored | No roll",
+			"  Unstoppable | No roll",
+		]);
+		// The tabbed chooser needs a heading first, and an icon for each page's rail entry.
+		expect(options.filter(o => o.heading).every(o => /^fa-/.test(o.icon))).toBe(true);
+		expect(options.filter(o => !o.heading).map(o => o.id)).toEqual(["kept:k1", "book:b2", "book:b1", "book:s1", "book:p2", "book:p3", "book:p1"]);
+		expect(sources.get("book:b1")).toEqual(startingMoveSeed(book[0], { book: true }));
+		expect(sources.get("kept:k1").name).toBe("Cross the Ford");
+	});
+
+	it("leaves out a group with nothing in it", () => {
+		const { options, sources } = startingMoveChoices({ book: [book[2]] });
+		expect(options.map(o => o.heading ?? o.label)).toEqual(["Special moves", "End of Session"]);
+		expect(sources.size).toBe(1);
+		expect(startingMoveChoices().options).toEqual([]);
 	});
 });

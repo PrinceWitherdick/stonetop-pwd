@@ -11,7 +11,9 @@ import { readRepo } from "../fakes/css.js";
 
 vi.mock("../../module/utils/playbook-actors.js", async importOriginal => ({ ...(await importOriginal()), partyCharacters: vi.fn(() => []) }));
 vi.mock("../../module/actors/character/deaths-door-actor.js", () => ({ isOutOfPlaySafe: vi.fn(actor => !!actor?.dead) }));
-const flow = vi.hoisted(() => ({ sendMoveToChat: vi.fn(async () => ({ id: "card" })) }));
+const flow = vi.hoisted(() => ({ sendMoveToChat: vi.fn(async () => ({ id: "card" })), pickStartingMove: vi.fn(async () => null) }));
+const asked = vi.hoisted(() => ({ confirmOutcome: vi.fn(async () => true) }));
+vi.mock("../../module/utils/ask-with-buttons.js", () => asked);
 vi.mock("../../module/sent-moves/sent-move-flow.js", () => flow);
 
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -111,6 +113,20 @@ describe("sending from the editor", () => {
 		await sentMoveSaver().send(item, { ...INPUT, name: "Cross the Ford, at night" }, { keep: false });
 		expect(item.update).not.toHaveBeenCalled();
 		expect(flow.sendMoveToChat.mock.calls[0][0].name).toBe("Cross the Ford, at night");
+	});
+
+	// Another move copied into the window is not the one already kept.
+	it("keeps a second move once the window has started over, and leaves the first as it was sent", async () => {
+		const made = { uuid: "Item.new", update: vi.fn(async () => {}) };
+		Item.create.mockResolvedValue(made);
+		const saver = sentMoveSaver();
+		flow.sendMoveToChat.mockResolvedValueOnce(null);
+		await saver.send(null, INPUT, { keep: true });
+		saver.startOver();
+		await saver.send(null, { ...INPUT, name: "Defy Danger" }, { keep: true });
+		expect(Item.create).toHaveBeenCalledTimes(2);
+		expect(Item.create.mock.calls[1][0].name).toBe("Defy Danger");
+		expect(made.update).not.toHaveBeenCalled();
 	});
 });
 
@@ -326,6 +342,151 @@ describe("the window's form, sending", () => {
 		expect(form.querySelector(".stonetop-custom-move-save").textContent.trim()).toBe(game.i18n.localize("stonetop.character.moves.custom.save"));
 		expect(form.querySelector('section[data-tab="bonuses"] [name=noXpOnMiss]')).not.toBeNull();
 		expect(form.querySelector("[name=requires]")).not.toBeNull();
+	});
+});
+
+// "Start from an existing move": the GM changes a move that exists, not a blank page.
+describe("starting from an existing move", () => {
+	const DEFY = {
+		name: "Defy Danger",
+		system: {
+			description: "<p>When <strong><em>danger looms</em></strong>, roll...</p><ul><li>+STR to power through</li><li>+DEX to be quick</li></ul>",
+			rollType: "ask",
+			moveResults: { success: { label: "10+", value: "You pull it off." }, partial: { label: "7-9", value: "A cost." }, failure: { label: "6-", value: "" } },
+			noXpOnMiss: true,
+		},
+	};
+	/** A drawn send window, in the document so `isConnected` reads as it does on screen. */
+	function open(options) {
+		const dialog = new CustomMoveDialog(sentMoveSaver(), options);
+		const form = render(dialog);
+		document.body.append(form);
+		dialog._wireSendPanel(form);
+		trackFormFields(dialog, form);
+		return { dialog, form, value: name => form.querySelector(`[name=${name}]`).value };
+	}
+	afterEach(() => { document.body.innerHTML = ""; });
+
+	it("offers it on a new move being sent, and nowhere else", () => {
+		const has = dialog => !!render(dialog).querySelector(".stonetop-custom-move-start-from");
+		expect(has(new CustomMoveDialog(sentMoveSaver()))).toBe(true);
+		expect(render(new CustomMoveDialog(sentMoveSaver())).querySelector(".stonetop-custom-move-start-from").textContent.trim()).toBe("Start from an existing move");
+		expect(has(new CustomMoveDialog(sentMoveSaver(), { item: { name: "Ford", system: {} } }))).toBe(false);
+		expect(has(new CustomMoveDialog(worldMoveSaver()))).toBe(false);
+	});
+
+	it("copies the picked move into the form as the editor shows a move, and leaves who it is for alone", async () => {
+		const { dialog, form, value } = open();
+		dialog._selectTab(form, "send");
+		form.querySelector("[name=forActor-wren]").checked = true;
+		form.querySelector("[name=keep]").checked = false;
+		flow.pickStartingMove.mockResolvedValueOnce(DEFY);
+		await dialog._startFromExisting(form);
+
+		expect(asked.confirmOutcome).not.toHaveBeenCalled();
+		expect(value("name")).toBe("Defy Danger");
+		expect(value("description")).toBe("When ***danger looms***, roll...\n\n- +STR to power through\n- +DEX to be quick");
+		expect(form.querySelector("[name=rollType]").value).toBe("ask");
+		expect([value("success"), value("partial"), value("failure")]).toEqual(["You pull it off.", "A cost.", ""]);
+		expect(form.querySelector("[name=noXpOnMiss]").checked).toBe(true);
+		expect(form.querySelector("[name=forActor-wren]").checked).toBe(true);
+		expect(form.querySelector("[name=keep]").checked).toBe(false);
+		// Back on the page that shows what was copied, and a reload would bring the copy back.
+		expect(dialog._activeTab).toBe("move");
+		expect(dialog.restoreView.fields.name).toBe("Defy Danger");
+	});
+
+	it("sends the copy as a move of its own, and never writes the move copied", async () => {
+		const { dialog, form } = open();
+		dialog._saver = { ...dialog._saver, send: vi.fn(async () => ({ id: "card" })) };
+		dialog.close = vi.fn();
+		flow.pickStartingMove.mockResolvedValueOnce(DEFY);
+		await dialog._startFromExisting(form);
+		form.querySelector("[name=name]").value = "Defy the Flood";
+		await dialog._save(form);
+		const [item, input] = dialog._saver.send.mock.calls[0];
+		expect(item).toBeNull();
+		expect(input).toMatchObject({ name: "Defy the Flood", rollType: "ask", results: { success: "You pull it off." }, noXpOnMiss: true });
+	});
+
+	it("leaves the form alone when the chooser is closed", async () => {
+		const { dialog, form, value } = open();
+		form.querySelector("[name=name]").value = "Mine";
+		dialog._saver = { ...dialog._saver, startOver: vi.fn() };
+		await dialog._startFromExisting(form);
+		expect(value("name")).toBe("Mine");
+		expect(dialog._saver.startOver).not.toHaveBeenCalled();
+	});
+
+	// A first move kept by a send that did not post was overwritten by the next one copied in.
+	it("tells the saver the window holds another move", async () => {
+		const { dialog, form } = open();
+		dialog._saver = { ...dialog._saver, startOver: vi.fn() };
+		flow.pickStartingMove.mockResolvedValueOnce(DEFY);
+		await dialog._startFromExisting(form);
+		expect(dialog._saver.startOver).toHaveBeenCalledTimes(1);
+	});
+
+	// A card reads a result from the move's text where the text gives it, whatever its box says.
+	it("names over the results boxes the results the move's text already gives, as the text changes", async () => {
+		const { dialog, form } = open();
+		dialog._wireStatedTiers(form);
+		const note = form.querySelector(".stonetop-custom-move-stated");
+		expect(note.closest(".stonetop-custom-move-results")).not.toBeNull();
+		expect(note.hidden).toBe(true);
+
+		flow.pickStartingMove.mockResolvedValueOnce({
+			name: "Clash",
+			system: { description: "<p>When you fight, roll +STR: on a 10+, it works; on a 7-9, it works, but you suffer their attack.</p>", rollType: "str", moveResults: { failure: { label: "6-", value: "The GM makes a move." } } },
+		});
+		await dialog._startFromExisting(form);
+		expect(note.hidden).toBe(false);
+		expect(note.textContent).toBe("The move's text already gives these results: 10+ & 7-9. Cards read them from the text, so change them there and leave their boxes empty.");
+		expect([form.querySelector("[name=success]").value, form.querySelector("[name=failure]").value]).toEqual(["", "The GM makes a move."]);
+
+		const text = form.querySelector("[name=description]");
+		text.value = "When you fight, roll +STR.";
+		text.dispatchEvent(new Event("input", { bubbles: true }));
+		expect(note.hidden).toBe(true);
+		expect(note.textContent).toBe("");
+	});
+
+	// A move copied in over a typed one took the typing with it, and said nothing.
+	it("asks before it replaces something written, and not before it replaces its own last copy", async () => {
+		const { dialog, form, value } = open();
+		form.querySelector("[name=description]").value = "When you wade the ford, roll +CON.";
+		flow.pickStartingMove.mockResolvedValue(DEFY);
+
+		asked.confirmOutcome.mockResolvedValueOnce(false);
+		await dialog._startFromExisting(form);
+		expect(asked.confirmOutcome).toHaveBeenCalledTimes(1);
+		expect(asked.confirmOutcome.mock.calls[0][0]).toMatchObject({
+			title: "Replace what you have written?",
+			yes: { label: "Replace it with Defy Danger" },
+			no: { label: "Keep what I wrote" },
+		});
+		expect(value("description")).toBe("When you wade the ford, roll +CON.");
+
+		await dialog._startFromExisting(form);
+		expect(asked.confirmOutcome).toHaveBeenCalledTimes(2);
+		expect(value("name")).toBe("Defy Danger");
+
+		// Untouched since: another pick replaces the copy without asking.
+		await dialog._startFromExisting(form);
+		expect(asked.confirmOutcome).toHaveBeenCalledTimes(2);
+
+		// Changed since: it is the GM's work again.
+		form.querySelector("[name=partial]").value = "A cost, and a choice.";
+		await dialog._startFromExisting(form);
+		expect(asked.confirmOutcome).toHaveBeenCalledTimes(3);
+		flow.pickStartingMove.mockResolvedValue(null);
+	});
+
+	it("does nothing to a window closed while the chooser was up", async () => {
+		const { dialog, form, value } = open();
+		flow.pickStartingMove.mockImplementationOnce(async () => { form.remove(); return DEFY; });
+		await dialog._startFromExisting(form);
+		expect(value("name")).toBe("");
 	});
 });
 

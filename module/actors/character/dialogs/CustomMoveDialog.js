@@ -1,12 +1,16 @@
 import { StonetopDialog } from "../../../utils/stonetop-dialog.js";
-import { normalizeRollType, STAT_KEYS } from "../../../utils/roll-types.js";
-import { customMoveDescriptionToPlainText } from "../../../utils/custom-move-text.js";
+import { CUSTOM_MOVE_ROLL_TYPES, normalizeRollType, STAT_KEYS } from "../../../utils/roll-types.js";
+import { customMoveDescriptionToPlainText, formatCustomMoveDescription } from "../../../utils/custom-move-text.js";
+import { proseTierKeys } from "../../../utils/move-tiers.js";
+import { TIER_LABELS } from "../../../utils/move-results.js";
+import { joinNames } from "../../../utils/strings.js";
 import { buildCustomMoveData } from "../../../utils/custom-move-data.js";
 import { createWorldItem } from "../../../utils/world-item.js";
 import { applyGuideRail, guideRailStep } from "../../../utils/guide-rail.js";
 import { partyInPlay } from "../../../utils/characters-in-play.js";
+import { onePress } from "../../../utils/one-press.js";
 import { SENT_MOVE_FIELDS } from "../../../sent-moves/sent-move-rules.js";
-import { CUSTOM_MOVE_RESTORE_KIND, authoringRestoreKey, fieldsFromView, trackFormFields } from "../../../dialogs/authoring-restore.js";
+import { CUSTOM_MOVE_RESTORE_KIND, authoringRestoreKey, fieldsFromView, trackFormFields, writeFormFields } from "../../../dialogs/authoring-restore.js";
 
 /**
  * A "saver" for a custom move backed by an actor-embedded item (the on-sheet
@@ -54,6 +58,11 @@ export function sentMoveSaver() {
 	let made = null;
 	return {
 		restoreAs: { saver: "sentMove" },
+		/**
+		 * The window now holds another move (one copied in over it, CustomMoveDialog#_fillMove): the
+		 * next Send keeps an Item of its own, and the one already kept stays as it was sent.
+		 */
+		startOver() { made = null; },
 		/**
 		 * Having this is what puts the window in its send mode.
 		 *
@@ -130,6 +139,28 @@ const EVERYONE_BOX = "[data-sent-move-everyone]";
 
 /** The form's fields that are the move itself: what SENT_MOVE_FIELDS (and the name) are built from. */
 const MOVE_FIELD_NAMES = ["name", "description", "rollType", "success", "partial", "failure", "noXpOnMiss"];
+/** Those of them that are written, not picked: the work a move copied in over them would lose. */
+const MOVE_TEXT_FIELD_NAMES = ["name", "description", "success", "partial", "failure"];
+
+/**
+ * A move as the form's own fields hold it, by field name: what the template draws a move with, and
+ * what a move copied into the open window is written as (`_fillMove`). A roll the select does not
+ * offer reads as no roll, which is what the select would show for it.
+ */
+function moveFieldValues(source) {
+	const sys = source?.system ?? {};
+	const rollType = normalizeRollType(sys.rollType);
+	const results = sys.moveResults ?? {};
+	return {
+		name: source?.name ?? "",
+		description: customMoveDescriptionToPlainText(sys.description),
+		rollType: CUSTOM_MOVE_ROLL_TYPES.includes(rollType) ? rollType : "",
+		success: results.success?.value ?? "",
+		partial: results.partial?.value ?? "",
+		failure: results.failure?.value ?? "",
+		noXpOnMiss: !!sys.noXpOnMiss,
+	};
+}
 
 const sectionTitle = (s) => game.i18n.localize(`stonetop.character.moves.custom.${s.titleKey}`);
 const sectionSub = (s) => game.i18n.localize(s.subKey ? `stonetop.sentMove.${s.subKey}` : "stonetop.character.moves.custom.bannerSub");
@@ -161,7 +192,9 @@ export class CustomMoveDialog extends StonetopDialog {
 	 * @param {string}   [opts.restoreId] - a reload's: the id a new move's window was saved under
 	 */
 	constructor(saver, { item = null, onSaved = null, seed = null, restoreId = null } = {}, options = {}) {
-		super(options);
+		// A new move being sent has "Start from an existing move" over its first page's fields: taller
+		// by that row, so the page still fits without scrolling.
+		super(saver?.send && !item ? { height: 500, ...options } : options);
 		// Keeps a new move's window apart from any other new one for a reload (`restoreKey`).
 		this._restoreId = restoreId || foundry.utils.randomID(8);
 		// The form's fields as last typed, for a reload (`restoreView`); and a reload's, to put back.
@@ -237,8 +270,8 @@ export class CustomMoveDialog extends StonetopDialog {
 		// What the form opens on: the move being edited, else the seed a new one starts from.
 		const source = this._item ?? this._seed;
 		const sys = source?.system ?? {};
-		const rollType = normalizeRollType(sys.rollType) ?? "";
-		const mr = sys.moveResults ?? {};
+		const drawn = moveFieldValues(source);
+		const rollType = drawn.rollType;
 		const rollOptions = [
 			{ value: "", label: game.i18n.localize("stonetop.character.moves.custom.rollNone"), selected: rollType === "" },
 			...STAT_KEYS.map(k => ({ value: k, label: Handlebars.helpers.statLabel(k), selected: rollType === k })),
@@ -251,6 +284,8 @@ export class CustomMoveDialog extends StonetopDialog {
 			isEdit: !!this._item,
 			// Sent to chat: who it is for, "Send to chat" in the footer, nothing that needs a sheet.
 			sendMode: this._send,
+			// A new move being sent can be filled in from one that exists (`_startFromExisting`).
+			canStartFrom: this._send && !this._item,
 			saveIcon: this._send ? "fa-paper-plane" : "fa-check",
 			saveLabel: game.i18n.localize(this._send ? "stonetop.sentMove.send" : "stonetop.character.moves.custom.save"),
 			recipients: this._send ? this._formRecipientRows() : [],
@@ -275,17 +310,13 @@ export class CustomMoveDialog extends StonetopDialog {
 			atLast:  activeIndex === sections.length - 1,
 			// Sending, the slate fill is Next's until the last page (`_selectTab` keeps it so).
 			savePrimary: !this._send || activeIndex === sections.length - 1,
-			name: source?.name ?? "",
-			description: customMoveDescriptionToPlainText(sys.description),
+			name: drawn.name,
+			description: drawn.description,
 			requires: sys.requirement?.note ?? "",
 			rollOptions,
 			hasRoll: rollType !== "",
-			results: {
-				success: mr.success?.value ?? "",
-				partial: mr.partial?.value ?? "",
-				failure: mr.failure?.value ?? "",
-			},
-			noXpOnMiss: !!sys.noXpOnMiss,
+			results: { success: drawn.success, partial: drawn.partial, failure: drawn.failure },
+			noXpOnMiss: drawn.noXpOnMiss,
 			resource: {
 				title: res.title ?? "",
 				max: res.max ?? "",
@@ -369,6 +400,80 @@ export class CustomMoveDialog extends StonetopDialog {
 		if (row) row.hidden = !MOVE_FIELD_NAMES.some(name => fieldChanged(root.querySelector(`[name=${name}]`)));
 	}
 
+	/**
+	 * Over the results boxes, name the results the move's text gives itself. A card reads those from
+	 * the text (move-tiers.js#proseTierKeys), so a box typed for one changes no ladder, and a book
+	 * move copied in comes with those boxes empty (sent-move-rules.js#startingMoveSeed).
+	 */
+	_syncStatedTiers(root) {
+		const note = root.querySelector(".stonetop-custom-move-stated");
+		if (!note) return;
+		const stated = proseTierKeys(formatCustomMoveDescription(StonetopDialog.readValue(root, "[name=description]")));
+		note.hidden = !stated.length;
+		note.textContent = stated.length
+			? game.i18n.format("stonetop.character.moves.custom.statedInText", { tiers: joinNames(stated.map(key => TIER_LABELS[key])) })
+			: "";
+	}
+
+	/** Keep that note in step with the text as it is typed. Call AFTER trackFormFields, which may write the text. */
+	_wireStatedTiers(root) {
+		root.querySelector("[name=description]")?.addEventListener("input", () => this._syncStatedTiers(root));
+		this._syncStatedTiers(root);
+	}
+
+	/** What the move's written fields hold now, trimmed, by field name. */
+	_writtenFields(root) {
+		return Object.fromEntries(MOVE_TEXT_FIELD_NAMES.map(name => [name, StonetopDialog.readValue(root, `[name=${name}]`).trim()]));
+	}
+
+	/**
+	 * Whether a move copied in would overwrite something the GM wrote: any written field that is
+	 * neither empty nor still what the last copy put there.
+	 */
+	_hasOwnWork(root) {
+		const now = this._writtenFields(root);
+		return MOVE_TEXT_FIELD_NAMES.some(name => now[name] && now[name] !== (this._copiedIn?.[name] ?? ""));
+	}
+
+	/**
+	 * Fill the open form in from an existing move, as the template would have drawn it. No render:
+	 * who it is for and the keep tick stay as they are.
+	 */
+	_fillMove(root, source) {
+		writeFormFields(root, moveFieldValues(source));
+		this._copiedIn = this._writtenFields(root);
+		this._saver.startOver?.();
+		this._syncStatedTiers(root);
+		// One change event tells everyone who reads the form: the results box follows the roll, and
+		// the copy kept for a reload (trackFormFields) is read again.
+		root.querySelector("[name=rollType]")?.dispatchEvent(new Event("change", { bubbles: true }));
+		this._selectTab(root, this._sections[0].key);
+		const name = root.querySelector("[name=name]");
+		name?.focus?.();
+		name?.select?.();
+	}
+
+	/** "Start from an existing move": pick one, ask before it replaces anything written, copy it in. */
+	async _startFromExisting(root) {
+		const { pickStartingMove } = await import("../../../sent-moves/sent-move-flow.js");
+		const source = await pickStartingMove();
+		// The window may have been closed while the chooser was up.
+		if (!source || !root.isConnected) return;
+		if (this._hasOwnWork(root)) {
+			const { confirmOutcome } = await import("../../../utils/ask-with-buttons.js");
+			const { escHtml } = await import("../../../utils/strings.js");
+			const named = { name: source.name };
+			const go = await confirmOutcome({
+				title: game.i18n.localize("stonetop.sentMove.startFrom.replaceTitle"),
+				content: `<p>${escHtml(game.i18n.format("stonetop.sentMove.startFrom.replaceText", named))}</p>`,
+				yes: { label: game.i18n.format("stonetop.sentMove.startFrom.replaceYes", named), icon: "fa-copy" },
+				no: { label: game.i18n.localize("stonetop.sentMove.startFrom.replaceNo") },
+			});
+			if (go !== true || !root.isConnected) return;
+		}
+		this._fillMove(root, source);
+	}
+
 	/** The send window's own ticks, kept in step. Call BEFORE trackFormFields (see activateListeners). */
 	_wireSendPanel(root) {
 		root.addEventListener("change", (ev) => {
@@ -399,6 +504,8 @@ export class CustomMoveDialog extends StonetopDialog {
 			this._syncKeepRow(root);
 		}
 
+		this._wireStatedTiers(root);
+
 		// Show the 10+/7-9/6- result fields only when the move actually rolls.
 		const results = root.querySelector(".stonetop-custom-move-results");
 		const rollSelect = root.querySelector("[name=rollType]");
@@ -415,6 +522,10 @@ export class CustomMoveDialog extends StonetopDialog {
 
 		// Latched: Save awaits the write before it closes, and a second click in that gap would
 		// create the move twice.
+		// One chooser at a time: it reads the pack before it opens, and stays up until answered. The
+		// button comes back after, where Save's latch (which closes the window) would leave it off.
+		root.querySelector(".stonetop-custom-move-start-from")?.addEventListener("click", ev =>
+			onePress(this, "startFrom", () => this._startFromExisting(root), { control: ev.currentTarget }));
 		root.querySelector(".stonetop-custom-move-save")?.addEventListener("click", ev => this._guardBusy(ev, () => this._save(root)));
 		root.querySelector(".stonetop-custom-move-cancel")?.addEventListener("click", () => this.close());
 	}
