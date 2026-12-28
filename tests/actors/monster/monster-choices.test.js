@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MONSTER_CHOICES, monsterChoiceList } from "../../../module/data/monster-choices.js";
-import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, decidedPaths, optionForFace } from "../../../module/actors/monster/monster-choice-plan.js";
+import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, decidedPaths, optionForFace, tokenFootprint } from "../../../module/actors/monster/monster-choice-plan.js";
 import { createStonetopMonsterSheetClass } from "../../../module/actors/monster/StonetopMonsterSheet.js";
 import { monsterRefresh, statHash } from "../../../module/migration/bestiary-refresh.js";
 import { readRepo } from "../../fakes/css.js";
@@ -351,6 +351,33 @@ describe("the strip's buttons", () => {
 		const shade = sheetFor("Shade");
 		await shade.sheet._rollChoice(rowFor("instinct", { pick: "longings" }));
 		expect(shade.sheet._choiceDrafts).toEqual({ instinct: "refuse" });
+	});
+
+	// Only `system.size` was written, so a Hollow Fae made huge still dropped as one square.
+	it("gives the next token dropped the footprint of the size picked", async () => {
+		const fae = sheetFor("Hollow Fae");
+		await fae.sheet._answerChoice(rowFor("size", { pick: "huge" }));
+		expect(fae.actor.update.mock.lastCall[0]).toMatchObject({ "system.size": "huge", "prototypeToken.width": 3, "prototypeToken.height": 3, "prototypeToken.depth": 3 });
+
+		const armor = sheetFor("Bandit");
+		await armor.sheet._answerChoice(rowFor("armor", { pick: "armor1" }));
+		expect(Object.keys(armor.actor.update.mock.lastCall[0]).filter(k => k.startsWith("prototypeToken"))).toEqual([]);
+	});
+
+	it("resizes the placed token whose sheet it is, and never the prototype", async () => {
+		const { actor, sheet } = sheetFor("Bhoka");
+		actor.isToken = true;
+		actor.token = { width: 2, height: 2, update: vi.fn(async () => {}) };
+		await sheet._answerChoice(rowFor("trait", { pick: "huge" }));
+		expect(actor.token.update).toHaveBeenCalledExactlyOnceWith({ width: 3, height: 3, depth: 3 });
+		expect(Object.keys(actor.update.mock.lastCall[0]).filter(k => k.startsWith("prototypeToken"))).toEqual([]);
+	});
+
+	it("leaves a footprint somebody set by hand, and shrinks one that is the old size's own", () => {
+		expect(tokenFootprint({ width: 1, height: 1 }, "large", "huge")).toBeNull();
+		expect(tokenFootprint({ width: 2, height: 3 }, "large", "huge")).toBeNull();
+		expect(tokenFootprint({ width: 1, height: 1 }, "", "tiny")).toBeNull();
+		expect(tokenFootprint({ width: 3, height: 3 }, "huge", "")).toEqual({ width: 1, height: 1, depth: 1 });
 	});
 
 	// The answer takes the line off the strip, so stored first it left a monster with no moves and no way

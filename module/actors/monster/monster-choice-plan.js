@@ -11,6 +11,7 @@
 
 import { bumpDamage } from "../../data/bump-damage.js";
 import { editTagList } from "../../data/follower-build.js";
+import { monsterTokenSize } from "../../data/monster-builder.js";
 import { monsterChoiceList } from "../../data/monster-choices.js";
 import { valueAt } from "../../migration/superseded-values.js";
 import { SYSTEM_ID } from "../../system-id.js";
@@ -158,6 +159,21 @@ export function planChoice(actor, choice, answer) {
 	// Current HP is play, not the stat block, so it is not a path the refresh would ever touch.
 	const paths = Object.keys(update).filter(path => path !== HP);
 	return { update, moves, stored: { answer, paths } };
+}
+
+/**
+ * The footprint a token takes when its monster's size changes, or null to leave it alone: the two sizes
+ * stand on the same squares, or the token is not the one `was` gives, so somebody set it by hand.
+ *
+ * @param {object} token  a prototype token or a placed one
+ * @param {string} was    the monster's `system.size` before the answer
+ * @param {string} now    and after it
+ */
+export function tokenFootprint(token, was, now) {
+	const held = monsterTokenSize(was);
+	const want = monsterTokenSize(now);
+	if (want === held || Number(token?.width ?? 1) !== held || Number(token?.height ?? 1) !== held) return null;
+	return { width: want, height: want, depth: want };
 }
 
 /** The option a die face lands on, or null for a face with none (the choice's `again`). */

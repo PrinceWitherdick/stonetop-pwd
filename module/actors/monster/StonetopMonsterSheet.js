@@ -23,7 +23,7 @@ import { stripJournalArt } from "../../book2-art/world-journal-art.js";
 import { condemnedContext } from "../character/condemn.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { bestiarySourceId } from "../../migration/bestiary-refresh.js";
-import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, optionForFace } from "./monster-choice-plan.js";
+import { CHOICES_FLAG, choiceRows, dismissedAnswer, pendingChoices, planChoice, optionForFace, tokenFootprint } from "./monster-choice-plan.js";
 import { onePress } from "../../utils/one-press.js";
 import { watchHooks } from "../../utils/watch-hooks.js";
 
@@ -398,7 +398,8 @@ export function createStonetopMonsterSheetClass(Base) {
 		/**
 		 * Answer one line of the strip, or dismiss it ("Leave as printed"). The answer and the fields
 		 * it wrote are kept on the actor, so the line is not asked again and the per-version refresh
-		 * leaves those fields as the GM set them. On a token's sheet this writes to that token alone.
+		 * leaves those fields as the GM set them. On a token's sheet this writes to that token alone. On
+		 * the world actor's, a new size is for the next token dropped: those on a scene keep theirs.
 		 */
 		async _answerChoice(row, leave = false) {
 			const choice = this._pendingChoice(row);
@@ -415,7 +416,16 @@ export function createStonetopMonsterSheetClass(Base) {
 			// dropped connection there would be no asking for them again. A second try adds none twice
 			// (planChoice leaves out a move already held).
 			if (plan.moves.length && !(await this.actor.createEmbeddedDocuments("Item", plan.moves))?.length) return;
-			await this.actor.update({ ...plan.update, [flag]: plan.stored });
+			const size = plan.update["system.size"];
+			// A token's own actor has no prototype to write (an ActorDelta drops it): its footprint is the token's.
+			const placed = this.actor.isToken ? this.actor.token : null;
+			const footprint = size === undefined ? null
+				: tokenFootprint(placed ?? this.actor.prototypeToken, this.actor.system.size, size);
+			// Before the answer, as the moves are, and safe to try again: a token already resized is left alone.
+			if (footprint && placed) await placed.update(footprint);
+			const prototype = footprint && !placed
+				? Object.fromEntries(Object.entries(footprint).map(([key, squares]) => [`prototypeToken.${key}`, squares])) : {};
+			await this.actor.update({ ...plan.update, ...prototype, [flag]: plan.stored });
 			delete this._choiceDrafts[choice.key];
 		}
 
