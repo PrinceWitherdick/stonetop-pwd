@@ -23,6 +23,7 @@
 import { stripHeaderChrome } from "../../utils/sheet-chrome.js";
 import { mountTabRail } from "../../utils/tab-rail.js";
 import { withSheetSizeMemory } from "../../utils/sheet-size.js";
+import { withWriting } from "../../utils/writing.js";
 import { withSectionEditing } from "../../utils/section-editing.js";
 import { showsPreferencesTab, withPreferencesTab } from "../../utils/preferences-tab.js";
 import { buildPreferenceGroups } from "../../utils/sheet-preferences.js";
@@ -130,7 +131,7 @@ export function createStonetopGmToolkitSheetClass(Base) {
 	// character sheet carries — same partial, same descriptor module, same client settings. A
 	// GM runs a session from this sheet and may never open a character sheet at all, so the one
 	// place their own text size lives has to be reachable from here too.
-	return class StonetopGmToolkitSheet extends withPreferencesTab(withGmExpeditionsTab(withGmEncountersTab(withGmWonderTab(withGmPrepTabs(withSectionEditing(withSheetSizeMemory(Base))))))) {
+	return class StonetopGmToolkitSheet extends withPreferencesTab(withGmExpeditionsTab(withGmEncountersTab(withGmWonderTab(withGmPrepTabs(withSectionEditing(withSheetSizeMemory(withWriting(Base)))))))) {
 		// Read by the mixin's `isSectionEditable`. Constant, not state: this sheet has no global
 		// edit wrench, so a section is editable exactly when its own pencil is on.
 		_editMode = false;
@@ -244,6 +245,13 @@ export function createStonetopGmToolkitSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			// The answer box on the "I wonder..." tab saves as it is typed in, and the prep sync
+			// below redraws this sheet on every prep-page write in the world: held here, that
+			// redraw no longer takes the box from under a sentence. The flushes further down still
+			// stand for the one-line fields, which a redraw is let through for, with the cursor put
+			// back where it was.
+			if (this._holdRenderForWriting(force, options)) return;
 			// Before the paint, so a page written between here and the first render is not
 			// missed. Idempotent; see the mixin for why it binds on render rather than in the
 			// constructor.

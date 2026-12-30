@@ -115,6 +115,7 @@ import { askRouteScenePosterMap } from "../book2-art/mark-poster-scene.js";
 import { format, localize } from "../utils/i18n.js";
 import { periodLabel } from "../seasons/current-season.js";
 import { sendMoment } from "../moments/moment-broadcast.js";
+import { saveAsTyped } from "../utils/writing.js";
 import { loadGatedClause, overLoadGate } from "../actors/character/load-gates.js";
 import {
 	clearRouteOnScene, routeJourneyTouched, sceneRouteCheck, sceneRouteRefusal,
@@ -1104,6 +1105,15 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 
 	activateListeners(html) {
 		super.activateListeners(html);
+		// The window's boxes of prose save on `change`, which the browser says only as a box is
+		// left: Escape shuts the window straight from the box, and a reload asks nobody. So the
+		// window is told as well once the typing rests, and as it closes (utils/writing.js). On
+		// the frame, once: it outlasts each redraw. None of these saves redraws the window.
+		const frame = this.element?.[0];
+		if (frame && this._typedFrame !== frame && typeof frame.addEventListener === "function") {
+			this._typedFrame = frame;
+			this._typed = saveAsTyped(frame);
+		}
 		this._bindStepNav(html);
 		html.find(".stonetop-exp-roll-btn").on("click", () => this._rollRequisition());
 		// The mode strip flips in place, with the pre-roll window's own wiring: no document write
@@ -4871,6 +4881,9 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	 * the one path through it.
 	 */
 	async close(options = {}) {
+		// What is typed in the box the cursor is in, before the window takes it away.
+		this._typed?.finish();
+		this._typed = this._typedFrame = null;
 		this._dropCanvasWatch();
 		this._dropLoadWatch();
 		this._dropRoadWatch();

@@ -143,7 +143,7 @@ The toolkit has no Followers tab. Your levers on a follower sit on the follower'
 Your running list of open questions (Book I, p.33).
 
 - Type a question in the box at the top and press **Add**.
-- Each question has an answer box ("The answer, or a hunch"), saved as you leave it.
+- Each question has an answer box ("The answer, or a hunch"), saved as you type and as you leave it.
 - **Answered: file it below** moves a question into the **Answered** fold. **Put this back on the open list** reopens it.
 - **Delete this question** removes it and any answer, after asking.
 - A folded **Keeping the list** panel holds the book's advice.

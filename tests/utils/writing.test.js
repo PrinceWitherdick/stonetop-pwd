@@ -465,6 +465,40 @@ describe("a box of plain text", () => {
 	});
 });
 
+describe("a one-line field", () => {
+	it("keeps the cursor across a redraw, but not what was typed: it may be an add bar just emptied", async () => {
+		const hp = sheet.frame.querySelector("input");
+		hp.focus();
+		hp.value = "typed";
+		hp.setSelectionRange(2, 2);
+		await sheet.render(true);
+		const drawn = sheet.frame.querySelector("input");
+		expect(drawn).not.toBe(hp);
+		expect(document.activeElement).toBe(drawn);
+		expect(drawn.value).toBe("5");
+	});
+
+	it("gives way to a redraw that put the cursor somewhere itself", () => {
+		const [first, second] = sheet.frame.querySelectorAll("textarea");
+		first.focus();
+		const draft = noteDraft(sheet.frame);
+		second.focus();
+		expect(putBackDraft(sheet.frame, draft)).toBeNull();
+		expect(document.activeElement).toBe(second);
+	});
+});
+
+describe("the Expedition window", () => {
+	// Its boxes save on `change` and none of those saves redraws it, so being told as the typing
+	// rests is all it takes. Escape shuts an AppV1 window straight from the box, which is the close
+	// no `change` precedes.
+	it("is told of what is typed as the typing rests, and before it closes", () => {
+		const source = readRepo("module/dialogs/ExpeditionDialog.js");
+		expect(source).toMatch(/this\._typed = saveAsTyped\(frame\);/);
+		expect(source).toMatch(/async close\(options = \{\}\) \{\n\t\t\/\/[^\n]*\n\t\tthis\._typed\?\.finish\(\);/);
+	});
+});
+
 describe("a stat block's inline editors", () => {
 	const FIELDS = [{ key: "notes" }, { key: "qualities" }];
 	const item = { id: "m1" };
@@ -533,10 +567,11 @@ describe("the sheets' templates and classes", () => {
 			"module/actors/settlement/StonetopSettlementSheet.js",
 			"module/actors/npc/StonetopNpcSheet.js",
 			"module/actors/monster/StonetopMonsterSheet.js",
+			"module/actors/gmtoolkit/StonetopGmToolkitSheet.js",
 		]) {
 			const source = readRepo(path);
 			expect(source, path).toMatch(/withSheetSizeMemory\(withWriting\(Base\)\)/);
-			expect(source, path).toMatch(/async _render\(force, options\) \{\n\t\t\t\/\/ FIRST[^\n]*\n\t\t\tif \(this\._holdRenderForWriting\(force, options\)\) return;/);
+			expect(source, path).toMatch(/async _render\(force, options\) \{\n\t\t\t\/\/ FIRST[^\n]*\n(?:\t\t\t\/\/[^\n]*\n)*\t\t\tif \(this\._holdRenderForWriting\(force, options\)\) return;/);
 		}
 	});
 });

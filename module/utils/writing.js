@@ -242,25 +242,31 @@ export function saveAsTyped(root) {
 }
 
 /** What tells one box from the others on a sheet whose boxes mostly carry no `name`. */
-const signature = (box) => JSON.stringify([box.name ?? "", [...box.classList].sort(), Object.entries({ ...box.dataset }).sort()]);
+const signature = (box) => JSON.stringify([box.localName, box.name ?? "", [...box.classList].sort(), Object.entries({ ...box.dataset }).sort()]);
 
-/** @returns {HTMLElement[]} The boxes of `root` with the same signature, in order. */
-const alike = (root, sign) => [...root.querySelectorAll("textarea")].filter((box) => signature(box) === sign);
+/** Where words are typed: a box of plain text, or a one-line field. */
+const TYPED_IN = "textarea, input[type='text'], input:not([type])";
+
+/** @returns {HTMLElement[]} The fields of `root` with the same signature, in order. */
+const alike = (root, sign) => [...root.querySelectorAll(TYPED_IN)].filter((box) => signature(box) === sign);
 
 /**
- * Note the box the cursor is in before a redraw replaces it: AppV1 puts nothing back.
+ * Note the field the cursor is in before a redraw replaces it: AppV1 puts back only a field with a
+ * `name`, and few of ours have one.
  * @param {HTMLElement|undefined} root
  * @returns {object|null}
  */
 export function noteDraft(root) {
-	const box = root?.querySelector?.("textarea:focus");
+	const box = root?.querySelector?.(`:is(${TYPED_IN}):focus`);
 	if (!box) return null;
 	const sign = signature(box);
 	return {
 		sign,
 		index: alike(root, sign).indexOf(box),
 		// Only what is typed and not yet told is put back: a box nobody typed in takes the new text.
-		value: box.value !== box.defaultValue ? box.value : null,
+		// And only in a box of prose. A one-line field is as often an add bar, emptied by the very
+		// redraw that follows its Enter, and what was typed there must not come back.
+		value: box.localName === "textarea" && box.value !== box.defaultValue ? box.value : null,
 		start: box.selectionStart,
 		end: box.selectionEnd,
 		scroll: box.scrollTop,
@@ -276,6 +282,9 @@ export function noteDraft(root) {
  */
 export function putBackDraft(root, draft) {
 	if (!root || !draft) return null;
+	// The redraw's own listeners put the cursor somewhere themselves: theirs is the later word.
+	const active = root.ownerDocument?.activeElement;
+	if (active && active !== root && root.contains(active)) return null;
 	const box = alike(root, draft.sign)[draft.index];
 	if (!box) return null;
 	if (draft.value !== null) box.value = draft.value;
@@ -705,7 +714,7 @@ export const withWriting = (Base) => class extends Base {
 
 	/** @override */
 	_onChangeTab(event, tabs, active) {
-		super._onChangeTab(event, tabs, active);
+		super._onChangeTab?.(event, tabs, active);
 		this._finishWriting();
 	}
 
