@@ -28,6 +28,7 @@ import {
 	followerNpcActorData, followerPortraitFrame, holdsNothing, isFollowerMarkerImg, recruitedNpcStatsPlan,
 } from "../../data/follower-actor.js";
 import { ensureNamedActorFolder } from "../steading/steading-people.js";
+import { isPractice, onLeadersGround, practiceFolder } from "../../tutorial/practice.js";
 import { deletionEntry } from "../../utils/foundry-compat.js";
 import { resolvedFlags } from "./StonetopFlags.js";
 import { followerOwnershipFrom } from "./shared-sheets.js";
@@ -37,9 +38,13 @@ import { SYSTEM_ID } from "../../system-id.js";
 
 /**
  * The Actor folder followers-turned-actors are filed in, created on demand. A player can't
- * create folders, so they just land at the sidebar root — an unfiled actor beats no actor.
+ * create folders, so they just land at the sidebar root — an unfiled actor beats no actor. A
+ * practice character's go in the Tutorial's own folder, and put none in the campaign's sidebar.
+ *
+ * @param {Actor|null} [leader]  the character whose follower is being filed
  */
-export const ensureFollowerFolder = () => ensureNamedActorFolder(FOLLOWER_FOLDER);
+export const ensureFollowerFolder = async (leader = null) =>
+	(isPractice(leader) ? practiceFolder("Actor") : ensureNamedActorFolder(FOLLOWER_FOLDER));
 
 /** A world Actor for a uuid, or null. World only: fromUuidSync hands back a bare index stub for
  *  a compendium entry, which is not a document anything here can act on. */
@@ -97,13 +102,24 @@ function storedActorUuid(character, detailBase) {
 }
 
 /**
+ * Make the Actor for one of a character's people (a follower, a named crew member, a group's member put on
+ * the map): filed where the character's followers go, owned by exactly the people who own the character,
+ * and on the character's own ground. Without the ownership it would belong to whoever's client happened to
+ * make it: a GM tidying up a player's sheet would create an NPC that player cannot see, and the token they
+ * were ordering about a moment ago would stop opening for them. The one Actor.create in this folder
+ * (tests/tutorial/practice-exclusion.test.js).
+ *
+ * @param {object} data    creation data; a `folder` id in it, resolved once by a batching caller, is kept
+ * @param {Actor}  leader  whose they are
+ */
+export async function createLeadersActor(data, leader) {
+	const folder = data.folder ?? (await ensureFollowerFolder(leader))?.id ?? null;
+	return Actor.create(onLeadersGround({ ...data, folder, ownership: followerOwnershipFrom(leader) }, leader));
+}
+
+/**
  * Make the Actor for one follower snapshot (the character sheet's `_followerDragSnapshot` shape).
  * Returns it, or null when creation was refused — a caller is expected to carry on with the rest.
- *
- * `ownership` is the CHARACTER's, so a follower's NPC is owned by exactly the people who own the
- * follower. Without it the actor would belong to whoever's client happened to make it: a GM
- * tidying up a player's sheet would create an NPC that player cannot see, and the token they were
- * ordering about a moment ago would stop opening for them.
  *
  * @param {object} snapshot   {ftype, slug, follower: {...}}
  * @param {Actor}  character  whose follower it is
@@ -113,12 +129,11 @@ function storedActorUuid(character, detailBase) {
 export async function createFollowerActor(snapshot, character, { folder = null } = {}) {
 	if (!snapshot?.follower || !character) return null;
 	const data = followerNpcActorData(snapshot.follower, {
-		folder: folder ?? (await ensureFollowerFolder())?.id ?? null,
+		folder,
 		origin: { characterUuid: character.uuid ?? null, ftype: snapshot.ftype ?? null, slug: snapshot.slug ?? null },
 	});
-	data.ownership = followerOwnershipFrom(character);
 	try {
-		return await Actor.create(data);
+		return await createLeadersActor(data, character);
 	} catch (err) {
 		console.error("Stonetop | Could not create the actor for follower", snapshot.follower?.name, err);
 		return null;
@@ -273,7 +288,7 @@ export async function ensureFollowerActors(character, snapshots = []) {
 	return sweepOnce(character, "follower-actors", async () => {
 		// One folder for the batch: every create would otherwise ask after it again, and the
 		// first of them is what makes it.
-		const folder = (await ensureFollowerFolder())?.id ?? null;
+		const folder = (await ensureFollowerFolder(character))?.id ?? null;
 
 		// Re-read each link off the document rather than trusting the snapshot: it was taken
 		// before this pass's turn came (sweepOnce), and the whole point of that wait is to let

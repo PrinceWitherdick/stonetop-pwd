@@ -27,7 +27,7 @@ The lesson you pick is on the right, as numbered steps. The step you are on show
 | **Show me** | Opens whatever holds the control the step asks for (your practice character's sheet at the right page, the GM Toolkit, the Practice Field) and draws a ring round it. The ring takes no click: press the control itself. |
 | **Carry on** | On a step that is only to be read. |
 | **Skip this step** | Ticks the step without doing it. |
-| **Start this lesson again** | At the foot, once a lesson is begun. It also puts your practice character and your Sparring Partner back to full HP and back in the fight, even after Death's Door. |
+| **Start this lesson again** | At the foot, once a lesson is begun. It also puts your practice character and your Sparring Partner back to full HP and back in the fight, even after Death's Door. With no GM connected, only your practice character is mended. |
 
 Steps tick only while the window is open, and only for the lesson it is showing. Do a later step early and it is ticked when you get there. How far you are in each lesson is kept with your user, and so is the lesson you last had open: the Tutorial opens there again after a reload or on another day. Click any lesson on the left to turn to it; none waits on another.
 
@@ -45,15 +45,15 @@ Setting it out makes:
 | **A practice character each** | A ready-made Heavy, yours alone, carrying a sword and a crossbow. |
 | **A Sparring Partner each** | A villager with a padded stave, to fight. It is the GM's, as every foe is; you can look at its sheet. |
 
-A player who joins later is given theirs when they sign in.
+A player who joins later is given theirs when they sign in. If a Sparring Partner or a token goes missing, it is put back when that player next signs in, or with **Put back what's missing** in either fight lesson.
 
-A practice character is nobody's PC. It is on no list of the party, is offered no love letter, trade or camp of the party's, has no thread on the [Timeline](The-Timeline), and adds nobody to the steading. Its moves reach only the other practice characters, and it can't Requisition, since the assets are your real steading's. The chat cards its moves and fights post are marked, and go when it does; anything your own characters roll, or that you type, stays.
+A practice character is nobody's PC. It is on no list of the party, is offered no love letter, trade or camp of the party's, has no thread on the [Timeline](The-Timeline), and adds nobody to the steading. Its moves reach only the other practice characters, and it can't Requisition, since the assets are your real steading's, or Struggle as One, which is the whole real party's move. A follower you give it is a practice one too. The chat cards its moves and fights post are marked, and go when it does; anything your own characters roll, or that you type, stays.
 
-**Put Away the Practice Ground**, at the foot of a GM's window, deletes the Practice Field, every practice character and Sparring Partner, any fight left standing there, and those chat cards. Everybody's progress through the lessons is kept.
+**Put Away the Practice Ground**, at the foot of a GM's window, deletes the Practice Field, every practice character with their followers, every Sparring Partner, any fight left standing there, and those chat cards. Anyone looking at the field is sent back to the active map. Everybody's progress through the lessons is kept.
 
 ### The practice fight
 
-**A Fight** needs a fight on the Practice Field, and only a GM can start one. A GM gets **Start the Practice Fight**; a player gets **Ask the GM to start it**. The GM's own lesson, **Running a Fight**, starts and ends one by hand.
+**A Fight** needs you and your Sparring Partner in a fight on the Practice Field, and only a GM can start one. A GM gets **Start the Practice Fight**; a player gets **Ask the GM to start it**. The GM's own lesson, **Running a Fight**, starts and ends one by hand.
 
 With the Fight tab switched off in the system's settings, neither fight lesson is listed: both are played on it.
 

@@ -20,7 +20,7 @@
 		      own parameter. Written bare, the class came out empty and the sheet's expedition door
 		      (which keys off it) never opened Make Camp, Requisition or Outfit from this list. --}}
 		<span class="stonetop-move-name {{../openClass}}{{#if (and owned rollType)}} rollable move-rollable{{/if}}"
-		      {{#if (and owned rollType)}}data-roll="{{this.rollType}}" data-mod="" {{/if}}data-compendium-id="{{this.compendiumId}}">{{this.name}}</span>
+		      {{#if (and owned rollType)}}data-roll="{{this.rollType}}" data-mod="" {{/if}}data-compendium-id="{{this.compendiumId}}" data-move-name="{{this.name}}">{{this.name}}</span>
 		{{#if (and @root.stonetop.showRollStatChips rollLabel)}}<span class="stonetop-move-roll-chip">+{{this.rollLabel}}</span>{{/if}}
 		{{#if readiness}}
 		{{!-- Readiness circles (Defend, p.216): filled from a Defend roll's tier, lost when

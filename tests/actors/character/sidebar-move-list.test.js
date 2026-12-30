@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import Handlebars from "handlebars";
 import { readRepo } from "../../fakes/css.js";
+import { lessonById } from "../../../module/tutorial/lessons.js";
 
 /**
  * The character sheet's sidebar move lists (templates/actor/partials/sidebar-move-list.hbs).
@@ -33,6 +34,14 @@ describe("the sidebar move list", () => {
 		const names = [...html.matchAll(/<span class="(stonetop-move-name[^"]*)"/g)].map(m => m[1]);
 		expect(names).toHaveLength(2);
 		for (const cls of names) expect(cls.split(/\s+/)).toContain("stonetop-expedition-move-open");
+	});
+
+	it("names each row, so the Tutorial rings Make Camp and not the first of the list", () => {
+		const { selector } = lessonById("gear").steps.find(step => step.id === "camp").show;
+		const [, cls, name] = /^\.([\w-]+)\[data-move-name='([^']+)'\]$/.exec(selector);
+		const html = render({ moves, titleKey: "x", openClass: cls, sectionId: "expeditionMoves", open: true });
+		expect([...html.matchAll(/data-move-name="([^"]*)"/g)].map(m => m[1])).toEqual(["Make Camp", "Forage"]);
+		expect(JSON.parse(readRepo("packs/src/stonetop-items/expedition-moves/make-camp.json")).name).toBe(name);
 	});
 
 	it("keeps a rollable row rollable beside that class", () => {

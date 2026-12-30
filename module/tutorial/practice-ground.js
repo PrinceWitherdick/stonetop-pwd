@@ -29,7 +29,7 @@ import { speakerActor } from "../utils/speaker-actor.js";
 import { composeInstinct, escHtml } from "../utils/strings.js";
 import { inTurn } from "../utils/turn-queue.js";
 import { format, localize } from "../utils/i18n.js";
-import { hasGround, isPractice, practiceActor, practiceFlags, practiceOf, practiceScene } from "./practice.js";
+import { hasGround, isPractice, practiceActor, practiceFlags, practiceFolder, practiceOf, practiceScene } from "./practice.js";
 
 const KEY = "stonetop.tutorial";
 
@@ -45,6 +45,7 @@ export const ACTION_ICONS = Object.freeze({
 	setOut: "fa-flag",
 	askGround: "fa-hand",
 	fetchKit: "fa-user-plus",
+	fillKit: "fa-user-plus",
 	startFight: "fa-hand-fist",
 	askFight: "fa-hand"
 });
@@ -229,6 +230,36 @@ async function makeHero(user, folder) {
  */
 export const isReadyHero = (hero) => Boolean(hero?.flags?.[SYSTEM_ID]?.[CREATION_FINISHED_FLAG]);
 
+/** Whether an actor has a token on the practice field. */
+const standsOn = (field, actor) => field.tokens.some((token) => token.actorId === actor.id);
+
+/**
+ * Whether somebody has everything the practice ground makes them: a finished practice character, their
+ * foe, and a token of each on the field. Any of it may be missing, by a making that failed part-way or
+ * by a GM's hand.
+ * @param {string} [userId] Whose. This user's unless given.
+ * @returns {boolean}
+ */
+export function hasKit(userId = game.user.id) {
+	const field = practiceScene();
+	const hero = practiceActor("hero", userId);
+	const foe = practiceActor("foe", userId);
+	return Boolean(field && foe && isReadyHero(hero) && standsOn(field, hero) && standsOn(field, foe));
+}
+
+/**
+ * Whether this user's practice character and foe are both in the fight on the field. One a GM started
+ * with other people ticked leaves them out, and nothing of the fight answers to their token.
+ * @returns {boolean}
+ */
+export function inPracticeFight() {
+	const field = practiceScene();
+	const combat = field && fightOnScene(field);
+	if (!combat) return false;
+	const fighting = [...(combat.combatants ?? [])].filter((each) => each.sceneId === field.id).map((each) => each.actorId);
+	return ["hero", "foe"].every((role) => fighting.includes(practiceActor(role)?.id));
+}
+
 /** @returns {object} The Sparring Partner's actor data. */
 function foeData(user, folder) {
 	const name = format(`${KEY}.foe.name`, { name: user.name });
@@ -280,9 +311,6 @@ async function tryKit(user) {
 	}
 }
 
-/** @returns {Folder|undefined} The practice ground's folder in one sidebar. */
-const practiceFolder = (type) => game.folders.find((folder) => folder.type === type && isPractice(folder));
-
 async function makeKitNow(user) {
 	const field = practiceScene();
 	if (!isActingPrimaryGM() || !field) return;
@@ -326,15 +354,14 @@ export function openLane(tokens, height) {
  * @param {Actor[]} pair Their character, then their foe.
  */
 async function standOnField(field, [hero, foe]) {
-	const standing = (actor) => field.tokens.some((token) => token.actorId === actor.id);
 	const y = openLane(field.tokens, field.height);
 	// A token is made for the level of the map in VIEW (v14), which the GM setting this out is rarely
 	// on: left so, it stands on the field undrawn. The field has the one level.
 	const level = field.levels?.contents?.[0]?.id;
 	const at = async (actor, x) => ({ ...(await actor.getTokenDocument({ x, y })).toObject(), ...(level ? { level } : {}) });
 	const tokens = [];
-	if (!standing(hero)) tokens.push(await at(hero, FIELD.left));
-	if (!standing(foe)) tokens.push(await at(foe, FIELD.right));
+	if (!standsOn(field, hero)) tokens.push(await at(hero, FIELD.left));
+	if (!standsOn(field, foe)) tokens.push(await at(foe, FIELD.right));
 	if (tokens.length) await field.createEmbeddedDocuments("Token", tokens);
 }
 
@@ -371,17 +398,24 @@ export async function startPracticeFight() {
 }
 
 /**
- * A lesson played again: this user's practice character and foe back on their feet and where they
- * began, so the next blow has something to land on. Whoever may write each does; a player's foe is
- * mended by the GM's client.
+ * A lesson played again: this user's practice character and foe back on their feet, so the next blow
+ * has something to land on. The GM's client mends both, a player's foe being the GM's to write. With no
+ * GM connected, a player's own client mends their character and says the foe is left as it was. A GM who is
+ * connected but gave no answer may be mending both still, so nothing is written over them or said to be done.
  */
 export async function mendKit() {
-	if (game.user.isGM) await mendKitOf(game.user);
-	else await askPrimaryGM("mend", "mend a practice character and foe");
+	if (game.user.isGM) return mendKitOf(game.user);
+	if (!practiceActor("hero")) return;
+	if (game.users.activeGM) {
+		if (!await askPrimaryGM("mend", "mend a practice character and foe")) ui.notifications.warn(localize(`${KEY}.ground.mendUnanswered`));
+		return;
+	}
+	await mendKitOf(game.user, ["hero"]);
+	ui.notifications.warn(localize(`${KEY}.ground.mendedAlone`));
 }
 
-async function mendKitOf(user) {
-	for (const role of ["hero", "foe"]) {
+async function mendKitOf(user, roles = ["hero", "foe"]) {
+	for (const role of roles) {
 		const actor = practiceActor(role, user.id);
 		if (!actor) continue;
 		// Before the HP: hit points given to somebody still marked dead ask the GM whether they were raised.
@@ -488,7 +522,6 @@ export async function putAwayGround() {
 		await remove("Scene", game.scenes);
 		await remove("Actor", game.actors);
 		await remove("Folder", game.folders);
-		if (!canvas.scene && game.scenes.active) await game.scenes.active.view();
 		ui.notifications.info(localize(`${KEY}.ground.putAway`));
 	} catch (error) {
 		console.error("Stonetop | Couldn't put the practice ground away", error);
@@ -496,6 +529,17 @@ export async function putAwayGround() {
 	} finally {
 		busy = false;
 	}
+}
+
+/**
+ * The field deleted while somebody was looking at it: core leaves them a blank canvas, so this client goes
+ * to the map in play. `deleteScene` runs before core has begun to clear the canvas, which still names the
+ * field then; the two draws run in turn (Canvas#draw).
+ * @param {Scene} scene
+ */
+function leaveField(scene) {
+	if (!isPractice(scene) || globalThis.canvas?.scene?.id !== scene.id) return;
+	Promise.resolve(game.scenes.active?.view()).catch((error) => console.error("Stonetop | Couldn't go back to the active map", error));
 }
 
 /* -------------------------------------------- */
@@ -549,8 +593,9 @@ function isPracticeBlow(message) {
 
 /**
  * Called during init, on every client: cards of the practice ground are marked as they're posted,
- * the Tutorial's own cards get their buttons, and a player who signs in to a ground already set
- * out is given their practice character.
+ * the Tutorial's own cards get their buttons, whoever is on the field as it is put away is sent back
+ * to the map in play, and a player who signs in to a ground already set out is given what they lack
+ * of their practice character and foe.
  */
 export function registerPracticeGround() {
 	// The window imports this module, so its card's button opens it by the door the macro uses.
@@ -573,7 +618,8 @@ export function registerPracticeGround() {
 		button.addEventListener("click", () => onePress(button, "press", async () => doing[action]?.(), { control: button }));
 	});
 	Hooks.on("userConnected", (user, connected) => {
-		if (!connected || !isActingPrimaryGM() || !hasGround() || isReadyHero(practiceActor("hero", user.id))) return;
+		if (!connected || !isActingPrimaryGM() || !hasGround() || hasKit(user.id)) return;
 		tryKit(user);
 	});
+	Hooks.on("deleteScene", leaveField);
 }

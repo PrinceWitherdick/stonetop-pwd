@@ -88,10 +88,10 @@ describe("the Person's words", () => {
 describe("crewMemberPersonData", () => {
 	it("makes a plain Person: no stat block, no follower-card link, a linked friendly token", () => {
 		const data = crewMemberPersonData({ name: "Wren", tag: "tough", traits: ["loyal"] },
-			{ characterUuid: "Actor.pc1", characterName: "Pim", folder: "fold1", ownership: { user1: 3 } });
+			{ characterUuid: "Actor.pc1", characterName: "Pim", folder: "fold1" });
 
 		expect(data).toMatchObject({
-			name: "Wren", type: "npc", folder: "fold1", ownership: { user1: 3 },
+			name: "Wren", type: "npc", folder: "fold1",
 			system: { occupation: "Pim's crew", traits: "tough, loyal", hasStats: false },
 			prototypeToken: { actorLink: true, disposition: 1 },
 		});

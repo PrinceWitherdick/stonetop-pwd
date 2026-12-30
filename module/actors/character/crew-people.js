@@ -22,9 +22,8 @@
 // row rides every splice and in-place edit the roster makes, so the link needs no ids of its own.
 // The back-link on the Person is `crewMember`, never `followerOrigin`, for the same reason.
 
-import { ensureFollowerFolder, sweepOnce, sweepQueued, worldActorFromUuid } from "./follower-actors.js";
+import { createLeadersActor, ensureFollowerFolder, sweepOnce, sweepQueued, worldActorFromUuid } from "./follower-actors.js";
 import { followerMarkerImg, isFollowerMarkerImg } from "../../data/follower-actor.js";
-import { followerOwnershipFrom } from "./shared-sheets.js";
 import { resolvedFlags } from "./StonetopFlags.js";
 import { deletionEntry } from "../../utils/foundry-compat.js";
 import { rectEq, sameSrc } from "../../utils/portrait-frame.js";
@@ -236,9 +235,8 @@ export function crewRowWriteBack(individuals, personUuid, patch) {
  * @param {string} [o.characterName]
  * @param {string} [o.crewName]
  * @param {string|null} [o.folder]
- * @param {object} [o.ownership]
  */
-export function crewMemberPersonData(row, { characterUuid, characterName = "", crewName = "", folder = null, ownership = {} } = {}) {
+export function crewMemberPersonData(row, { characterUuid, characterName = "", crewName = "", folder = null } = {}) {
 	const name       = rowName(row);
 	const own        = rowImg(row);
 	const img        = own || followerMarkerImg("");
@@ -247,7 +245,7 @@ export function crewMemberPersonData(row, { characterUuid, characterName = "", c
 	const traits     = crewPersonTraits(row);
 	const consts     = globalThis.CONST ?? {};
 	const data = {
-		name, type: "npc", img, folder, ownership,
+		name, type: "npc", img, folder,
 		system: { occupation, traits, hasStats: false },
 		prototypeToken: {
 			displayName: consts.TOKEN_DISPLAY_MODES?.HOVER ?? 30,
@@ -394,16 +392,13 @@ export async function ensureCrewMemberPeople(character) {
 		const wanted = missing();
 		if (!wanted.length) return 0;
 
-		const folder = (await ensureFollowerFolder())?.id ?? null;
+		const folder = (await ensureFollowerFolder(character))?.id ?? null;
 		const ctx = crewContext(character);
 		const made = [];
 		for (const row of wanted) {
-			const data = crewMemberPersonData(row, {
-				...ctx, characterUuid: character.uuid ?? null, folder,
-				ownership: followerOwnershipFrom(character),
-			});
+			const data = crewMemberPersonData(row, { ...ctx, characterUuid: character.uuid ?? null, folder });
 			try {
-				const actor = await Actor.create(data);
+				const actor = await createLeadersActor(data, character);
 				if (actor) made.push({ name: rowName(row), actor });
 			} catch (err) {
 				console.error("Stonetop | Could not make the Person for crew member", rowName(row), err);

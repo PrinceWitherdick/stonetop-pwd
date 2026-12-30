@@ -32,8 +32,7 @@ import { followerFateHpPath, followerHpWriteUpdate, rosterMemberKey, wasStanding
 import { resolveRosterRef, rosterRef } from "./follower-roster-shifts.js";
 import { CREW_MEMBER_FLAG, crewIndividuals } from "./crew-people.js";
 import { followerCardFor } from "./follower-masters.js";
-import { ensureFollowerFolder, silent, sweepOnce, worldActorFromUuid } from "./follower-actors.js";
-import { followerOwnershipFrom } from "./shared-sheets.js";
+import { createLeadersActor, silent, sweepOnce, worldActorFromUuid } from "./follower-actors.js";
 import { CARD_FIELD_PATHS, followerActorFields, followerMarkerImg, holdsNothing } from "../../data/follower-actor.js";
 import { GROUP_MEMBER_FLAG, apartSignature, groupsApartHere, memberCard, memberOfCharacter, memberRowOf, rowExists } from "./group-member-rows.js";
 import { openApplications, redrawWhenFree } from "../../utils/open-windows.js";
@@ -261,7 +260,7 @@ export function memberStatsPlan(actor, group = {}, { hpMax = 0, value = null } =
 }
 
 /** A member's own NPC, as Actor.create takes it. PURE. */
-export function memberActorData(payload, { characterUuid, ref, folder = null, ownership = {} }) {
+export function memberActorData(payload, { characterUuid, ref }) {
 	const consts = globalThis.CONST ?? {};
 	const img = payload.img || followerMarkerImg("");
 	const stats = followerActorFields(payload);
@@ -269,8 +268,6 @@ export function memberActorData(payload, { characterUuid, ref, folder = null, ow
 		name: payload.name || "Group member",
 		type: "npc",
 		img,
-		folder,
-		ownership,
 		system: {
 			occupation: payload.occupation ?? "",
 			hasStats: true,
@@ -387,9 +384,9 @@ export async function placeGroupMember(canvas, data, event) {
 				return;
 			}
 			const ref = rosterRef(flags, row);
-			actor = await Actor.create(memberActorData({ ...data, hp: { value, max: data.hp?.max ?? value } }, {
-				characterUuid: character.uuid, ref, folder: (await ensureFollowerFolder())?.id ?? null, ownership: followerOwnershipFrom(character),
-			}));
+			actor = await createLeadersActor(memberActorData({ ...data, hp: { value, max: data.hp?.max ?? value } }, {
+				characterUuid: character.uuid, ref,
+			}), character);
 			if (!actor) return;
 			ui.notifications.info(`Created the NPC “${actor.name}” for ${character.name}'s follower.`);
 		}

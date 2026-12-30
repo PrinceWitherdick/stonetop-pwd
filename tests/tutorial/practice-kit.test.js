@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../module/fight/start-fight.js", () => ({ startFight: vi.fn(async () => ({})) }));
 vi.mock("../../module/utils/pack-index.js", async importOriginal => ({ ...(await importOriginal()), ensurePackIndex: vi.fn() }));
 
+import { fightOnScene } from "../../module/fight/fight-state.js";
 import { startFight } from "../../module/fight/start-fight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { ensurePackIndex } from "../../module/utils/pack-index.js";
 import { hasGround, hasPracticeLeft, isPractice, practiceFlags } from "../../module/tutorial/practice.js";
-import { isPracticeCard, isReadyHero, mendKit, onPracticeQuery, openLane, putAwayGround, setOutGround, startPracticeFight } from "../../module/tutorial/practice-ground.js";
+import { hasKit, inPracticeFight, isPracticeCard, isReadyHero, mendKit, onPracticeQuery, openLane, putAwayGround, registerPracticeGround, setOutGround, startPracticeFight } from "../../module/tutorial/practice-ground.js";
+import { fakeHooks } from "../fakes/hooks.js";
 
 // The practice ground at work: that nothing of the campaign's goes when it is put away, that a learner
 // ends with one whole practice character and one foe however the asks for them overlap, and that a lesson
@@ -271,6 +273,114 @@ describe("a lesson played again", () => {
 		const wrote = key => hero.writes.findIndex(changes => Object.keys(changes).some(path => path.endsWith(key)));
 		expect(wrote("deathsDoor")).toBeGreaterThanOrEqual(0);
 		expect(wrote("deathsDoor")).toBeLessThan(wrote("hp.value"));
+	});
+});
+
+describe("a lesson played again with no GM to answer", () => {
+	const spent = (id, role, extra = {}) => actorOf({
+		id, name: role, statuses: new Set(), flags: practiceFlags(role, sam.id),
+		system: { attributes: { hp: { value: 0, max: 20 } } },
+		typedActor: { setPostDeathTabRequested: vi.fn(async () => {}) }, ...extra,
+	});
+
+	beforeEach(() => {
+		world.push(spent("hero0000000hero0", "hero"), spent("foe000000000foe0", "foe"));
+		game.user = sam;
+	});
+
+	it("mends the player's own character on their own client, and says the foe is as it was", async () => {
+		game.users.activeGM = null;
+		await mendKit();
+		expect(world[0].system.attributes.hp.value).toBe(20);
+		expect(world[1].writes).toEqual([]);
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves both to a GM who does answer", async () => {
+		game.users.activeGM = { ...gm, query: vi.fn(async () => true) };
+		await mendKit();
+		expect(game.users.activeGM.query).toHaveBeenCalledTimes(1);
+		expect(world[0].writes).toEqual([]);
+		expect(ui.notifications.warn).not.toHaveBeenCalled();
+	});
+
+	it("writes nothing over a GM who is connected but slow to answer, and says only that", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		game.users.activeGM = { ...gm, query: vi.fn(async () => { throw new Error("timed out"); }) };
+		await mendKit();
+		expect(world[0].writes).toEqual([]);
+		expect(world[1].writes).toEqual([]);
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+		expect(ui.notifications.warn.mock.calls[0][0]).toContain("mendUnanswered");
+	});
+});
+
+describe("what a learner may be missing", () => {
+	let hooks;
+
+	beforeEach(() => {
+		hooks = fakeHooks();
+		vi.stubGlobal("Hooks", hooks);
+		registerPracticeGround();
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	const signIn = async () => {
+		hooks.fire("userConnected", sam, true);
+		await new Promise(resolve => setTimeout(resolve, 60));
+	};
+
+	it("is put back when they sign in, foe or token, with their character kept", async () => {
+		await ask("kit");
+		expect(hasKit(sam.id)).toBe(true);
+		const hero = madeAs("hero")[0];
+
+		await madeAs("foe")[0].delete();
+		expect(hasKit(sam.id)).toBe(false);
+		await signIn();
+		expect(hasKit(sam.id)).toBe(true);
+
+		const { tokens } = game.scenes[0];
+		tokens.splice(tokens.findIndex(token => token.actorId === hero.id), 1);
+		expect(hasKit(sam.id)).toBe(false);
+		await signIn();
+		expect(hasKit(sam.id)).toBe(true);
+		expect(madeAs("hero")).toEqual([hero]);
+	});
+
+	it("is a place in the fight, when it was started with others ticked", async () => {
+		await ask("kit");
+		game.user = sam;
+		const [hero, foe] = [madeAs("hero")[0], madeAs("foe")[0]];
+		const field = game.scenes[0];
+		const combat = { scene: field, active: true, flags: { [SYSTEM_ID]: { fight: true } }, getFlag: (scope, key) => combat.flags[scope]?.[key], combatants: [{ sceneId: FIELD_ID, actorId: "somebody" }] };
+		expect(inPracticeFight()).toBe(false);
+		game.combats = [combat];
+		expect(fightOnScene(field)).toBe(combat);
+		expect(inPracticeFight()).toBe(false);
+		combat.combatants.push({ sceneId: FIELD_ID, actorId: hero.id });
+		expect(inPracticeFight()).toBe(false);
+		combat.combatants.push({ sceneId: FIELD_ID, actorId: foe.id });
+		expect(inPracticeFight()).toBe(true);
+	});
+
+	it("is a map to look at once the field is put away, for whoever was on it and nobody else", () => {
+		const view = vi.fn(async () => {});
+		const field = game.scenes[0];
+		game.scenes.active = { id: "village", view };
+		const gone = scene => hooks.fire("deleteScene", scene);
+
+		vi.stubGlobal("canvas", { scene: { id: "village" } });
+		gone(field);
+		vi.stubGlobal("canvas", { scene: { id: "barrow" } });
+		gone({ id: "barrow", flags: {} });
+		expect(view).not.toHaveBeenCalled();
+
+		vi.stubGlobal("canvas", { scene: field });
+		gone(field);
+		expect(view).toHaveBeenCalledTimes(1);
+		game.scenes.active = undefined;
+		expect(() => gone(field)).not.toThrow();
 	});
 });
 

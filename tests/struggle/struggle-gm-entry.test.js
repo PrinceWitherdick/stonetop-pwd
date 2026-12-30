@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readRepo as read } from "../fakes/css.js";
 import { ROW_KIND, STRUGGLE_STATUS, newStruggleRecord, readStruggleRoll, struggleBoard } from "../../module/struggle/struggle-rules.js";
 import { struggleCallView } from "../../module/struggle/struggle-view.js";
+import { practiceFlags } from "../../module/tutorial/practice.js";
 
 /**
  * The GM's ways into Struggle as One besides a character's Moves tab: the GM Toolkit's Expeditions
@@ -27,6 +28,7 @@ vi.mock("../../module/struggle/StruggleSetupDialog.js", () => ({
 
 const { answerNextAsk, callStruggleAsOne, gmStruggleCall, onUpdateActorStruggle, openStruggleAsOne, refreshStruggleBars } =
 	await import("../../module/struggle/struggle-flow.js");
+const { askForStruggle } = await import("../../module/struggle/struggle-store.js");
 const { openStruggleWindow } = await import("../../module/struggle/StruggleWindow.js");
 const { openStruggleSetup } = await import("../../module/struggle/StruggleSetupDialog.js");
 
@@ -43,6 +45,23 @@ beforeEach(() => {
 	globalThis.game.user = { id: "gm", isGM: true };
 });
 afterEach(() => { globalThis.game.user = USER; });
+
+describe("the move pressed on a practice character", () => {
+	const hero = { id: "h", name: "Practice Heavy", isOwner: true, flags: practiceFlags("hero", "u1") };
+	let ui;
+	beforeEach(() => { ui = globalThis.ui; globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn() } }; });
+	afterEach(() => { globalThis.ui = ui; });
+
+	it("opens no setup of the real party's, for a GM or a player, and asks nobody", async () => {
+		for (const isGM of [true, false]) {
+			globalThis.game.user = { id: "u1", isGM };
+			expect(await openStruggleAsOne(hero)).toBeNull();
+		}
+		expect(openStruggleSetup).not.toHaveBeenCalled();
+		expect(askForStruggle).not.toHaveBeenCalled();
+		expect(globalThis.ui.notifications.info).toHaveBeenCalledTimes(2);
+	});
+});
 
 describe("callStruggleAsOne", () => {
 	it("opens the setup when nothing is under way, as part of a journey when asked", () => {

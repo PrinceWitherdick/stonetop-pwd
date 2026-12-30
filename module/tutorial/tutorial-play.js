@@ -9,7 +9,7 @@
  */
 import { CREATION_FINISHED_FLAG } from "../actors/character/onboarding-progress.js";
 import { theGmToolkit, isGmToolkitData } from "../actors/gmtoolkit/gm-toolkit-actor.js";
-import { engagementFor, fightOnScene } from "../fight/fight-state.js";
+import { engagementFor } from "../fight/fight-state.js";
 import { clearFightWindowOfSidebar, fightWindowBox } from "../fight/fight-window.js";
 import { isFight } from "../fight/in-battle.js";
 import { clearArea } from "../scene/scene-bars.js";
@@ -23,7 +23,7 @@ import { findOpenApp, openApplications } from "../utils/open-windows.js";
 import { speakerActor } from "../utils/speaker-actor.js";
 import { getStonetopSteadingActor, isSteadingActor } from "../utils/world.js";
 import { LAST_LESSON_FLAG, PROGRESS_FLAG, currentStep, lessonById, stepsFinishedBy, withLessonRestarted, withStepsDone } from "./lessons.js";
-import { isReadyHero } from "./practice-ground.js";
+import { hasKit, inPracticeFight, isReadyHero } from "./practice-ground.js";
 import { isPractice, practiceActor, practiceOf, practiceRole, practiceScene } from "./practice.js";
 import { clearRing, ringAround } from "./tutorial-ring.js";
 
@@ -124,16 +124,20 @@ export function markSteps(lessonId, stepIds) {
  * Play a lesson from its first step again.
  * @param {string} lessonId
  */
-export const restartLesson = (lessonId) => keepProgress(withLessonRestarted(progress(), lessonId), lessonId);
+export async function restartLesson(lessonId) {
+	await keepProgress(withLessonRestarted(progress(), lessonId), lessonId);
+	// The field may be in view already, or the sheet open, and neither will arrive again to say so.
+	if (openLesson === lessonId) hearWhatIsOpen();
+}
 
 /* -------------------------------------------- */
 /*  What a lesson needs                         */
 /* -------------------------------------------- */
 
 /**
- * What this user has of what lessons need: the practice ground with their own practice character
- * on it, and a fight on the practice field.
- * @returns {{ground: boolean, fight: boolean, set: boolean}} `set` says the ground is out at all
+ * What this user has of what lessons need (lessons.js#Lesson): the practice ground with their own
+ * practice character, their whole kit on the field, and the two of them in a fight there.
+ * @returns {{ground: boolean, kit: boolean, fight: boolean, set: boolean}} `set` says the ground is out at all
  *   (a learner who joined after it was may still lack their character, or be having it made).
  */
 export function lessonMeans() {
@@ -141,7 +145,8 @@ export function lessonMeans() {
 	return {
 		set: Boolean(field),
 		ground: Boolean(field && isReadyHero(practiceActor("hero"))),
-		fight: Boolean(field && fightOnScene(field))
+		kit: hasKit(),
+		fight: inPracticeFight()
 	};
 }
 
@@ -298,6 +303,9 @@ export function listenForPlay() {
 	for (const hook of ["createScene", "deleteScene", "createActor", "deleteActor"]) {
 		Hooks.on(hook, (document) => isPractice(document) && Hooks.callAll(TUTORIAL_HOOK));
 	}
+	// Somebody stood on the field or taken off it, or put into its fight or out of it.
+	for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, (token) => isPractice(token.parent) && Hooks.callAll(TUTORIAL_HOOK));
+	for (const hook of ["createCombatant", "deleteCombatant"]) Hooks.on(hook, (each) => isPractice(each.parent?.scene) && Hooks.callAll(TUTORIAL_HOOK));
 	// Theirs is made before it is finished, and only then can a lesson be played with it.
 	Hooks.on("updateActor", (actor, changes) => {
 		if (changes?.flags?.[SYSTEM_ID]?.[CREATION_FINISHED_FLAG] && isPractice(actor)) Hooks.callAll(TUTORIAL_HOOK);

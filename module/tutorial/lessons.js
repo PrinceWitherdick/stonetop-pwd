@@ -74,7 +74,7 @@ export const isLessonDone = (lesson, progress) => currentStep(lesson, progress) 
 
 /**
  * The steps of a lesson a signal finishes. Not only the one being read: a learner who does a later
- * thing early has still done it.
+ * thing early has still done it, unless the step says what it comes `after`.
  * @param {Lesson} lesson
  * @param {object|null|undefined} progress
  * @param {Signal} signal
@@ -82,7 +82,8 @@ export const isLessonDone = (lesson, progress) => currentStep(lesson, progress) 
  */
 export function stepsFinishedBy(lesson, progress, signal) {
 	const done = stepsDone(progress, lesson.id);
-	return lesson.steps.filter((step) => !done.includes(step.id) && stepDoneBy(step, signal)).map((step) => step.id);
+	const ready = (step) => !done.includes(step.id) && (!step.after || done.includes(step.after));
+	return lesson.steps.filter((step) => ready(step) && stepDoneBy(step, signal)).map((step) => step.id);
 }
 
 /**
@@ -128,6 +129,8 @@ export function withLessonRestarted(progress, lessonId) {
  * @property {string} id
  * @property {Show|null} [show]
  * @property {object|null} [done] The signal that ticks it, or nothing for a step that is only read.
+ * @property {string} [after] The step that has to be done before that signal counts: for one an earlier
+ *   step's own words may have the learner give.
  */
 
 /**
@@ -135,8 +138,9 @@ export function withLessonRestarted(progress, lessonId) {
  * @property {string} id
  * @property {"player"|"gm"} seat Who it is for. A GM may play the players' too.
  * @property {string} icon
- * @property {string[]} needs What it can't be played without: "ground" (the practice ground, and this user's
- *   practice character on it) and "fight" (a fight on the practice map, which only a GM can start).
+ * @property {string[]} needs What it can't be played without, in the order it is put right: "ground" (the
+ *   practice ground, and this user's practice character), "kit" (their Sparring Partner too, and both of
+ *   them standing on the map) and "fight" (those two in a fight there, which only a GM can start).
  * @property {boolean} [fightTab] Played on the Fight tab and the ring of buttons round a token, so there is no
  *   such lesson in a world with that tab switched off (the `fightTab` setting): core's tracker has neither.
  * @property {Step[]} steps
@@ -157,7 +161,8 @@ const SEND_AT = "[data-action='sendAt']";
 const END_FIGHT = "[data-action='endFight']";
 const CARRIED = ".stonetop-inventory-item-check";
 const ADD_GEAR = ".stonetop-inv-add-btn";
-const MAKE_CAMP = ".stonetop-expedition-move-open";
+/** The row by its name: every expedition move's row wears the class, and Show me rings the first it finds. */
+const MAKE_CAMP = ".stonetop-expedition-move-open[data-move-name='Make Camp']";
 const BANNER = "#stonetop-time-banner";
 const PLANNER = "#stonetop-expedition";
 const PLAN_CHART = `${PLANNER} .stonetop-guide-toc-btn[data-step-index='1']`;
@@ -190,7 +195,7 @@ export const LESSONS = Object.freeze([
 		seat: "player",
 		icon: "fa-hand-fist",
 		fightTab: true,
-		needs: ["ground", "fight"],
+		needs: ["ground", "kit", "fight"],
 		steps: [
 			{ id: "field", show: { open: "field", token: "hero" }, done: { on: "scene", scene: "field" } },
 			{ id: "tab", show: { sidebar: "combat", selector: FIGHT }, done: null },
@@ -226,7 +231,7 @@ export const LESSONS = Object.freeze([
 		seat: "gm",
 		icon: "fa-skull",
 		fightTab: true,
-		needs: ["ground"],
+		needs: ["ground", "kit"],
 		steps: [
 			{ id: "field", show: { open: "field", token: "foe" }, done: { on: "scene", scene: "field" } },
 			{ id: "start", show: { sidebar: "combat", selector: START_FIGHT }, done: { on: "fight", state: "begun" } },
@@ -236,7 +241,8 @@ export const LESSONS = Object.freeze([
 			{ id: "foeDamage", show: { open: "field", selector: RING_DAMAGE }, done: { on: "damageRolled", who: "foe" } },
 			{ id: "apply", show: { sidebar: "chat", selector: APPLY_DAMAGE, last: true }, done: { on: "applied", who: "hero" } },
 			{ id: "menu", show: { sidebar: "combat", selector: "li.stonetop-fight-row" }, done: null },
-			{ id: "end", show: { sidebar: "combat", selector: END_FIGHT }, done: { on: "fight", state: "ended" } }
+			// `start` has a GM end a fight already on, which is not this step.
+			{ id: "end", after: "start", show: { sidebar: "combat", selector: END_FIGHT }, done: { on: "fight", state: "ended" } }
 		]
 	},
 	{
@@ -312,7 +318,7 @@ export const lessonsFor = ({ isGM = false } = {}, { fightTab = true } = {}) =>
 /**
  * What a lesson can't be played without, of what is missing just now.
  * @param {Lesson} lesson
- * @param {{ground?: boolean, fight?: boolean}} have
+ * @param {{ground?: boolean, kit?: boolean, fight?: boolean}} have
  * @returns {string|null} The first of its needs not met, or null when it can be played.
  */
 export const lessonLacks = (lesson, have = {}) => lesson.needs.find((need) => !have[need]) ?? null;

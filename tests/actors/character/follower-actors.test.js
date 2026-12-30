@@ -3,6 +3,7 @@ import {
 	createFollowerActor, ensureFollowerActors, followerActorFromLink, syncFollowerActors, sweepOnce,
 } from "../../../module/actors/character/follower-actors.js";
 import { followerNpcActorData } from "../../../module/data/follower-actor.js";
+import { practiceFlags, practiceOf } from "../../../module/tutorial/practice.js";
 
 // Every follower on a character sheet gets an `npc` Actor made for it, once, the first time the
 // sheet renders after they are added. The guards are what this file is about: the sweep must be
@@ -103,6 +104,21 @@ describe("createFollowerActor", () => {
 		expect(created[0].ownership).toEqual({ default: 0, user1: 3 });
 		expect(created[0].flags["stonetop-pwd"].followerOrigin)
 			.toEqual({ characterUuid: "Actor.pc1", ftype: "custom", slug: "f1" });
+	});
+
+	it("makes a practice character's follower the practice ground's, in its folder", async () => {
+		// Unmarked, they were a real NPC of the campaign's, left behind when the ground was put away.
+		globalThis.game.folders = [{ type: "Actor", name: "Tutorial Practice", id: "practice1", flags: practiceFlags("folder") }];
+		character = makeCharacter();
+		character.flags["stonetop-pwd"].practice = { role: "hero", of: "user1" };
+
+		await ensureFollowerActors(character, [snapshot("f1")]);
+
+		expect(practiceOf(created[0])).toEqual({ role: "follower", of: "user1" });
+		expect(created[0].folder).toBe("practice1");
+		expect(created[0].flags["stonetop-pwd"].followerOrigin.slug).toBe("f1");
+		// And no Followers folder of the campaign's is made for them.
+		expect(globalThis.Folder.create).not.toHaveBeenCalled();
 	});
 
 	it("reports a refused creation rather than throwing at its caller", async () => {

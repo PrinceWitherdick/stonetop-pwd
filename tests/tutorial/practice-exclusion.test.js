@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { moduleFiles, readRepo } from "../fakes/css.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { campaignActors, isPractice, practiceFlags, practiceOf, sameGround } from "../../module/tutorial/practice.js";
+import { campaignActors, isPractice, onLeadersGround, practiceFlags, practiceOf, sameGround } from "../../module/tutorial/practice.js";
 import { charactersOwnedBy, getPlayerCharacters, partyCharacters, playsCharacter } from "../../module/utils/playbook-actors.js";
 import { trackForActor } from "../../module/timeline/timeline-store.js";
 
@@ -141,6 +141,7 @@ const DOORS = [
 	"module/fight/start-fight.js",
 	"module/hooks/Ready.js",
 	"module/hooks/assign-to-player.js",
+	"module/struggle/struggle-flow.js", // its setup lists the real party
 	"module/timeline/timeline-store.js",
 ];
 
@@ -178,6 +179,17 @@ describe("practice characters stay out of the campaign", () => {
 	});
 });
 
+// An actor made FROM a character (a follower, a crew member, a group's member put on the map) is the
+// practice ground's when the character is, or it is a stray in the campaign once the ground is gone.
+describe("an actor made for a character", () => {
+	it("is made by createLeadersActor, on that character's ground", () => {
+		const makers = moduleFiles().filter(file => file.startsWith("module/actors/character/"))
+			.flatMap(file => readRepo(file).split("\n").filter(line => !COMMENT.test(line) && /\bActor\.create\(/.test(line)).map(line => [file, line]));
+		expect(makers.map(([file]) => file)).toEqual(["module/actors/character/follower-actors.js"]);
+		expect(makers[0][1]).toContain("onLeadersGround(");
+	});
+});
+
 // A list ONE character's move or camp picks somebody from: it must say whose, or a practice character's
 // reaches the party (and spends their food, marks their XP, gives them advantage).
 describe("a list a move picks from", () => {
@@ -211,6 +223,16 @@ describe("the flag", () => {
 
 	it("is kept under the package id", () => {
 		expect(Object.keys(practiceFlags("hero", "u1"))).toEqual([SYSTEM_ID]);
+	});
+
+	it("goes on whoever is made for a practice character, beside what they already carry", () => {
+		const data = { name: "Rook", flags: { [SYSTEM_ID]: { followerOrigin: { slug: "rook" } }, core: { a: 1 } } };
+		const made = onLeadersGround(data, hero);
+		expect(practiceOf(made)).toEqual({ role: "follower", of: "u1" });
+		expect(made.flags[SYSTEM_ID].followerOrigin).toEqual({ slug: "rook" });
+		expect(made.flags.core).toEqual({ a: 1 });
+		expect(onLeadersGround(data, pim)).toBe(data);
+		expect(onLeadersGround(data, null)).toBe(data);
 	});
 
 	it("keeps a pairing to one ground", () => {

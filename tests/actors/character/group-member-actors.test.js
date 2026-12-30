@@ -145,8 +145,8 @@ describe("the drag and the NPC it makes", () => {
 
 	it("makes a linked, statted NPC that remembers its row, and stamps nothing that makes it the group's", () => {
 		const payload = groupMemberDragPayload({ characterUuid: "Actor.rook", ref, name: "Member 2", groupName: "The Wolves", hp: { value: 3, max: 5 } });
-		const data = memberActorData(payload, { characterUuid: "Actor.rook", ref, ownership: { u1: 3 } });
-		expect(data).toMatchObject({ type: "npc", name: "Member 2 (The Wolves)", ownership: { u1: 3 }, prototypeToken: { actorLink: true } });
+		const data = memberActorData(payload, { characterUuid: "Actor.rook", ref });
+		expect(data).toMatchObject({ type: "npc", name: "Member 2 (The Wolves)", prototypeToken: { actorLink: true } });
 		expect(data.system).toMatchObject({ hasStats: true, attributes: { hp: { value: 3, max: 5 } } });
 		expect(data.flags[SYSTEM_ID][GROUP_MEMBER_FLAG]).toEqual({ characterUuid: "Actor.rook", ...ref });
 		expect(data.flags[SYSTEM_ID]).not.toHaveProperty("followerOrigin");

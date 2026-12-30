@@ -1,5 +1,7 @@
 import { contentElement } from "../utils/dialogv2-content.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
+import { localize } from "../utils/i18n.js";
+import { isPractice } from "../tutorial/practice.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askWithButtons } from "../utils/ask-with-buttons.js";
 import { STRUGGLE_ASK_FLAG, STRUGGLE_FLAG, STRUGGLE_ROLL_FLAG, isLive } from "./struggle-rules.js";
@@ -62,6 +64,12 @@ export function refreshStruggleBars(doc = globalThis.document) {
 
 /** The move, from a character's sheet. */
 export async function openStruggleAsOne(actor) {
+	// The whole party's move, and its setup lists the campaign's: a practice character's press would put
+	// the real characters into one. Before the GM's branch, which opens that setup at once.
+	if (isPractice(actor)) {
+		ui.notifications?.info?.(localize("stonetop.tutorial.ground.noStruggle"));
+		return null;
+	}
 	if (game.user?.isGM) return callStruggleAsOne();
 	const live = liveStruggle();
 	if (live) {

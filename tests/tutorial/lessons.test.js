@@ -58,6 +58,18 @@ describe("progress through a lesson", () => {
 		expect(stepsFinishedBy(lesson, made, { kind: "attack", move: "clash", who: "hero" })).toEqual([]);
 	});
 
+	it("waits for the step one says it comes after, however early its signal", () => {
+		const runFight = lessonById("runFight");
+		const ended = { kind: "fight", state: "ended" };
+		// Start a fight tells a GM to end one already on, and that must not finish the lesson's last step.
+		expect(stepsFinishedBy(runFight, {}, ended)).toEqual([]);
+		expect(stepsFinishedBy(runFight, { runFight: ["start"] }, ended)).toEqual(["end"]);
+		for (const each of LESSONS) {
+			const ids = each.steps.map(step => step.id);
+			for (const step of each.steps) if (step.after) expect(ids.slice(0, ids.indexOf(step.id)), `${each.id}.${step.id}`).toContain(step.after);
+		}
+	});
+
 	it("keeps the same progress when nothing was added", () => {
 		const made = { demo: ["open"] };
 		expect(withStepsDone(made, "demo", ["open"])).toBe(made);
@@ -88,8 +100,11 @@ describe("the lessons", () => {
 	it("say what one cannot be played without", () => {
 		const fight = lessonById("fight");
 		expect(lessonLacks(fight, {})).toBe("ground");
-		expect(lessonLacks(fight, { ground: true })).toBe("fight");
-		expect(lessonLacks(fight, { ground: true, fight: true })).toBeNull();
+		expect(lessonLacks(fight, { ground: true })).toBe("kit");
+		expect(lessonLacks(fight, { ground: true, kit: true })).toBe("fight");
+		expect(lessonLacks(fight, { ground: true, kit: true, fight: true })).toBeNull();
+		// Nobody to fight is no reason to keep somebody from their own sheet.
+		expect(lessonLacks(lessonById("sheet"), { ground: true })).toBeNull();
 		expect(lessonLacks(lessonById("toolkit"), {})).toBeNull();
 	});
 

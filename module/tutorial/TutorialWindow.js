@@ -22,17 +22,19 @@ const REMEDIES = Object.freeze({
 	setOut: setOutGround,
 	askGround: () => askGm("setOut"),
 	fetchKit: askForKit,
+	fillKit: askForKit,
 	startFight: startPracticeFight,
 	askFight: () => askGm("startFight")
 });
 
 /**
- * @param {"ground"|"fight"} lack
+ * @param {"ground"|"kit"|"fight"} lack
  * @param {boolean} isGM
  * @param {ReturnType<typeof lessonMeans>} means
  * @returns {string} The one of REMEDIES to offer whoever is asking.
  */
 function remedyFor(lack, isGM, means) {
+	if (lack === "kit") return "fillKit";
 	if (lack === "fight") return isGM ? "startFight" : "askFight";
 	// On a ground already set out, all that can be missing is their own practice character.
 	if (means.set) return "fetchKit";
@@ -152,7 +154,8 @@ export class TutorialWindow extends StonetopDialog {
 	activateListeners(html) {
 		super.activateListeners(html);
 		const root = html[0] ?? html;
-		// What redraws the window: progress, the ground set out or put away, a fight begun or ended.
+		// What redraws the window: progress, the ground set out or put away, somebody stood on the field or
+		// taken off it, a fight begun, ended, joined or left.
 		// Once for a run of them: setting out the ground makes two actors for everyone at the table.
 		this._redrawHook ??= Hooks.on(TUTORIAL_HOOK, foundry.utils.debounce(() => this.rendered && this.render(false), 50));
 		const actions = {

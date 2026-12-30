@@ -5727,9 +5727,13 @@
           "gm": "This lesson is played on a practice ground: a plain map, with a practice character and a Sparring Partner for everyone at the table. Nothing in your game is rolled on, hit or changed, and one button puts it all away again.",
           "player": "This lesson is played on a practice ground, which the GM sets out. Nothing in your game is rolled on, hit or changed there."
         },
+        "kit": {
+          "gm": "This lesson needs your practice character and your Sparring Partner both standing on the Practice Field, and one of them is missing.",
+          "player": "This lesson needs your practice character and your Sparring Partner both standing on the Practice Field, and one of them is missing. A GM has to be connected to put them back."
+        },
         "fight": {
-          "gm": "This lesson needs a fight on the Practice Field. Start one here, or play Running a Fight and start it by hand.",
-          "player": "This lesson needs a fight on the Practice Field, and only the GM can start one."
+          "gm": "This lesson needs your practice character and Sparring Partner in a fight on the Practice Field. Start it here, or play Running a Fight and start it by hand.",
+          "player": "This lesson needs you and your Sparring Partner in a fight on the Practice Field, and only the GM can start one."
         }
       },
       "actions": {
@@ -5737,6 +5741,7 @@
         "setOut": "Set Out the Practice Ground",
         "askGround": "Ask the GM to set it out",
         "fetchKit": "Get my practice character",
+        "fillKit": "Put back what's missing",
         "startFight": "Start the Practice Fight",
         "askFight": "Ask the GM to start it"
       },
@@ -5754,11 +5759,14 @@
         "needsGm": "A GM has to be connected for that.",
         "needsFightTab": "The fight lessons are played on the Fight tab, which is switched off in this world's settings.",
         "noRequisition": "A practice character can't Requisition: the assets belong to your real steading.",
+        "noStruggle": "A practice character can't Struggle as One: the whole of your real party makes that move together.",
+        "mendedAlone": "Your practice character is back on their feet. Your Sparring Partner is the GM's to mend, and no GM is connected, so they stay as they were.",
+        "mendUnanswered": "The GM's game hasn't answered yet. If your practice character and Sparring Partner aren't back on their feet in a moment, start the lesson over.",
         "putAway": "The practice ground is put away.",
         "putAwayButton": "Put Away the Practice Ground",
-        "putAwayHint": "Deletes the Practice Field, every practice character and Sparring Partner, and the chat cards played there. Everyone keeps their place in the lessons.",
+        "putAwayHint": "Deletes the Practice Field, every practice character with their followers, every Sparring Partner, and the chat cards played there. Everyone keeps their place in the lessons.",
         "putAwayTitle": "Put the practice ground away?",
-        "putAwayConfirm": "The Practice Field, every practice character and Sparring Partner, and the chat cards played there are deleted. Everyone keeps their place in the lessons, and nothing in your game changes.",
+        "putAwayConfirm": "The Practice Field, every practice character with their followers, every Sparring Partner, and the chat cards played there are deleted. Everyone keeps their place in the lessons, and nothing in your game changes.",
         "putAwayYes": "Put it away",
         "putAwayNo": "Keep it out"
       },

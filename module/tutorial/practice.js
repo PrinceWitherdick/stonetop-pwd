@@ -52,11 +52,26 @@ export function actorsBeside(actor, types = null, actors = globalThis.game?.acto
 }
 
 /**
- * @param {"field"|"folder"|"card"|"hero"|"foe"} role What it is there for.
- * @param {string} [of] The user a practice hero or foe is for.
+ * @param {"field"|"folder"|"card"|"hero"|"foe"|"follower"} role What it is there for.
+ * @param {string} [of] The user a practice hero or foe, or a practice hero's follower, is for.
  * @returns {object} The flags to make a practice document with.
  */
 export const practiceFlags = (role, of) => ({ [SYSTEM_ID]: { [PRACTICE_FLAG]: of ? { role, of } : { role } } });
+
+/**
+ * An actor's creation data, made the practice ground's where the character it is made for is: a follower,
+ * a named member of a crew. Unmarked, it would be a person of the campaign's, left behind when the ground
+ * is put away. Anybody else's comes back as it was.
+ * @param {object} data
+ * @param {Actor|null|undefined} leader The character it is made for.
+ * @returns {object}
+ */
+export function onLeadersGround(data, leader) {
+	const made = practiceOf(leader);
+	if (!made) return data;
+	const mark = practiceFlags("follower", made.of)[SYSTEM_ID];
+	return { ...data, flags: { ...data.flags, [SYSTEM_ID]: { ...data.flags?.[SYSTEM_ID], ...mark } } };
+}
 
 /**
  * Whether two actors may meet in a rule that pairs people up (an ally to aid, somebody to hand a
@@ -71,6 +86,9 @@ export const sameGround = (a, b) => isPractice(a) === isPractice(b);
 
 /** @returns {Scene|null} The practice field, once the ground is set out. */
 export const practiceScene = () => globalThis.game?.scenes?.find?.(scene => practiceOf(scene)?.role === "field") ?? null;
+
+/** @returns {Folder|null} The practice ground's folder in one sidebar. */
+export const practiceFolder = (type) => globalThis.game?.folders?.find?.(folder => folder.type === type && isPractice(folder)) ?? null;
 
 /** @returns {boolean} Whether the practice ground is set out in this world. */
 export const hasGround = () => Boolean(practiceScene());
@@ -97,7 +115,7 @@ export function practiceActor(role, userId = globalThis.game?.user?.id) {
 /**
  * What a practice actor is in the lessons of whoever is at this screen.
  * @param {Actor|null|undefined} actor
- * @returns {"hero"|"foe"|null} Null for anybody else's, and for anything of the campaign's.
+ * @returns {"hero"|"foe"|"follower"|null} Null for anybody else's, and for anything of the campaign's.
  */
 export function practiceRole(actor) {
 	const made = practiceOf(actor);
