@@ -87,6 +87,7 @@ import {showsPreferencesTab, withPreferencesTab} from "../../utils/preferences-t
 import {injectHeaderToggle} from "../../utils/sheet-chrome.js";
 import {mountScrollFrost} from "../../utils/scroll-frost.js";
 import {withSheetSizeMemory} from "../../utils/sheet-size.js";
+import { canWriteTogether, withWriting } from "../../utils/writing.js";
 import { personalSymbolAction, displayPersonalSymbol } from "./personal-symbol.js";
 import { sacredPouchPanel, storeInPouch, takeFromPouch, replenishPouch } from "./sacred-pouch.js";
 import { attachPossessionChoicesOwed, possessionChoicesOwedView } from "./possession-choices-owed.js";
@@ -1339,7 +1340,7 @@ export function createStonetopCharacterSheetClass(Base) {
 	// withPreferencesTab: the Preferences tab's three delegated handlers, shared with the GM
 	// Toolkit sheet, which carries the same tab. The tab's rows and values come from
 	// module/utils/sheet-preferences.js either way; the mixin is only the wiring.
-	return class StonetopCharacterSheet extends withPreferencesTab(withSectionEditing(withSheetSizeMemory(Base))) {
+	return class StonetopCharacterSheet extends withPreferencesTab(withSectionEditing(withSheetSizeMemory(withWriting(Base)))) {
 		_stonetopCharacter;
 		_editMode = false;
 		// The playbook's Invocation list as of the last render, so a click can name one without
@@ -1498,6 +1499,8 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			if (this._holdRenderForWriting(force, options)) return;
 			// Core drops a render asked for while one is still drawing (application-v1.mjs returns on
 			// RENDERING), so a write landing mid-draw never showed until something else redrew the
 			// sheet: Level Up's mark on the move it had just added read "0 / 1 chosen" until reopened.
@@ -1810,6 +1813,10 @@ export function createStonetopCharacterSheetClass(Base) {
 			// Notes tab: raw source (for the editor to serialize) + enriched HTML (for
 			// the read-only preview, resolving @UUID links, inline rolls, etc.).
 			context.stonetop.notes = this.actor.system?.notes ?? "";
+			// The Notes page is the one text a character's player and the GM both write, at times at
+			// once: core keeps their editors in step (utils/writing.js), which it cannot for a
+			// Token's own Actor or one in a compendium.
+			context.stonetop.notesTogether = canWriteTogether(this.actor) ? this.actor.uuid : null;
 			context.stonetop.enrichedNotes = context.stonetop.notes
 				? await foundry.applications.ux.TextEditor.enrichHTML(context.stonetop.notes)
 				: "";
@@ -4231,23 +4238,8 @@ export function createStonetopCharacterSheetClass(Base) {
 			// mount: the tab-change watcher binds to the rail in its final home on the frame.
 			mountScrollFrost(this, html);
 
-			// Notes tab: the core <prose-mirror> element fires a bubbling `change` on
-			// save/blur carrying the serialized HTML on ev.target.value. Persist it to
-			// the character's system.notes field. Stop propagation so the sheet's own
-			// form-submit change handling doesn't double-process it.
-			html[0].addEventListener("change", ev => {
-				const pm = ev.target.closest("prose-mirror.character-notes-editor");
-				if (!pm) return;
-				ev.stopPropagation();
-				const value = pm.value ?? "";
-				if (value === (this.actor.system?.notes ?? "")) return;
-				// Caught, not dropped: a failed persist here left the editor showing text the
-				// player believed was saved, with nothing logged.
-				this.actor.update({ "system.notes": value }).catch(err => {
-					console.error("Stonetop | could not save the character's notes", err);
-					ui.notifications?.error("Those notes could not be saved.");
-				});
-			}, true);
+			// Notes tab: the editor names its field (`system.notes`) and utils/writing.js saves it, as
+			// it is written and when the tab or the sheet is left. Nothing here listens for its `change`.
 			// The Notes tab's Plans (steading-plans.js), for whoever can write this character. Its tick
 			// handler stops the change before the sheet's submit-on-change sees it.
 			if (this.isEditable) {

@@ -2,7 +2,7 @@ import {
 	LEDGER_SCOPE, isLedgerPath, normalizeFlagPath, getActorProperty,
 	appendLedgerEntries, deleteLedgerEntries, getLedgerEntries,
 	isBlank, valuesEqual, actionForField, coalesceEntries, prettifySlug,
-	truncateValue, scalarEntry,
+	truncateValue, scalarEntry, proseEntry,
 } from "../../utils/ledger-core.js";
 import { deletionTarget } from "../../utils/foundry-compat.js";
 import { IMPROVEMENT_DEFINITIONS } from "./StonetopSteading.js";
@@ -49,8 +49,16 @@ function notesEntry(oldValue, newValue) {
 	const before = stripHtml(oldValue);
 	const after  = stripHtml(newValue);
 	if (before === after) return [];
-	if (!after) return [{ category: "notes", action: "Notes cleared" }];
-	return [{ category: "notes", action: `Notes ${before ? "edited" : "written"}: “${truncateValue(after)}”` }];
+	// One sitting's saves fold into one line (proseEntry): the notes save as they are written.
+	const preview = `“${truncateValue(after)}”`;
+	return [{
+		category: "notes",
+		...proseEntry({
+			key: NOTES_PATH, had: !!before, has: !!after,
+			fromBlank: after ? `Notes written: ${preview}` : "Notes cleared",
+			fromText:  after ? `Notes edited: ${preview}` : "Notes cleared",
+		}),
+	}];
 }
 
 // Steading counters (Population, Surplus, Fortunes…) get nudged one click at a time; collapse a

@@ -45644,6 +45644,46 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	border-color: rgb(var(--st-ink-rgb) / 0.4);
 }
 
+/* ── Who else is writing (notes written together) ──────────────────────────
+   The character's and the steading's Notes are written by several people at once
+   (utils/writing.js). Core sets a disc for each of them in the editor's menu, in their own
+   colour and lettered with their initial at 10px, inside a glowing box. Here the box is ruled
+   as the page's own are and stands as tall as the menu's buttons, and a disc is large enough
+   for its letter at the floor size, growing with the reader's Sheet Text Size.
+
+   Core letters each disc in black whatever its colour, which a dark one swallows, and which
+   the dark pages lose altogether. The colour is set on the disc itself (inline), so the page
+   is laid over its middle and the colour left as a ring round the letter, in the page's ink:
+   hence the one `!important`. Guarded by tests/styles/writers-discs.test.js. */
+.stonetop prose-mirror.collaborating menu .concurrent-users {
+	gap: 0.25rem;
+	height: var(--menu-button-height, var(--menu-height, 26px));
+	padding: 0 0.375rem;
+	border: 1px solid rgb(var(--st-ink-rgb) / 0.22);
+	border-radius: var(--st-radius);
+	background: none;
+	box-shadow: none;
+}
+.stonetop prose-mirror.collaborating menu .concurrent-users > i {
+	margin: 0;
+	color: var(--st-text-muted);
+	font-size: var(--st-fs-floor);
+}
+.stonetop prose-mirror.collaborating menu .concurrent-users .scene-player {
+	flex: none;
+	box-sizing: border-box;
+	width: calc(1.375rem * var(--stonetop-font-scale, 1));
+	height: calc(1.375rem * var(--stonetop-font-scale, 1));
+	margin: 0;
+	font-family: var(--font-stonetop);
+	font-size: var(--st-fs-floor);
+	font-weight: normal;
+	line-height: calc(1.25rem * var(--stonetop-font-scale, 1));
+	text-transform: uppercase;
+	color: var(--st-text);
+	background-image: radial-gradient(circle closest-side, var(--st-surface) calc(100% - 3px), transparent calc(100% - 2px)) !important;
+}
+
 /* System-ID migration assistant --------------------------------------------
    The GM-only tool that moves a world onto the renamed system. Scoped tightly
    to its own dialog class so nothing here can reach other sheets. */

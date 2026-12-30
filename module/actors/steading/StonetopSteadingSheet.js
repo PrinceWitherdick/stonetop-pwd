@@ -41,6 +41,7 @@ import {wrapStonetopGlyphsInEl} from "../../utils/glyphs.js";
 import {mountTabRail} from "../../utils/tab-rail.js";
 import {mountScrollFrost} from "../../utils/scroll-frost.js";
 import {withSheetSizeMemory} from "../../utils/sheet-size.js";
+import { canWriteTogether, withWriting } from "../../utils/writing.js";
 import {StonetopAutocomplete} from "../../utils/autocomplete.js";
 import {makeColumnsResizable} from "../../utils/resizable-columns.js";
 import {makeColumnsSortable} from "../../utils/sortable-columns.js";
@@ -253,7 +254,7 @@ export function createStonetopSteadingSheetClass(Base) {
 	// section-editing mixin.
 	//
 	// withSheetSizeMemory: reopen at the size this user last left this steading's sheet.
-	return class StonetopSteadingSheet extends withSectionEditing(withSheetSizeMemory(Base)) {
+	return class StonetopSteadingSheet extends withSectionEditing(withSheetSizeMemory(withWriting(Base))) {
 		_stonetopSteading;
 		_editMode = false;
 		// Sections whose edit mode was just turned off: their "done" check lingers
@@ -322,6 +323,8 @@ export function createStonetopSteadingSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			if (this._holdRenderForWriting(force, options)) return;
 			// The hover preview is a document.body singleton, so a re-render while the cursor is
 			// over an avatar tears out the anchor without firing mouseleave — clear it up front so
 			// no orphaned floating preview is left stuck on screen.
@@ -503,6 +506,11 @@ export function createStonetopSteadingSheetClass(Base) {
 			// control that quietly changes rolls.
 			context.stonetop.showRollModeControl = !getAskRollModeEachRollSetting();
 			context.stonetop.enrichedNotes = await foundry.applications.ux.TextEditor.enrichHTML(context.stonetop.notes ?? "");
+			// Where the notes are kept, which the editor carries as its `name` for utils/writing.js to
+			// save them under, and whether the whole table may write them at once: core keeps their
+			// editors in step, and its server saves the note under that same path.
+			context.stonetop.notesField = `flags.${STONETOP_SCOPE}.steading.notes`;
+			context.stonetop.notesTogether = canWriteTogether(this.actor) ? this.actor.uuid : null;
 			// The Notes tab's content guidelines (p.66) and Plans (p.530): steading-plans.js.
 			const notesFlags = this._stonetopSteading._flags;
 			context.stonetop.contentGuidelines = contentGuidelinesView(notesFlags.contentGuidelines);
@@ -1113,13 +1121,7 @@ export function createStonetopSteadingSheetClass(Base) {
 			}
 			}, true);
 
-			// Notes
-			html[0].addEventListener("change", ev => {
-				const pm = ev.target.closest("prose-mirror.steading-notes-editor");
-				if (!pm) return;
-				ev.stopPropagation();
-				this._onNotesChange(pm.value);
-			}, true);
+			// Notes: the editor names its field and utils/writing.js saves it as it is written.
 
 			// Size radio
 			html[0].addEventListener("change", ev => {
@@ -3574,10 +3576,6 @@ export function createStonetopSteadingSheetClass(Base) {
 			ui.notifications?.info?.(added
 				? `Added ${actor.name} to players.`
 				: `${actor.name} is already in the players list.`);
-		}
-
-		async _onNotesChange(value) {
-			await this._stonetopSteading.setFlags({ notes: value });
 		}
 
 		async _onCurrencyChange(currency, field, value) {

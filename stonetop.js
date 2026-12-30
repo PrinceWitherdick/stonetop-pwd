@@ -1,4 +1,5 @@
 import { registerSettings, getSetting, applyMoveDescriptionBodyClass, FEATURE_SWITCH_HOOK } from "./module/settings.js";
+import { registerWritingHooks } from "./module/utils/writing.js";
 import { createStonetopActorClass } from "./module/actors/StonetopActor.js";
 import { createStonetopItemClass } from "./module/item/StonetopItem.js";
 import { createStonetopArcanumSheetClass } from "./module/item/StonetopArcanumSheet.js";
@@ -262,6 +263,9 @@ Hooks.once("init", () => {
 	bootStep("registerUuidRedirects", registerUuidRedirects);
 
 	bootStep("registerSettings", registerSettings);
+	// Notes written together (utils/writing.js): a pasted picture a player may not upload is left out,
+	// and one writer's save tells the others' open editors what the note now holds.
+	bootStep("registerWritingHooks", registerWritingHooks);
 	registerStonetopSingletonHooks();
 
 	// The Fight tab in place of core's Combat tab, when the world has it on. Right after the settings,

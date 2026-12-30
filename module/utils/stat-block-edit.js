@@ -40,6 +40,28 @@ export function confirmDeleteMove(item) {
 	});
 }
 
+/**
+ * Which field one of the stat block's inline editors writes, for utils/writing.js, which saves it
+ * as it is written. The same rules as the change handler below: a move's description writes the
+ * owned item and only in edit mode, Notes is written in play mode too, and a field outside the
+ * whitelists is nobody's.
+ *
+ * @returns {{document: object, path: string}|null}
+ */
+export function statBlockWritingTarget(sheet, editor, prefix, richTextFields) {
+	const field = editor.dataset?.field;
+	if (editor.classList.contains(`${prefix}-move-field`)) {
+		if (!sheet._editMode || !MOVE_EDITABLE_FIELDS.has(field)) return null;
+		const item = sheet.actor.items.get(editor.closest("[data-item-id]")?.dataset?.itemId);
+		return item ? { document: item, path: field } : null;
+	}
+	if (!editor.classList.contains(`${prefix}-rich-editor`) || !richTextFields.some(entry => entry.key === field)) return null;
+	return field === "notes" || sheet._editMode ? { document: sheet.actor, path: `system.${field}` } : null;
+}
+
+// An editor's `change` never reaches this handler: utils/writing.js answers it on the window's frame
+// and saves the field itself. What is left here is the move's plain inputs (name, roll formula).
+//
 // The stat block's inline-edit change handler, with classes named `${prefix}-move-field` and
 // `${prefix}-rich-editor`. Move fields (name, roll formula, description) persist straight to the
 // item, edit mode only; they are checked first since the move description editor also carries the

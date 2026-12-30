@@ -234,6 +234,8 @@
       }
     },
     "sheet": {
+      "notesPictureLeftOut": "The picture was left out. Only someone allowed to upload files can add one to these notes.",
+      "writingNotSaved": "What you wrote could not be saved. Keep the editor open and try again.",
       "tabs": {
         "moves": "Moves",
         "details": "Details",

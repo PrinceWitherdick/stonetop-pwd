@@ -1,5 +1,5 @@
-{{!-- Notes: the GM's own page about the place, its own tab as on Stonetop's sheet. The editor carries
-      no `name` (the sheet saves it on its own change) and is drawn for anyone who may write, with
+{{!-- Notes: the GM's own page about the place, its own tab as on Stonetop's sheet. The editor is named
+      for its field, which utils/writing.js saves as it is written, and is drawn for anyone who may write, with
       or without the window header's wrench, as Stonetop's notes are. A reader gets the enriched text in
       the same bordered box, which Stonetop's notes always sit in. The `.stonetop-settlement-notes` wrapper sits INSIDE the tab,
       never on it, so its `display` cannot beat core's hidden-tab rule. --}}
@@ -10,7 +10,7 @@
 		{{> "stonetop.steading-plans" plans=plans canEdit=canWrite titleId=(concat "settlement-plans-title-" actor.id) cites=planCites}}
 		<h3 class="stonetop-move-group-title steading-notes-heading">{{localize "stonetop.settlement.tab.notes"}}</h3>
 		{{#if canWrite}}
-		<prose-mirror class="steading-notes-editor" value="{{system.notes}}" toggled data-document-uuid="{{actor.uuid}}">{{{this.enrichedNotes}}}</prose-mirror>
+		<prose-mirror class="steading-notes-editor" name="system.notes" value="{{system.notes}}" toggled data-document-uuid="{{actor.uuid}}">{{{this.enrichedNotes}}}</prose-mirror>
 		{{else}}
 		<div class="steading-notes-editor stonetop-settlement-notes-read"><div class="editor-content">{{{this.enrichedNotes}}}</div></div>
 		{{/if}}

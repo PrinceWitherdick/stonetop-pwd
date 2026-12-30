@@ -70,7 +70,7 @@ The steading has its own **Relationship Map** tab (the table's shared boards) an
 The **Notes** tab holds, in this order:
 
 - **Plans**: **New plan** records something the village hopes to achieve and what the GM says it requires (Make a Plan), with a checkbox per requirement. Each character also has plans of their own, on their sheet's **Notes** tab.
-- **Notes**: free notes for the GM.
+- **Notes**: free notes for the GM. They are saved as they are written, and everyone who can edit the steading can write them at the same time.
 - **Content guidelines**: excluded content, veiled content, special requests and the line, to review at the start of each session.
 
 ## Other settlements

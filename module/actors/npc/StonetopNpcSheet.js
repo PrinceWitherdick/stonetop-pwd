@@ -14,6 +14,7 @@ import { capitalizeFirst, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
 	updateRichTextField, updateMoveField, itemFromRow, confirmDeleteMove, wireStatBlockInlineEdits,
+	statBlockWritingTarget,
 } from "../../utils/stat-block-edit.js";
 import { getOpenSheetsInEditMode, isClassicLayout, layoutClasses, stampLayoutClass } from "../../settings.js";
 import { enrichHTML } from "../../utils/foundry-compat.js";
@@ -28,6 +29,7 @@ import { condemnedContext } from "../character/condemn.js";
 import { partyCharacters } from "../../utils/playbook-actors.js";
 import { mountTabRail } from "../../utils/tab-rail.js";
 import { withSheetSizeMemory, sizeOnceOnOpen } from "../../utils/sheet-size.js";
+import { withWriting } from "../../utils/writing.js";
 import { followerCardFor } from "../character/follower-masters.js";
 import { crewMemberOf, crewPersonTraitsFollowRoster } from "../character/crew-people.js";
 import { followerLoyalty, followerLoyaltyPath } from "../character/follower-bond.js";
@@ -51,7 +53,7 @@ export function createStonetopNpcSheetClass(Base) {
 	// `_stonetopHeightLocked` flag a manual drag would, so nothing can blank it back to "auto"
 	// and the size actually sticks. With no stored height the sheet measures itself on the
 	// first render and adopts THAT as its height instead — see `_adoptOpeningHeight`.
-	return class StonetopNpcSheet extends withSheetSizeMemory(Base) {
+	return class StonetopNpcSheet extends withSheetSizeMemory(withWriting(Base)) {
 		_editMode = false;
 		/** Has the opening measurement been turned into this window's fixed height yet? */
 		_openingHeightAdopted = false;
@@ -107,6 +109,8 @@ export function createStonetopNpcSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			if (this._holdRenderForWriting(force, options)) return;
 			await super._render(force, options);
 			this._injectHeaderToggle();
 			stripHeaderChrome(this);
@@ -616,6 +620,11 @@ export function createStonetopNpcSheetClass(Base) {
 
 		async _updateRichTextField(field, value) {
 			return updateRichTextField(this, NPC_RICH_TEXT_FIELDS, field, value);
+		}
+
+		/** Which field an inline editor writes, for utils/writing.js to save it as it is written. */
+		_writingTarget(editor) {
+			return statBlockWritingTarget(this, editor, "stonetop-npc", NPC_RICH_TEXT_FIELDS);
 		}
 
 		async _updateMoveField(itemId, field, value) {

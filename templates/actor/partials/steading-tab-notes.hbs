@@ -5,7 +5,10 @@
 		{{> "stonetop.steading-plans" plans=stonetop.plans canEdit=stonetop.canEdit titleId="steading-plans-title" cites=stonetop.planCites}}
 
 		<h3 class="stonetop-move-group-title steading-notes-heading">{{localize "stonetop.steading.tabs.notes"}}</h3>
-		<prose-mirror class="steading-notes-editor" toggled value="{{stonetop.notes}}">
+		{{!-- Named for its field, which utils/writing.js saves as it is written. `collaborate` lets the
+		      whole table write the village's notes at once; core finds the note by the Actor named in
+		      data-document-uuid. --}}
+		<prose-mirror class="steading-notes-editor" name="{{stonetop.notesField}}" toggled value="{{stonetop.notes}}"{{#if stonetop.notesTogether}} data-document-uuid="{{stonetop.notesTogether}}" collaborate{{/if}}>
 			{{{stonetop.enrichedNotes}}}
 		</prose-mirror>
 

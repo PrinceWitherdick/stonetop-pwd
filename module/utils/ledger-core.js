@@ -145,6 +145,9 @@ export function prettifySlug(slug) {
 // same user, and within MERGE_WINDOW_MS — so tonight's "Level 5 → 6" never absorbs next
 // week's "Level 6 → 7".
 const MERGE_WINDOW_MS = 60_000;
+// Notes save themselves as they are written (utils/writing.js), a save every time the pen rests. So
+// one sitting's writing of one text is one line, not one for every pause.
+const PROSE_MERGE_WINDOW_MS = 30 * 60_000;
 // Ceiling on how many items one list run accumulates. The run descriptor is stored on the entry,
 // so without a cap a long burst would keep growing the ledger flag.
 const LIST_RUN_MAX_ITEMS = 24;
@@ -186,6 +189,24 @@ export function editMerge(subject, key, fields) {
 
 export function editAction(subject, fields) {
 	return `${subject} edited: ${truncateValue(fields.join(", "))}`;
+}
+
+/**
+ * One save of a piece of prose, which folds into the run of saves before it.
+ *
+ * A run reads by where it STARTED and where it has got to: begun on a blank page it was "written",
+ * however many saves it took, and begun and struck out again it was nothing at all. The entry cannot
+ * know where its run started, so it carries both wordings of where it has got to and the fold picks.
+ *
+ * @param {object} o
+ * @param {string}  o.key        the text's path, which is what makes two saves part of one run
+ * @param {boolean} o.had        whether there was any text before this save
+ * @param {boolean} o.has        whether there is any after it
+ * @param {string}  o.fromBlank  the line a run begun on a blank page reads as, after this save
+ * @param {string}  o.fromText   the line a run begun on existing text reads as, after this save
+ */
+export function proseEntry({ key, had, has, fromBlank, fromText }) {
+	return { action: had ? fromText : fromBlank, merge: { kind: "prose", key, had, has, fromBlank, fromText } };
 }
 
 /** An "A, then B, then C collapses to A, B, C" run: repeated picks that accumulate into a list. */
@@ -240,7 +261,15 @@ function mergeInto(previous, entry) {
 	if (!a || !b || a.kind !== b.kind || a.key !== b.key) return null;
 	if ((previous.move ?? null) !== (entry.move ?? null)) return null;
 	if ((previous.userId ?? null) !== (entry.userId ?? null)) return null;
-	if (Math.abs((entry.timestamp ?? 0) - (previous.timestamp ?? 0)) > MERGE_WINDOW_MS) return null;
+	const window = a.kind === "prose" ? PROSE_MERGE_WINDOW_MS : MERGE_WINDOW_MS;
+	if (Math.abs((entry.timestamp ?? 0) - (previous.timestamp ?? 0)) > window) return null;
+
+	if (a.kind === "prose") {
+		// Begun and struck out again, nothing was written.
+		if (!a.had && !b.has) return DROP_PAIR;
+		const merge = { ...b, had: a.had };
+		return { ...previous, timestamp: entry.timestamp, merge, action: a.had ? b.fromText : b.fromBlank };
+	}
 
 	if (a.kind === "numeric") {
 		// Only a contiguous run collapses: the previous entry must end where this one starts,

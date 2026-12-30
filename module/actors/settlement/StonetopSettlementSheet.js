@@ -24,8 +24,8 @@
 //    (FormApplication#_disableFields). A player reading Marshedge must still be able to roll its
 //    moves, open the gazetteer and follow a link, so those controls carry `data-reader-ok` and are
 //    switched back on in activateListeners.
-//  • The notes editor is a `<prose-mirror>` with no `name`, saved by its own change listener (the
-//    NPC sheet's way), and is drawn only for an editor: a reader gets the enriched text.
+//  • The notes editor is a `<prose-mirror>` named for its field and saved as it is written
+//    (utils/writing.js), and is drawn only for an editor: a reader gets the enriched text.
 //
 // LIST ROWS ARE NOT FORM FIELDS. An ArrayField is written whole, and a form submit would rebuild
 // each row from whatever inputs it happened to name, dropping the row's id and its lacking tick.
@@ -41,6 +41,7 @@ import { ACTOR_LINK_MISSING, openLinkedActorSheet } from "../../utils/actor-link
 import { openGazetteerEntry } from "../../utils/gazetteer-notes.js";
 import { mountTabRail } from "../../utils/tab-rail.js";
 import { withSheetSizeMemory } from "../../utils/sheet-size.js";
+import { withWriting } from "../../utils/writing.js";
 import { promptRoll } from "../../dialogs/RollDialog.js";
 import { injectHeaderToggle, stripHeaderChrome } from "../../utils/sheet-chrome.js";
 import { getOpenSheetsInEditMode } from "../../settings.js";
@@ -127,7 +128,7 @@ const STATS = ["population", "prosperity", "defenses"];
  */
 export function createStonetopSettlementSheetClass(Base) {
 	// withSheetSizeMemory: reopen at the size this user last left a settlement sheet at.
-	return class StonetopSettlementSheet extends withSheetSizeMemory(Base) {
+	return class StonetopSettlementSheet extends withSheetSizeMemory(withWriting(Base)) {
 		/**
 		 * The window header's wrench, as on every other Stonetop actor sheet (utils/sheet-chrome.js).
 		 * Off, an owner reads the sheet as a player does, with only the things that change in play
@@ -236,6 +237,8 @@ export function createStonetopSettlementSheetClass(Base) {
 
 		/** @inheritDoc */
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			if (this._holdRenderForWriting(force, options)) return;
 			await super._render(force, options);
 			injectHeaderToggle(this, "settlement");
 			stripHeaderChrome(this);
@@ -308,11 +311,7 @@ export function createStonetopSettlementSheetClass(Base) {
 			// <button> (core would disable that for a reader): Enter and Space press it (utils/keyboard-buttons.js).
 			wireKeyboardButtons(root);
 
-			// The notes: saved whole on the editor's own change (it carries no `name`).
-			root.querySelector(".stonetop-settlement-notes prose-mirror")?.addEventListener("change", event => {
-				if (!this.isEditable) return;
-				this.actor.update({ "system.notes": event.currentTarget.value ?? "" });
-			});
+			// The notes: the editor names its field and utils/writing.js saves it as it is written.
 
 			// The Notes tab's Plans, wired as Stonetop's are (steading-plans.js), for anyone who may write.
 			if (this.isEditable) {

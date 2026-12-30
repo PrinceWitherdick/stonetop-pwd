@@ -71,6 +71,8 @@ const LOCAL_CLOCK_ALLOWED = {
 	"module/utils/detached-window.js":                "a popped-out window's name, when core has no randomID",
 	"module/utils/ledger-core.js":                    "id fallback",
 	"module/fight/hero-moves.js":                     "orderFocusFire's `now` only makes an id unique",
+	// How long a pen has been moving, and how long an editor has waited to shut: never stored or sent.
+	"module/utils/writing.js":                        "the autosave timers",
 	// Cache-busters: a query string or a file name that only has to differ from the last one.
 	"module/migration/flip.js":                       "cache-buster on world.json",
 	"module/playbooks/PlaybookBuilderDialog.js":      "fresh emblem file name",

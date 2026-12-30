@@ -9,6 +9,7 @@ import { capitalizeFirst, escHtml, isDefaultImg } from "../../utils/strings.js";
 import { headerPortraitContext, wirePortraitPopout } from "../../utils/actor-portrait-picker.js";
 import {
 	updateRichTextField, updateMoveField, itemFromRow, confirmDeleteMove, wireStatBlockInlineEdits,
+	statBlockWritingTarget,
 } from "../../utils/stat-block-edit.js";
 import { findMonsterTag, monsterDisplayTags, normalizeMonsterTag as _normalizeTag } from "../../data/monster-tags.js";
 import { getHoverDescriptionSetting, getOpenSheetsInEditMode, isFightTabEnabled } from "../../settings.js";
@@ -18,6 +19,7 @@ import { postListCard, rolledTotalCard } from "../../utils/chat.js";
 import { localize, format } from "../../utils/i18n.js";
 import { deletionEntry, enrichHTML, compendiumSourceOf, privateMessageModeOptions } from "../../utils/foundry-compat.js";
 import { withSheetSizeMemory, sizeOnceOnOpen } from "../../utils/sheet-size.js";
+import { withWriting } from "../../utils/writing.js";
 import { mountTabRail } from "../../utils/tab-rail.js";
 import { stripJournalArt } from "../../book2-art/world-journal-art.js";
 import { condemnedContext } from "../character/condemn.js";
@@ -102,7 +104,7 @@ function _hasRichContent(value) {
 
 export function createStonetopMonsterSheetClass(Base) {
 	// withSheetSizeMemory: reopen at the size this user last left this monster's sheet.
-	return class StonetopMonsterSheet extends withSheetSizeMemory(Base) {
+	return class StonetopMonsterSheet extends withSheetSizeMemory(withWriting(Base)) {
 		_editMode = false;
 		_initialHeightApplied = false;
 		// What is picked, ticked or typed on the "Choices to make" strip and not set yet, by choice key.
@@ -154,6 +156,8 @@ export function createStonetopMonsterSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// FIRST, before any work below: a redraw waits on whoever is writing (utils/writing.js).
+			if (this._holdRenderForWriting(force, options)) return;
 			// A caller that hands over a height has already sized the window: the window restore,
 			// reopening a sheet at the size it was left. That outranks the opening measurement
 			// exactly as a remembered size does (see the constructor).
@@ -912,6 +916,11 @@ export function createStonetopMonsterSheetClass(Base) {
 
 		async _updateRichTextField(field, value) {
 			return updateRichTextField(this, MONSTER_RICH_TEXT_FIELDS, field, value);
+		}
+
+		/** Which field an inline editor writes, for utils/writing.js to save it as it is written. */
+		_writingTarget(editor) {
+			return statBlockWritingTarget(this, editor, "stonetop-monster", MONSTER_RICH_TEXT_FIELDS);
 		}
 
 		/**

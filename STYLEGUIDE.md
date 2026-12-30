@@ -945,6 +945,7 @@ What that means for a new component:
 | `cf-field-height` | A wizard's select and one-line fields grow with their text; no rule pins one at a fixed height |
 | `dialog-button-specificity`, `dialog-danger-button` | Footer overrides carry the shared scope; the red confirm reads `--st-red-*` |
 | `copy/no-extra-close-buttons` | No button labelled just "Close" (the header × closes a window); allowances by exact file |
+| `writers-discs` | In a note written together, each writer's disc is lettered in the page's ink on the page's own surface, at the floor size |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
 | `hidden-hides` | One `[hidden]` rule for our classes; no per-class re-hides creep back; no `[hidden]` rule shows what it hides |

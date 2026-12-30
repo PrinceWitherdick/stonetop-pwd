@@ -10,7 +10,7 @@
 import {
 	isLedgerPath,
 	appendLedgerEntries, deleteLedgerEntries, getLedgerEntries,
-	isBlank, valuesEqual, actionForField, coalesceEntries, scalarEntry,
+	isBlank, valuesEqual, actionForField, coalesceEntries, scalarEntry, proseEntry,
 } from "../../utils/ledger-core.js";
 import { deletionTarget } from "../../utils/foundry-compat.js";
 import { stripHtmlToText as stripHtml } from "../../utils/strings.js";
@@ -52,13 +52,16 @@ const IMPRESSIONS_PREFIX  = `${IMPRESSIONS_PATH}.`;
 const RELATIONSHIPS_PREFIX = "system.relationships.";
 
 // Blank ↔ content ↔ content transitions for a rich-text field, without dumping the HTML.
-function richTextEntry(label, oldValue, newValue) {
+// One sitting's saves fold into one line (proseEntry): the text saves as it is written.
+function richTextEntry(label, oldValue, newValue, key) {
 	const oldBlank = !stripHtml(oldValue);
 	const newBlank = !stripHtml(newValue);
 	if (oldBlank && newBlank) return null;
-	if (oldBlank) return { action: `${label} added` };
-	if (newBlank) return { action: `${label} cleared` };
-	return { action: `${label} updated` };
+	return proseEntry({
+		key, had: !oldBlank, has: !newBlank,
+		fromBlank: newBlank ? `${label} cleared` : `${label} added`,
+		fromText:  newBlank ? `${label} cleared` : `${label} updated`,
+	});
 }
 
 // One of up to three sensory-impression slots (system.impressions.<idx>).
@@ -147,7 +150,7 @@ function actorUpdateEntries(actor, changed) {
 		if (RICH_TEXT_LABELS[path]) {
 			const oldValue = foundry.utils.getProperty(actor, path);
 			if (valuesEqual(oldValue, newValue)) continue;
-			const entry = richTextEntry(RICH_TEXT_LABELS[path], oldValue, newValue);
+			const entry = richTextEntry(RICH_TEXT_LABELS[path], oldValue, newValue, path);
 			if (entry) entries.push({ category: "notes", ...entry });
 			continue;
 		}
