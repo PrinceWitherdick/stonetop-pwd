@@ -156,6 +156,7 @@ import { registerOrphanedTooltipCleanup } from "./module/utils/tooltip-handoff.j
 import { registerBookCiteLinks } from "./module/books/book-cite-links.js";
 import { createStonetopJournalEntryClass } from "./module/journal/section-anchors.js";
 import { watchIconOnlyButtons } from "./module/utils/icon-only-buttons.js";
+import { watchDragSmoothing } from "./module/utils/drag-smoothing.js";
 import { registerUserConfigCharacterFilter } from "./module/hooks/user-config-characters.js";
 import { registerAssignToPlayer } from "./module/hooks/assign-to-player.js";
 import { registerCampaignActorMenu } from "./module/campaign/campaign-actor-menu.js";
@@ -385,6 +386,8 @@ Hooks.once("init", () => {
 	// A button holding only an icon is marked `data-icon-only`, and stonetop.css takes off the
 	// margin core puts after every button icon for a label that isn't there.
 	watchIconOnlyButtons();
+	// A window of ours moves as one picture while its title bar is held.
+	watchDragSmoothing();
 
 	// User Configuration's Character dropdown lists playbook characters only, not
 	// NPCs, monsters, the steading or the GM Toolkit. A GM who means to hand a player
@@ -1347,9 +1350,8 @@ for (const hook of ["createActor", "updateActor", "deleteActor", "createItem", "
 // it can't reintroduce the scroll jump.
 Hooks.on("updateActor", (actor, _changes, options, userId) => {
 	if (options?.render !== false || userId === game.user?.id) return;
-	// The ledger's own write is render:false too, and no sheet draws it: repainting for it cost
-	// every other client a second full repaint per change.
-	if (options?.stonetopLedgerWrite) return;
+	// A write no sheet draws at all (utils/undrawn-write.js), on this client or any other.
+	if (options?.stonetopQuiet) return;
 	for (const app of Object.values(actor.apps ?? {})) app?.render?.(false);
 });
 
@@ -1360,13 +1362,15 @@ Hooks.on("updateActor", (actor, _changes, options, userId) => {
 // when ITS OWN document changes, so editing a linked NPC — on the NPC sheet or via the
 // roster's notes pop-up — or changing a character's picture would leave an open steading
 // sheet's roster stale until a reload. Repaint any open steading that actually lists this
-// actor so the two surfaces stay in sync both ways.
+// actor so the two surfaces stay in sync both ways. Handed what changed, so a hit point or a
+// ledger line, which no row shows, redraws nothing.
 Hooks.on("updateActor", repaintOpenSteadingRosters);
 // Deletion is the same staleness by another route: the row still points at a document that
 // is now gone, and an open roster would keep showing the person until a reload. Repainting
 // drops the row to its cached-name "unresolved" state (or, for a player, to the stored
 // portrait snapshot) right away, so the GM can see there is something to re-link or remove.
-Hooks.on("deleteActor", repaintOpenSteadingRosters);
+// The actor alone: a deletion hands its options second, which are no list of changes.
+Hooks.on("deleteActor", actor => repaintOpenSteadingRosters(actor));
 
 // A roster row written by someone who can't create Actors — a player finishing onboarding
 // with a background that names neighbors — arrives as plain text. This broadcast reaches the

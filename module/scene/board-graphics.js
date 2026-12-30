@@ -40,6 +40,13 @@ const MEASURED_MAX = 5000;
 const TEXT_RESOLUTIONS = [1, 2, 3, 4];
 
 /**
+ * How long a zoom has to rest before type is rastered for it (`setZoom`). Setting every word on a board
+ * again is one frame of 15 to 75ms, and a zoom from far out to close up crosses the steps one after
+ * another: done at each, it stuttered, and every raster but the last was thrown away.
+ */
+const TYPE_REST_MS = 200;
+
+/**
  * A fill drawn with its edge smoothed (`beginFill`'s third argument, on SmoothGraphics).
  *
  * ⚠ CORE DRAWS ITS CANVAS WITH ANTIALIASING OFF (Canvas#createApplication, `antialias: false`, v13 and
@@ -356,6 +363,8 @@ export class BoardGraphics extends PIXI.Container {
 		/** What a drag is carrying, `{edges, groups}` as Sets of ids, or null. See `beginMoving`. */
 		this.moving = null;
 		this.resolution = 2;
+		/** The timer a zoom still moving waits on before type is set for it (`setZoom`). */
+		this._typeRest = null;
 		/**
 		 * The most screen pixels one board pixel is ever drawn at on this Scene (the layer's `_place`):
 		 * what a chip's picture, rastered once, is rastered for.
@@ -573,6 +582,7 @@ export class BoardGraphics extends PIXI.Container {
 	}
 
 	destroy(options) {
+		clearTimeout(this._typeRest);
 		this.clear();
 		this._dropSpare();
 		this._textures.clear();
@@ -681,8 +691,13 @@ export class BoardGraphics extends PIXI.Container {
 	/**
 	 * The zoom the board is seen at, in screen pixels per board pixel: type is re-rastered when it
 	 * crosses a resolution step, so it stays sharp close up and costs nothing far out.
+	 *
+	 * @param {number} zoom
+	 * @param {object} [opts]
+	 * @param {boolean} [opts.settle]  the reader is zooming now: re-raster once the zoom has rested
+	 *   TYPE_REST_MS. Left out, at once, which a paint needs: its words are rastered as they are made.
 	 */
-	setZoom(zoom) {
+	setZoom(zoom, { settle = false } = {}) {
 		if (!(zoom > 0)) return;
 		const was = this.zoom;
 		this.zoom = zoom;
@@ -690,16 +705,23 @@ export class BoardGraphics extends PIXI.Container {
 		if (was !== zoom && (this.picked.edge || this.picked.group || this.picked.person)) this._drawPicked();
 		const dpr = globalThis.devicePixelRatio || 1;
 		const want = TEXT_RESOLUTIONS.find(r => r >= zoom * dpr) ?? TEXT_RESOLUTIONS.at(-1);
-		if (want !== this.resolution) {
-			this.resolution = want;
-			const walk = container => {
-				for (const child of container.children) {
-					if (child instanceof PIXI.Text) child.resolution = want;
-					else if (child.children?.length) walk(child);
-				}
-			};
-			for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions, this.handleMark]) walk(layer);
-		}
+		clearTimeout(this._typeRest);
+		if (want === this.resolution) return;
+		if (settle) this._typeRest = setTimeout(() => this._rasterType(want), TYPE_REST_MS);
+		else this._rasterType(want);
+	}
+
+	/** Every word on the board set at `resolution`, and every word made from here on. */
+	_rasterType(resolution) {
+		if (this.destroyed) return;
+		this.resolution = resolution;
+		const walk = container => {
+			for (const child of container.children) {
+				if (child instanceof PIXI.Text) child.resolution = resolution;
+				else if (child.children?.length) walk(child);
+			}
+		};
+		for (const layer of [this.captions, this.groupNames, this.people, this.litCaptions, this.handleMark]) walk(layer);
 	}
 
 	/** Light one person's web, or nobody's. */

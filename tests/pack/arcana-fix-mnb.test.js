@@ -65,8 +65,9 @@ describe("MNB-3 / A8: the mummified hand (p.536)", () => {
 		const css = readRepo("styles/stonetop.css");
 		expect(css).toContain('input[type=checkbox].stonetop-arcanum-box[data-arcanum-slug="mummified-hand"][data-context="back"]');
 		expect(css).toContain('input[type=checkbox].stonetop-arcanum-box[data-arcanum-slug="richly-woven-rug"][data-context="back"][data-index="0"]');
-		expect(css).toContain('form:has(.stonetop-arcanum-sheet-side[data-slug="mummified-hand"]) .stonetop-arcanum-sheet-back .stonetop-glyph--checkbox');
-		expect(css).toContain('form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-arcanum-sheet-back .stonetop-glyph--checkbox');
+		expect(css).toContain('.stonetop-arcanum-sheet-back[data-arcanum-slug="mummified-hand"] .stonetop-glyph--checkbox');
+		expect(css).toContain('.stonetop-arcanum-sheet-back[data-arcanum-slug="richly-woven-rug"] .stonetop-glyph--checkbox');
+		expect(readRepo("templates/item/arcanum-sheet.hbs")).toContain('stonetop-arcanum-sheet-back" data-arcanum-slug="{{this.slug}}"');
 	});
 });
 

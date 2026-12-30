@@ -1,4 +1,5 @@
 import { ConvertToFollowerDialog } from "./ConvertToFollowerDialog.js";
+import { handOverFollower } from "./hand-over-follower.js";
 import {
 	FOLLOWER_COST_EXAMPLES,
 	normalizeTags, parseFollowerArmor, followerFromNpc,
@@ -112,7 +113,7 @@ export class NpcToFollowerDialog extends ConvertToFollowerDialog {
 				isGroup: this._isGroup, size: this._buildGroupSize(),
 			},
 		);
-		await this._onApply?.(data);
+		if (!await handOverFollower(this, this._onApply, data)) return;
 		ui.notifications?.info?.(`${data.name || "NPC"} is now ${this._actor?.name ?? "the character"}'s follower.`);
 		this.close();
 	}

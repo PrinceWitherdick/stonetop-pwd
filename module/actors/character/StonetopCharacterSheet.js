@@ -1,6 +1,6 @@
 import {MoveResourceButton} from "./elements/move-resource-button.js";
 import { inSpenderTurn } from "../../utils/spender-queue.js";
-import { renderAfterWrite } from "../../utils/render-after-write.js";
+import { noteDrawAsked, renderAfterWrite } from "../../utils/render-after-write.js";
 import { setTooltip } from "../../utils/set-tooltip.js";
 import { confirmOutcome, askWithButtons } from "../../utils/ask-with-buttons.js";
 import { parseMovePickCount, backgroundMoveNames, backgroundPossessionSlugs, splitMarkedActions } from "./StonetopCharacter.js";
@@ -1498,6 +1498,8 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// This one latched or not: the latch below draws for it.
+			noteDrawAsked(this);
 			// Core drops a render asked for while one is still drawing (application-v1.mjs returns on
 			// RENDERING), so a write landing mid-draw never showed until something else redrew the
 			// sheet: Level Up's mark on the move it had just added read "0 / 1 chosen" until reopened.
@@ -1714,6 +1716,15 @@ export function createStonetopCharacterSheetClass(Base) {
 		/** Repaint once `work` settles, and surface a failed write instead of dropping it (utils/render-after-write.js). */
 		_renderAfter(work) {
 			return renderAfterWrite(this, work, "character sheet");
+		}
+
+		/**
+		 * `_renderAfter` for one ordinary write to THIS actor, which core draws by itself: repaints only
+		 * where that write failed or changed nothing. ⚠ Never for a write to another document, in two
+		 * steps, or with `render: false` (utils/render-after-write.js says why).
+		 */
+		_renderAfterOwn(write) {
+			return renderAfterWrite(this, write, "character sheet", { drawsItself: true });
 		}
 
 		// Jump to this character's page in the shared "Player Introductions" Chronicle
@@ -4270,7 +4281,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 			html.find(".stonetop-moves-level-notice-dismiss").on("click", async ev => {
 				const key = ev.currentTarget.dataset.overageKey;
-				await this._renderAfter(key ? this.actor.setFlag(STONETOP_SCOPE, "moves.dismissedLevelOverage", key) : null);
+				await this._renderAfterOwn(key ? this.actor.setFlag(STONETOP_SCOPE, "moves.dismissedLevelOverage", key) : null);
 			});
 
 			// Reveal the "Drop a playbook here" hint only while a drag is actually
@@ -4331,7 +4342,7 @@ export function createStonetopCharacterSheetClass(Base) {
 						return;
 					}
 					if (doc?.system?.customType === "stonetop") {
-						await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "steadingId", doc.id));
+						await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "steadingId", doc.id));
 					} else if (doc?.type === "monster") {
 						// Dropping a monster offers to convert it to a follower (NPCs &
 						// Followers, p.475): keep its stats, add tags, choose a cost.
@@ -4729,7 +4740,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!this.isEditable) return;
 				const idx     = Number(ev.currentTarget.dataset.index);
 				const current = this._stonetopCharacter.defendReadiness;
-				await this._renderAfter(this._stonetopCharacter.setDefendReadiness(current === idx + 1 ? idx : idx + 1));
+				await this._renderAfterOwn(this._stonetopCharacter.setDefendReadiness(current === idx + 1 ? idx : idx + 1));
 			});
 
 			// Big Damn Hero's leap, beside Defend: no roll, Defend's 10+ applied, once per fight
@@ -5720,7 +5731,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const path = _followerStructuralPath(el.dataset.ftype, el.dataset.field)
 					?? followerDetailPath(el.dataset.ftype, el.dataset.slug, el.dataset.field);
 				if (!path) return;
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, el.value.trim()));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, el.value.trim()));
 			});
 			// Armor-source field: a free-type input with a suggestion dropdown (leather,
 			// shield, hides…). Picking a suggestion fires `change`, saved by the handler
@@ -5736,7 +5747,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const path = followerDetailPath(el.dataset.ftype, el.dataset.slug, "exceptional");
 				if (!path) return;
 				const turnOn = !el.classList.contains("is-selected");
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, turnOn));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, turnOn));
 			});
 			// Crew tag picker + its custom write-in row: store only the player's chosen tags
 			// plus the write-in. The background-auto tag is the disabled option, so
@@ -5754,7 +5765,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const printed  = html.find(".stonetop-crew-tag-option").toArray().map(el => el.value);
 				const overflow = crewWriteInOverflow(this.actor.getFlag(STONETOP_SCOPE, "crew.tags"), { availableTags: printed });
 				const tags = crewTagsWithWriteIns(listed, boxes, Number.isFinite(limit) ? limit : Infinity, overflow);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.tags", tags));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.tags", tags));
 			});
 			// Animal-companion trait picker + its custom write-in row: pick up to the type's
 			// pickCount. Same "checked, not disabled" gather as the crew tags; the limit is
@@ -5764,7 +5775,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const traits = html.find(".stonetop-ac-trait-option:checked:not(:disabled)").toArray().map(el => el.value);
 				const custom = html.find(".stonetop-ac-trait-custom").val()?.trim();
 				if (custom) traits.push(custom);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "animalCompanion.traits", traits));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "animalCompanion.traits", traits));
 			});
 			// Initiate of Danu trait lines: "pick 1 on each line". Each radio row writes
 			// its choice to initiateDetails.<slug>.rows[rowIdx] — the same object store
@@ -5778,22 +5789,22 @@ export function createStonetopCharacterSheetClass(Base) {
 				const path = `initiateDetails.${slug}.rows`;
 				const rows = foundry.utils.deepClone(this.actor.getFlag(STONETOP_SCOPE, path) ?? {});
 				rows[rowIdx] = el.value;
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, rows));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, rows));
 			});
 			// Crew instinct / cost pickers (pick one from the playbook list)
 			html.find(".stonetop-crew-instinct-option").on("change", async ev => {
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.instinct", ev.currentTarget.value));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.instinct", ev.currentTarget.value));
 			});
 			html.find(".stonetop-crew-cost-option").on("change", async ev => {
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.cost", ev.currentTarget.value));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.cost", ev.currentTarget.value));
 			});
 			// Crew instinct / cost write-ins (the insert's blank rows): save the typed value
 			// verbatim; picking a radio above overwrites it, matching onboarding.
 			html.find(".stonetop-crew-instinct-custom").on("change", async ev => {
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.instinct", ev.currentTarget.value.trim()));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.instinct", ev.currentTarget.value.trim()));
 			});
 			html.find(".stonetop-crew-cost-custom").on("change", async ev => {
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.cost", ev.currentTarget.value.trim()));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.cost", ev.currentTarget.value.trim()));
 			});
 			// Gear checklist: toggle carried, rename, add, remove
 			const readFollowerGear = (ftype, slug) => {
@@ -5808,7 +5819,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!path || !list[i]) return;
 				// A supplies line ticked empty is a fresh ◇ (follower-supplies.js#gearLineTicked).
 				list[i] = gearLineTicked(list[i], el.checked);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 			// A follower's own supplies, one pip per use on the ticked supplies line (follower-supplies.js): a pip
 			// ticked fills to it, unticked empties down to it, as the crew's grid does.
@@ -5819,7 +5830,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const pip = Number(el.dataset.pip);
 				if (!path || !list[i] || !Number.isInteger(pip)) return;
 				list[i] = { ...list[i], uses: el.checked ? pip + 1 : pip };
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 			html.find(".stonetop-follower-gear-label").on("change", async ev => {
 				const el = ev.currentTarget;
@@ -5835,7 +5846,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const { path, list } = readFollowerGear(el.dataset.ftype, el.dataset.slug);
 				if (!path) return;
 				list.push({ label: "", checked: false });
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 			html.find(".stonetop-follower-gear-remove").on("click", async ev => {
 				const el = ev.currentTarget;
@@ -5843,7 +5854,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const i = Number(el.dataset.index);
 				if (!path) return;
 				list.splice(i, 1);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, list));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, list));
 			});
 
 			// Tapping one of a follower's own moves posts it to chat, spoken with the
@@ -5987,7 +5998,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!path) return;
 				const idx     = Number(ev.currentTarget.dataset.index);
 				const current = Number(this.actor.getFlag(STONETOP_SCOPE, path)) || 0;
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, path, current === idx + 1 ? idx : idx + 1));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, path, current === idx + 1 ? idx : idx + 1));
 			});
 			// Spend Loyalty / Readiness (p.464 / p.469): open a small chooser for the
 			// rulebook's spend options, decrement the track, and post a chat note.
@@ -6041,7 +6052,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				ev.currentTarget.closest(".stonetop-crew-gear-item")?.classList.toggle("is-checked", checked);
 				const gear    = foundry.utils.deepClone(this.actor.getFlag(STONETOP_SCOPE, "crew.gear") ?? {});
 				gear[slug]    = checked ? (Number(weight) || 1) : 0;
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.gear", gear));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.gear", gear));
 			});
 			// The insert's blank inventory lines (p.144): write an item in (a name and 1 or 2 ◇), or
 			// strike one off, its pips leaving the crew's load with it (crew-write-ins.js).
@@ -6052,7 +6063,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					weight: row?.querySelector(".stonetop-crew-gear-add-weight")?.value,
 				}, foundry.utils.randomID(8));
 				if (!rows) { nameEl?.focus(); return; }
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.writtenGear", rows));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.writtenGear", rows));
 			};
 			html.find(".stonetop-crew-gear-add").on("click", ev => addCrewItem(ev.currentTarget.closest(".stonetop-crew-gear-add-row")));
 			html.find(".stonetop-crew-gear-add-name").on("keydown", ev => {
@@ -6065,7 +6076,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				ev.stopPropagation();
 				const id = ev.currentTarget.dataset.slug;
 				if (!id) return;
-				await this._renderAfter(this.actor.update(removeCrewWrittenGearUpdate(this.actor.getFlag(STONETOP_SCOPE, "crew.writtenGear"), id, STONETOP_SCOPE)));
+				await this._renderAfterOwn(this.actor.update(removeCrewWrittenGearUpdate(this.actor.getFlag(STONETOP_SCOPE, "crew.writtenGear"), id, STONETOP_SCOPE)));
 			});
 			// Crew supplies pip circles — one set (one ◇ of supplies) per member, stored as an
 			// array of use counts. The array grows to reach whichever set was clicked rather than
@@ -6079,7 +6090,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const arr = Array.isArray(current) ? [...current] : [];
 				while (arr.length <= setIdx) arr.push(0);
 				arr[setIdx] = newVal;
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "crew.supplies", arr));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "crew.supplies", arr));
 			});
 			// Clamp a stored group-fight pool that now sits over its max. The pool is ONE
 			// member's HP (the abstraction's own rule — see the crew card's note), so the
@@ -6157,7 +6168,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					update["flags.stonetop-pwd.crew.memberPortrait"] = memberPortrait.slice(0, anonCount);
 				}
 				clampStoredGroupHp(update);
-				await this._renderAfter(this.actor.update(update));
+				await this._renderAfterOwn(this.actor.update(update));
 			};
 			html.find(".stonetop-crew-size-step").on("click", ev => {
 				const delta = Number(ev.currentTarget.dataset.delta) || 0;
@@ -6185,7 +6196,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!path) return;
 				const idx     = Number(ev.currentTarget.dataset.index);
 				const current = Math.max(0, Number(this.actor.getFlag(STONETOP_SCOPE, path)) || 0);
-				await this._renderAfter(this.actor.update({ [`flags.stonetop-pwd.${path}`]: current === idx + 1 ? idx : idx + 1 }));
+				await this._renderAfterOwn(this.actor.update({ [`flags.stonetop-pwd.${path}`]: current === idx + 1 ? idx : idx + 1 }));
 			});
 			// "Uses ammo" toggle (Damage section, edit mode): opts a ranged follower
 			// into the ◇ low ammo / ◇ all out track. Turning it off clears any marked
@@ -6200,7 +6211,7 @@ export function createStonetopCharacterSheetClass(Base) {
 					const ammoPath = _followerAmmoPath(ftype, slug ?? "");
 					if (ammoPath) update[`flags.stonetop-pwd.${ammoPath}`] = 0;
 				}
-				await this._renderAfter(this.actor.update(update));
+				await this._renderAfterOwn(this.actor.update(update));
 			});
 			// Follower ammo checks (◇ low ammo, ◇ all out): a cumulative 0→1→2 track, so
 			// checking "all out" implies "low ammo" and clearing "low" resets to full.
@@ -6210,14 +6221,14 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!path) return;
 				const idx    = Number(index);
 				const newVal = ev.currentTarget.checked ? idx + 1 : idx;
-				await this._renderAfter(this.actor.update({ [`flags.stonetop-pwd.${path}`]: newVal }));
+				await this._renderAfterOwn(this.actor.update({ [`flags.stonetop-pwd.${path}`]: newVal }));
 			});
 
 			// Restore the abstracted group-fight pool to full (clears the override).
 			// A data-slug marks a custom group's pool; without one it's the crew's.
 			html.find(".stonetop-group-hp-reset").on("click", async ev => {
 				const slug = ev.currentTarget.dataset.slug;
-				await this._renderAfter(slug
+				await this._renderAfterOwn(slug
 					? this.actor.update({ [`flags.stonetop-pwd.customFollowers.${slug}.groupHp`]: null })
 					: this.actor.unsetFlag(STONETOP_SCOPE, "crew.groupHp"));
 			});
@@ -6536,7 +6547,7 @@ export function createStonetopCharacterSheetClass(Base) {
 								if (memberPortrait.length || carriedFace !== undefined) {
 									update["flags.stonetop-pwd.crew.memberPortrait"] = memberPortrait;
 								}
-								await this._renderAfter(this.actor.update(update));
+								await this._renderAfterOwn(this.actor.update(update));
 							},
 						},
 					},
@@ -6679,7 +6690,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				const updated = ev.currentTarget.checked
 					? [...current, slug]
 					: current.filter(s => s !== slug);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "invocations.selected", updated));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "invocations.selected", updated));
 			});
 			// Tapping an Invocation's title uses it: the window asks whether to Invoke the Sun
 			// God (+WIS) and whether to empower it, then posts the card and rolls.
@@ -7127,7 +7138,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			// The Ghost's tether. Saved on blur (not per keystroke) so naming it doesn't re-render
 			// the sheet out from under the cursor.
 			html.find(".stonetop-pdi-tether-input").on("change", ev => {
-				this._renderAfter(this._stonetopCharacter.setTether(ev.currentTarget.value));
+				this._renderAfterOwn(this._stonetopCharacter.setTether(ev.currentTarget.value));
 			});
 
 			html[0].addEventListener("click", ev => {
@@ -7145,7 +7156,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (!btn) return;
 				ev.stopPropagation();
 				if (!this.isEditable) return;
-				this._renderAfter(this._stonetopCharacter.setPostDeathTabRequested(false));
+				this._renderAfterOwn(this._stonetopCharacter.setPostDeathTabRequested(false));
 			}, true);
 
 			// These radios now render in ordinary play too, not just edit mode (an unanswered
@@ -7298,7 +7309,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				else target.before(dragSource);
 				const newOrder = [...nav.querySelectorAll(".item[data-tab]")].map(t => t.dataset.tab);
 				this._applyTabOrder(root, newOrder);
-				await this._renderAfter(this.actor.setFlag(STONETOP_SCOPE, "tabOrder", newOrder));
+				await this._renderAfterOwn(this.actor.setFlag(STONETOP_SCOPE, "tabOrder", newOrder));
 				dragSource = null;
 			});
 
@@ -9067,7 +9078,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			if (Number.isFinite(rawPool) && rawPool > memberHpMax) {
 				update[`flags.stonetop-pwd.customFollowers.${slug}.groupHp`] = memberHpMax;
 			}
-			await this._renderAfter(this.actor.update(update));
+			await this._renderAfterOwn(this.actor.update(update));
 		}
 
 		// The custom group's size box. Blank/non-numeric input reverts to the current size rather than
@@ -9856,8 +9867,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			const { slug, index } = ev.currentTarget.dataset;
 			const isChecked = ev.currentTarget.classList.contains("is-checked");
 			const newVal = isChecked ? Number(index) : Number(index) + 1;
-			await this._stonetopCharacter.setInventoryResource(slug, newVal);
-			this.render(false);
+			await this._renderAfterOwn(this._stonetopCharacter.setInventoryResource(slug, newVal));
 		}
 
 		async _onAddInventoryItem(ev) {
@@ -10033,12 +10043,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			const filledBefore = track?.querySelectorAll(".is-checked").length ?? 0;
 			const { count: newCount, atLimit } = poolCountFromClick({ index, checked: el.checked, cap, before: filledBefore });
 			if (atLimit) ui.notifications.warn(game.i18n.localize(poolAtLimitKey(isSmall)));
-			if (isSmall) {
-				await this._stonetopCharacter.setInventorySmallPool(newCount);
-			} else {
-				await this._stonetopCharacter.setInventoryRegularPool(newCount);
-			}
-			this.render(false);
+			await this._renderAfterOwn(isSmall
+				? this._stonetopCharacter.setInventorySmallPool(newCount)
+				: this._stonetopCharacter.setInventoryRegularPool(newCount));
 		}
 
 		_onRequisition() {
@@ -10866,8 +10873,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			const shiftKey = ev.shiftKey;
 			const on = el.dataset.on != null ? el.dataset.on === "true" : !this._stonetopCharacter.wearingInsertForm(key);
 			if (!on) {
-				await this._stonetopCharacter.setInsertForm(key, false);
-				this.render(false);
+				await this._renderAfterOwn(this._stonetopCharacter.setInsertForm(key, false));
 				return;
 			}
 			const roller = this.actor.items.find(i => i.type === "move" && insertFormRollFor(this.actor, i.name)?.key === key);
@@ -10886,8 +10892,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				if (how === "roll") return this.rollMoveById(roller.id, { shiftKey });
 				if (how !== "take") return;
 			}
-			await this._stonetopCharacter.setInsertForm(key, true);
-			this.render(false);
+			await this._renderAfterOwn(this._stonetopCharacter.setInsertForm(key, true));
 		}
 
 		/**
@@ -12467,10 +12472,9 @@ export function createStonetopCharacterSheetClass(Base) {
 			}) : null;
 			const input = possessionFollower(slug, picked, { size });
 			const id = foundry.utils.randomID(16);
-			await this.actor.update({
+			await this._renderAfterOwn(this.actor.update({
 				[`flags.stonetop-pwd.customFollowers.${id}`]: { ...buildCustomFollower(input), order: this._nextFollowerOrder() },
-			});
-			this.render(false);
+			}));
 		}
 
 		// "Create your crew" (crewSetupOffer): the Crew insert's picks, for a character who has
@@ -12490,9 +12494,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				stored:   sf.crew ?? {},
 			}).promise();
 			if (!picks) return false;
-			await this.actor.update(crewSetupUpdate(picks));
-			this.render(false);
-			return true;
+			return this._savedSetup(crewSetupUpdate(picks));
 		}
 
 		// "Create your companion" (companionSetupOffer): the Animal Companion insert's picks, for a
@@ -12511,9 +12513,17 @@ export function createStonetopCharacterSheetClass(Base) {
 				stored:     resolvedFlags(this.actor).animalCompanion ?? {},
 			}).promise();
 			if (!picks) return false;
-			await this.actor.update(companionSetupUpdate(picks));
-			this.render(false);
-			return true;
+			return this._savedSetup(companionSetupUpdate(picks));
+		}
+
+		/** Save a setup window's picks and repaint. Whether they were saved: a failure is reported, not thrown. */
+		async _savedSetup(update) {
+			let saved = false;
+			await this._renderAfterOwn((async () => {
+				await this.actor.update(update);
+				saved = true;
+			})());
+			return saved;
 		}
 
 		// Beast-Bonded's "Lend it your strength" (companion-bond.js#lendStrength): lose 1d6 HP, the
@@ -12793,20 +12803,18 @@ export function createStonetopCharacterSheetClass(Base) {
 			removeAvatarPreview();
 			// Picture and frame in ONE update, both ways — see followerPortraitPickUpdate and its
 			// clear, which own where a card keeps its face and why the two move together.
-			const apply = async (src, { frame = null } = {}) => {
-				await this.actor.update(followerPortraitPickUpdate(base, src, { frame }));
-				this.render(false);
-				onPicked?.(src ?? "");
-			};
+			// The caller hears of it only once it is saved, so a failed write leaves its window alone.
+			const save = (update, saved) => this._renderAfterOwn((async () => {
+				await this.actor.update(update);
+				saved?.();
+			})());
+			const apply = (src, { frame = null } = {}) =>
+				save(followerPortraitPickUpdate(base, src, { frame }), () => onPicked?.(src ?? ""));
 			openPeoplePortraitPicker({
 				current,
 				used: this._followerPortraitsInUse(portrait.dataset),
 				onPick: apply,
-				onClear: async () => {
-					await this.actor.update(followerPortraitClearUpdate(base));
-					this.render(false);
-					onCleared?.();
-				},
+				onClear: () => save(followerPortraitClearUpdate(base), onCleared),
 				// A browsed file is exactly the case with no sensible default framing, so offer
 				// the framer the moment one is chosen.
 				onFrame: () => this._onFollowerPortraitFrame(portrait),
@@ -13006,12 +13014,12 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 		}
 
-		// Persist a built custom follower and re-render. Stored by applyCustomFollower
+		// Persist a built custom follower, which core redraws this sheet for. Stored by applyCustomFollower
 		// (CreateFollowerDialog.js), which a walkthrough a reload brought back calls too.
+		// ⚠ NOT through _renderAfterOwn, which swallows a failed write: the window that built the follower
+		// has to hear of it, or it closes on what was typed (dialogs/hand-over-follower.js).
 		async _applyCustomFollower(data) {
-			if (!data) return;
 			await applyCustomFollower(this.actor, data);
-			this.render(false);
 		}
 
 		// Next creation-order stamp for a custom follower: one past the largest existing
@@ -14859,8 +14867,7 @@ export function createStonetopCharacterSheetClass(Base) {
 			const pathFor = el.dataset.switch === "wholeParty" ? followerWholePartyPath : followerPartyPath;
 			const path = pathFor(el.dataset.ftype || "custom", el.dataset.slug ?? "");
 			if (!path) return;
-			await this.actor.update({ [`flags.${STONETOP_SCOPE}.${path}`]: !!el.checked });
-			this.render(false);
+			await this._renderAfterOwn(this.actor.update({ [`flags.${STONETOP_SCOPE}.${path}`]: !!el.checked }));
 		}
 
 		// ── Damage die ─────────────────────────────────────────────────────────────
@@ -14881,11 +14888,10 @@ export function createStonetopCharacterSheetClass(Base) {
 					el.value = this.actor.system?.attributes?.damage?.value ?? base ?? "";
 					return;
 				}
-				await this._stonetopCharacter.setDamageDieOverride(die === base ? "" : die, { base });
+				await this._renderAfterOwn(this._stonetopCharacter.setDamageDieOverride(die === base ? "" : die, { base }));
 			} else {
-				await this._stonetopCharacter.setDamageDieOverride("", { base });
+				await this._renderAfterOwn(this._stonetopCharacter.setDamageDieOverride("", { base }));
 			}
-			this.render(false);
 		}
 
 		// ── Current HP, never over the max ─────────────────────────────────────────
@@ -14952,8 +14958,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				el.value = el.defaultValue || String(base || "");
 				return;
 			}
-			await this._stonetopCharacter.setMaxHp(typed, { base });
-			this.render(false);
+			await this._renderAfterOwn(this._stonetopCharacter.setMaxHp(typed, { base }));
 		}
 
 		// ── Armor ──────────────────────────────
@@ -14975,8 +14980,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				el.value = el.defaultValue || "0";
 				return;
 			}
-			await this._stonetopCharacter.setArmor(typed);
-			this.render(false);
+			await this._renderAfterOwn(this._stonetopCharacter.setArmor(typed));
 		}
 
 		// Walk It Off: "When you'd mark a debility, you can mark this move instead". A box ticked on
@@ -15290,8 +15294,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				classes: ["stonetop-remove-wound-dialog"],
 			});
 			if (!ok) return;
-			await this._stonetopCharacter.removeWound(id);
-			this.render(false);
+			await this._renderAfterOwn(this._stonetopCharacter.removeWound(id));
 		}
 
 		// Shared add/edit form — the left-rail wound editor (WoundDialog), which groups the
@@ -15307,12 +15310,11 @@ export function createStonetopCharacterSheetClass(Base) {
 		async _openWoundDialog({ isNew, wound = null, moveNames = [] }) {
 			const data = await new WoundDialog({ isNew, wound, moveNames }).promise();
 			if (!data) return;
-			if (isNew) await this._stonetopCharacter.addWound(data);
-			else if (wound?.id) {
-				const patch = woundEditPatch(wound, data);
-				if (Object.keys(patch).length) await this._stonetopCharacter.updateWound(wound.id, patch);
-			}
-			this.render(false);
+			const patch = isNew || !wound?.id ? {} : woundEditPatch(wound, data);
+			const write = isNew ? this._stonetopCharacter.addWound(data)
+				: Object.keys(patch).length ? this._stonetopCharacter.updateWound(wound.id, patch)
+				: null;
+			await this._renderAfterOwn(write);
 		}
 
 		// Stamp the character with where the player is in creation, so the GM's

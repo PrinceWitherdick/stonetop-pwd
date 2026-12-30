@@ -13,6 +13,7 @@
 import { stripHtmlToText } from "./strings.js";
 import { deletionEntry, isForcedDeletion, replacementEntry, serverNow } from "./foundry-compat.js";
 import { SYSTEM_ID, isCutOver } from "../system-id.js";
+import { undrawnWrite } from "./undrawn-write.js";
 
 export const LEDGER_SCOPE = SYSTEM_ID;
 export const LEDGER_KEY = "ledger";
@@ -643,7 +644,7 @@ export async function appendLedgerEntries(actor, entries, {
 
 		await actor.update(
 			ledgerWriteData(raw, current, next, written.filter(entry => entry !== head)),
-			{ stonetopLedger: true, stonetopLedgerWrite: true, render: false },
+			{ ...undrawnWrite(), stonetopLedger: true, stonetopLedgerWrite: true },
 		);
 	});
 }

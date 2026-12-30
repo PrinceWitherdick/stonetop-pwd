@@ -25,6 +25,7 @@ import {
 	cursorReaction, cursorPositionKey, withRecordedAnswer, withAnswerEdited, withoutAnswer,
 } from "./introductions-flow.js";
 import { isPrimaryGM, isActingPrimaryGM, anyActiveGM, primaryGM } from "../utils/primary-gm.js";
+import { undrawnWrite } from "../utils/undrawn-write.js";
 
 import { escHtml } from "../utils/strings.js";
 import { findOpenApp } from "../utils/open-windows.js";
@@ -829,7 +830,7 @@ export class IntroductionsDialog extends StonetopDialog {
 	}
 
 	// Update the draft for a step. Writes the whole draft (every key) so a cleared field
-	// can't leave a stale sub-key behind (setFlag deep-merges). No-op without write permission (a non-owning player off-turn), and a
+	// can't leave a stale sub-key behind (an update deep-merges). No-op without write permission (a non-owning player off-turn), and a
 	// no-op when nothing actually changed — so per-keystroke drafting (and the blur `change`
 	// that repeats the last input) doesn't spam a document write + broadcast to every client.
 	//
@@ -850,16 +851,11 @@ export class IntroductionsDialog extends StonetopDialog {
 		const cur = this._stepDraft(actorId, stepKey);
 		const { q, a, who } = { ...cur, ...patch };
 		const next = { q: _normQ(q), a: typeof a === "string" ? a : "", who: _normWho(who) };
-		const base    = `flags.${_FLAG_SCOPE}.${_INTRO_FLAG}`;
-		const legacy  = _legacyDraftDeletions(this._intro(actorId), stepKey, base);
-		const folding = Object.keys(legacy).length > 0;
-		if (!folding && cur.q === next.q && cur.a === next.a && cur.who === next.who) return;
-		if (!folding) {
-			await actor.setFlag(_FLAG_SCOPE, `${_INTRO_FLAG}.drafts.${stepKey}`, next);
-			return;
-		}
+		const base   = `flags.${_FLAG_SCOPE}.${_INTRO_FLAG}`;
 		// An old-shape draft for this step moves into its own key in the same write.
-		await actor.update({ [`${base}.drafts.${stepKey}`]: next, ...legacy });
+		const legacy = _legacyDraftDeletions(this._intro(actorId), stepKey, base);
+		if (!Object.keys(legacy).length && cur.q === next.q && cur.a === next.a && cur.who === next.who) return;
+		await actor.update({ [`${base}.drafts.${stepKey}`]: next, ...legacy }, undrawnWrite());
 	}
 
 	// Shared 300ms debounce behind the near-live draft/narration writes. Cancellable via the
@@ -1240,7 +1236,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		if (!actor) return;
 		const na  = typeof value === "string" ? value : "";
 		if (this._intro(actorId).narration?.[roundKey] === na) return; // no-op if unchanged
-		await actor.setFlag(_FLAG_SCOPE, `${_INTRO_FLAG}.narration.${roundKey}`, na);
+		await actor.update({ [`flags.${_FLAG_SCOPE}.${_INTRO_FLAG}.narration.${roundKey}`]: na }, undrawnWrite());
 	}
 
 	// Debounced near-live narration write (shares the single pending-write slot with the step

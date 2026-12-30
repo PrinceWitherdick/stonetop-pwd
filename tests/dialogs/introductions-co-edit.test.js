@@ -1,3 +1,4 @@
+import { applyUpdate } from "../fakes/camp.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntroductionsDialog } from "../../module/dialogs/IntroductionsDialog.js";
 
@@ -23,19 +24,17 @@ const FLAG  = "intro";
 
 function makeActor(intro = {}) {
 	const flags = { [SCOPE]: { [FLAG]: intro } };
-	const at = (key) => key.split(".");
 	return {
 		id: "pc",
 		type: "character",
 		isOwner: true,
 		flags,
-		getFlag: (scope, key) => at(key).reduce((node, part) => node?.[part], flags[scope]),
-		setFlag: vi.fn(async (scope, key, value) => {
-			const parts = at(key);
-			const leaf  = parts.pop();
-			let node = (flags[scope] ??= {});
-			for (const part of parts) node = (node[part] ??= {});
-			node[leaf] = value;
+		getFlag: (scope, key) => key.split(".").reduce((node, part) => node?.[part], flags[scope]),
+		update: vi.fn(async function (changes, options = {}) {
+			// Core hangs the write on the options it is handed, and StonetopActor._preUpdate its ledger rows:
+			// one shared frozen object would throw here, and nothing typed would be saved.
+			options.updates = [changes];
+			applyUpdate({ flags }, changes);
 		}),
 	};
 }
@@ -120,7 +119,7 @@ describe("IntroductionsDialog co-editing: narration", () => {
 	it("never saves a player's untouched copy back over the GM's words", async () => {
 		actor.flags[SCOPE][FLAG].narration.r1 = GM;          // the GM's save lands
 		await dialog._flushCaptureFromDom();                  // the re-render it triggers
-		expect(actor.setFlag).not.toHaveBeenCalled();
+		expect(actor.update).not.toHaveBeenCalled();
 		expect(actor.getFlag(SCOPE, `${FLAG}.narration.r1`)).toBe(GM);
 	});
 
@@ -320,5 +319,24 @@ describe("IntroductionsDialog co-editing: a GM and a player at one table", () =>
 		expect(t.server).toContain("[ask about the lake]");
 		expect(gm.field.value).toBe(t.server);
 		expect(player.field.value).toBe(t.server);
+	});
+});
+
+// A draft is saved at every pause in the typing. No sheet draws it, and a write that drew would redraw the
+// character's whole sheet, and the steading's, on every client that has them open.
+describe("IntroductionsDialog's live writes", () => {
+	const quiet = { render: false, stonetopQuiet: true };
+	const saving = actor => Object.assign(Object.create(IntroductionsDialog.prototype), {
+		_ownedActor: () => actor, _intro: () => actor.flags[SCOPE][FLAG],
+	});
+
+	it("ask no sheet to redraw, for a draft or a narration", async () => {
+		const actor = makeActor();
+		await saving(actor)._saveDraft("pc", "step4", { a: "Sela." });
+		await saving(actor)._saveNarration("pc", "r1", "Tamsin.");
+		const given = actor.update.mock.calls.map(([, options]) => options);
+		expect(given).toMatchObject([quiet, quiet]);
+		expect(given[0]).not.toBe(given[1]);
+		expect(actor.flags[SCOPE][FLAG]).toMatchObject({ drafts: { step4: { a: "Sela." } }, narration: { r1: "Tamsin." } });
 	});
 });

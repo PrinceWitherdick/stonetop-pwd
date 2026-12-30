@@ -12,6 +12,7 @@ import { STONETOP_SCOPE } from "../StonetopFlags.js";
 import { notePristineWork } from "../../../utils/close-guard.js";
 import { persistOnTyping } from "../../../utils/window-restore.js";
 import { CREATE_FOLLOWER_RESTORE_KIND } from "./create-follower-restore.js";
+import { handOverFollower } from "./hand-over-follower.js";
 import { recruitedNpcOf } from "../follower-actors.js";
 import { fillRecruitedNpc, followerSnapshot } from "../recruited-npc-stats.js";
 
@@ -450,9 +451,10 @@ export class CreateFollowerDialog extends StepperDialog {
 			size:      sel.isGroup ? sel.groupSize : 0,
 		});
 		const from = this._fromBackground;
-		await this._onApply?.(from ? {
+		const stored = await handOverFollower(this, this._onApply, from ? {
 			...data, fromBackground: from.slug, ...(from.loyalty != null ? { loyalty: from.loyalty } : {}),
 		} : data);
+		if (!stored) return;
 		ui.notifications?.info?.(`${data.name || "Follower"} added to your followers.`);
 		// A finish: the close-guard has nothing to ask.
 		this.close({ discard: true });

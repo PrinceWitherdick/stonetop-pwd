@@ -80,7 +80,7 @@ const REVIEWED = {
 	"module/actors/settlement/settlement-portrait.js": 1,
 	"module/actors/settlement/settlement-residents.js": 2,
 	"module/actors/settlement/settlement-type.js": 1,
-	"module/actors/steading/steading-people.js": 4,
+	"module/actors/steading/steading-people.js": 5,
 	"module/actors/steading/winter-debt.js": 3,
 	"module/dialogs/WeatherDialog.js": 1,
 	"module/dialogs/catalog/PeopleSource.js": 2,

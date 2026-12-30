@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
-	changedFace, changedSavedFace, everyBoard, freshFacePatch, keepDeadChipsCurrent, keepSavedFacesCurrent, sweepStaleFaces,
+	everyBoard, freshFacePatch, keepDeadChipsCurrent, keepSavedFacesCurrent, sweepStaleFaces,
 	writeBoards,
 } from "../../module/relmap/relmap-faces.js";
+import { changedFace, changedSavedFace } from "../../module/utils/touches-flag.js";
 import { readGraph } from "../../module/relmap/relmap-doc.js";
 
 // Each person on a board keeps a saved copy of their name and picture, shown only once their actor is

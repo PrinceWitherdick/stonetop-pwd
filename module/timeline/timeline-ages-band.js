@@ -137,10 +137,12 @@ export function wireAgeBands(scroll, layer, { horizontal = true, pinned = "" } =
 	// Once now, so the bands open under their years.
 	onScroll();
 
-	return () => {
+	const unwire = () => {
 		scroll.removeEventListener("scroll", onScroll);
 		watch?.disconnect();
 		if (frame) globalThis.cancelAnimationFrame?.(frame);
 		frame = 0;
 	};
+	unwire.place = place;
+	return unwire;
 }

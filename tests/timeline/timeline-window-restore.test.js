@@ -58,6 +58,18 @@ describe("the timeline window across a reload", () => {
 		expect(app.restoreView).toEqual({ zoom: 1.5, left: 450, top: 30 });
 	});
 
+	// A sheet redrawing reads the place, then lifts the panel out of the document, where the column
+	// measures 0 (utils/mounted-panel-slot.js): a wheel zoom still being shown is laid out before that.
+	it("settles a wheel zoom before a host sheet reads its place", () => {
+		const app = new TimelineWindow({ trackId: "pc-ellis", trackKind: "character", name: "Ellis" });
+		const scroll = { ...fakeScroll({ left: 300, top: 40 }), getClientRects: () => [{}] };
+		app.element = [fakeRoot(scroll)];
+		app._unwireWheelZoom = { settle: vi.fn(() => { scroll.scrollLeft = 700; }) };
+		const place = app._readPlace();
+		expect(app._unwireWheelZoom.settle).toHaveBeenCalled();
+		expect(place.columns).toContainEqual(expect.objectContaining({ left: 700, top: 40 }));
+	});
+
 	// Under a pinned header row there is no room above, so nothing is taken off the top.
 	it("counts down from the top edge when the header row is pinned", () => {
 		const app = new TimelineWindow();

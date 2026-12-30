@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readCss, readRepo, stripComments, declarations, ownRule, splitSelectorList } from "../fakes/css.js";
+import { readCss, readRepo, stripComments, declarations, ownRule, splitCompounds, splitSelectorList } from "../fakes/css.js";
 import { contrastRatio, parseColor } from "../fakes/contrast.js";
 import { SEASON_IDS } from "../../module/seasons/seasons-change-reminders.js";
 import { seasonColourClass } from "../../module/timeline/timeline-view.js";
@@ -445,6 +445,29 @@ describe("the timeline laid across the page", () => {
 			.toBe("calc(100% * var(--wheel-zoom, 1))");
 	});
 
+	// While the wheel turns the picture is only drawn bigger, about its own corner, so what the layout
+	// would do meanwhile is done by hand (utils/wheel-zoom-scroll.js): a sticky head the window does not
+	// name slides off its edge until the wheel rests.
+	it("names every pinned head to the wheel's zoom, by the edge it is pinned to", () => {
+		const src = readRepo("module/dialogs/TimelineWindow.js");
+		const named = side => src.match(new RegExp(`${side}: "([^"]+)"`))[1].split(", ").map(s => s.replace(" > ", " "));
+		const pinned = { top: new Set(), left: new Set() };
+		for (const [, prelude, body] of stripComments(BLOCK).matchAll(/([^{}]+)\{([^{}]*position: sticky[^{}]*)\}/g)) {
+			for (const side of ["top", "left"]) {
+				if (new RegExp(`(?:^|\\s)${side}: 0;`).test(body)) for (const sel of splitSelectorList(prelude)) pinned[side].add(sel.trim());
+			}
+		}
+		expect(pinned.top.size).toBeGreaterThan(2);
+		expect(new Set(named("pinTop"))).toEqual(pinned.top);
+		expect(new Set(named("pinLeft"))).toEqual(pinned.left);
+	});
+
+	it("centres one thread's line in the window by moving its box, so the zoom can follow the corner", () => {
+		expect(value(".stonetop-timeline-canvas:has(> .stonetop-timeline-htrack)", "align-items")).toBe("center");
+		expect(value(".stonetop-timeline-htrack", "min-height")).toBeNull();
+		expect(value(".stonetop-timeline-htrack", "align-content")).toBeNull();
+	});
+
 	// The line sits at one height all the way across only because every season shares the same
 	// three rows.
 	it("shares the three rows of the axis across every season", () => {
@@ -552,18 +575,6 @@ describe("the pop-out looks like the tabs", () => {
 	const PALETTE = /stonetop-dark|stonetop-slate|stonetop-high-contrast|past-death/;
 	const STATE = /:(hover|focus|focus-visible|focus-within|active|disabled|checked)\b/;
 
-	/** The last compound of a selector, splitting on combinators outside parentheses. */
-	function lastCompound(sel) {
-		let depth = 0, cut = 0;
-		for (let i = 0; i < sel.length; i++) {
-			const ch = sel[i];
-			if (ch === "(") depth++;
-			else if (ch === ")") depth--;
-			else if (depth === 0 && /[\s>+~]/.test(ch)) cut = i + 1;
-		}
-		return sel.slice(cut);
-	}
-
 	const RULES = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 		.flatMap(([, prelude, body]) => splitSelectorList(prelude).map(sel => ({ sel, body })));
 	const names = (sel, cls) => new RegExp(`\\.${cls}(?![\\w-])`).test(sel);
@@ -587,7 +598,7 @@ describe("the pop-out looks like the tabs", () => {
 		for (const cls of classes) {
 			const props = TEXT.test(tag) ? ["color"] : ["background", "color"];
 			for (const prop of props) {
-				const base = RULES.filter(r => names(lastCompound(r.sel), cls) && !/stonetop-themed/.test(r.sel)
+				const base = RULES.filter(r => names(splitCompounds(r.sel).at(-1), cls) && !/stonetop-themed/.test(r.sel)
 					&& !PALETTE.test(r.sel) && !STATE.test(r.sel) && last(r.body, prop));
 				if (!base.length) continue;
 				it(`restates ${cls}'s ${prop} under the themed scope (${rel.split("/").pop()} <${tag}>)`, () => {

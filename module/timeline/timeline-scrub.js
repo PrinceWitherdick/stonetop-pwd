@@ -205,9 +205,8 @@ export function yearRects(scroll) {
 /**
  * Where the timeline itself is drawn, on screen: what the picture HOLDS, not the picture's box.
  *
- * ⚠ THE AXIS'S BOX IS THE WINDOW'S HEIGHT. The sideways single track (`.stonetop-timeline-htrack`)
- * is stretched to `min-height: 100%` and centres its band of cards inside, so its own box is as tall
- * as the view whatever it holds, and centring THAT centres nothing. Its children are the band.
+ * ⚠ THE BOX IS NOT THE BAND. The sideways single track (`.stonetop-timeline-htrack`) pads its foot,
+ * and centring its box would hang the line off the middle. Its children are the band.
  *
  * A child PINNED by `position: sticky` (the swimlanes' season heads, the board's thread names) is
  * drawn where it is stuck, not where it lies, and would drag the extent to the view's edge; a

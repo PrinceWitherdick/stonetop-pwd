@@ -23,6 +23,8 @@
 // drag can be classified as paint-bound (frame gaps, no long tasks) vs
 // main-thread-bound (long tasks present). Turn it off by deleting the global.
 
+import { V1_HOOK_BASES } from "./icon-only-buttons.js";
+
 /**
  * Wire drag-time layer promotion (and, when STONETOP_DRAG_DEBUG is on, a frame
  * profiler) onto an application's window header. Safe to call on every render:
@@ -58,6 +60,22 @@ export function installDragSmoothing(app) {
 		window.addEventListener("pointerup", end, true);
 		window.addEventListener("pointercancel", end, true);
 	});
+}
+
+/**
+ * Wire every V1 window of ours, sheet or not: the relationship map, the expedition and the wizards are as
+ * big as a sheet, and repainted whole on every frame of a drag (25 to 33ms of raster each). Call once, in
+ * init: after hooks/RenderActorSheet.js is registered, which puts the `.stonetop` asked for here on actor
+ * sheets.
+ *
+ * Once per hook base (icon-only-buttons.js#V1_HOOK_BASES says why `renderApplication` is not enough).
+ */
+export function watchDragSmoothing(hooks = globalThis.Hooks) {
+	for (const base of V1_HOOK_BASES) {
+		hooks?.on?.(`render${base}`, app => {
+			if (app?.element?.[0]?.classList?.contains("stonetop")) installDragSmoothing(app);
+		});
+	}
 }
 
 /**
