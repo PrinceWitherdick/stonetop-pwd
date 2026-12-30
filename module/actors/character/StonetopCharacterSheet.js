@@ -13013,11 +13013,12 @@ export function createStonetopCharacterSheetClass(Base) {
 			});
 		}
 
-		// Persist a built custom follower and re-render. Stored by applyCustomFollower
+		// Persist a built custom follower, which core redraws this sheet for. Stored by applyCustomFollower
 		// (CreateFollowerDialog.js), which a walkthrough a reload brought back calls too.
+		// ⚠ NOT through _renderAfterOwn, which swallows a failed write: the window that built the follower
+		// has to hear of it, or it closes on what was typed (dialogs/hand-over-follower.js).
 		async _applyCustomFollower(data) {
-			if (!data) return;
-			await this._renderAfterOwn(applyCustomFollower(this.actor, data));
+			await applyCustomFollower(this.actor, data);
 		}
 
 		// Next creation-order stamp for a custom follower: one past the largest existing

@@ -1,4 +1,5 @@
 import { ConvertToFollowerDialog } from "./ConvertToFollowerDialog.js";
+import { handOverFollower } from "./hand-over-follower.js";
 import { creatureTypeFaIcon } from "../../../bestiary/creature-types.js";
 import {
 	FOLLOWER_COST_EXAMPLES,
@@ -83,7 +84,7 @@ export class MonsterToFollowerDialog extends ConvertToFollowerDialog {
 				isGroup: this._isGroup, size: this._buildGroupSize(),
 			},
 		);
-		await this._onApply?.(data);
+		if (!await handOverFollower(this, this._onApply, data)) return;
 		ui.notifications?.info?.(`${data.name || "Monster"} converted to a follower.`);
 		this.close();
 	}
