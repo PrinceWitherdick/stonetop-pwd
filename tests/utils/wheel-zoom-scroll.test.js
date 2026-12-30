@@ -254,6 +254,15 @@ describe("wireWheelZoom", () => {
 			expect(el.picture.style.transform).toBe("translate(400px, 300px) scale(0.5)");
 		});
 
+		it("begins nothing when the scale is already at the end of its range", () => {
+			const el = fakeBox();
+			wire(el, 4);
+			el.wheel({ deltaY: -100 });
+			drawFrame();
+			expect(el.picture.style).toEqual({});
+			expect(el.page.size).toBe(0);
+		});
+
 		it("settles at once for a host about to measure the box, and for a press", () => {
 			const el = fakeBox();
 			const { state, off } = wire(el);

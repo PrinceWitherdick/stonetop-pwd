@@ -3,8 +3,8 @@
 //
 // Core puts the classes named in `data-tooltip-class`, on what is pointed at or anything holding it, on
 // its one tooltip. So the bar wears ours while the map's tools are the ones on it, and nothing else on
-// the page is asked about it. The stylesheet used to ask instead, with `body:has(…)`, which made every
-// later change to the page restyle all of it (tests/styles/has-cost.test.js).
+// the page is asked about it. Not asked for by the stylesheet with `body:has(…)`: every change to the
+// page would then restyle all of it (tests/styles/has-cost.test.js).
 
 /** The Scene controls' bar of tools, core's own id in v13 and v14. */
 const TOOLS_BAR = "scene-controls-tools";

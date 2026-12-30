@@ -901,8 +901,8 @@ What that means for a new component:
   `.stonetop-cta`, the `hidden` rule below, and the No Italics / Reduce Motion blankets.
 - **Where `:has()` may stand.** It is live: the browser goes back over it as the page changes, and the
   shape of the selector decides how much it goes back over, whether or not the rule ever matches. So:
-  - **Never on the page or a window for something inside it** (`body:has(…) #tooltip`,
-    `.window-app:has(…) > .part`): any change anywhere then restyles everything underneath. Put a class
+  - **Never on the page, a window or a sheet's `form` for something inside it** (`body:has(…) #tooltip`,
+    `.window-app:has(…) > .part`, `form:has(…) .part`): any change anywhere then restyles everything underneath. Put a class
     on the thing where the code knows about it (a tooltip takes `data-tooltip-class`, on the element or
     any parent), or anchor on the smallest box that holds both.
   - **The part after it names a class** (`.x:has(…) > .y`, never `> *`, `> :first-child` or `> :not(…)`),
@@ -958,7 +958,7 @@ What that means for a new component:
 | `copy/no-extra-close-buttons` | No button labelled just "Close" (the header × closes a window); allowances by exact file |
 | `spiral-bullets` | No list draws the browser's disc; bullets seat on the first line |
 | `caslon-metrics`, `glyph-baseline` | Font metric overrides; glyph boxes sit on the baseline |
-| `has-cost` | No `:has()` on the page or a window for something inside it, and none whose tail names no class; no filter on a threat card riding the map |
+| `has-cost` | No `:has()` on the page, a window or a sheet's `form` for something inside it, and none whose tail names no class; no filter on a threat card riding the map |
 | `hidden-hides` | One `[hidden]` rule for our classes; no per-class re-hides creep back; no `[hidden]` rule shows what it hides |
 | `reduced-motion-exits` | Motion rules key on `.stonetop-less-motion`, never the media query; `applyReduceMotion` sets it for the OS and the setting |
 | `print-stylesheet`, `print/print-templates` | The printed pages (section 15): no mark or frame is a background, no game token or scope, physical sizes, `stonetop-print-` names, nothing pressed or scripted |

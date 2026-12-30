@@ -63,9 +63,10 @@ export function installDragSmoothing(app) {
 }
 
 /**
- * Give every other V1 window of ours the same: the relationship map, the expedition and the wizards are
- * as big as a sheet and repainted whole on every frame of a drag (25 to 33ms of raster each). Call once,
- * in init. Actor sheets are wired by hooks/RenderActorSheet.js, which is what puts `.stonetop` on them.
+ * Wire every V1 window of ours, sheet or not: the relationship map, the expedition and the wizards are as
+ * big as a sheet, and repainted whole on every frame of a drag (25 to 33ms of raster each). Call once, in
+ * init: after hooks/RenderActorSheet.js is registered, which puts the `.stonetop` asked for here on actor
+ * sheets.
  *
  * Once per hook base (icon-only-buttons.js#V1_HOOK_BASES says why `renderApplication` is not enough).
  */

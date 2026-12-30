@@ -230,7 +230,7 @@ export class TimelineWindow extends StonetopDialog {
 
 	/** A wheel zoom still being shown is laid out now, before the column is measured or replaced. */
 	_settleZoom() {
-		this._unwireWheelZoom?.settle?.();
+		this._unwireWheelZoom?.settle();
 	}
 
 	/** Keep `_lastView` on wherever the reader leaves the column while it is on screen. */

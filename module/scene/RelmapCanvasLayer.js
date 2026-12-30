@@ -25,7 +25,7 @@ import { prefersReducedMotion } from "../utils/reduced-motion.js";
 import { RELMAP_FLAG, fanIndexes, nodePatch, withSpots } from "../relmap/relmap-store.js";
 import { canEditRelationshipMap, readGraph } from "../relmap/relmap-doc.js";
 import { holdEditsBack, stepBoard, writeToBoard } from "../relmap/relmap-history.js";
-import { changedFace } from "../relmap/relmap-faces.js";
+import { changedFace } from "../utils/touches-flag.js";
 import { RELMAP_SYNC_DEBOUNCE_MS } from "../relmap/relmap-sync.js";
 import {
 	askLinkTarget, groupFor, groupResize, groupResizeState, groupResizeWrite, groupsResized, linkFor, movesPatch, onBoard, peopleFor,

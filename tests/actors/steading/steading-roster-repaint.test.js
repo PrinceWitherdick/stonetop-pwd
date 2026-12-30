@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { repaintOpenSteadingRosters } from "../../../module/actors/steading/steading-people.js";
+import { changesRosterRow, repaintOpenSteadingRosters, resolvePersonRow } from "../../../module/actors/steading/steading-people.js";
 import { readRepo } from "../../fakes/css.js";
 
 // The steading roster renders LIVE off the linked actors — an NPC's occupation/traits/notes
@@ -141,7 +141,7 @@ describe("repaintOpenSteadingRosters on a settlement", () => {
 });
 
 // WHAT A ROW SHOWS, AND NOTHING ELSE. A character's hit points move all through a fight and each change
-// is followed by the ledger's own write: an open steading sheet redrew whole for both, 80ms apiece.
+// is followed by the ledger's own write: drawing an open steading sheet for both is 80ms apiece.
 describe("repaintOpenSteadingRosters, told what changed", () => {
 	const repaints = (type, changed) => {
 		const row = { id: "a1", uuid: "Actor.a1", name: "Tavi" };
@@ -175,6 +175,22 @@ describe("repaintOpenSteadingRosters, told what changed", () => {
 
 	it.each(["occupation", "traits", "relations", "home", "notes", "status"])("repaints for an NPC's %s", field => {
 		expect(repaints("npc", { system: { [field]: "x" } })).toBe(true);
+	});
+
+	// Every field the row reads, asked of the row itself: one added there and not to changesRosterRow
+	// would leave an open sheet showing the old value.
+	it("repaints for everything resolvePersonRow reads off the NPC", async () => {
+		const read = new Set();
+		const system = new Proxy({}, { get: (_t, key) => { if (typeof key === "string") read.add(key); return ""; } });
+		const npc = { id: "a1", uuid: "Actor.a1", type: "npc", name: "Tavi", img: "", flags: {}, system };
+		vi.stubGlobal("game", { ...globalThis.game, actors: { get: id => (id === "a1" ? npc : null) } });
+		try {
+			expect((await resolvePersonRow({ id: "a1", uuid: "Actor.a1" })).unresolved).toBe(false);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+		expect(read.size).toBeGreaterThan(4);
+		expect([...read].filter(key => !changesRosterRow(npc, { system: { [key]: "x" } }))).toEqual([]);
 	});
 
 	it("leaves the sheet alone for an NPC's hit points, and repaints when who may write them changes", () => {

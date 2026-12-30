@@ -1,6 +1,4 @@
 import { describe, it, expect, afterEach } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import {
 	LEDGER_MAX_ENTRIES, LEDGER_FLAG_PATH,
 	appendLedgerEntries, deleteLedgerEntries, getLedgerEntries, canDeleteLedgerEntry, pendingLedgerWrites,
@@ -363,15 +361,11 @@ describe("the ledger's own writes are marked as such (#15)", () => {
 		expect(actor.updates.map(u => u.options.stonetopLedgerWrite)).toEqual([true, true]);
 	});
 
-	it("is not repainted for on other clients", () => {
-		// The remote-repaint hook in stonetop.js: render:false updates repaint other clients'
-		// sheets, and the ledger's write is render:false while drawing nothing on a sheet.
-		const src = fs.readFileSync(path.resolve("stonetop.js"), "utf8");
-		const at = src.indexOf("if (options?.render !== false || userId === game.user?.id) return;");
-		expect(at).toBeGreaterThan(-1);
-		const hook = src.slice(at, src.indexOf("\n});", at));
-		expect(hook).toContain("if (options?.stonetopLedgerWrite) return;");
-		expect(hook.indexOf("stonetopLedgerWrite")).toBeLessThan(hook.indexOf("app?.render?.(false)"));
+	// So other clients' sheets are not repainted for a line none of them draws (utils/undrawn-write.js).
+	it("appends as a write no sheet draws", async () => {
+		const actor = makeLedgerActor({ id: freshId("undrawn") });
+		await appendLedgerEntries(actor, [{ action: "Name set to Pim" }]);
+		expect(actor.updates[0].options).toMatchObject({ render: false, stonetopQuiet: true });
 	});
 });
 

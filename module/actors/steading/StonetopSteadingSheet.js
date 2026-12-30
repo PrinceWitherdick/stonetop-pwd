@@ -1,6 +1,6 @@
 import { StonetopSteading, IMPROVEMENT_CATEGORIES, STEADING_DEFAULTS, improvementRequirementsMet, HERD_SURPLUS_PER, WINTER_DEBT_STEP, SURPLUS_SEASON_STEP, REMINDER_SEASON_STEP, INN_ROLL_SEASON_STEP, isHerdAsset } from "./StonetopSteading.js";
 import { confirmOutcome } from "../../utils/ask-with-buttons.js";
-import { renderAfterWrite } from "../../utils/render-after-write.js";
+import { noteDrawAsked, renderAfterWrite } from "../../utils/render-after-write.js";
 import { setTooltip } from "../../utils/set-tooltip.js";
 import { flatRequirementItems, forceCompleteTicks } from "../../utils/improvement-def.js";
 import {rollStat, sign, postSeasonsRollPrompt, SEASONAL_GAIN_LIST, seasonsRollFlags, seasonsRollKey} from "../../utils/roll-engine.js";
@@ -322,6 +322,8 @@ export function createStonetopSteadingSheetClass(Base) {
 		}
 
 		async _render(force, options) {
+			// Core drops a draw asked for mid-draw, and nothing here draws again for it.
+			if (this._state !== this.constructor.RENDER_STATES?.RENDERING) noteDrawAsked(this);
 			// The hover preview is a document.body singleton, so a re-render while the cursor is
 			// over an avatar tears out the anchor without firing mouseleave — clear it up front so
 			// no orphaned floating preview is left stuck on screen.
@@ -3436,6 +3438,11 @@ export function createStonetopSteadingSheetClass(Base) {
 			return renderAfterWrite(this, work, "steading sheet");
 		}
 
+		/** `_renderAfter` for one ordinary write to THIS steading, which core draws by itself (the same file). */
+		_renderAfterOwn(write) {
+			return renderAfterWrite(this, write, "steading sheet", { drawsItself: true });
+		}
+
 		async _onListItemAdd(list) {
 			if (list === "residents" || list === "neighbors") {
 				const kind = list === "neighbors" ? "neighbor" : "resident";
@@ -3456,7 +3463,7 @@ export function createStonetopSteadingSheetClass(Base) {
 						callback: async (html) => {
 							const name = html.find("[name=entry-name]").val()?.trim();
 							if (!name) return;
-							await this._renderAfter(this._stonetopSteading.editList(list, arr => { arr.push({ name, checked: false }); }));
+							await this._renderAfterOwn(this._stonetopSteading.editList(list, arr => { arr.push({ name, checked: false }); }));
 						},
 					},
 					cancel: { label: "Cancel" },
@@ -3467,7 +3474,7 @@ export function createStonetopSteadingSheetClass(Base) {
 		}
 
 		async _onListItemDelete(list, index) {
-			await this._renderAfter(this._stonetopSteading.editList(list, arr => {
+			await this._renderAfterOwn(this._stonetopSteading.editList(list, arr => {
 				if (!arr[index]) return false;
 				arr.splice(index, 1);
 			}));

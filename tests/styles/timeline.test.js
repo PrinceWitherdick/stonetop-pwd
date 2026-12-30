@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readCss, readRepo, stripComments, declarations, ownRule, splitSelectorList } from "../fakes/css.js";
+import { readCss, readRepo, stripComments, declarations, ownRule, splitCompounds, splitSelectorList } from "../fakes/css.js";
 import { contrastRatio, parseColor } from "../fakes/contrast.js";
 import { SEASON_IDS } from "../../module/seasons/seasons-change-reminders.js";
 import { seasonColourClass } from "../../module/timeline/timeline-view.js";
@@ -575,18 +575,6 @@ describe("the pop-out looks like the tabs", () => {
 	const PALETTE = /stonetop-dark|stonetop-slate|stonetop-high-contrast|past-death/;
 	const STATE = /:(hover|focus|focus-visible|focus-within|active|disabled|checked)\b/;
 
-	/** The last compound of a selector, splitting on combinators outside parentheses. */
-	function lastCompound(sel) {
-		let depth = 0, cut = 0;
-		for (let i = 0; i < sel.length; i++) {
-			const ch = sel[i];
-			if (ch === "(") depth++;
-			else if (ch === ")") depth--;
-			else if (depth === 0 && /[\s>+~]/.test(ch)) cut = i + 1;
-		}
-		return sel.slice(cut);
-	}
-
 	const RULES = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 		.flatMap(([, prelude, body]) => splitSelectorList(prelude).map(sel => ({ sel, body })));
 	const names = (sel, cls) => new RegExp(`\\.${cls}(?![\\w-])`).test(sel);
@@ -610,7 +598,7 @@ describe("the pop-out looks like the tabs", () => {
 		for (const cls of classes) {
 			const props = TEXT.test(tag) ? ["color"] : ["background", "color"];
 			for (const prop of props) {
-				const base = RULES.filter(r => names(lastCompound(r.sel), cls) && !/stonetop-themed/.test(r.sel)
+				const base = RULES.filter(r => names(splitCompounds(r.sel).at(-1), cls) && !/stonetop-themed/.test(r.sel)
 					&& !PALETTE.test(r.sel) && !STATE.test(r.sel) && last(r.body, prop));
 				if (!base.length) continue;
 				it(`restates ${cls}'s ${prop} under the themed scope (${rel.split("/").pop()} <${tag}>)`, () => {

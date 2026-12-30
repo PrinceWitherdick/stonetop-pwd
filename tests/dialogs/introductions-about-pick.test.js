@@ -26,14 +26,7 @@ function makeActor(intro = {}) {
 		isOwner: true,
 		flags,
 		getFlag: (scope, key) => key.split(".").reduce((node, part) => node?.[part], flags[scope]),
-		setFlag: vi.fn(async (scope, key, value) => {
-			const parts = key.split(".");
-			const leaf  = parts.pop();
-			let node = (flags[scope] ??= {});
-			for (const part of parts) node = (node[part] ??= {});
-			node[leaf] = value;
-		}),
-		// Only the shape _commitStep writes: one dotted step field plus the draft unset.
+		// The shapes the dialog writes: a draft, and _commitStep's dotted step field plus the draft unset.
 		update: vi.fn(async (changes) => {
 			for (const [path, value] of Object.entries(changes)) {
 				const parts = path.replace(`flags.${SCOPE}.`, "").split(".");
@@ -51,7 +44,7 @@ function makeActor(intro = {}) {
 //
 // ⚠ THE ABOUT SELECT IS ON IT, and that is not scenery. Unlike the question pick, that control does
 // not re-render: it shows its own state, so its DOM is never a render behind while its FLAG is a
-// `setFlag` behind for as long as that write is in the air. `about: null` stands for a step that
+// write behind for as long as that write is in the air. `about: null` stands for a step that
 // has no such control at all.
 function makeRoot({ actorId = "actor-1", stepKey = "step6", text = "", about } = {}) {
 	const draftEl = { dataset: { actorId, stepKey }, value: text };
@@ -124,7 +117,7 @@ describe("IntroductionsDialog — recording who an answer is about", () => {
 });
 
 describe("IntroductionsDialog — a pick surviving the typing", () => {
-	// ⚠ THE ONE THAT BITES. The draft is written WHOLE on every keystroke (setFlag deep-merges, so a
+	// ⚠ THE ONE THAT BITES. The draft is written WHOLE on every keystroke (an update deep-merges, so a
 	// partial write would leave a stale sub-key behind after a step switch), which means a
 	// keystroke handler that does not carry `who` writes the buffer back with the pick missing.
 	// The writer chooses a person, types one more character, and the choice is gone with nothing
@@ -171,7 +164,7 @@ describe("IntroductionsDialog — a pick surviving the typing", () => {
 });
 
 describe("IntroductionsDialog — reading the pick that is on screen", () => {
-	// ⚠ THE RACE THIS CLOSES. The about select writes its pick with an awaited `setFlag` and
+	// ⚠ THE RACE THIS CLOSES. The about select writes its pick with an awaited update and
 	// deliberately does NOT re-render; a keystroke landing while that write is still in the air read
 	// the flag, got the OLD pick, and the debounced write 300ms later put it back over the one the
 	// writer had just made -- with nothing on screen to say so.

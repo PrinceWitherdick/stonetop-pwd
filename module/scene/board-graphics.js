@@ -363,7 +363,7 @@ export class BoardGraphics extends PIXI.Container {
 		/** What a drag is carrying, `{edges, groups}` as Sets of ids, or null. See `beginMoving`. */
 		this.moving = null;
 		this.resolution = 2;
-		/** The timer a zoom still moving waits on before type is set for it (`setZoom`), or null. */
+		/** The timer a zoom still moving waits on before type is set for it (`setZoom`). */
 		this._typeRest = null;
 		/**
 		 * The most screen pixels one board pixel is ever drawn at on this Scene (the layer's `_place`):
@@ -583,7 +583,6 @@ export class BoardGraphics extends PIXI.Container {
 
 	destroy(options) {
 		clearTimeout(this._typeRest);
-		this._typeRest = null;
 		this.clear();
 		this._dropSpare();
 		this._textures.clear();
@@ -707,7 +706,6 @@ export class BoardGraphics extends PIXI.Container {
 		const dpr = globalThis.devicePixelRatio || 1;
 		const want = TEXT_RESOLUTIONS.find(r => r >= zoom * dpr) ?? TEXT_RESOLUTIONS.at(-1);
 		clearTimeout(this._typeRest);
-		this._typeRest = null;
 		if (want === this.resolution) return;
 		if (settle) this._typeRest = setTimeout(() => this._rasterType(want), TYPE_REST_MS);
 		else this._rasterType(want);
@@ -715,7 +713,6 @@ export class BoardGraphics extends PIXI.Container {
 
 	/** Every word on the board set at `resolution`, and every word made from here on. */
 	_rasterType(resolution) {
-		this._typeRest = null;
 		if (this.destroyed) return;
 		this.resolution = resolution;
 		const walk = container => {

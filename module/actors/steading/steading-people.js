@@ -15,7 +15,7 @@ import { isActingPrimaryGM } from "../../utils/primary-gm.js";
 // blanks — see utils/person-portrait.js, which owns both and counts either as "no art".
 import { PERSON_ROSTER_IMG as EMPTY_MEMBER_AVATAR } from "../../utils/person-portrait.js";
 import { playbookTitleChanged } from "../../utils/playbook-actors.js";
-import { touchesFlag, touchesKey } from "../../utils/touches-flag.js";
+import { changedFace, touchesKey } from "../../utils/touches-flag.js";
 import { SYSTEM_ID } from "../../system-id.js";
 
 // The empty field shape resolvePersonRow returns when a row has no live actor to
@@ -688,8 +688,8 @@ export async function onSteadingPeopleUpdate(actor) {
 	finally { _sweepsInFlight.delete(actor.id); }
 }
 
-/** What an NPC's row reads off `system` (resolvePersonRow). */
-const NPC_ROW_FIELDS = ["occupation", "traits", "relations", "home", "notes", "status"];
+/** What an NPC's row reads off `system` (resolvePersonRow): the columns, and the status badge. */
+const NPC_ROW_FIELDS = [...Object.keys(PERSON_FIELD_PATHS), "status"];
 
 /**
  * Whether an update to this actor changed anything its roster row shows: for anyone the name, the
@@ -701,8 +701,7 @@ const NPC_ROW_FIELDS = ["occupation", "traits", "relations", "home", "notes", "s
  * tests/actors/steading/steading-roster-repaint.test.js pins the list.
  */
 export function changesRosterRow(actor, changed) {
-	if (["name", "img", "ownership"].some(key => touchesKey(changed, key))) return true;
-	if (touchesFlag(changed, "portraitFrame")) return true;
+	if (changedFace(changed) || touchesKey(changed, "ownership")) return true;
 	const system = changed?.system;
 	if (actor?.type === "npc") return NPC_ROW_FIELDS.some(key => touchesKey(system, key));
 	return playbookTitleChanged(changed) || touchesKey(system, "reminders") || touchesKey(system?.attributes, "gearTags");
@@ -731,8 +730,8 @@ export function changesRosterRow(actor, changed) {
  * row's `id` is the row's own, not the NPC's.
  *
  * ⚠ ONLY FOR A CHANGE A ROW SHOWS. A character's hit points, XP and hold move all through a fight,
- * each change is followed by the ledger's own write, and an open steading sheet used to redraw whole
- * (80ms) for both, on every client that had one up.
+ * each change is followed by the ledger's own write, and drawing the whole steading sheet costs 80ms on
+ * every client that has one up.
  *
  * @param {Actor} actor       the actor that just changed
  * @param {object} [changed]  what the update changed; left out (a deletion), it always repaints

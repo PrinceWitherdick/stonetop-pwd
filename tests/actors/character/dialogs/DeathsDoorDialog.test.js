@@ -887,7 +887,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 	const as = id => { game.user = world.users.get(id); };
 	const rollingOn = actor => actor.flags[SCOPE].deathsDoorRolling ?? null;
 	const stateOf = actor => actor.flags[SCOPE].deathsDoor ?? null;
-	// The marker's own update key. It is written with `render: false`: no sheet draws from it.
+	// The marker's own update key. It is written with `undrawnWrite`: no sheet draws from it.
 	const ROLLING = `flags.${SCOPE}.deathsDoorRolling`;
 	const markerWrites = actor => actor.update.mock.calls.filter(([data]) => ROLLING in data);
 	// Every marker written, in order: what the roll said about itself on its way to landing.
@@ -1046,7 +1046,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			as("p1");
 			const { actor, character } = dyingHero({ background: null });
 			await rollAt(windowOn(character), 5);
-			expect(actor.update).toHaveBeenCalledWith({ [ROLLING]: expect.objectContaining({ userId: "p1" }) }, { render: false });
+			expect(actor.update).toHaveBeenCalledWith({ [ROLLING]: expect.objectContaining({ userId: "p1" }) }, { render: false, stonetopQuiet: true });
 			expect(stateOf(actor)).toBe(DEATHS_DOOR_STATE.FATE_PENDING);
 			expect(rollingOn(actor)).toBeNull();
 		});
@@ -1088,7 +1088,7 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 			await windowOn(character)._onTakeTenPlus();
 
 			expect(rollStat).not.toHaveBeenCalled();
-			expect(actor.update).toHaveBeenCalledWith({ [ROLLING]: expect.objectContaining({ userId: "p1" }) }, { render: false });
+			expect(actor.update).toHaveBeenCalledWith({ [ROLLING]: expect.objectContaining({ userId: "p1" }) }, { render: false, stonetopQuiet: true });
 			expect(character.returnToOneHp).toHaveBeenCalledTimes(1);
 			expect(rollingOn(actor)).toBeNull();
 		});

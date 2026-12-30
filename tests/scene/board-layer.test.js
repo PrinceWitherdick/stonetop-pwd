@@ -1925,7 +1925,7 @@ describe("Arrange on a board's Scene", () => {
 
 	// ⚠ THE CROP COUNTS. A face on the Scene is cut by the portrait frame the GM set, and the Scene went on
 	// drawing the old crop after a re-frame, because it asked only about the name and the picture. The
-	// window's own question (`changedFace`, relmap/relmap-faces.js) is asked on both now.
+	// window's own question (`changedFace`, utils/touches-flag.js) is asked on both now.
 	it("redraws a face whose actor is renamed, given new art, re-framed or restored, and for nothing else", () => {
 		const handlers = new Map();
 		const hooksWas = globalThis.Hooks;

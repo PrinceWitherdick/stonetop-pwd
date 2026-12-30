@@ -170,14 +170,10 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 	const holdPins = (g, k) => {
 		const past = (scroll, axis) => Math.max(0, scroll[axis] + g.edge[axis] - g.origin[axis]) / g.from;
 		const off = axis => past(g.at, axis) / k - past(g.scroll, axis);
-		if (g.tops.length) {
-			const down = `0px ${off("y")}px`;
-			for (const pin of g.tops) pin.style.translate = down;
-		}
-		if (g.lefts.length) {
-			const across = `${off("x")}px`;
-			for (const pin of g.lefts) pin.style.translate = across;
-		}
+		const down = `0px ${off("y")}px`;
+		const across = `${off("x")}px`;
+		for (const pin of g.tops) pin.style.translate = down;
+		for (const pin of g.lefts) pin.style.translate = across;
 	};
 
 	/** The box scrolled by something else meanwhile (a throw still gliding): what is shown moved with it. */
@@ -213,15 +209,15 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 
 	/** Lay out the scale the reader has wheeled to, with the same speck still under the cursor. */
 	const settle = () => {
-		if (rest !== null) clearTimeout(rest);
-		rest = null;
+		clearTimeout(rest);
 		const g = gesture;
 		if (!g) return;
 		gesture = null;
 		page?.removeEventListener?.("pointerdown", settle, true);
 		page?.removeEventListener?.("keydown", onKey, true);
 		followScroll(g);
-		const slipped = slipFrom(g);
+		// Asked while the picture still stands as shown, so before the transform comes off.
+		const slipped = g.to !== g.from ? slipFrom(g) : null;
 		if (g.target?.style) {
 			g.target.style.transform = "";
 			g.target.style.transformOrigin = "";
@@ -230,8 +226,9 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 		for (const pin of [...g.tops, ...g.lefts]) pin.style.translate = "";
 		const to = { ...g.at };
 		if (g.to !== g.from) {
-			set(g.to);
+			// Painted first: a host told the scale may measure, which would lay the old one out again.
 			paint(g.to);
+			set(g.to);
 			// ⚠ MEASURED AFTER THE NEW SCALE IS ON, which forces the layout: a picture narrower than its
 			// column may be centred in it, and then its corner has moved with the size. In scroll
 			// coordinates, so a nudge scroll anchoring makes during that layout is counted in already.
@@ -251,10 +248,12 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 		frame = null;
 		const notches = notchesHeld;
 		notchesHeld = 0;
+		const from = gesture ? gesture.to : clampScale(get(), min, max);
+		const to = clampScale(stepZoom(from, notches, step), min, max);
+		// Wheeled against the end of the range, there is nothing to show or to settle.
+		if (!gesture && to === from) return;
 		if (!gesture) begin();
 		const g = gesture;
-		const from = g.to;
-		const to = clampScale(stepZoom(from, notches, step), min, max);
 		if (to !== from) {
 			followScroll(g);
 			g.to = to;
@@ -271,7 +270,7 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 			holdPins(g, k);
 			onPreview();
 		}
-		if (rest !== null) clearTimeout(rest);
+		clearTimeout(rest);
 		rest = setTimeout(settle, WHEEL_REST_MS);
 	};
 
@@ -298,7 +297,6 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 		// A repaint replaces the box: a frame still owed to the old one must not zoom it.
 		if (frame !== null) globalThis.cancelAnimationFrame?.(frame);
 		frame = null;
-		notchesHeld = 0;
 		// But a size the reader has already been shown is theirs, and goes to the host.
 		settle();
 	};

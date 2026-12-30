@@ -158,6 +158,22 @@ export function splitSelectorList(prelude) {
 	return out.map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
 }
 
+/**
+ * One selector's compounds, split on the combinators outside every bracket: `.a:has(> .b) > .c` is
+ * `[".a:has(> .b)", ".c"]`. The last is the element the rule styles.
+ */
+export function splitCompounds(selector) {
+	const parts = [""];
+	let depth = 0;
+	for (const ch of selector) {
+		if ("([".includes(ch)) depth++;
+		else if (")]".includes(ch)) depth--;
+		if (depth === 0 && /[\s>+~]/.test(ch)) parts.push("");
+		else parts[parts.length - 1] += ch;
+	}
+	return parts.filter(Boolean);
+}
+
 /** Every rule whose prelude names `selector` as a whole comma-separated entry, in source order. */
 function rulesNaming(css, selector) {
 	const found = [];

@@ -1,5 +1,6 @@
 import { STONETOP_SCOPE, readableFlags, resolvedFlagProperty } from "./StonetopFlags.js";
 import { deletionUpdate, serverNow } from "../../utils/foundry-compat.js";
+import { undrawnWrite } from "../../utils/undrawn-write.js";
 import {
 	DEATHS_DOOR_FLAG, DEATHS_DOOR_ROLL_FLAG, DEATHS_DOOR_ROLLING_FLAG, DEATHS_DOOR_STATE, NEVER_GONNA_KEEP_ME_DOWN,
 	effectiveDeathsDoorState, pastDeathKind,
@@ -11,7 +12,7 @@ import { THRALL_MARK, hasThrallMark } from "./thrall-marks.js";
 // as naming it (the page went away while the dice were still in the air). The card is always among the latest.
 const CARD_SEARCH_DEPTH = 100;
 
-// The marker is written and cleared with `render: false`. No sheet draws from it, and one roll writes it several
+// The marker is written and cleared with `undrawnWrite`. No sheet draws from it, and one roll writes it several
 // times (the claim, the dice, each boost, the end), each of which would otherwise redraw every open sheet of the
 // character on every client. The Death's Door windows that follow it hear `updateActor`, which core calls all the
 // same (dialogs/DeathsDoorDialog.js#_listen).
@@ -48,7 +49,7 @@ export async function setDeathsDoorRollMarker(actor, marker) {
 		tier:      marker.tier ?? null,
 		// An array, which a flag update replaces rather than merges.
 		boosts:    Array.isArray(marker.boosts) ? [...marker.boosts] : null,
-	} }, { render: false });
+	} }, undrawnWrite());
 	return true;
 }
 
@@ -88,7 +89,7 @@ export function rollMarkerDeletion() {
 export async function clearDeathsDoorRollMarker(actor, nonce) {
 	const marker = deathsDoorRollMarker(actor);
 	if (!marker || (nonce && marker.nonce !== nonce) || typeof actor?.update !== "function") return false;
-	await actor.update(rollMarkerDeletion(), { render: false });
+	await actor.update(rollMarkerDeletion(), undrawnWrite());
 	return true;
 }
 

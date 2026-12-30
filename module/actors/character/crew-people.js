@@ -30,7 +30,7 @@ import { deletionEntry } from "../../utils/foundry-compat.js";
 import { rectEq, sameSrc } from "../../utils/portrait-frame.js";
 import { isDefaultImg } from "../../utils/strings.js";
 import { SYSTEM_ID } from "../../system-id.js";
-import { touchesFlag } from "../../utils/touches-flag.js";
+import { changedFace } from "../../utils/touches-flag.js";
 import { openApplications } from "../../utils/open-windows.js";
 
 /** The flag on a Person naming whose crew they are on: `{characterUuid}`. */
@@ -498,9 +498,7 @@ export function onUpdateActorCrewPerson(actor, changed, options, userId) {
 	if (actor?.type !== "npc") return;
 	const ownerUuid = crewOwnerUuid(actor);
 	if (!ownerUuid) return;
-	const touched = !!changed && ("name" in changed || "img" in changed
-		|| touchesFlag(changed, "portraitFrame"));
-	if (!touched) return;
+	if (!changedFace(changed)) return;
 	const character = worldActorFromUuid(ownerUuid);
 	if (!character?.isOwner) return;
 	syncCrewMemberPeople(character)

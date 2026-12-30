@@ -66,7 +66,8 @@ import {
 	ensureFirstMapPage, getMapPage, isMapPageHidden, mapPageName, moveMapPage, readGraph, renameMapPage,
 	resolveMapBoard, seedMap, setMapPageHidden, syncPartyPage, syncVillagePage,
 } from "../relmap/relmap-doc.js";
-import { changedFace, everyBoard, writeBoards } from "../relmap/relmap-faces.js";
+import { changedFace } from "../utils/touches-flag.js";
+import { everyBoard, writeBoards } from "../relmap/relmap-faces.js";
 import { groupTip, personTip } from "../relmap/relmap-tips.js";
 import { RELMAP_SYNC_DEBOUNCE_MS } from "../relmap/relmap-sync.js";
 import { measuringContext } from "../utils/measuring-canvas.js";

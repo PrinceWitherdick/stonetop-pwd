@@ -4372,7 +4372,7 @@ input.stonetop-name-field {
    painted over it and swallowed the drag: the sheet could not be resized at all while the
    sidebar was collapsed. The handle goes back on top in every window of ours.
    ⚠ NOT `:has(.stonetop-moves-sidebar)`: asked of the whole window, every change anywhere inside it
-   restyled everything in it (2,669 elements for one added row; 8 without). STYLEGUIDE.md section 12,
+   restyles everything in it (2,669 elements for one added row; 8 without). STYLEGUIDE.md section 12,
    "Where `:has()` may stand"; guarded by tests/styles/has-cost.test.js. */
 :is(.window-app, .application).stonetop > .window-resizable-handle {
 	z-index: 2;
@@ -4398,20 +4398,18 @@ input.stonetop-name-field {
 
    The steading's classic sidebar is the same shape one level up: its `.sheet-wrapper`
    is `overflow: hidden` and would clip a layout that reached past it, so there the
-   WRAPPER takes the margin and gives it straight back to the header, which keeps its
-   inset. `:has()` is live, so all of this follows the handle's class toggle with no
-   re-render. */
-.pbta.sheet.actor.character .stonetop-sheet-layout:has(> .stonetop-moves-sidebar.is-collapsed) {
+   WRAPPER reaches over the inset too and pads itself back by as much. It clips at its
+   padding's edge: the layout gets through, and whatever else the wrapper holds keeps its
+   inset without being named here. `:has()` is live, so all of this follows the
+   handle's class toggle with no re-render. */
+.pbta.sheet.actor.character .stonetop-sheet-layout:has(> .stonetop-moves-sidebar.is-collapsed),
+.steading-sheet .stonetop-sheet-layout:has(> .stonetop-moves-sidebar.is-collapsed) {
 	margin-right: -8px;
 }
 
 .steading-sheet .sheet-wrapper:has(> .stonetop-sheet-layout > .stonetop-moves-sidebar.is-collapsed) {
 	margin-right: -8px;
-}
-
-/* The wrapper's other children, by name: a bare `:not()` here is tried on every element in the sheet. */
-.steading-sheet .sheet-wrapper:has(> .stonetop-sheet-layout > .stonetop-moves-sidebar.is-collapsed) > :is(.steading-header, .steading-stats-bar, .sheet-tabs) {
-	margin-right: 8px;
+	padding-right: 8px;
 }
 
 .stonetop-moves-sidebar.is-collapsed .stonetop-sidebar-body {
@@ -13117,8 +13115,8 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
    the Mummified Hand's three "mark one" changes (Book II p.536, back boxes 0-2) and the
    Richly-woven Rug's "○ Terror" hold (p.512, back box 0). On the character sheet the box takes
    the arcanum circle's ring (filled when marked); on the item sheet the static □ glyph takes
-   the circle glyph's ring. The item sheet's back side carries no slug of its own, so it is
-   found through the form holding the slugged front. */
+   the circle glyph's ring. The item sheet's back side names its card in `data-arcanum-slug`: a
+   `data-slug` there would draw the front's own track rules on it. */
 .vtt .window-app input[type=checkbox].stonetop-arcanum-box[data-arcanum-slug="mummified-hand"][data-context="back"],
 .vtt .window-app input[type=checkbox].stonetop-arcanum-box[data-arcanum-slug="richly-woven-rug"][data-context="back"][data-index="0"] {
 	width: 15px !important;
@@ -13134,8 +13132,8 @@ img.stonetop-portrait[src="icons/svg/book.svg"] {
 .vtt .window-app input[type=checkbox].stonetop-arcanum-box[data-arcanum-slug="richly-woven-rug"][data-context="back"][data-index="0"]:checked {
 	background: currentColor !important;
 }
-form:has(.stonetop-arcanum-sheet-side[data-slug="mummified-hand"]) .stonetop-arcanum-sheet-back .stonetop-glyph--checkbox,
-form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-arcanum-sheet-back .stonetop-glyph--checkbox {
+.stonetop-arcanum-sheet-back[data-arcanum-slug="mummified-hand"] .stonetop-glyph--checkbox,
+.stonetop-arcanum-sheet-back[data-arcanum-slug="richly-woven-rug"] .stonetop-glyph--checkbox {
 	box-sizing: border-box;
 	width: 0.88em;
 	height: 0.88em;
@@ -37005,21 +37003,14 @@ th:has(> .stonetop-roll-table-btn) {
    toward whichever flank is narrower ("Your turn" vs. the wider Pass/Done cluster);
    a 1fr / auto / 1fr grid gives equal flanks so the label sits at the real midpoint.
    Only when a step-label is present, so the pre-check nav (lone Begin button) is
-   untouched. */
+   untouched. The flanks' own `justify-self` is the shared nav's (`.stonetop-guide-nav > :first-child`). */
 .stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) {
 	display: grid;
 	grid-template-columns: 1fr auto 1fr;
 }
-/* The flanks are asked for without `:has()`: `justify-self` does nothing in the pre-check's flex nav. */
-.stonetop-introductions .stonetop-guide-nav > :first-child {
-	justify-self: start;
-}
 .stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) .stonetop-intros-step-label {
 	justify-self: center;
 	text-align: center;
-}
-.stonetop-introductions .stonetop-guide-nav > :last-child {
-	justify-self: end;
 }
 
 /* The GM's way into the question editor, under the pre-check's reminder. */
@@ -42312,7 +42303,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	pointer-events: auto;
 	transform-origin: top center;
 	/* ⚠ A SHADOW, NOT A `drop-shadow` FILTER: the card moves on every frame of a pan or zoom, and the
-	   filter's blur was drawn again for each card each time (12 cards took a frame from 50ms to 183ms,
+	   filter's blur is drawn again for each card each time (12 cards: 183ms a frame, against 50ms without,
 	   drawn without a GPU). The radius is `.threat-card`'s own, so the shadow has the card's corners.
 	   Guarded by tests/styles/has-cost.test.js. */
 	border-radius: var(--st-radius-sm);
@@ -52564,9 +52555,9 @@ a.stonetop-share-journal > i { margin-right: 3px; }
    The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. The class
    is core's own `data-tooltip-class`, put on the tools bar only while the map's controls are up
    (module/scene/relmap-tool-hints.js), so every other tooltip stays as core sets it.
-   ⚠ NOT `body:has(…)`, which this was: once any tooltip had opened to the right, every change
-   anywhere on the page (a tooltip, a chat card, a token's HUD) restyled the WHOLE page for the rest of
-   the session, 30 to 50ms each with a sheet open. Guarded by tests/styles/has-cost.test.js. */
+   ⚠ NOT `body:has(…)`: once any tooltip has opened to the right, every change anywhere on the page (a
+   tooltip, a chat card, a token's HUD) then restyles the WHOLE page for the rest of the session, 30 to
+   50ms each with a sheet open. Guarded by tests/styles/has-cost.test.js. */
 #tooltip.stonetop-relmap-hint.text-right {
 	text-align: left;
 }

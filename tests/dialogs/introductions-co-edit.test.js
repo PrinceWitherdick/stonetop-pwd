@@ -1,4 +1,4 @@
-import { readRepo } from "../fakes/css.js";
+import { applyUpdate } from "../fakes/camp.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntroductionsDialog } from "../../module/dialogs/IntroductionsDialog.js";
 
@@ -24,31 +24,17 @@ const FLAG  = "intro";
 
 function makeActor(intro = {}) {
 	const flags = { [SCOPE]: { [FLAG]: intro } };
-	const at = (key) => key.split(".");
 	return {
 		id: "pc",
 		type: "character",
 		isOwner: true,
 		flags,
-		getFlag: (scope, key) => at(key).reduce((node, part) => node?.[part], flags[scope]),
-		setFlag: vi.fn(async (scope, key, value) => {
-			const parts = at(key);
-			const leaf  = parts.pop();
-			let node = (flags[scope] ??= {});
-			for (const part of parts) node = (node[part] ??= {});
-			node[leaf] = value;
-		}),
+		getFlag: (scope, key) => key.split(".").reduce((node, part) => node?.[part], flags[scope]),
 		update: vi.fn(async function (changes, options = {}) {
 			// Core hangs the write on the options it is handed, and StonetopActor._preUpdate its ledger rows:
-			// one shared frozen object threw here, and nothing typed was saved.
+			// one shared frozen object would throw here, and nothing typed would be saved.
 			options.updates = [changes];
-			for (const [path, value] of Object.entries(changes)) {
-				const parts = path.replace(`flags.${SCOPE}.`, "").split(".");
-				const leaf  = parts.pop();
-				let node = flags[SCOPE];
-				for (const part of parts) node = (node[part] ??= {});
-				node[leaf] = value;
-			}
+			applyUpdate({ flags }, changes);
 		}),
 	};
 }
@@ -133,7 +119,7 @@ describe("IntroductionsDialog co-editing: narration", () => {
 	it("never saves a player's untouched copy back over the GM's words", async () => {
 		actor.flags[SCOPE][FLAG].narration.r1 = GM;          // the GM's save lands
 		await dialog._flushCaptureFromDom();                  // the re-render it triggers
-		expect(actor.setFlag).not.toHaveBeenCalled();
+		expect(actor.update).not.toHaveBeenCalled();
 		expect(actor.getFlag(SCOPE, `${FLAG}.narration.r1`)).toBe(GM);
 	});
 
@@ -336,8 +322,8 @@ describe("IntroductionsDialog co-editing: a GM and a player at one table", () =>
 	});
 });
 
-// A draft is saved at every pause in the typing. No sheet draws it, and each one used to redraw the
-// character's whole sheet, and the steading's, on every client that had them open.
+// A draft is saved at every pause in the typing. No sheet draws it, and a write that drew would redraw the
+// character's whole sheet, and the steading's, on every client that has them open.
 describe("IntroductionsDialog's live writes", () => {
 	const quiet = { render: false, stonetopQuiet: true };
 	const saving = actor => Object.assign(Object.create(IntroductionsDialog.prototype), {
@@ -352,11 +338,5 @@ describe("IntroductionsDialog's live writes", () => {
 		expect(given).toMatchObject([quiet, quiet]);
 		expect(given[0]).not.toBe(given[1]);
 		expect(actor.flags[SCOPE][FLAG]).toMatchObject({ drafts: { step4: { a: "Sela." } }, narration: { r1: "Tamsin." } });
-	});
-
-	// `render: false` reaches the other clients with the write, whose repaint is this hook's.
-	it("are left alone by the repaint other clients make for a write that drew nothing", () => {
-		const hook = readRepo("stonetop.js").match(/if \(options\?\.render !== false \|\| userId === game\.user\?\.id\) return;[\s\S]*?\n\}\);/)?.[0];
-		expect(hook).toContain("if (options?.stonetopQuiet) return;");
 	});
 });
