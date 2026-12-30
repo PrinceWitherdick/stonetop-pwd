@@ -15,8 +15,10 @@ const fakes = vi.hoisted(() => ({
 	steading:       { id: "steading" },
 	setting:        null,
 	setWorldSetting: vi.fn(async () => {}),
+	stopSharingTrip: vi.fn(async () => {}),
 }));
 
+vi.mock("../../module/utils/shared-route.js", () => ({ stopSharingTrip: fakes.stopSharingTrip }));
 vi.mock("../../module/timeline/timeline-record.js", () => ({
 	recordOnTracks:   fakes.recordOnTracks,
 	recordManyOnTracks: fakes.recordManyOnTracks,
@@ -61,6 +63,7 @@ beforeEach(() => {
 	fakes.recordOnTracks.mockImplementation(async () => []);
 	fakes.forgetMilestones.mockClear();
 	fakes.setWorldSetting.mockClear();
+	fakes.stopSharingTrip.mockClear();
 	fakes.tracks = [];
 	fakes.setting = null;
 });
@@ -97,6 +100,24 @@ describe("who the row is for", () => {
 		expect(targets.map(t => t.id)).toEqual(["a", "c", "steading"]);
 		expect(milestone.body).toContain("Dov");
 		expect(milestone.body).not.toContain("Cora");
+	});
+});
+
+// The first write of a trip's row is its homecoming, by the stamp or by a triumph made before it.
+describe("the route the players are shown", () => {
+	it("comes down with the homecoming, and is left alone by every later write", async () => {
+		const store = memoryStore({ currentId: "t1", list: [trip()] });
+		await recordTrip({ store, triumphant: true });
+		expect(fakes.stopSharingTrip).toHaveBeenCalledExactlyOnceWith("t1");
+		await recordTrip({ store });
+		await recordTrip({ store, redate: true });
+		expect(fakes.stopSharingTrip).toHaveBeenCalledOnce();
+	});
+
+	it("stays up when the homecoming could not be written", async () => {
+		fakes.recordOnTracks.mockImplementation(async () => { throw new Error("no"); });
+		await recordTrip({ store: memoryStore({ currentId: "t1", list: [trip()] }) });
+		expect(fakes.stopSharingTrip).not.toHaveBeenCalled();
 	});
 });
 

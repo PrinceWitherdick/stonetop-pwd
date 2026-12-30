@@ -2727,25 +2727,31 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	async _tripStamp(kind, act) {
 		const record = await import("../timeline/timeline-expedition-record.js");
 		const store = this.tripLogStore();
+		// Before the write: the moment names the trip only while the players are being shown its route,
+		// and a homecoming takes that route down (recordTrip).
+		const trip = act === "stamp" ? this._currentExpedition() : null;
+		const shown = !!trip && this._routeShownToPlayers(trip, this._journeyRoute());
 		let done;
 		if (kind === "setOut") done = act === "clear" ? await record.clearSetOut({ store }) : await record.stampSetOut({ store });
 		else if (act === "clear") done = await record.clearTripHome({ store });
 		else done = await record.recordTrip({ store, redate: act === "redo" });
 		if (!done) this.render(false);
-		else if (act === "stamp") this._stampMoment(kind);
+		else if (act === "stamp") {
+			this._stampMoment(kind, shown);
+			if (kind === "setOut") this._sayPlayersSeeAnotherWay();
+		}
 		return done;
 	}
 
 	/**
 	 * "The expedition sets out" / "Home again" on every screen, for a stamp just written. The trip's
-	 * name only once the players have been shown its route (`sharedRouteState` "same"); a failed
+	 * name only when `shown`, the players having been shown its route (`_tripStamp`); a failed
 	 * moment never fails the stamp. Guarded by tests/dialogs/expedition-polish.test.js.
 	 */
-	_stampMoment(kind) {
+	_stampMoment(kind, shown) {
 		try {
 			const trip = this._currentExpedition();
 			if (!trip) return;
-			const shown = this._routeShownToPlayers(trip, this._journeyRoute());
 			const list = this._log().list;
 			const stamp = kind === "setOut" ? trip.setOut : trip.timelineRecorded;
 			sendMoment({
@@ -3428,6 +3434,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			? format("stonetop.expedition.route.placed", { place: where, map: check.tierName })
 			: format("stonetop.expedition.route.placedDrawn", { map: check.tierName }))
 			+ this._playersElsewhere(scene));
+		this._sayPlayersSeeAnotherWay(route);
 		// Nothing to redraw here: both writes above are Scene updates, and `_wireCanvasWatch` is
 		// already listening for exactly those. Redrawing from this side as well would render the
 		// panel twice for one press, and would still leave the case that matters uncovered — a
@@ -3502,6 +3509,7 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 			? format(`stonetop.expedition.route.${key}`, { place: where, map: there.tierName })
 			: format(`stonetop.expedition.route.${key}Drawn`, { map: there.tierName }))
 			+ (withTable ? "" : this._playersElsewhere(target)));
+		this._sayPlayersSeeAnotherWay(route);
 		return true;
 	}
 
@@ -3512,7 +3520,28 @@ export class ExpeditionDialog extends withExpeditionPlan(StepperDialog) {
 	//
 	// INDEPENDENT OF THE SCENE BUTTON (user, 2026-11-03). A GM may show the players the way
 	// without putting it on any scene, or draw it on a scene without posting anything, and
-	// neither press touches what the other wrote.
+	// neither press touches what the other wrote. But a GM who draws a new way has reason to think
+	// the players' button follows it, so a press that leaves them on another way says so.
+
+	/**
+	 * Tell the GM that "See the route" still opens another way than this trip's, and which button
+	 * changes it. Quiet when nothing is shown, or this way is. The title is not compared: a renamed
+	 * trip going the same way would be told the players see the way to the very same place.
+	 */
+	_sayPlayersSeeAnotherWay(route = null) {
+		const shared = readSharedRoute();
+		if (!shared) return;
+		route ??= this._journeyRoute();
+		const trip = this._currentExpedition();
+		const state = sharedRouteState(shared, {
+			expeditionId: trip?.id ?? null, journey: trip?.journey, hasRoute: !!route?.legs?.length,
+		});
+		if (state !== "stale") return;
+		const place = sharedRoutePlace(shared);
+		ui.notifications?.info(place
+			? format("stonetop.expedition.share.otherWay", { place })
+			: localize("stonetop.expedition.share.otherWayUnnamed"));
+	}
 
 	/**
 	 * The state of the "show players" button, or null when there is no button to draw.

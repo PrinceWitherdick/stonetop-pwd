@@ -25,6 +25,7 @@ import { getStonetopSteadingActor } from "../utils/world.js";
 import { isActingPrimaryGM } from "../utils/primary-gm.js";
 import { takesMissingFrom } from "../utils/requisition-asset.js";
 import { inTurn } from "../utils/turn-queue.js";
+import { stopSharingTrip } from "../utils/shared-route.js";
 import { localize } from "../utils/i18n.js";
 import { warn } from "../utils/logger.js";
 import { forgetMilestones, recordManyOnTracks, recordOnTracks, timelineNow } from "./timeline-record.js";
@@ -233,6 +234,9 @@ export async function retitleRenumberedTrips({ store = null } = {}) {
  * Write (or rewrite) the current trip's row on the timeline of everyone who went, and Stonetop's,
  * and stamp the trip `timelineRecorded` with the season it first went down in.
  *
+ * The first write IS the homecoming, whichever door made it, so it also stops showing the players the
+ * way there (shared-route.js#stopSharingTrip). A later one leaves the share alone: it is the GM's own.
+ *
  * Rewriting is safe: the row is keyed by the trip, so a second write patches the words of the
  * first (`refresh` in expeditionMilestone) rather than adding another.
  *
@@ -274,9 +278,11 @@ export async function recordTrip({ triumphant = false, store = null, homeOnly = 
 		globalThis.ui?.notifications?.warn?.(localize("stonetop.timeline.expedition.failed"));
 		return false;
 	}
-	return patchTrip(store, trip, t => {
+	const wrote = await patchTrip(store, trip, t => {
 		if (triumphant) t.returnedTriumphant = true;
 		t.timelineRecorded = home;
 		t.timelineTitle = label;
 	}, { mint: minted });
+	if (wrote && !trip.timelineRecorded) await stopSharingTrip(trip.id);
+	return wrote;
 }

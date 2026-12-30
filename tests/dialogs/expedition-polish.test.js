@@ -278,9 +278,11 @@ describe("the moments a stamp sends", () => {
 	const fresh = () => ({ ...SETTLED, setOut: undefined, timelineRecorded: undefined });
 	const stamped = (trip, kind) => {
 		const d = dialog([trip]);
-		// The writer is mocked, so the stamp it would have written is put on the trip here.
-		writer.stampSetOut.mockImplementationOnce(async () => { trip.setOut = { season: "summer", year: 1 }; return true; });
-		writer.recordTrip.mockImplementationOnce(async () => { trip.timelineRecorded = { season: "autumn", year: 1 }; return true; });
+		// The writer is mocked, so the stamp it would have written is put on the trip here. Only the one
+		// this stamp calls: an unused Once would answer for the next test.
+		if (kind === "setOut") writer.stampSetOut.mockImplementationOnce(async () => { trip.setOut = { season: "summer", year: 1 }; return true; });
+		// The real one takes the trip's route down too (tests/timeline/timeline-expedition-record.test.js).
+		else writer.recordTrip.mockImplementationOnce(async () => { trip.timelineRecorded = { season: "autumn", year: 1 }; store.sharedRoute = {}; return true; });
 		return d._tripStamp(kind, "stamp");
 	};
 
@@ -299,6 +301,31 @@ describe("the moments a stamp sends", () => {
 		store.sharedRoute = sharedRoutePayload({ trip, tier: "vicinity", id: "share-1", now: 1 });
 		await stamped(trip, "setOut");
 		expect(sent[0].title).toBe("The Long Walk");
+	});
+
+	it("names the trip come home, though the homecoming took its route down", async () => {
+		const trip = fresh();
+		store.sharedRoute = sharedRoutePayload({ trip, tier: "vicinity", id: "share-1", now: 1 });
+		await stamped(trip, "setOut");
+		expect(store.sharedRoute.id).toBe("share-1");
+		await stamped(trip, "home");
+		expect(sent[1].title).toBe("The Long Walk");
+	});
+
+	it("tells the GM at setting out that the players' button still opens another trip's way", async () => {
+		const info = vi.fn();
+		const before = global.ui;
+		global.ui = { notifications: { info } };
+		try {
+			const other = { ...fresh(), id: "trip-9" };
+			store.sharedRoute = sharedRoutePayload({ trip: other, tier: "vicinity", id: "share-9", now: 1 });
+			await stamped(fresh(), "setOut");
+			expect(info).toHaveBeenCalledOnce();
+			expect(info.mock.calls[0][0]).toContain("Show players the new way");
+			expect(store.sharedRoute.id).toBe("share-9");
+		} finally {
+			global.ui = before;
+		}
 	});
 
 	it("sends nothing on a redo, a clear, or a stamp that wrote nothing", async () => {

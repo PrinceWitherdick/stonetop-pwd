@@ -15,8 +15,8 @@
 // NEVER THE TRIP'S NOTES. The expedition log (`expeditionAnswers`) holds the GM's prep, so nothing
 // here reads it on a player's behalf; the share carries only the route and the trip's title.
 //
-// Everything below is pure over its arguments except `readSharedRoute`, `shareRoute` and
-// `stopSharingRoute`, which are the setting's one reader and two writers.
+// Everything below is pure over its arguments except the setting's reader (`readSharedRoute`) and
+// its writers (`shareRoute`, `shareRouteProgress`, `stopSharingRoute`, `stopSharingTrip`).
 
 import { getObjectSetting, setWorldSetting } from "../settings.js";
 import { travelMap, travelPlace } from "../data/travel-times.js";
@@ -29,6 +29,7 @@ import { storedJourney } from "./scene-route.js";
 import { escHtml, htmlToPlainText } from "./strings.js";
 import { chartedLines } from "./chronicle-core.js";
 import { format, localize } from "./i18n.js";
+import { warn } from "./logger.js";
 import { journeyMapLayer } from "../dialogs/journey-map-layer.js";
 import { roadWhere } from "./trip-progress.js";
 import { serverNow } from "./foundry-compat.js";
@@ -423,4 +424,20 @@ export async function shareRouteProgress(progress) {
 /** Stop showing the players any route. */
 export function stopSharingRoute() {
 	return setWorldSetting(SHARED_ROUTE_SETTING, {});
+}
+
+/**
+ * This trip has come home: take its route down, and say so. Left up, "See the route" went on opening
+ * a finished trip's way through every trip after it. Another trip's share is left alone. GM only,
+ * and never throws: the homecoming is saved by now.
+ */
+export async function stopSharingTrip(tripId) {
+	if (!tripId || !globalThis.game?.user?.isGM || readSharedRoute()?.expeditionId !== tripId) return;
+	try {
+		await stopSharingRoute();
+	} catch (err) {
+		warn("could not stop showing the route of a trip that came home", err);
+		return;
+	}
+	globalThis.ui?.notifications?.info?.(localize("stonetop.expedition.share.hiddenHome"));
 }

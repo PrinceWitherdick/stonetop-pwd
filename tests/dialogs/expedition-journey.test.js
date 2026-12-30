@@ -1365,6 +1365,34 @@ describe("drawing the route on the scene", () => {
 		expect(said.info[0]).toContain("The Vicinity");
 	});
 
+	// A user's report, 2026-12-29: later trips drawn on the scene, and the players' button still
+	// opening the first one's way, with nothing to say the two are separate.
+	it("says when the players' button still opens another way, and leaves that share alone", async () => {
+		const said = onCanvas(scene());
+		await dialog({ destination: "the-crossroads" })._shareRouteWithPlayers();
+		const shown = store.sharedRoute;
+		const d = dialog({ destination: "the-maw" });
+		store.sharedRoute = shown;
+		said.info.length = 0;
+		await d._putRouteOnScene();
+		expect(said.info).toHaveLength(2);
+		expect(said.info[1]).toContain("the Crossroads");
+		expect(said.info[1]).toContain("Show players the new way");
+		expect(store.sharedRoute).toBe(shown);
+	});
+
+	it("says nothing about the players' button when it opens this way, or there is none", async () => {
+		const said = onCanvas(scene());
+		const d = dialog({ destination: "the-crossroads" });
+		await d._putRouteOnScene();
+		expect(said.info).toHaveLength(1);
+		await d._putRouteOnScene();
+		await d._shareRouteWithPlayers();
+		said.info.length = 0;
+		await d._putRouteOnScene();
+		expect(said.info).toHaveLength(1);
+	});
+
 	it("takes it back off on a second press", async () => {
 		const doc = scene();
 		const said = onCanvas(doc);

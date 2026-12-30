@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 
 const {
 	isSharedRoute, readSharedRoute, sharedRoutePayload, sharedRouteState, sharedRouteView,
-	sharedRouteCardHtml, sharedRouteChip, sharedLegLine, shareRoute, stopSharingRoute,
+	sharedRouteCardHtml, sharedRouteChip, sharedLegLine, shareRoute, stopSharingRoute, stopSharingTrip,
 	sharedRequirementLines, sharedRequirementsHtml, publicRoute, sharedNextStop, sharedStopName,
 	shareRouteProgress,
 } = await import("../../module/utils/shared-route.js");
@@ -90,6 +90,15 @@ describe("reading what is being shown", () => {
 		await stopSharingRoute();
 		expect(store.sharedRoute).toEqual({});
 		expect(readSharedRoute()).toBeNull();
+	});
+
+	it("is taken down when its own trip comes home, and left up when another does", async () => {
+		await shareRoute(crossroads());
+		await stopSharingTrip("trip-9");
+		await stopSharingTrip(null);
+		expect(readSharedRoute()?.id).toBe("share-1");
+		await stopSharingTrip("trip-1");
+		expect(store.sharedRoute).toEqual({});
 	});
 
 	it("writes nothing for a player", async () => {
