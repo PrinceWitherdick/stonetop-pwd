@@ -691,7 +691,7 @@ scoped to `.stonetop-cs-host`, which every window that draws them lists in its `
 Site, the expedition window, the world's Die of Fate tables window). Add the class to a new host;
 don't copy the rules under its own root, and don't borrow another window's root class for them.
 
-**The Tutorial** (`module/tutorial/`, switched off until it is ready: `isTutorialEnabled`) wears the guide shell without the nav's Back and Next: its
+**The Tutorial** (`module/tutorial/`) wears the guide shell without the nav's Back and Next: its
 rail lists lessons under an eyebrow per seat (`.stonetop-tutorial-seat`), and its main column is a
 list of numbered steps (`.stonetop-tutorial-steps`). Only the current step shows its words and
 buttons. A step's mark is its number, blue while it is the one to do and a green tick once done; the

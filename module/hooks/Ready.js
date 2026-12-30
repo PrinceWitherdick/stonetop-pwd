@@ -31,7 +31,7 @@ import { MACRO_MODULES } from "../book2-art/macro-modules.js";
 import { openProgressNotification } from "../utils/progress-notification.js";
 import { stonetopChatCard, whisperGm } from "../utils/chat.js";
 import { stampWorldLayoutBaseline } from "../utils/sheet-layout.js";
-import { applySheetFont, applySheetFontScale, applyEditPencilRevealDelay, applyReduceMotion, applySheetContrast, splitLegacyHighContrast, watchFoundryTheme, applySheetTexture, applySheetTextureFade, applyNoItalics, getTimelineKindColours, refuseHiddenFeature, getSetting, setSetting, getSettingOverviewShown, markSettingOverviewShown, migrateFlatSettingOverviewShown, adoptClassicLayoutScope, migrateTimelineReach, isFightTabEnabled, isTutorialEnabled, getArraySetting, areCharacterSheetsShared } from "../settings.js";
+import { applySheetFont, applySheetFontScale, applyEditPencilRevealDelay, applyReduceMotion, applySheetContrast, splitLegacyHighContrast, watchFoundryTheme, applySheetTexture, applySheetTextureFade, applyNoItalics, getTimelineKindColours, refuseHiddenFeature, getSetting, setSetting, getSettingOverviewShown, markSettingOverviewShown, migrateFlatSettingOverviewShown, adoptClassicLayoutScope, migrateTimelineReach, isFightTabEnabled, getArraySetting, areCharacterSheetsShared } from "../settings.js";
 import { applyTimelineKindColours } from "../timeline/timeline-colours.js";
 import { EndOfSessionDialog } from "../dialogs/EndOfSessionDialog.js";
 import { IntroductionsDialog } from "../dialogs/IntroductionsDialog.js";
@@ -160,9 +160,6 @@ const _RETIRED_BROWSER_MACROS = [
 // `snap: false` marks one that is placed but never re-snapped, so a bump of the layout version
 // leaves it wherever its owner has it.
 //
-// `enabled`, where a row has one, is asked at each pass: while it says no the macro is neither made nor
-// placed, and the GM's pass takes a copy the world already has away (_retireSwitchedOffMacros).
-//
 // `legacy` marks the ones a new world no longer gets: Seasons Change and Weather, which the
 // time banner across the top of the screen opens (seasons/time-banner.js), and Write a Love
 // Letter, whose door is now the GM Toolkit's Prep tab (its Love letters view lists every letter
@@ -200,13 +197,10 @@ const _SYSTEM_MACROS = [
 	// On everybody's bar: the lessons are a player's as much as a GM's (module/tutorial/). Slot 7 is
 	// the legacy Write a Love Letter's in an older world, so it is listed after that one and takes the
 	// first free slot there; a re-snap would set the two on one slot. The picture is a practice target.
-	{ name: "Tutorial",            img: "systems/stonetop-pwd/assets/icons/macros/tutorial.svg",         command: "game.stonetop?.openTutorial?.()",       slot: 7, snap: false, shared: true, playerSlot: 3, enabled: isTutorialEnabled },
+	{ name: "Tutorial",            img: "systems/stonetop-pwd/assets/icons/macros/tutorial.svg",         command: "game.stonetop?.openTutorial?.()",       slot: 7, snap: false, shared: true, playerSlot: 3 },
 	// The key marked 0.
 	{ name: "End of Session",      img: "systems/stonetop-pwd/assets/icons/macros/truce.svg",            command: "game.stonetop?.openEndOfSession?.()",   slot: 10, snap: false },
 ];
-
-/** The rows of _SYSTEM_MACROS this world has: all but a switched-off feature's. */
-const _systemMacros = () => _SYSTEM_MACROS.filter(m => m.enabled?.() ?? true);
 
 // Bump to re-snap the system macros into their canonical slots once, on every client
 // (the per-client `systemHotbarLayoutVersion` setting trails this until then). Bumped
@@ -584,8 +578,7 @@ export async function onReady() {
 	// settings.js itself; its onChange handlers call this whenever one of those switches moves.
 	game.stonetop.refreshWeatherFx  = () => refreshWeatherFx();
 	game.stonetop.openWelcome       = () => WelcomeDialog.open();
-	// Only where it is switched on: it is not ready for the public (settings.js#isTutorialEnabled).
-	if (isTutorialEnabled()) game.stonetop.openTutorial = () => openTutorial();
+	game.stonetop.openTutorial      = () => openTutorial();
 	game.stonetop.openFoundryBasics = () => FoundryBasicsDialog.open();
 	// Open the player-facing creation intro for any character on demand (it normally only
 	// auto-pops on the owning player's client). NOT a preview: its button runs the real creation
@@ -1467,18 +1460,17 @@ function _firstFreeHotbarSlot(from = 1) {
 // GM-only (the call site sits inside onReady's isGM block). Exported for its test.
 export async function _ensureSystemMacros() {
 	await bestEffort("Introductions macro retirement", _retireIntroductionsMacro);
-	// All before the placement below, and in this order, so the slot the old "Browse the
+	// Both before the placement below, and in this order, so the slot the old "Browse the
 	// Arcana" held is free for the "Browse Stonetop" that replaced it: deleting a macro
 	// leaves its id sitting in `user.hotbar`, and the sweep is what takes it out. That sweep
 	// is world-wide rather than scoped to those two — see its own comment for why it has to
 	// be, and why it is its own call rather than a tail of the retirement.
 	await bestEffort("browser macro retirement", _retireMergedBrowserMacros);
-	await bestEffort("switched-off macro retirement", _retireSwitchedOffMacros);
 	await bestEffort("dangling hotbar slot sweep", _clearDanglingHotbarSlots);
 	// Place any missing system macros at their default slots (existing placements
 	// are left alone, so a manual rearrangement sticks). Their fixed starting order
 	// is _SYSTEM_MACROS's, applied once per layout version by _reorderSystemMacros, below.
-	for (const macro of _systemMacros()) {
+	for (const macro of _SYSTEM_MACROS) {
 		await bestEffort(`"${macro.name}" hotbar macro`, () => _ensureHotbarMacro(macro));
 	}
 	await bestEffort("system hotbar re-snap", _reorderSystemMacros);
@@ -1561,7 +1553,7 @@ function _findSystemMacro({ name, command, img }) {
 //
 // Exported for its test — onReady is the only caller.
 export async function ensurePlayerHotbarMacros() {
-	for (const { name, command, img, playerSlot } of _systemMacros().filter(m => m.shared)) {
+	for (const { name, command, img, playerSlot } of _SYSTEM_MACROS.filter(m => m.shared)) {
 		const macro = _findSystemMacro({ name, command, img });
 		if (!macro?.canExecute || macro.command !== command) continue;
 		if (Object.values(game.user.hotbar).includes(macro.id)) continue;
@@ -1587,7 +1579,7 @@ export async function ensurePlayerHotbarMacros() {
 async function _reorderSystemMacros() {
 	if (getSetting("systemHotbarLayoutVersion") >= _HOTBAR_LAYOUT_VERSION) return;
 
-	const macros = _systemMacros()
+	const macros = _SYSTEM_MACROS
 		.filter(o => o.snap !== false)
 		.map(o => ({ macro: _findSystemMacro(o), slot: o.slot }))
 		.filter(o => o.macro);
@@ -1737,17 +1729,6 @@ async function _retireMergedBrowserMacros() {
 		.filter(Boolean);
 	// One request for the pair rather than one apiece: this runs inside the awaited `ready`
 	// chain, where every round trip is a beat before the world is usable.
-	if (ids.length) await Macro.deleteDocuments(ids);
-}
-
-// Delete the world's copy of a macro whose feature is switched off (a row's `enabled`), so no bar keeps a
-// button that opens nothing. By name AND command, like the retirement above, so a GM's own macro of that
-// name, or our copy with its command edited, stays. Switching the feature on makes it again.
-async function _retireSwitchedOffMacros() {
-	const off = _SYSTEM_MACROS.filter(m => m.enabled && !m.enabled());
-	const ids = off
-		.map(({ name, command }) => game.macros.find(m => m.name === name && m.command === command)?.id)
-		.filter(Boolean);
 	if (ids.length) await Macro.deleteDocuments(ids);
 }
 
@@ -2539,7 +2520,6 @@ const STONETOP_STORE_URL   = "https://plusoneexp.com/collections/stonetop";
 const STONETOP_STORE_LABEL = "plusoneexp.com/collections/stonetop";
 
 function _buildStartupWelcomeContent() {
-	const tutorial = isTutorialEnabled();
 	return `<section class="pbta-chat-card stonetop-roll-card stonetop-startup-card">
 		<div class="cell cell--chat">
 			<div class="chat-title row flexrow">
@@ -2554,7 +2534,7 @@ function _buildStartupWelcomeContent() {
 				<div class="row stonetop-startup-card__section">
 					<h3 class="cell__subtitle">For Players</h3>
 					<ul>
-						${tutorial ? "<li>A Tutorial you play with the real sheet and map, on a practice field that touches nothing in your game.</li>" : ""}
+						<li>A Tutorial you play with the real sheet and map, on a practice field that touches nothing in your game.</li>
 						<li>Guided, resumable character creation, and a step-by-step level-up wizard.</li>
 						<li>Move rolls with modifiers, advantage or disadvantage, and hit tiers worked out for you, including Clash and Let Fly resolved from the chat card.</li>
 						<li>Armor, load, followers, and the Seeker's arcana tracked on the sheet.</li>
@@ -2581,9 +2561,9 @@ function _buildStartupWelcomeContent() {
 				<button type="button" class="stonetop-startup-open-welcome">
 					<i class="fas fa-feather" aria-hidden="true"></i> Open the First-Session Guide
 				</button>
-				${tutorial ? `<button type="button" class="stonetop-startup-open-tutorial">
+				<button type="button" class="stonetop-startup-open-tutorial">
 					<i class="fas fa-graduation-cap" aria-hidden="true"></i> Open the Tutorial
-				</button>` : ""}
+				</button>
 			</div>
 			<div class="row row--border stonetop-startup-card__footer">
 				Open <strong>Configure Settings</strong> and filter for <strong>Stonetop</strong> for the sheet font and size, the hover info, and the rest.

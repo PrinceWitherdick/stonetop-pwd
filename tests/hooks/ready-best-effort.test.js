@@ -45,7 +45,6 @@ describe("onReady's step isolation", () => {
 		for (const step of [
 			`bestEffort("Introductions macro retirement", _retireIntroductionsMacro)`,
 			`bestEffort("browser macro retirement", _retireMergedBrowserMacros)`,
-			`bestEffort("switched-off macro retirement", _retireSwitchedOffMacros)`,
 			`bestEffort("dangling hotbar slot sweep", _clearDanglingHotbarSlots)`,
 			"() => _ensureHotbarMacro(macro)",
 			`bestEffort("system hotbar re-snap", _reorderSystemMacros)`,

@@ -436,20 +436,6 @@ export function registerSettings() {
 		default: false,
 		onChange: () => Hooks.callAll(PAUSE_RULES_SWITCH_HOOK),
 	});
-	// IS THE TUTORIAL PART OF THIS WORLD? Off, and shipped off: it is built (module/tutorial/) but not
-	// ready for the public. `config: false`, so no table can switch on unfinished work from the settings
-	// window. It is thrown from the console by a GM, and read at load, so everybody reloads after:
-	//
-	//     await game.settings.set("stonetop-pwd", "tutorialEnabled", true)
-	//
-	// Put the practice ground away before switching it off again: the button that does so goes with it.
-	// tests/tutorial/tutorial-flag.test.js lists every door it shuts, and what to do when it ships.
-	game.settings.register(SYSTEM_ID, "tutorialEnabled", {
-		scope: "world",
-		config: false,
-		type: Boolean,
-		default: false,
-	});
 	// The timeline's switch is a three-way choice (TIMELINE_REACH): everywhere, the steading sheet
 	// only (character sheets lose their tab; the steading's tab, the journal and the window stay), or
 	// off. It was a Boolean until 2026-10-31, and worlds from before then still store `true`/`false`
@@ -2882,15 +2868,6 @@ export function getOpenSheetsInEditMode() {
  */
 export function isFightTabEnabled() {
 	return getBooleanSetting("fightTab", false);
-}
-
-/**
- * Is the Tutorial switched on in this world? Defaults to no, unregistered included, and no is what
- * ships. Asked only by the doors to it: what keeps practice characters off the campaign's lists
- * (tutorial/practice.js) works either way, for a world with a practice ground still set out.
- */
-export function isTutorialEnabled() {
-	return getBooleanSetting("tutorialEnabled", false);
 }
 
 /**

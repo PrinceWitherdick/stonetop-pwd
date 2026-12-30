@@ -1,4 +1,4 @@
-import { registerSettings, getSetting, applyMoveDescriptionBodyClass, isTutorialEnabled, FEATURE_SWITCH_HOOK } from "./module/settings.js";
+import { registerSettings, getSetting, applyMoveDescriptionBodyClass, FEATURE_SWITCH_HOOK } from "./module/settings.js";
 import { createStonetopActorClass } from "./module/actors/StonetopActor.js";
 import { createStonetopItemClass } from "./module/item/StonetopItem.js";
 import { createStonetopArcanumSheetClass } from "./module/item/StonetopArcanumSheet.js";
@@ -271,15 +271,6 @@ Hooks.once("init", () => {
 	try { registerFightTab(); }
 	catch (err) { console.error("Stonetop | the Fight tab could not be set up; using Foundry's Combat tab", err); }
 
-	// The Tutorial, where it is switched on (settings.js#isTutorialEnabled). Its practice ground's cards are
-	// marked as they are posted and its own cards get their buttons (module/tutorial/practice-ground.js), so
-	// this comes before the chat log is drawn; what is played is heard once the game is ready, on every client,
-	// and ticks a step only while that client has the Tutorial open (module/tutorial/tutorial-play.js).
-	if (isTutorialEnabled()) {
-		registerPracticeGround();
-		Hooks.once("ready", listenForPlay);
-	}
-
 	// A player's Apply on a damage card the GM wrote is applied by the GM's client (attack-flow.js).
 	if (CONFIG.queries) CONFIG.queries[APPLY_QUERY] = (data, context) => handleApplyQuery(data, context);
 	// And a player's Readiness spend on such a card (fight/defend-spend.js).
@@ -310,9 +301,8 @@ Hooks.once("init", () => {
 	if (CONFIG.queries) CONFIG.queries[INSPIRATION_QUERY] = (data, context) => handleInspirationQuery(data, context, INSPIRATION_DEPS);
 	// And Bolster's +1 from Preparation on a damage card the holder's player cannot write (preparation-damage.js).
 	if (CONFIG.queries) CONFIG.queries[PREPARATION_DAMAGE_QUERY] = (data, context) => handlePreparationDamageQuery(data, context, INSPIRATION_DEPS);
-	// And the Tutorial, where it is switched on: a player's practice character and foe are made, and their foe
-	// mended, by the GM's client (tutorial/practice-ground.js).
-	if (CONFIG.queries && isTutorialEnabled()) CONFIG.queries[PRACTICE_QUERY] = (data, context) => onPracticeQuery(data, context);
+	// And the Tutorial: a player's practice character and foe are made, and their foe mended, by the GM's client (tutorial/practice-ground.js).
+	if (CONFIG.queries) CONFIG.queries[PRACTICE_QUERY] = (data, context) => onPracticeQuery(data, context);
 	// And Bath of Healing Light, on a patient the Lightbearer's player does not own (invocation-apply.js).
 	if (CONFIG.queries) CONFIG.queries[BATH_QUERY] = (data, context) => handleBathQuery(data, context);
 	// And "you or an ally gain advantage" (Countermeasures, Sage Advice, Everything Burns, Work With What
@@ -1061,6 +1051,13 @@ registerCreateMonsterRestore();
 registerCreateHazardRestore();
 registerTimelineEntryRestore();
 
+// -- THE TUTORIAL ------------------------------------------------
+// Its practice ground's cards are marked as they are posted and its own cards get their buttons
+// (module/tutorial/practice-ground.js); what is played is heard once the game is ready, on every
+// client, and ticks a step only while that client has the Tutorial open (module/tutorial/tutorial-play.js).
+registerPracticeGround();
+Hooks.once("ready", listenForPlay);
+
 // -- READY -----------------------------------------------------
 // FIRST of the ready listeners, deliberately. This one reports whether the startup it is reporting
 // on actually finished, so it must not be able to be skipped by a later listener throwing. It is
@@ -1476,11 +1473,8 @@ function _chatProseTreatment(message, html) {
 function _chatWireStartupWelcome(message, html) {
 	const btn = html.querySelector(".stonetop-startup-open-welcome");
 	if (!btn) return;
-	// The Tutorial's button is everybody's: its lessons are a player's as much as a GM's. A card posted
-	// while the Tutorial was switched on loses it once it is off.
-	const tutorial = html.querySelector(".stonetop-startup-open-tutorial");
-	if (isTutorialEnabled()) tutorial?.addEventListener("click", () => game.stonetop?.openTutorial?.());
-	else tutorial?.remove();
+	// The Tutorial's button is everybody's: its lessons are a player's as much as a GM's.
+	html.querySelector(".stonetop-startup-open-tutorial")?.addEventListener("click", () => game.stonetop?.openTutorial?.());
 	if (!game.user.isGM) { btn.style.display = "none"; return; }
 	btn.addEventListener("click", () => game.stonetop?.openWelcome?.());
 }
