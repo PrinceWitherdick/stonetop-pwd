@@ -1375,6 +1375,27 @@ describe("buildSnapshot — inventory: journal treasures", () => {
 		expect(everywhere.filter(s => s === "t-2")).toHaveLength(1);
 	});
 
+	// "You can't really carry it on your person" (Book I p.94), so it has no mark and takes none of the allowance.
+	it("lists an immobile treasure with no mark, even one marked before", async () => {
+		const snap = await snapWith([treasure({ column: "small", name: "A statue", note: "<em>immobile</em>, Value 3" })], { "inventory.checked": { "t-1": true } });
+		const o = snap.inventory.outfit;
+		expect(o.treasureSmall[0]).toMatchObject({ name: "A statue", stashed: true, checked: false, note: "<em>immobile</em>, Value 3" });
+		expect(o.smallPoolCap).toBe(o.smallItemLimit);
+	});
+
+	it("puts a written-in animal or immobile thing under Other Things alone, out of the load and the allowance", async () => {
+		const own = (_id, system) => ({ _id, type: "move", name: _id, system: { moveType: "inventory-custom", weight: 1, ...system } });
+		const snap = await snapWith(
+			[own("ox", { inventoryColumn: "other" }), own("anvil", { inventoryColumn: "small", note: "<em>immobile</em>" }), own("coin", { inventoryColumn: "small" })],
+			{ "inventory.checked": { ox: true, anvil: true } });
+		const o = snap.inventory.outfit;
+		expect(o.otherThings.map(i => [i.slug, i.stashed, i.checked])).toEqual([["ox", true, false], ["anvil", true, false]]);
+		expect(o.smallItems.map(i => i.slug)).toEqual(["coin"]);
+		expect(o.regularItems.some(i => i.slug === "ox")).toBe(false);
+		expect(o.load.totalMarks).toBe(0);
+		expect(o.smallPoolCap).toBe(o.smallItemLimit);
+	});
+
 	it("leaves an ordinary write-in in the Items column", async () => {
 		// The treasure filter is subtracted from the write-in catch-all, so guard that it
 		// only takes treasures with it.

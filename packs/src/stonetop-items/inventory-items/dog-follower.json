@@ -10,11 +10,9 @@
   "flags": {
     "stonetop": {
       "slug": "dog-follower",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 59,
       "note": "HP 6, d6 damage (<em>hand</em>, <em>grabby</em>), Value 1",
-      "weight": 1,
-      "breakBefore": true,
       "special": true,
       "specialCategory": "Livestock & Beasts"
     }

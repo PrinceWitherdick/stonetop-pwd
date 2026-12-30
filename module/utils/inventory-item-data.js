@@ -2,6 +2,25 @@ import { ITEM_FLAG_SCOPE } from "../system-id.js";
 import { decodeEntities, stripHtmlToText } from "./strings.js";
 import { buildUsesResource, circleLabelsToLines } from "./gear-note.js";
 
+/** The three places the Inventory insert lists a thing (Book I p.142): ◇, □, and "animals, kits, stashed items, etc.". */
+export const INVENTORY_COLUMNS = Object.freeze(["regular", "small", "other"]);
+
+/** A column as it is stored. A drop's is untrusted: anything but one of INVENTORY_COLUMNS reads as small. */
+export function inventoryColumnOf(column) {
+	return INVENTORY_COLUMNS.includes(column) ? column : "small";
+}
+
+/**
+ * Whether a thing belongs under Other Things: nobody carries it, so it has no mark, no ◇ and no part of the
+ * small-item allowance. That is the livestock and vehicles stored there, and anything tagged immobile ("you
+ * can't really carry it on your person", p.94), which is stored in the small column for want of a ◇.
+ *
+ * @param {{column?: string, note?: string}} read  from readInventoryItemData
+ */
+export function isOtherThing({ column, note } = {}) {
+	return column === "other" || (column === "small" && splitInventoryNote(note, { column }).immobile);
+}
+
 /**
  * Shape a custom inventory item's document data, shared by every save target: the
  * actor-embedded item (moveType "inventory-custom", via createCustomInventoryItem)
@@ -11,7 +30,7 @@ import { buildUsesResource, circleLabelsToLines } from "./gear-note.js";
  *
  * @param {object}  input
  * @param {string}  input.name
- * @param {string} [input.column="regular"]   "regular" | "small"
+ * @param {string} [input.column="regular"]   "regular" | "small" | "other"
  * @param {number} [input.weight=1]           ◇ load (regular column only)
  * @param {string} [input.note=""]            freeform tags/notes (already <em>-wrapped)
  * @param {object|null} [input.resource=null] { max, title, labels } uses/ammo track
@@ -32,10 +51,11 @@ import { buildUsesResource, circleLabelsToLines } from "./gear-note.js";
  *        exactly as it did before the feature existed.
  */
 export function buildInventoryItemData({ name, column = "regular", weight = 1, note = "", resource = null, armor = null, shield = false, resourceFirst = false, moveType = "inventory", isTreasure = false, img = null, artifact = null }) {
-	const isRegular = column !== "small";
+	const inventoryColumn = inventoryColumnOf(column);
+	const isRegular = inventoryColumn === "regular";
 	const system = {
 		moveType,
-		inventoryColumn: isRegular ? "regular" : "small",
+		inventoryColumn,
 	};
 	if (isRegular) {
 		const w = Number(weight);
@@ -205,7 +225,7 @@ export function splitInventoryNote(note, { column } = {}) {
  */
 export function inventoryItemFormValues(itemData) {
 	const read = readInventoryItemData(itemData);
-	const column = read.column === "regular" ? "regular" : "small";
+	const column = inventoryColumnOf(read.column);
 	const note = splitInventoryNote(read.note, { column });
 	const res = read.resource;
 	const labels = Array.isArray(res?.labels) ? res.labels : [];
@@ -254,10 +274,10 @@ export const WRITEUP_EDITED_FLAG = "writeupEdited";
  * Value): what tells a note the form changed from one it only took apart and rebuilt. Read
  * through splitInventoryNote rather than as text, because the rebuild also MOVES things: it
  * leads with "immobile", where Book II prints the column of ice "magical, immobile" (p. 322).
- * A column is read as the dialog reads it (inventoryItemFormValues): anything not regular is small.
+ * A column is read as the dialog reads it (inventoryItemFormValues).
  */
 function sameTagLine(a, aColumn, b, bColumn) {
-	const fields = (note, column) => splitInventoryNote(note, { column: column === "regular" ? "regular" : "small" });
+	const fields = (note, column) => splitInventoryNote(note, { column: inventoryColumnOf(column) });
 	return JSON.stringify(fields(a, aColumn)) === JSON.stringify(fields(b, bColumn));
 }
 

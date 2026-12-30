@@ -9,9 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "slate-and-chalk",
-      "inventoryColumn": "small",
+      "inventoryColumn": "regular",
       "sortOrder": 31,
-      "smallGrid": true,
+      "weight": 1,
       "special": true,
       "specialCategory": "Writing Implements",
       "note": "Value 0"

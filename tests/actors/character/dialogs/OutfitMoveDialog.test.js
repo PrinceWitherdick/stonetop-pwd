@@ -122,9 +122,10 @@ describe("OutfitMoveDialog: special-possession gear", () => {
 	it("hands the standard small items over apart from the list, still counting them", () => {
 		const dialog = new OutfitMoveDialog({}, snapshot({
 			smallGridItems: [{ slug: "awl", name: "Awl", checked: true }, { slug: "cup", name: "Cup", checked: false }],
-			treasureSmall: [{ slug: "coin", name: "Old coin", checked: false }],
+			treasureSmall: [{ slug: "coin", name: "Old coin", checked: false }, { slug: "statue", name: "A statue", checked: false, stashed: true }],
 		}), null);
 		const data = dialog.getData();
+		// An immobile treasure can't be brought along, so it is not offered.
 		expect(data.smallItems.map(r => r.slug)).toEqual(["chalk", "coin"]);
 		expect(data.smallGridItems.map(r => [r.slug, r.checked])).toEqual([["awl", true], ["cup", false]]);
 		expect(data.totalSmallMarks).toBe(2);

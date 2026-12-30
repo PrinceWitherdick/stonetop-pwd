@@ -24,7 +24,7 @@
 // Pure: no Foundry calls, nothing read beyond the plain object handed in, so the rule is
 // unit-testable on its own. The sheet enriches the HTML and does the DOM.
 
-import { readInventoryItemData, splitInventoryNote, usesLeadTags } from "../utils/inventory-item-data.js";
+import { isOtherThing, readInventoryItemData, usesLeadTags } from "../utils/inventory-item-data.js";
 import { fitTrackLabels } from "../utils/resource-checks.js";
 import { concealArtifactFields, artifactVisibility } from "../actors/character/artifact-identify.js";
 
@@ -101,7 +101,8 @@ export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 	// as it does once it has been dropped onto a sheet.
 	const read  = readInventoryItemData(item);
 	// An immobile thing is stored in the small column for want of a ◇ load, but it is not small.
-	const small = gear && read.column === "small" && !splitInventoryNote(read.note, { column: "small" }).immobile;
+	const other = isOtherThing(read);
+	const small = gear && read.column === "small" && !other;
 
 	const artifact = concealArtifactFields({
 		state:    read.artifact.state,
@@ -112,11 +113,11 @@ export function buildItemReadout(item, { viewerIsGM = false } = {}) {
 		lead:     read.artifact.lead,
 	}, { viewerIsGM });
 
-	// The ◇ load. Small items carry none by definition, and a move has no load at all. NEVER
+	// The ◇ load. Small items and other things (a horse, a cart) carry none by definition, and a move has no load at all. NEVER
 	// concealed, even on an unidentified artifact: p.428 has the PCs accounting for a thing's
 	// load the moment they pick it up (see artifactVisibility).
 	const rawWeight = Number(read.weight);
-	const weight = (gear && read.column !== "small" && Number.isFinite(rawWeight)) ? Math.max(0, Math.trunc(rawWeight)) : 0;
+	const weight = (gear && !small && !other && Number.isFinite(rawWeight)) ? Math.max(0, Math.trunc(rawWeight)) : 0;
 
 	// The last two readouts are GEAR ones, gated on `gear` the same way the load and the "small"
 	// chip are. A move can carry a resource track of its own — Piety's Blessing, the Logbook's

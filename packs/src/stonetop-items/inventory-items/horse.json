@@ -9,10 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "horse",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 65,
       "note": "HP 10, d6+3 damage (<em>hand</em>, <em>close</em>, <em>forceful</em>), Value 3",
-      "weight": 3,
       "special": true,
       "specialCategory": "Livestock & Beasts"
     }

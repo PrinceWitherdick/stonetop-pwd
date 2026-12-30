@@ -169,9 +169,10 @@ async function buildPlaybookMovesJournal() {
 async function buildInventoryJournal() {
     const items = await readJsonDir(path.join(src, "inventory-items"));
 
-    // Group into small / regular columns
+    // Group into the insert's three: ◇, small, and other things
     const small   = items.filter(i => i.flags?.stonetop?.inventoryColumn === "small");
-    const regular = items.filter(i => i.flags?.stonetop?.inventoryColumn !== "small");
+    const regular = items.filter(i => i.flags?.stonetop?.inventoryColumn === "regular");
+    const other   = items.filter(i => i.flags?.stonetop?.inventoryColumn === "other");
 
     function itemRow(item) {
         const st    = item.flags?.stonetop ?? {};
@@ -196,7 +197,7 @@ ${items.map(itemRow).join("\n")}
     }
 
     const content =
-        `<h3>Regular Items</h3>${table(regular)}<h3>Small Items</h3>${table(small)}`;
+        `<h3>Regular Items</h3>${table(regular)}<h3>Small Items</h3>${table(small)}<h3>Other Things</h3>${table(other)}`;
 
     const existing = await loadExistingIds("inventory-items.json");
     return makeJournal("Reference: Inventory Items", existing, (id) => [

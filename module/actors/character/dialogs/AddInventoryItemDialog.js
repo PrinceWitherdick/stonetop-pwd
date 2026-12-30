@@ -1,7 +1,7 @@
 import { StonetopDialog } from "../../../utils/stonetop-dialog.js";
 import { gearNoteChips, wrapGearNoteTerms, buildUsesResource, circleLabelsFromLines } from "../../../utils/gear-note.js";
 import {
-	composeInventoryNote, inventoryItemCreateData, inventoryItemFormValues, inventoryItemUpdateData,
+	INVENTORY_COLUMNS, composeInventoryNote, inventoryColumnOf, inventoryItemCreateData, inventoryItemFormValues, inventoryItemUpdateData,
 } from "../../../utils/inventory-item-data.js";
 import { createWorldItem } from "../../../utils/world-item.js";
 import { clampInt } from "../../../utils/clamp-int.js";
@@ -29,6 +29,13 @@ const sectionTitle = (s) => game.i18n.localize(`stonetop.inventory.section.${s.t
 // is not nullable, and isDefaultImg reads this path as "no art", so the sidebar's type marker
 // shows again.
 const DEFAULT_ITEM_ICON = "icons/svg/item-bag.svg";
+
+// The window's title when adding to each of INVENTORY_COLUMNS.
+const TITLE_KEYS = {
+	regular: "stonetop.inventory.addItem",
+	small:   "stonetop.inventory.addSmallItem",
+	other:   "stonetop.inventory.addOtherThing",
+};
 
 // What a blank form starts from. The same keys inventoryItemFormValues reads off an existing
 // item, so create and edit fill the template identically.
@@ -62,8 +69,8 @@ export class AddInventoryItemDialog extends StonetopDialog {
 	/**
 	 * @param {object}   saver               { create(input), update?(item, input) } write target
 	 * @param {object}   [opts]
-	 * @param {string}   [opts.column]        "regular" | "small" (initial column)
-	 * @param {boolean}  [opts.allowColumnChoice] show the regular/small/immobile selector (world flow)
+	 * @param {string}   [opts.column]        "regular" | "small" | "other" (initial column)
+	 * @param {boolean}  [opts.allowColumnChoice] show the regular/small/other/immobile selector (world flow)
 	 * @param {boolean}  [opts.allowImage]    offer an image picker (world flow; the art is the
 	 *        sidebar item's, and a drop carries it onto the sheet copy)
 	 * @param {boolean}  [opts.treasure]      treasure mode: the write-up / hint / lead section.
@@ -85,7 +92,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 		this._restoredFields = null;
 		this._saver = saver;
 		this._item = item;
-		this._values = item ? inventoryItemFormValues(item) : { ...BLANK_VALUES, column: column === "small" ? "small" : "regular" };
+		this._values = item ? inventoryItemFormValues(item) : { ...BLANK_VALUES, column: INVENTORY_COLUMNS.includes(column) ? column : "regular" };
 		this._column = this._values.column;
 		this._allowColumnChoice = !!allowColumnChoice;
 		this._allowImage = !!allowImage;
@@ -136,7 +143,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 		if (this._restoredFields) return;
 		const o = view?.opened;
 		if (o && typeof o === "object") {
-			if (!this._item && (o.column === "regular" || o.column === "small")) this._column = this._values.column = o.column;
+			if (!this._item && INVENTORY_COLUMNS.includes(o.column)) this._column = this._values.column = o.column;
 			if (typeof o.allowColumnChoice === "boolean") this._allowColumnChoice = o.allowColumnChoice;
 			if (typeof o.allowImage === "boolean") this._allowImage = o.allowImage;
 			if (typeof o.treasure === "boolean" && o.treasure !== !!this._treasure) {
@@ -165,9 +172,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 				: "stonetop.inventory.editItemTitle", { name: this._item.name });
 		}
 		if (this._titleKey) return game.i18n.localize(this._titleKey);
-		return game.i18n.localize(this._column === "small"
-			? "stonetop.inventory.addSmallItem"
-			: "stonetop.inventory.addItem");
+		return game.i18n.localize(TITLE_KEYS[this._column]);
 	}
 
 	async getData() {
@@ -193,7 +198,7 @@ export class AddInventoryItemDialog extends StonetopDialog {
 			atLast:  activeIndex === sections.length - 1,
 			bannerSubKey: this._treasure ? "stonetop.inventory.bannerSubTreasure" : "stonetop.inventory.bannerSubItem",
 			allowColumnChoice: this._allowColumnChoice,
-			columns: ["regular", "small", "immobile"].map(key => ({
+			columns: [...INVENTORY_COLUMNS, "immobile"].map(key => ({
 				key,
 				labelKey: `stonetop.inventory.addItemColumn${key[0].toUpperCase()}${key.slice(1)}`,
 				selected: key === this._column,
@@ -379,10 +384,10 @@ export class AddInventoryItemDialog extends StonetopDialog {
 		}
 
 		const columnChoice = this._allowColumnChoice ? val("[name=column]") : this._column;
-		// Immobile is not a third inventory column: it lists with the small items and says
-		// so in its tags, exactly as a dragged Book II treasure does.
+		// Immobile is not a column of its own: it is stored as a small item and says so in its
+		// tags, exactly as a dragged Book II treasure does (inventory-item-data.js#isOtherThing).
 		const immobile = columnChoice === "immobile";
-		const column = columnChoice === "regular" ? "regular" : "small";
+		const column = inventoryColumnOf(columnChoice);
 		const isRegular = column === "regular";
 
 		const uses = clampInt(val("[name=uses]"), 0, 20);

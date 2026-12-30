@@ -489,6 +489,24 @@ describe("StonetopCharacter — possession gear renders in the card, not the col
 		expect(snap.inventory.outfit.possessionSmall.map(r => r.slug)).toEqual(["malt"]);
 	});
 
+	// A homebrew possession can keep ◇ gear at home; what it is worth worn must not count off an old mark.
+	it("counts nothing from ◇ gear kept at home, one marked before included", async () => {
+		const build = async note => {
+			const suit = grantedItem({ _id: "suit", name: "Firkins", sourcePossession: "distillery", inventoryColumn: "regular", note });
+			suit.system.armor = { base: 2 };
+			const actor = new FakeActorBuilder()
+				.withPlaybook("the-blessed", "The Blessed")
+				.withItems([suit])
+				.withFlag("possessions.selected", ["distillery"])
+				.withFlag("inventory.checked", { suit: true })
+				.build();
+			const snap = await new TestCharacterBuilder(actor).addPlaybook(PLAYBOOK).build().buildSnapshot();
+			return [snap.vitals.armor, snap.inventory.possessions.items.find(p => p.slug === "distillery").grantedRegular[0].checked];
+		};
+		expect(await build("")).toEqual([2, true]);
+		expect(await build("<em>immobile</em>")).toEqual([0, false]);
+	});
+
 	it("makes the stills with their note when the Distillery is taken, and adds it to stills made before", async () => {
 		const fresh = makeCharacter();
 		await fresh.character.selectPossession("distillery");

@@ -10,10 +10,9 @@
   "flags": {
     "stonetop": {
       "slug": "whisky-skin-fine",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "small",
       "sortOrder": 44,
       "note": "Value 0",
-      "weight": 1,
       "resource": {
         "max": 2,
         "title": null,

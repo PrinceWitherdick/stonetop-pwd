@@ -9,10 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "wagon",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 49,
       "note": "requires mule/horse, Value 3",
-      "weight": 3,
       "special": true,
       "specialCategory": "Transport"
     }

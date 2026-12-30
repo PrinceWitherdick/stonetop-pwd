@@ -847,6 +847,7 @@ Hooks.once("init", () => {
 		"stonetop.inv-note":         "systems/stonetop-pwd/templates/actor/partials/inv-note.hbs",
 		"stonetop.inv-item-regular": "systems/stonetop-pwd/templates/actor/partials/inv-item-regular.hbs",
 		"stonetop.inv-item-small":   "systems/stonetop-pwd/templates/actor/partials/inv-item-small.hbs",
+		"stonetop.inv-harvest":      "systems/stonetop-pwd/templates/actor/partials/inv-harvest.hbs",
 		"stonetop.inv-undefined-pool": "systems/stonetop-pwd/templates/actor/partials/inv-undefined-pool.hbs",
 		"stonetop.inv-artifact":     "systems/stonetop-pwd/templates/actor/partials/inv-artifact.hbs",
 		"stonetop.choice-gear-row":  "systems/stonetop-pwd/templates/actor/partials/choice-gear-row.hbs",

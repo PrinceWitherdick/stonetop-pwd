@@ -9,12 +9,10 @@
   "flags": {
     "stonetop": {
       "slug": "wheelbarrow",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 47,
-      "weight": 1,
-      "breakBefore": true,
       "special": true,
-      "specialCategory": "Tools & Trades",
+      "specialCategory": "Transport",
       "note": "Value 1"
     }
   },

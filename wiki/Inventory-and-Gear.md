@@ -23,6 +23,10 @@ If you've used all your small-item slots, Have What You Need lets you **Expend 1
 
 Small items fit in a pocket, pouch or boot. You can carry 4 + Prosperity of them; the column tells you when you're over.
 
+### Other things
+
+Animals, carts, stashed goods and anything *immobile* list under **Other Things**, at the foot of the Items column (Book I p.142). Nobody carries them, so they have no mark and count toward neither your load nor your small items. **Add other thing** writes in one of your own.
+
 > **Did you know?**
 > - Hover a tag in brackets (*close*, *piercing*, *messy*, *reload* and so on) to read what it means. Hover **Value N** to see what it's worth in trade.
 > - If a move stops working because your load is too heavy or you're wearing armor, the move says so on the Moves tab (**needs a light load**, **needs you unarmored**), with a tooltip explaining why.
@@ -36,7 +40,7 @@ Click **Add item** (or **Add small item**) to open the item form:
 
 | Field | What it does |
 |---|---|
-| **Column** | Items (◇, counts toward load), Small items, or Immobile (can't be carried off). |
+| **Column** | Items (◇, counts toward load), Small items, Other things (animals, vehicles, stashed items), or Immobile (can't be carried off, so it lists under Other Things). |
 | **Weight (◇)** | How much load it takes. |
 | **Armor** and **Worn armor** | Body armor doesn't stack (the best worn piece counts); a shield isn't worn. Tick **Shield** for its +1 Readiness on Defend. |
 | **Tags / notes** | Shown in brackets after the name. Click a suggested tag to add it, or type your own. |

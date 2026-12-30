@@ -122,6 +122,15 @@
 			{{> "stonetop.inv-item-regular" deletable=true treasure=true}}
 			{{/each}}
 			{{/if}}
+			{{!-- The insert's last block, "Other things (animals, kits, stashed items, etc.)", Book I p.142. --}}
+			{{> "stonetop.section-heading" title=(localize "stonetop.inventory.otherThings") collapse="invOther"}}
+			<p class="stonetop-inv-section-note">{{{localize "stonetop.inventory.otherThingsNote"}}}</p>
+			{{#each stonetop.inventory.outfit.otherThings}}
+			{{> "stonetop.inv-item-small" deletable=isCustom}}
+			{{/each}}
+			<button type="button" class="stonetop-inv-add-btn" data-column="other">
+				<i class="fas fa-plus" aria-hidden="true"></i> {{localize "stonetop.inventory.addOtherThing"}}
+			</button>
 		</div>
 
 		{{!-- Small items (right column) --}}

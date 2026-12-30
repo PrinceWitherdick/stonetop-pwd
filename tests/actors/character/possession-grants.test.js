@@ -169,6 +169,8 @@ describe("itemGrantKey", () => {
 		expect(itemGrantKey({ name: "Nails", system: { inventoryColumn: "small" } })).toBe("small:Nails");
 		expect(itemGrantKey({ name: "Nails", system: {} })).toBe("small:Nails");
 		expect(itemGrantKey({ name: "Nails" })).toBe("small:Nails");
+		// Under Other Things it is nobody's grant, so no possession claims (or deletes) it.
+		expect(itemGrantKey({ name: "Nails", system: { inventoryColumn: "other" } })).toBe("other:Nails");
 	});
 });
 

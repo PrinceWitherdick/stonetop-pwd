@@ -301,6 +301,7 @@ async function buildNameLookup(actor) {
 			...(outfit?.arcanaSmall ?? []),
 			...(outfit?.treasureRegular ?? []),
 			...(outfit?.treasureSmall ?? []),
+			...(outfit?.otherThings ?? []),
 		]) {
 			if (!item?.slug) continue;
 			names.inventory.set(item.slug, stripHtml(item.name) ?? prettifySlug(item.slug));

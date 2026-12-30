@@ -6,7 +6,7 @@
 // special-items.js (which only carries traits/Value for the picker).
 //
 // Stats are copied verbatim from the Moves & Gear handout's "Livestock & Other Beasts"
-// table (also printed in Book I, p. 98). `follower: true` marks the beasts the rules treat as proper followers:
+// table (also printed in Book I, p. 97). `follower: true` marks the beasts the rules treat as proper followers:
 // they have a Cost and earn Loyalty (dog, mule, horse). The rest are livestock:
 // no Loyalty, and most can be butchered for Provisions.
 //
@@ -36,7 +36,7 @@ export const BEAST_CATALOG = {
 		damageForm: "hand",
 		armor:      0,
 		instinct:   "explore",
-		butcher:    "4 Provisions (6 uses)",
+		butcher:    "◇ provisions (6 uses)",
 		follower:   false,
 	},
 	"sheep": {
@@ -47,7 +47,7 @@ export const BEAST_CATALOG = {
 		damageForm: "hand",
 		armor:      0,
 		instinct:   "follow the herd",
-		butcher:    "4 Provisions (6 uses)",
+		butcher:    "◇ provisions (6 uses)",
 		follower:   false,
 	},
 	"pig": {
@@ -58,7 +58,7 @@ export const BEAST_CATALOG = {
 		damageForm: "hand",
 		armor:      0,
 		instinct:   "eat anything",
-		butcher:    "4 Provisions (d6+10 uses)",
+		butcher:    "◇ provisions (d6+10 uses)",
 		follower:   false,
 	},
 	"donkey": {

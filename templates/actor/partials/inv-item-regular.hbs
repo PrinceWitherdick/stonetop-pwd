@@ -26,18 +26,8 @@
 		<span class="stonetop-inv-label">{{this.name}}</span>
 	</label>
 	{{> "stonetop.inv-note" note=note resource=resource resourceFirst=resourceFirst slug=slug}}
-	{{!-- A row whose own note or description offers provisions (butcher a goat, harvest a brightberry) gets the
-	      button that collects them. Shown only while carried: you cannot butcher a goat you left
-	      at home. See provisions.js#readProvisionsYield for what counts as an offer. --}}
-	{{#if checked}}{{#with (provisionsYield note artifact.lore)}}
-	{{!-- `data-name` so the chat record names what was butchered from the scope that drew the row,
-	      rather than the handler scraping the rendered label back out of the DOM. --}}
-	<button type="button" class="stonetop-inv-harvest" data-name="{{../name}}" data-formula="{{this.formula}}"
-	        data-roll="{{#if isRoll}}1{{else}}0{{/if}}"
-	        data-tooltip-text="{{#if isRoll}}Roll {{this.formula}} uses of provisions{{else}}Take {{this.formula}} uses of provisions{{/if}}" aria-label="{{#if isRoll}}Roll {{this.formula}} uses of provisions{{else}}Take {{this.formula}} uses of provisions{{/if}}">
-		<i class="fas {{#if isRoll}}fa-dice-d6{{else}}fa-basket-shopping{{/if}}" aria-hidden="true"></i>
-	</button>
-	{{/with}}{{/if}}
+	{{!-- Shown only while carried: you cannot butcher a goat you left at home. --}}
+	{{#if checked}}{{> "stonetop.inv-harvest"}}{{/if}}
 	{{> "stonetop.inv-artifact" deletable=deletable}}
 	{{#if (and deletable @root.stonetop.editMode)}}
 	<a class="stonetop-inv-delete" data-owned-id="{{this.ownedId}}" data-tooltip="{{localize 'stonetop.inventory.removeItem'}}" aria-label="{{localize 'stonetop.inventory.removeItem'}}"><i class="fas fa-xmark" aria-hidden="true"></i></a>

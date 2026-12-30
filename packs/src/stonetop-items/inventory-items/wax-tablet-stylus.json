@@ -9,9 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "wax-tablet-stylus",
-      "inventoryColumn": "small",
+      "inventoryColumn": "regular",
       "sortOrder": 32,
-      "smallGrid": true,
+      "weight": 1,
       "special": true,
       "specialCategory": "Writing Implements",
       "note": "Value 0"

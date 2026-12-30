@@ -77,6 +77,11 @@ describe("buildItemReadout — where the fields come from", () => {
 		expect(buildItemReadout(written).weight).toBe(0);
 	});
 
+	it("calls an animal neither small nor loaded", () => {
+		const horse = { name: "Horse", type: "move", system: { moveType: "inventory", weight: 1 }, flags: { stonetop: { inventoryColumn: "other" } } };
+		expect(buildItemReadout(horse)).toMatchObject({ small: false, weight: 0 });
+	});
+
 	it("gives a move no gear furniture at all — its readout is its description", () => {
 		const move = { name: "Defy Danger", type: "move", system: { moveType: "basic", description: "<p>When you…</p>", weight: 1 } };
 		const out = buildItemReadout(move);

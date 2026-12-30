@@ -11,7 +11,7 @@
 
 import { deletionEntry } from "../../utils/foundry-compat.js";
 import { wrapGearNoteTerms } from "../../utils/gear-note.js";
-import { addNoteTag, buildInventoryItemData, composeInventoryNote } from "../../utils/inventory-item-data.js";
+import { addNoteTag, buildInventoryItemData, composeInventoryNote, inventoryColumnOf } from "../../utils/inventory-item-data.js";
 import { SPECIAL_ITEM_CATALOG } from "../../data/special-items.js";
 import { stripHtmlToText } from "../../utils/strings.js";
 
@@ -68,10 +68,11 @@ function grantKeys(grant) {
 
 /**
  * The column-qualified name an inventory ITEM answers to, for matching an untagged write-in
- * against the grant keys above.
+ * against the grant keys above. A thing under Other Things answers to `other:`, which no grant makes,
+ * so a possession never claims one the player wrote in.
  */
 export function itemGrantKey(item) {
-	return `${item?.system?.inventoryColumn === "regular" ? "regular" : "small"}:${item?.name ?? ""}`;
+	return `${inventoryColumnOf(item?.system?.inventoryColumn)}:${item?.name ?? ""}`;
 }
 
 /**

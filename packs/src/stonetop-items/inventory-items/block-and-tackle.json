@@ -9,9 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "block-and-tackle",
-      "inventoryColumn": "small",
+      "inventoryColumn": "regular",
       "sortOrder": 29,
-      "smallGrid": true,
+      "weight": 1,
       "special": true,
       "specialCategory": "Tools & Trades",
       "note": "Value 0"

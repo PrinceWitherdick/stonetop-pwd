@@ -104,7 +104,8 @@ export class InventoryItemSnapshot {
 		this.twoCol      = b._twoCol;
 		this.breakBefore = b._breakBefore;
 		this.isAddedSpecial = b._isAddedSpecial ?? false;
-		// Possession gear kept at home rather than carried (possession-grants.js#isStashedGrantItem):
+		// Kept at home rather than carried (possession-grants.js#isStashedGrantItem), or one of the insert's
+		// Other Things (inventory-item-data.js#isOtherThing):
 		// drawn without a mark, and never counted toward the small-item allowance.
 		this.stashed        = b._stashed ?? false;
 		this.artifact       = b._artifact ?? EMPTY_ARTIFACT;
@@ -181,7 +182,10 @@ export class InventorySegmentSnapshot {
  *           regular column rather than among the write-ins. Still real inventory items: marking
  *           one counts toward load like any other ◇ gear.
  * @property {InventoryItemSnapshot[]} treasureSmall   - Pocket-sized journal treasures, under the
- *           same heading in the small column; marking one eats the 4+Prosperity allowance.
+ *           same heading in the small column; marking one eats the 4+Prosperity allowance. An
+ *           immobile one is `stashed`: listed there, with no mark.
+ * @property {InventoryItemSnapshot[]} otherThings     - The insert's "Other things (animals, kits,
+ *           stashed items, etc.)", p.142: livestock, vehicles and immobile goods. All `stashed`.
  * @property {{slug:string, name:string, note:string|null, weight:number, checked:boolean}[]} possessionRegular
  *           - Special-possession ◇ gear (grantsItems bundles and chosen gear) as rows for the Outfit
  *           window, which the gear tab draws inside the possession cards instead. `slug` is the key
@@ -228,6 +232,7 @@ export class OutfitSnapshot {
 		this.arcanaSmall     = b._arcanaSmall ?? [];
 		this.treasureRegular = b._treasureRegular ?? [];
 		this.treasureSmall   = b._treasureSmall ?? [];
+		this.otherThings     = b._otherThings ?? [];
 		this.possessionRegular = b._possessionRegular ?? [];
 		this.possessionSmall   = b._possessionSmall ?? [];
 		this.smallItemLimit  = b._smallItemLimit;
@@ -257,6 +262,7 @@ export class OutfitSnapshotBuilder {
 	withArcanaSmall(v)     { this._arcanaSmall     = v; return this; }
 	withTreasureRegular(v) { this._treasureRegular = v; return this; }
 	withTreasureSmall(v)   { this._treasureSmall   = v; return this; }
+	withOtherThings(v)     { this._otherThings     = v; return this; }
 	withPossessionRegular(v) { this._possessionRegular = v; return this; }
 	withPossessionSmall(v)   { this._possessionSmall   = v; return this; }
 	withSmallItemLimit(v)  { this._smallItemLimit  = v; return this; }

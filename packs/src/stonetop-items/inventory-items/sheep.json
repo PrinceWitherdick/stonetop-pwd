@@ -10,10 +10,9 @@
   "flags": {
     "stonetop": {
       "slug": "sheep",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 61,
       "note": "HP 3, d4 damage (<em>hand</em>), Value 1",
-      "weight": 1,
       "special": true,
       "specialCategory": "Livestock & Beasts"
     }

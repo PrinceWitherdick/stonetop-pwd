@@ -29,7 +29,8 @@ export class OutfitMoveDialog extends StonetopDialog {
 		// a two-column grid under the list; _smallItems is both halves, for everything that counts.
 		this._smallListItems = [
 			...outfitSnapshot.smallItems,
-			...(outfitSnapshot.treasureSmall ?? []),
+			// An immobile treasure is never brought along, so it has no mark to offer.
+			...(outfitSnapshot.treasureSmall ?? []).filter(i => !i.stashed),
 		];
 		this._smallGridItems = outfitSnapshot.smallGridItems ?? [];
 		this._smallItems     = [...this._smallListItems, ...this._smallGridItems];

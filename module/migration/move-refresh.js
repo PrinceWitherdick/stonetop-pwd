@@ -30,7 +30,7 @@ import { isPlayerAuthoredMove } from "../actors/character/owns-move.js";
 import { STONETOP_SCOPE } from "../actors/character/StonetopFlags.js";
 import { deletionEntry, compendiumSourceOf } from "../utils/foundry-compat.js";
 import { isPlainObject } from "../utils/strings.js";
-import { WRITEUP_EDITED_FLAG } from "../utils/inventory-item-data.js";
+import { WRITEUP_EDITED_FLAG, inventoryColumnOf } from "../utils/inventory-item-data.js";
 import { MADE_UNDER_FLAG } from "./made-under.js";
 import { SweepFailures } from "./sweep-failures.js";
 import { RENAMED_GEAR } from "./renamed-gear.js";
@@ -116,16 +116,17 @@ function isCatalogCopy(item, entry, wasShipped) {
 	const itsOwn = RENAMED_GEAR.has(item.name)
 		|| ["note", "resource", "armor"].some(field => GEAR_FIELDS[field].has(fieldValue(item, field, GEAR_FIELDS)));
 	if (!itsOwn) return false;
-	// A drop makes every column but "regular" small, and stores no weight for a small item (the model's
+	// A drop reads its column through inventoryColumnOf, and stores no weight for a small item (the model's
 	// default stands there).
-	const column = it => (fieldValue(it, "inventoryColumn", GEAR_FIELDS) === "regular" ? "regular" : "small");
-	if (column(item) !== column(entry)) return false;
+	// A column the pack once shipped counts too, or a copy could never follow the pack into the other one.
+	const column = it => inventoryColumnOf(fieldValue(it, "inventoryColumn", GEAR_FIELDS));
+	if (column(item) !== column(entry) && !wasShipped("inventoryColumn", valueHash(column(item)))) return false;
 	const asShipped = field => {
 		const held = fieldValue(item, field, GEAR_FIELDS);
 		return sameValue(held, fieldValue(entry, field, GEAR_FIELDS)) || wasShipped(field, valueHash(held));
 	};
 	return Object.keys(GEAR_FIELDS).every(field => DROP_SHAPED.has(field) || asShipped(field))
-		&& (column(item) === "small" || asShipped("weight"));
+		&& (column(item) !== "regular" || asShipped("weight"));
 }
 
 /**
@@ -307,13 +308,16 @@ export async function refreshHeldMoves({
 		plan.push({ where: actor.name, updates: refreshed.map(r => r.update) });
 		if (dryRun) continue;
 		await failures.attempt(actor.name, async () => {
+			const columns = actor.typedActor?.gearColumns?.();
 			// Quiet in the ledger: the pack's text refreshed, not an edit anybody made.
 			await actor.updateEmbeddedDocuments("Item", refreshed.map(r => r.update), { stonetopLedger: true });
 			// A track the pack made smaller keeps no more pips than it now has.
 			const clamp = actor.typedActor?.heldTrackClampData?.(refreshed
 				.filter(r => r.trackMax != null)
 				.map(r => ({ item: r.item, max: r.trackMax })));
-			if (clamp) await actor.update(clamp, { stonetopLedger: true });
+			// Gear the pack moved to another column gives back what its mark drew from the old one's pool.
+			const marks = columns ? actor.typedActor.movedGearData(columns) : null;
+			if (clamp || marks) await actor.update({ ...clamp, ...marks }, { stonetopLedger: true });
 		});
 	}
 

@@ -101,6 +101,7 @@ import { grandfatherCreationFinished, CREATION_FINISHED_SWEEP } from "../migrati
 import { grandfatherUnstoppableFighting, UNSTOPPABLE_FIGHTING_SWEEP } from "../migration/unstoppable-fighting-grandfather.js";
 import { settleConsequenceBoonHp, CONSEQUENCE_BOON_HP_SWEEP } from "../migration/consequence-boon-hp.js";
 import { repairAllPossessionGrants } from "../migration/possession-grant-repair.js";
+import { settleGearColumns, GEAR_COLUMNS_SWEEP } from "../migration/gear-columns.js";
 import { repairMasteredArcanumCircles } from "../migration/mastered-arcanum-circles.js";
 import { adoptAllPrayerBeadPips } from "../migration/prayer-bead-preparation.js";
 import { settleAllArcanumBoxLayouts, settleOwnArcanumBoxLayouts } from "../migration/tulpa-move-boxes.js";
@@ -370,6 +371,10 @@ export async function onReady() {
 		// Per VERSION, because a grant only changes with a release: each new version is one more
 		// chance for a grant to have moved, and between releases there is nothing to find.
 		await sweepOnce("special-possession gear repair", "possessionGrantRepair", repairAllPossessionGrants);
+		// Give back what marks drew on catalog gear the book check moved to another column, and clear the marks
+		// on what is under Other Things now (migration/gear-columns.js). Once per WORLD, for the same reason as
+		// the stamps above.
+		await sweepOnce("moved gear mark settling", GEAR_COLUMNS_SWEEP, settleGearColumns);
 		// Tick the rest of the unlock circles on a Seeker's mastered card that the old run-count
 		// grant left at one (migration/mastered-arcanum-circles.js). GATED: legacy repair, and a
 		// world swept once has nothing left to find.

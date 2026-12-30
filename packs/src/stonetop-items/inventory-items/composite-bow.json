@@ -4,7 +4,8 @@
   "name": "Composite bow",
   "type": "move",
   "system": {
-    "moveType": "inventory"
+    "moveType": "inventory",
+    "artifactLore": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>"
   },
   "flags": {
     "stonetop": {

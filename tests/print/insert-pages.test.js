@@ -91,7 +91,7 @@ describe("the Inventory insert", () => {
 	it("prints an item's uses after its tags, or ahead of them when they end in a Value", async () => {
 		const sheet = await gatherLiveSheet("the-fox", { flags: { "inventory.addedSpecial": ["composite-bow"] } });
 		const rows = tickOptions(named(buildInserts(sheet), "Inventory")).map(o => text(o.html));
-		expect(rows.find(r => r.startsWith("Composite bow"))).toMatch(/low ammo.*all out, far, .*Value 1\)$/);
+		expect(rows.find(r => r.startsWith("Composite bow"))).toMatch(/low ammo.*all out, .*far, .*Value 1\)$/);
 		expect(rows.find(r => r.startsWith("Sling"))).toMatch(/\(near, .*low ammo.*all out\)$/);
 	});
 
@@ -122,6 +122,15 @@ describe("the Inventory insert", () => {
 			"Other things", "(animals, kits, stashed items, etc.)",
 			"equal to 4+Prosperity.",
 		]) expect(said, words).toContain(words);
+	});
+
+	it("writes an animal under Other things with no mark, and nowhere else", async () => {
+		const sheet = await gatherLiveSheet("the-fox", { flags: { "inventory.addedSpecial": ["horse", "surplus-trade-goods"] } });
+		const rows = tickOptions(named(buildInserts(sheet), "Inventory"));
+		for (const name of ["Horse", "Surplus of trade goods"]) {
+			const found = rows.filter(o => text(o.html).startsWith(name));
+			expect(found.map(o => o.marks), name).toEqual([""]);
+		}
 	});
 
 	it("leaves every mark empty, even on what the character carries: it moves within a session", async () => {

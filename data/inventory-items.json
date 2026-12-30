@@ -17,7 +17,7 @@
     "slug": "fine-vellum-sheets",
     "column": "small",
     "weight": 1,
-    "tags": "<em>fragile</em>, Value 1",
+    "tags": "<em>fragile</em>, Value 2",
     "special": true,
     "specialCategory": "Writing Implements"
   },
@@ -26,7 +26,7 @@
     "slug": "parchment-sheets",
     "column": "small",
     "weight": 1,
-    "tags": "<em>fragile</em>, Value 0",
+    "tags": "<em>fragile</em>, Value 1",
     "special": true,
     "specialCategory": "Writing Implements"
   },
@@ -40,7 +40,7 @@
   {
     "name": "Barrel of common whisky",
     "slug": "barrel-whisky-common",
-    "column": "regular",
+    "column": "small",
     "weight": 1,
     "tags": "<em>immobile</em>, Value 1",
     "special": true,
@@ -49,8 +49,8 @@
   {
     "name": "Barrel of fine whisky",
     "slug": "barrel-whisky-fine",
-    "column": "regular",
-    "weight": 2,
+    "column": "small",
+    "weight": 1,
     "tags": "<em>immobile</em>, Value 2",
     "special": true,
     "specialCategory": "Trade Goods"
@@ -103,7 +103,7 @@
   {
     "name": "Block & tackle",
     "slug": "block-and-tackle",
-    "column": "small",
+    "column": "regular",
     "weight": 1,
     "tags": "Value 0",
     "special": true,
@@ -193,8 +193,8 @@
   {
     "name": "Cart or sleigh",
     "slug": "cart-or-sleigh",
-    "column": "regular",
-    "weight": 2,
+    "column": "other",
+    "weight": 1,
     "tags": "requires donkey/mule/horse, Value 2",
     "special": true,
     "specialCategory": "Transport"
@@ -261,7 +261,7 @@
   {
     "name": "Common trade tools",
     "slug": "common-trade-tools",
-    "column": "regular",
+    "column": "small",
     "weight": 1,
     "tags": "<em>immobile</em>, Value 1",
     "description": "<p>For pottery, weaving, distilling, etc.</p>",
@@ -281,6 +281,7 @@
         "all out"
       ]
     },
+    "description": "<p>Value 2 to get 1 <em>piercing</em> or (maybe) 2 <em>piercing</em>.</p>",
     "special": true,
     "specialCategory": "Weapons of War"
   },
@@ -310,7 +311,7 @@
   {
     "name": "Dog",
     "slug": "dog-follower",
-    "column": "regular",
+    "column": "other",
     "weight": 1,
     "tags": "HP 6, d6 damage (<em>hand</em>, <em>grabby</em>), Value 1",
     "description": "<p>A follower.</p>",
@@ -320,8 +321,8 @@
   {
     "name": "Donkey",
     "slug": "donkey",
-    "column": "regular",
-    "weight": 2,
+    "column": "other",
+    "weight": 1,
     "tags": "HP 10, d4+2 damage (<em>hand</em>, <em>forceful</em>), Value 2",
     "special": true,
     "specialCategory": "Livestock & Beasts"
@@ -330,7 +331,7 @@
     "name": "Empty book of fine vellum",
     "slug": "empty-book-vellum",
     "column": "regular",
-    "weight": 2,
+    "weight": 1,
     "tags": "<em>fragile</em>, Value 2",
     "special": true,
     "specialCategory": "Writing Implements"
@@ -372,7 +373,7 @@
   {
     "name": "Exotic root",
     "slug": "exotic-root",
-    "column": "regular",
+    "column": "small",
     "weight": 1,
     "tags": "lasts ~1 hour, <em>reach</em>, <em>area</em>, Value 1",
     "description": "<p>Burnt fumes repel perversions of nature.</p>",
@@ -431,7 +432,7 @@
     "name": "Firkin of fine whisky",
     "slug": "firkin-whisky-fine",
     "column": "regular",
-    "weight": 1,
+    "weight": 2,
     "tags": "Value 1",
     "special": true,
     "specialCategory": "Trade Goods"
@@ -443,7 +444,7 @@
     "weight": 1,
     "tags": "<em>fragile</em>, Value 0",
     "special": true,
-    "specialCategory": "Exotic Stuff"
+    "specialCategory": "Tools & Trades"
   },
   {
     "name": "Gloves",
@@ -455,7 +456,7 @@
   {
     "name": "Goat",
     "slug": "goat",
-    "column": "regular",
+    "column": "other",
     "weight": 1,
     "tags": "HP 3, d4 damage (<em>hand</em>), Value 1",
     "description": "<p>Butcher for ◇ Provisions (6 uses).</p>",
@@ -521,8 +522,8 @@
   {
     "name": "Horse",
     "slug": "horse",
-    "column": "regular",
-    "weight": 3,
+    "column": "other",
+    "weight": 1,
     "tags": "HP 10, d6+3 damage (<em>hand</em>, <em>close</em>, <em>forceful</em>), Value 3",
     "special": true,
     "specialCategory": "Livestock & Beasts"
@@ -547,7 +548,7 @@
   {
     "name": "Lantern",
     "slug": "lantern",
-    "column": "small",
+    "column": "regular",
     "weight": 1,
     "tags": "<em>close</em>, <em>area</em>, Value 0",
     "resource": {
@@ -619,7 +620,7 @@
   {
     "name": "Metal tools",
     "slug": "metal-tools",
-    "column": "small",
+    "column": "regular",
     "weight": 1,
     "tags": "Value 0",
     "description": "<p>Drill, prybar, saw, tongs, etc.</p>",
@@ -647,8 +648,8 @@
   {
     "name": "Mule",
     "slug": "mule",
-    "column": "regular",
-    "weight": 3,
+    "column": "other",
+    "weight": 1,
     "tags": "HP 14, d6+1 damage (<em>hand</em>, <em>close</em>), Value 3",
     "special": true,
     "specialCategory": "Livestock & Beasts"
@@ -696,7 +697,7 @@
   {
     "name": "Pig",
     "slug": "pig",
-    "column": "regular",
+    "column": "other",
     "weight": 1,
     "tags": "HP 6, d4 damage (<em>hand</em>), Value 1",
     "description": "<p>Butcher for ◇ Provisions (d6+10 uses).</p>",
@@ -744,7 +745,7 @@
     "name": "Purse of silvers",
     "slug": "purse-of-silvers",
     "column": "regular",
-    "weight": 2,
+    "weight": 1,
     "tags": "Value 2",
     "description": "<p>About 10 handfuls.</p>",
     "special": true,
@@ -791,7 +792,7 @@
   {
     "name": "Sheep",
     "slug": "sheep",
-    "column": "regular",
+    "column": "other",
     "weight": 1,
     "tags": "HP 3, d4 damage (<em>hand</em>), Value 1",
     "description": "<p>Butcher for ◇ Provisions (6 uses).</p>",
@@ -829,15 +830,15 @@
     "name": "Silver-alloy dagger",
     "slug": "silver-alloy-dagger",
     "column": "regular",
-    "weight": 2,
+    "weight": 1,
     "tags": "<em>hand</em>, Value 2",
     "special": true,
-    "specialCategory": "Other Weapons"
+    "specialCategory": "Exotic Stuff"
   },
   {
     "name": "Skin of fine whisky",
     "slug": "whisky-skin-fine",
-    "column": "regular",
+    "column": "small",
     "weight": 1,
     "tags": "Value 0",
     "resource": {
@@ -868,7 +869,7 @@
   {
     "name": "Slate & chalk",
     "slug": "slate-and-chalk",
-    "column": "small",
+    "column": "regular",
     "weight": 1,
     "tags": "Value 0",
     "special": true,
@@ -928,8 +929,8 @@
   {
     "name": "Spare parts for wagon/cart/sleigh",
     "slug": "spare-parts",
-    "column": "regular",
-    "weight": 2,
+    "column": "small",
+    "weight": 1,
     "tags": "<em>immobile</em>, Value 2",
     "resource": {
       "max": 3,
@@ -939,7 +940,7 @@
         "uses"
       ]
     },
-    "description": "<p>Axles, wheels, rope, etc.</p>",
+    "description": "<p>Axles, wheels, etc.</p>",
     "special": true,
     "specialCategory": "Transport"
   },
@@ -953,8 +954,8 @@
   {
     "name": "Specialized trade tools",
     "slug": "specialized-trade-tools",
-    "column": "regular",
-    "weight": 3,
+    "column": "small",
+    "weight": 1,
     "tags": "<em>immobile</em>, Value 3",
     "description": "<p>For smithing, glassblowing, scribing, etc.</p>",
     "special": true,
@@ -988,8 +989,8 @@
   {
     "name": "Surplus of trade goods",
     "slug": "surplus-trade-goods",
-    "column": "regular",
-    "weight": 2,
+    "column": "small",
+    "weight": 1,
     "tags": "<em>immobile</em>, Value 2",
     "special": true,
     "specialCategory": "Trade Goods"
@@ -1061,8 +1062,8 @@
   {
     "name": "Uncommon trade tools",
     "slug": "uncommon-trade-tools",
-    "column": "regular",
-    "weight": 2,
+    "column": "small",
+    "weight": 1,
     "tags": "<em>immobile</em>, Value 2",
     "description": "<p>For carpentry, chandlery, beekeeping, etc.</p>",
     "special": true,
@@ -1093,7 +1094,7 @@
   {
     "name": "Vial of ink and quills",
     "slug": "ink-vial-quills",
-    "column": "regular",
+    "column": "small",
     "weight": 1,
     "tags": "Value 1",
     "special": true,
@@ -1112,8 +1113,8 @@
   {
     "name": "Wagon",
     "slug": "wagon",
-    "column": "regular",
-    "weight": 3,
+    "column": "other",
+    "weight": 1,
     "tags": "requires mule/horse, Value 3",
     "special": true,
     "specialCategory": "Transport"
@@ -1137,7 +1138,7 @@
   {
     "name": "Wax tablet & stylus",
     "slug": "wax-tablet-stylus",
-    "column": "small",
+    "column": "regular",
     "weight": 1,
     "tags": "Value 0",
     "special": true,
@@ -1146,11 +1147,11 @@
   {
     "name": "Wheelbarrow",
     "slug": "wheelbarrow",
-    "column": "regular",
+    "column": "other",
     "weight": 1,
     "tags": "Value 1",
     "special": true,
-    "specialCategory": "Tools & Trades"
+    "specialCategory": "Transport"
   },
   {
     "name": "Whetstone",

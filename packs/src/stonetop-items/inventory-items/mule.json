@@ -9,10 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "mule",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "other",
       "sortOrder": 64,
       "note": "HP 14, d6+1 damage (<em>hand</em>, <em>close</em>), Value 3",
-      "weight": 3,
       "special": true,
       "specialCategory": "Livestock & Beasts"
     }

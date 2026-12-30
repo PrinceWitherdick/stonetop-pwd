@@ -59,6 +59,7 @@ describe("a follower outfitted before the catalog renamed their gear", () => {
 
 	it("weighs it as the item it is", () => {
 		expect(followerLoadMarks(gear, CATALOG)).toBe(2);
+		expect(followerLoadMarks([{ label: "Cart or sleigh", checked: true }], { ...CATALOG, otherThings: [{ name: "Cart or sleigh" }] })).toBe(0);
 	});
 });
 

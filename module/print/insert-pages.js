@@ -98,7 +98,7 @@ function followerMovesFoot(extra = []) {
 // ── Inventory ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * A gear row: one diamond per weight, then "Name (note, uses)" as the book sets it, or the uses first. Every mark is
+ * A gear row: one diamond per weight (none for the Other things, which are not carried), then "Name (note, uses)" as the book sets it, or the uses first. Every mark is
  * empty: what is carried is marked at Outfit and moved in play, and uses are spent
  * (print-text.js#markRow).
  */
@@ -114,7 +114,7 @@ function gearTick(item, markKind = "diamond") {
 	// As on the sheet (inventory-item-data.js#usesLeadTags): a Value is the last thing in the brackets.
 	const inside = item.resourceFirst ? [circles, set].filter(Boolean).join(", ") : [set, circles].filter(Boolean).join(" ");
 	return {
-		marks: markRow(markKind, markKind === "box" ? 1 : weight),
+		marks: markKind === "none" ? "" : markRow(markKind, markKind === "box" ? 1 : weight),
 		// A crew's gear arrives as the book's whole line, already set ("<strong>Hatchet</strong>,
 		// iron (hand, thrown)"); a catalog item is a name and a note to set.
 		html: item.label ? printHtml(item.label) : `<strong>${printHtml(name)}</strong>${inside ? ` (${inside})` : ""}${more ? `: ${printHtml(more.replace(/<\/?p>/g, " ").trim())}` : ""}`,
@@ -135,8 +135,9 @@ function inventoryInsert(snapshot) {
 	const bands = outfit.loadBands ?? {};
 	const owned = [...(outfit.possessionRegular ?? []), ...(outfit.arcanaRegular ?? []), ...(outfit.treasureRegular ?? []),
 		...(outfit.regularItems ?? []).filter(i => i.isCustom)];
-	const ownedSmall = [...(outfit.possessionSmall ?? []), ...(outfit.arcanaSmall ?? []), ...(outfit.treasureSmall ?? []),
+	const ownedSmall = [...(outfit.possessionSmall ?? []), ...(outfit.arcanaSmall ?? []), ...(outfit.treasureSmall ?? []).filter(i => !i.stashed),
 		...(outfit.smallItems ?? []).filter(i => i.isCustom)];
+	const others = [...(outfit.otherThings ?? []), ...(outfit.treasureSmall ?? []).filter(i => i.stashed)];
 	const printed = i => !i.isCustom;
 	const prosperity = outfit.prosperityKnown ? Number(outfit.prosperity) : null;
 	const prosperityRow = (value, words) => ({ marks: markHtml("box", prosperity === value), html: `${sign(value)}${words ? ` ${words}` : ""}` });
@@ -172,6 +173,7 @@ function inventoryInsert(snapshot) {
 			blanks(2, markHtml("diamond")),
 			rule("fine"),
 			small("Other things", "(animals, kits, stashed items, etc.)"),
+			others.length ? ticks(others.map(i => gearTick(i, "none"))) : null,
 			// Room to write, unruled, as the book leaves it.
 			{ isWriteIn: true, short: true },
 

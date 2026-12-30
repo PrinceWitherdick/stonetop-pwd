@@ -128,7 +128,7 @@ import {moveChatCard, postMoveNote} from "../../utils/chat.js";
 import {isFixedRollValue, normalizeRollType, ROLL_LABELS_BY_TYPE} from "../../utils/roll-types.js";
 import {buildCustomMoveData} from "../../utils/custom-move-data.js";
 import { clampInt } from "../../utils/clamp-int.js";
-import {addNoteTag, buildInventoryItemData, readInventoryItemData, usesLeadTags, WRITEUP_EDITED_FLAG} from "../../utils/inventory-item-data.js";
+import {addNoteTag, buildInventoryItemData, inventoryColumnOf, isOtherThing, readInventoryItemData, usesLeadTags, WRITEUP_EDITED_FLAG} from "../../utils/inventory-item-data.js";
 import { bronzeRowOf } from "./bronze-lines.js";
 import {ARTIFACT_STATE, concealArtifactFields, isArtifactUpgrade, normalizeArtifactState} from "./artifact-identify.js";
 import {isLoveLetter, isResolvedLoveLetter, isDraftLoveLetter} from "./love-letters.js";
@@ -778,6 +778,13 @@ function _ownedShieldLoadReduction(actor) {
 	return _learnedMoveField(actor, "shieldLoadReduction").total;
 }
 
+// The column a row is LISTED in, which is Other Things for an immobile one stored as small (isOtherThing). Every
+// list below filters on these, so no row is in two of them: a catalog row's, then an owned write-in's. A
+// possession's gear kept at home (isStashedGrantItem) is one too, a homebrew possession's ◇ gear included.
+const catalogColumn = item => (isOtherThing({ column: item.inventoryColumn, note: item.note }) ? "other" : item.inventoryColumn);
+const writeInColumn = item => (isOtherThing(readInventoryItemData(item)) || (item.system?.sourcePossession && isStashedGrantItem(item))
+	? "other" : item.system?.inventoryColumn);
+
 // What a shield's ◇ cost becomes once Armored is applied to it. ONE rule for every shield,
 // whichever store it came from: the outfit catalog's, an `inventory-custom` item's (write-ins,
 // grantsItems, dropped treasures) and a special possession's gear choice all ask here. Being a shield already means two other things: it carries armor, and it buys "+1
@@ -1329,9 +1336,11 @@ export class StonetopCharacter {
 		});
 		const outfit = allOutfitItems
 			.filter(i => !i.special || addedSet.has(i.slug) || possessionSpecialSet.has(i.slug) || commonSpecialSet.has(i.slug))
+			.filter(i => catalogColumn(i) !== "other")
 			.map(i => rec(i.slug, i, { weaponSlug: i.slug, catalog: true }));
+		// Other Things have no mark to clear, so one marked before it was listed there must not go on counting.
 		const custom = this._actor.items
-			.filter(i => i.type === "move" && i.system?.moveType === "inventory-custom")
+			.filter(i => i.type === "move" && i.system?.moveType === "inventory-custom" && writeInColumn(i) !== "other")
 			// Where each gear field actually lives — the flag or the system field — is
 			// readInventoryItemData's problem, not this method's, exactly as it is on the drop path.
 			// A second bronze weapon is a write-in standing for the handout's bronze row (bronze-lines.js): it is
@@ -1839,12 +1848,14 @@ export class StonetopCharacter {
 				: res?.max;
 			// Armored reduces a carried shield's ◇ cost (min 1), so it reads ◆ instead of ◆◆.
 			const weight = _shieldAdjustedWeight(outfitItem.weight, outfitItem.shield, shieldLoadReduction);
+			const stashed = catalogColumn(outfitItem) === "other";
 			return new InventoryItemSnapshotBuilder()
 				.withSlug(outfitItem.slug)
 				.withName(outfitItem.name)
 				.withNote(_transformPiercingNote(_withWeaponsOfWarPiercing(outfitItem, weaponsOfWar), prosperity))
 				.withWeight(weight)
-				.withChecked(checked[outfitItem.slug] ?? false)
+				.withChecked(!stashed && (checked[outfitItem.slug] ?? false))
+				.withStashed(stashed)
 				.withResource(res ? new ResourceBuilder()
 					.withCurrent(Math.min(resources[outfitItem.resourceKey ?? outfitItem.slug] ?? 0, resMax ?? 0))
 					.withMax(resMax)
@@ -1870,10 +1881,13 @@ export class StonetopCharacter {
 			const currentUses = resources[item._id] ?? (legacyUsesSlug ? possessionUses[legacyUsesSlug] : 0);
 			// Possession gear kept at home (the Distillery's stills and barrels, `immobile`): no mark,
 			// no small-item allowance, and its note shown so the card says why.
-			const stashed = !!possessionSlug && isStashedGrantItem(item);
+			// Other Things (isOtherThing) are listed unmarked the same way, their own note kept.
+			const keptHome = !!possessionSlug && isStashedGrantItem(item);
+			const read = readInventoryItemData(item);
+			const stashed = keptHome || writeInColumn(item) === "other";
 			// Carried possession gear shows the tags its grant gave it (a homebrew Grave tender's tools' "shovel
 			// (close, clumsy, forceful)"); the book's grants carry none but the stashed rows' "immobile".
-			const note = stashed ? item.system.note
+			const note = keptHome ? item.system.note
 				: item.system?.sourcePossession
 				? (_transformPiercingNote(item.system?.note ?? null, prosperity) || null)
 				: (item.system?.sourceLabel
@@ -1898,7 +1912,6 @@ export class StonetopCharacter {
 			// Armored lightens a written-in, granted or dropped shield (the makerglass shield
 			// treasure) exactly as it does a catalog one. Whether the item IS a shield is read the
 			// way _gearSources reads it for Readiness, so the two can never disagree.
-			const read = readInventoryItemData(item);
 			const weight = _shieldAdjustedWeight(item.system.weight ?? 1, read.shield, shieldLoadReduction);
 			return new InventoryItemSnapshotBuilder()
 			.withSlug(item._id)
@@ -2028,15 +2041,19 @@ export class StonetopCharacter {
 		const commonSpecial        = allItems.filter(i =>
 			i.special && commonSpecialSet.has(i.slug) && !addedSpecialSet.has(i.slug) && !possessionSpecialSet.has(i.slug));
 		const standardItems        = allItems.filter(i => !i.special);
-
-		const allSmall = standardItems.filter(i => i.inventoryColumn === "small");
-		const flatRegular = [
-			...standardItems.filter(i => i.inventoryColumn === "regular").map(mapItem),
-			...addedSpecial.filter(i => i.inventoryColumn === "regular").map(mapAddedSpecial),
-			...possessionSpecial.filter(i => i.inventoryColumn === "regular").map(mapItem),
-			...commonSpecial.filter(i => i.inventoryColumn === "regular").map(mapItem),
-			...writeInItems.filter(i => i.system.inventoryColumn === "regular").map(mapCustomItem),
+		// Each column's special items: the player's own picks first, then the possessions', then the common ones.
+		const specialsIn           = column => [
+			...addedSpecial.filter(i => catalogColumn(i) === column).map(mapAddedSpecial),
+			...[...possessionSpecial, ...commonSpecial].filter(i => catalogColumn(i) === column).map(mapItem),
 		];
+		const standardIn           = column => standardItems.filter(i => catalogColumn(i) === column);
+		const writeInsIn           = column => writeInItems.filter(i => writeInColumn(i) === column).map(i => mapCustomItem(i));
+
+		// The insert's "Other things (animals, kits, stashed items, etc.)", p.142: owned, never carried.
+		const otherThings = [...standardIn("other").map(mapItem), ...specialsIn("other"), ...writeInsIn("other")];
+
+		const allSmall = standardIn("small");
+		const flatRegular = [...standardIn("regular").map(mapItem), ...specialsIn("regular"), ...writeInsIn("regular")];
 
 		// Every arcanum a character owns renders in the Arcana section, split across the
 		// columns by WEIGHT rather than by its authored `inventoryColumn`. That field only
@@ -2206,9 +2223,6 @@ export class StonetopCharacter {
 			.withTotalMarks(totalRegularMarks)
 			.build();
 
-		const addedSmall = addedSpecial.filter(i => i.inventoryColumn === "small");
-		const possessionSmall = possessionSpecial.filter(i => i.inventoryColumn === "small");
-		const commonSmall = commonSpecial.filter(i => i.inventoryColumn === "small");
 		// The small grid is the printed insert's own block of common small items. A SPECIAL small
 		// item (a lantern, salt, a handful of silvers) is listed with the rest of the column even
 		// when its catalog row is flagged smallGrid: it was dropped from the list by that flag and
@@ -2216,10 +2230,8 @@ export class StonetopCharacter {
 		// Barter vanished from the sheet and the Outfit window alike.
 		const smallItems = [
 			...allSmall.filter(i => !i.smallGrid).map(mapItem),
-			...addedSmall.map(mapAddedSpecial),
-			...possessionSmall.map(mapItem),
-			...commonSmall.map(mapItem),
-			...writeInItems.filter(i => i.system.inventoryColumn === "small").map(mapCustomItem),
+			...specialsIn("small"),
+			...writeInsIn("small"),
 		];
 		const smallGridItems = allSmall.filter(i => i.smallGrid).map(mapItem);
 
@@ -2255,6 +2267,7 @@ export class StonetopCharacter {
 			.withArcanaSmall(arcanaSmall)
 			.withTreasureRegular(treasureRegular)
 			.withTreasureSmall(treasureSmall)
+			.withOtherThings(otherThings)
 			.withPossessionRegular(outfitPossessionRegular)
 			.withPossessionSmall(outfitPossessionSmall)
 			.withSmallItemLimit(smallItemLimit)
@@ -3747,7 +3760,7 @@ export class StonetopCharacter {
 	 *
 	 * @param {object}  data
 	 * @param {string}  data.name
-	 * @param {string} [data.column="regular"]   "regular" | "small"
+	 * @param {string} [data.column="regular"]   "regular" | "small" | "other"
 	 * @param {number} [data.weight=1]           ◇ load (regular column only)
 	 * @param {string} [data.note=""]            freeform tags/notes (already <em>-wrapped)
 	 * @param {object|null} [data.resource=null] { max, title, labels } uses/ammo track
@@ -3786,8 +3799,7 @@ export class StonetopCharacter {
 		const data = buildInventoryItemData({
 			artifact: { ...read.artifact, state },
 			name: itemData?.name,
-			// A drop's column is untrusted; anything but an explicit "regular" reads as small.
-			column: rawColumn === "regular" ? "regular" : "small",
+			column: inventoryColumnOf(rawColumn),
 			weight: read.weight ?? 1,
 			note: read.note,
 			resource: resource ? clone(resource) : null,
@@ -4278,7 +4290,8 @@ export class StonetopCharacter {
 	 * firkins at 1 ◇ where the book prints ◇◇. Untagged gear that matches no grant, or a key two
 	 * grants share (Carpenter's tools and the Distillery both grant firkins), is the player's and
 	 * is left alone; so is one whose grant a tagged item already stands for, a second copy the
-	 * player wrote in by hand. The marks are never written. A stored track count is clamped only
+	 * player wrote in by hand. The marks are written only for an item the repair moves to another
+	 * column (gearMarksData). A stored track count is clamped only
 	 * when the track it counts on got smaller. Idempotent: a matching item produces no update, so
 	 * a second run writes nothing.
 	 *
@@ -4329,10 +4342,67 @@ export class StonetopCharacter {
 			if (repair?.resourceMax != null && count > repair.resourceMax) clamps.push([item._id, repair.resourceMax]);
 		}
 		// Quiet in the ledger: a repair to match the playbook's text, not an edit anybody made.
-		if (updates.length) await this._actor.updateEmbeddedDocuments("Item", updates, { stonetopLedger: true });
+		if (updates.length) {
+			const before = this.gearColumns();
+			await this._actor.updateEmbeddedDocuments("Item", updates, { stonetopLedger: true });
+			const marks = this.movedGearData(before);
+			if (marks) await this._actor.update(marks, { stonetopLedger: true });
+		}
 		for (const [id, max] of clamps) await this._inventory.setResource(id, max);
 		return updates.length;
 	}
+	/** Where each owned piece of gear is listed ("regular" | "small" | "other"), by item id: movedGearData's before. */
+	gearColumns() {
+		return new Map(this._actor.items
+			.filter(i => i.type === "move" && i.system?.moveType === "inventory-custom")
+			.map(i => [i._id, writeInColumn(i)]));
+	}
+
+	/** gearMarksData for the owned gear listed somewhere else now than in `before` (gearColumns). */
+	movedGearData(before) {
+		const now = this.gearColumns();
+		return this.gearMarksData([...before]
+			.filter(([key]) => now.has(key))
+			.map(([key, from]) => ({ key, from, to: now.get(key) })));
+	}
+
+	/**
+	 * gearMarksData's moves for the owned gear under Other Things. It cannot be marked there, so a mark on it is
+	 * from before, when it was listed in the column it is stored in.
+	 */
+	otherThingsMoves() {
+		return [...this.gearColumns()]
+			.filter(([, column]) => column === "other")
+			.map(([key]) => ({ key, from: this._actor.items.find(i => i._id === key)?.system?.inventoryColumn, to: "other" }));
+	}
+
+	/**
+	 * The actor.update fragment settling the marks of gear that changed column, or null. A draw record is a
+	 * bare count, handed back to the pool of the column its row is in when un-marked (_reserveDrawData), so a
+	 * row that moved gives its draw back to the pool it came from now, and forgets it. The mark itself stays,
+	 * except under Other Things, which has no box left to clear it with. Every move of one write goes in one
+	 * call: the pools are totals, so a second fragment would overwrite the first.
+	 *
+	 * @param {Array<{key: string, from: string, to: string}>} moves  `key` a catalog slug or an item id
+	 * @returns {object|null}
+	 */
+	gearMarksData(moves = []) {
+		const { checked, drawn } = this._inventory;
+		const back = { regular: 0, small: 0 };
+		const data = {};
+		for (const { key, from, to } of moves) {
+			if (from === to && to !== "other") continue;
+			if (key in drawn) {
+				back[from === "small" ? "small" : "regular"] += Number(drawn[key]) || 0;
+				Object.assign(data, this._inventory.drawnData(key, 0));
+			}
+			if (to === "other" && checked[key]) Object.assign(data, this._inventory.checkedData(key, false));
+		}
+		if (back.regular) Object.assign(data, this._inventory.poolData(this._inventory.regularPool + back.regular));
+		if (back.small) Object.assign(data, this._inventory.poolData(this._inventory.smallPool + back.small, { small: true }));
+		return Object.keys(data).length ? data : null;
+	}
+
 	/**
 	 * The actor.update fragment that keeps no more pips on a track than its new, smaller size, for
 	 * held items whose track the pack shrank (migration/move-refresh.js: Unstoppable's six circles

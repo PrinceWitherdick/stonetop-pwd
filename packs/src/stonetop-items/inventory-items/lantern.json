@@ -9,8 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "lantern",
-      "inventoryColumn": "small",
+      "inventoryColumn": "regular",
       "sortOrder": 27,
+      "weight": 1,
       "resource": {
         "max": 5,
         "title": null,
@@ -22,7 +23,6 @@
           "hours"
         ]
       },
-      "smallGrid": true,
       "special": true,
       "specialCategory": "Light Sources",
       "note": "<em>close</em>, <em>area</em>, Value 0"

@@ -1,5 +1,6 @@
-// Special ("handout") items catalog for the Add Special Item picker. Text and
-// Values are copied verbatim from the Moves & Gear handout's Special Items page.
+// Special ("handout") items catalog for the Add Special Item picker. Text is
+// copied from the Moves & Gear handout's Special Items page; where the handout and Book I pp. 96-97 disagree
+// (the Value of parchment and vellum, the composite bow's footnote), the book wins.
 // `slug` matches the corresponding inventory-items compendium entry so a picked
 // item can be added to the character. Circles (○) are shown as literal text here
 // (this is a reference list); the live inventory tab uses interactive trackers.
@@ -11,7 +12,7 @@ export const SPECIAL_ITEM_CATALOG = [
 		{ slug: "sword",         name: "Sword, iron",         traits: "close, +1 damage", value: "1*" },
 		{ slug: "warhammer",     name: "Warhammer, iron",     traits: "close, 2 piercing", value: "1" },
 		{ slug: "crossbow",      name: "Crossbow",      traits: "far, +1 damage, x piercing, reload, ○ low ammo, ○ all out", value: "1" },
-		{ slug: "composite-bow", name: "Composite bow", traits: "far, +1 damage, x piercing, ○ low ammo, ○ all out",         value: "1" },
+		{ slug: "composite-bow", name: "Composite bow", traits: "far, +1 damage, x piercing, ○ low ammo, ○ all out",         value: "1*" },
 	] },
 	// Its own category on the handout, printed right under Weapons of War with a footnote of
 	// its own — the whole point of the category being that bronze is cheap and never pierces.
@@ -43,8 +44,8 @@ export const SPECIAL_ITEM_CATALOG = [
 	{ category: "Writing Implements", items: [
 		{ slug: "slate-and-chalk",      name: "Slate and chalk",        traits: "",        value: "0" },
 		{ slug: "wax-tablet-stylus",    name: "Wax tablet and stylus",  traits: "",        value: "0" },
-		{ slug: "parchment-sheets",     name: "Parchment, a few sheets", traits: "fragile", value: "0" },
-		{ slug: "fine-vellum-sheets",   name: "Fine vellum, a few sheets", traits: "fragile", value: "1" },
+		{ slug: "parchment-sheets",     name: "Parchment, a few sheets", traits: "fragile", value: "1" },
+		{ slug: "fine-vellum-sheets",   name: "Fine vellum, a few sheets", traits: "fragile", value: "2" },
 		{ slug: "ink-vial-quills",      name: "Ink, vial and quills",   traits: "",        value: "1" },
 		{ slug: "empty-book-parchment", name: "Empty book, parchment",  traits: "fragile", value: "1" },
 		{ slug: "empty-book-vellum",    name: "Empty book, fine vellum", traits: "fragile", value: "2" },

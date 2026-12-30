@@ -10,10 +10,10 @@
   "flags": {
     "stonetop": {
       "slug": "metal-tools",
-      "inventoryColumn": "small",
+      "inventoryColumn": "regular",
       "sortOrder": 30,
+      "weight": 1,
       "note": "Value 0",
-      "smallGrid": true,
       "special": true,
       "specialCategory": "Tools & Trades"
     }

@@ -93,7 +93,7 @@ export function followerOutfitLoad(catalogRegular = [], checked = {}, undefinedR
 
 /**
  * The ◇ a follower carries now, off its checklist (expedition audit PREP-1): each ticked line naming one of
- * the catalog's regular items weighs that item's ◇, one naming a small item weighs nothing ("Small items
+ * the catalog's regular items weighs that item's ◇, one naming a small item or other thing weighs nothing ("Small items
  * don't count towards a character's load", Book I p.306), and a hand-written line weighs the ◇ it is
  * written with ("◇◇ litter", p.471) or 1. The undefined ◇ the last Outfit reserved are added. Read live off
  * the list, so a line ticked on the card after the Outfit counts. With no catalog to read, each ticked line
@@ -105,12 +105,12 @@ export function followerOutfitLoad(catalogRegular = [], checked = {}, undefinedR
  */
 export function followerLoadMarks(gear = [], pcOutfit = null, reserved = {}) {
 	const { regular, small, smallGrid } = outfitCatalog(pcOutfit);
-	const smallItems = [...small, ...smallGrid];
+	const weightless = [...small, ...smallGrid, ...(pcOutfit?.otherThings ?? [])];
 	const weigh = line => {
 		const label = String(line?.label ?? "");
 		const item = regular.find(i => namesItem(label, i));
 		if (item) return Math.max(0, Number(item.weight) || 0);
-		if (smallItems.some(i => namesItem(label, i))) return 0;
+		if (weightless.some(i => namesItem(label, i))) return 0;
 		const glyphs = label.trim().match(/^[◇◆\s]+/u)?.[0]?.replace(/\s/gu, "").length ?? 0;
 		return glyphs || 1;
 	};

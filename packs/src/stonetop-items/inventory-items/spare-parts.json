@@ -5,15 +5,14 @@
   "type": "move",
   "system": {
     "moveType": "inventory",
-    "artifactLore": "<p>Axles, wheels, rope, etc.</p>"
+    "artifactLore": "<p>Axles, wheels, etc.</p>"
   },
   "flags": {
     "stonetop": {
       "slug": "spare-parts",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "small",
       "sortOrder": 50,
       "note": "<em>immobile</em>, Value 2",
-      "weight": 2,
       "resource": {
         "max": 3,
         "title": null,

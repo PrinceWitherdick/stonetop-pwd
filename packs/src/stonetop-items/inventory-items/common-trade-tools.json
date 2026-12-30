@@ -10,10 +10,9 @@
   "flags": {
     "stonetop": {
       "slug": "common-trade-tools",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "small",
       "sortOrder": 41,
       "note": "<em>immobile</em>, Value 1",
-      "weight": 1,
       "special": true,
       "specialCategory": "Tools & Trades"
     }

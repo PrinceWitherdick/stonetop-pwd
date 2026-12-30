@@ -75,6 +75,13 @@ describe("inventoryItemFormValues", () => {
 		expect(values.tags).not.toMatch(/immobile|Value/i);
 	});
 
+	it("opens a horse as an other thing, and saves it as one, with no ◇", () => {
+		const horse = { name: "Horse", system: { moveType: "inventory-custom", inventoryColumn: "other", weight: 1 } };
+		const form = inventoryItemFormValues(horse);
+		expect(form.column).toBe("other");
+		expect(inventoryItemUpdateData(horse, { name: "Horse", column: form.column, weight: 3 }).system).toMatchObject({ inventoryColumn: "other", weight: 1 });
+	});
+
 	it("tells worn armor from a bonus, and an ammo track from a plain one", () => {
 		const data = buildInventoryItemData({
 			name: "Mail", armor: { base: 2 }, resource: buildUsesResource(3, true),

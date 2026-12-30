@@ -1859,6 +1859,7 @@ export function createStonetopCharacterSheetClass(Base) {
 				...(outfit.smallItems ?? []),
 				...(outfit.treasureRegular ?? []),
 				...(outfit.treasureSmall ?? []),
+				...(outfit.otherThings ?? []),
 			];
 			await Promise.all(loreRows.filter(row => row?.artifact?.lore).map(async row => {
 				row.artifact.loreExpanded = openLore.has(row.slug);
@@ -9860,7 +9861,7 @@ export function createStonetopCharacterSheetClass(Base) {
 		}
 
 		async _onAddInventoryItem(ev) {
-			const column = ev.currentTarget.dataset.column === "small" ? "small" : "regular";
+			const { column } = ev.currentTarget.dataset;
 			new AddInventoryItemDialog(characterInventoryItemSaver(this._stonetopCharacter), {
 				column,
 				onSaved: () => this.render(false),

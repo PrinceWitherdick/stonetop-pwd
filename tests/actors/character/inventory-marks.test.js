@@ -1,3 +1,4 @@
+import Handlebars from "handlebars";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestCharacterBuilder } from "../../fakes/TestCharacterBuilder.js";
@@ -270,6 +271,22 @@ describe("the inventory row templates", () => {
 			expect(body).not.toMatch(/treasure[^}]*}}data-loot/);
 		}
 		expect(read("inv-item-regular.hbs")).toContain('{{#if (eq ../slug "provisions")}}data-loot="true"{{/if}}');
+	});
+});
+
+describe("an other thing's row", () => {
+	const read = name => readFileSync(new URL(`../../../templates/actor/partials/${name}`, import.meta.url), "utf8");
+	const hbs = Handlebars.create();
+	hbs.registerHelper({ and: (...a) => a.slice(0, -1).every(Boolean), or: (...a) => a.slice(0, -1).some(Boolean), localize: k => k, provisionsYield: () => ({ formula: "6", isRoll: false }) });
+	hbs.registerPartial({ "stonetop.inv-note": "", "stonetop.inv-artifact": "", "stonetop.inv-harvest": read("inv-harvest.hbs") });
+	const row = hbs.compile(read("inv-item-small.hbs"));
+
+	it("has no check to mark, and still offers a goat's provisions and its removal", () => {
+		const html = row({ slug: "goat", name: "Goat", stashed: true, isAddedSpecial: true });
+		expect(html).not.toContain("stonetop-inventory-item-check");
+		expect(html).toContain('data-name="Goat" data-formula="6"');
+		expect(html).toContain("stonetop-inv-remove-special");
+		expect(row({ slug: "chalk", name: "Chalk" })).toContain("stonetop-inventory-item-check");
 	});
 });
 

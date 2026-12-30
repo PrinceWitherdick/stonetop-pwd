@@ -294,6 +294,19 @@ describe("catalog gear dragged onto a sheet", () => {
 		expect(refresh(held, hatchet)).toEqual({ name: "Hatchet", "system.note": hatchet.flags.stonetop.note });
 	});
 
+	// The catalog once gave these the wrong ◇ (Book I pp. 96-97), which put some in the wrong column.
+	it("follows gear the pack moved to the other column, but not one whose load was edited", () => {
+		const surplus = source("inventory-items/surplus-trade-goods.json");
+		const note = surplus.flags.stonetop.note;
+		expect(refresh(dragged(surplus.name, { weight: 2, note }), surplus)).toEqual({ "system.inventoryColumn": "small", "system.weight": 1 });
+		expect(refresh(dragged(surplus.name, { weight: 5, note }), surplus)).toBeNull();
+		const horse = source("inventory-items/horse.json");
+		expect(refresh(dragged("Horse", { weight: 3, note: horse.flags.stonetop.note }), horse)).toEqual({ "system.inventoryColumn": "other", "system.weight": 1 });
+		const lantern = source("inventory-items/lantern.json");
+		const { note: tags, resource } = lantern.flags.stonetop;
+		expect(refresh(dragged("Lantern", { inventoryColumn: "small", note: tags, resource }), lantern)).toEqual({ "system.inventoryColumn": "regular" });
+	});
+
 	it("leaves the whole item alone once any of it was edited", () => {
 		const base = { inventoryColumn: hatchet.flags.stonetop.inventoryColumn, weight: hatchet.flags.stonetop.weight, note: OLD_NOTE };
 		expect(refresh(dragged("Hatchet, iron", { ...base, note: `${OLD_NOTE}, Marshal's` }), hatchet)).toBeNull();
@@ -435,6 +448,23 @@ describe("refreshHeldMoves", () => {
 		await refreshHeldMoves({ actors: [pc], items: [], entries, superseded: { "pack-Unstoppable": formerly({ "resource.max": [6] }) } });
 		expect(heldTrackClampData).toHaveBeenCalledWith([{ item: pc.items[0], max: 5 }]);
 		expect(pc.update).toHaveBeenCalledWith(clamp, { stonetopLedger: true });
+	});
+
+	it("settles the marks of gear it moved to another column, from the columns as they were, in the clamp's write", async () => {
+		const columns = new Map([["id-Unstoppable", "small"]]);
+		const seen = [];
+		const typedActor = {
+			gearColumns: vi.fn(() => { seen.push("columns"); return columns; }),
+			heldTrackClampData: () => ({ clamp: 5 }),
+			movedGearData: vi.fn(() => ({ marks: 1 })),
+		};
+		const pc = character([move("Unstoppable", { resource: { max: 6 } })], { typedActor });
+		pc.updateEmbeddedDocuments = vi.fn(async () => { seen.push("items"); });
+		const entries = [entry("Unstoppable", { resource: { max: 5 } })];
+		await refreshHeldMoves({ actors: [pc], items: [], entries, superseded: { "pack-Unstoppable": formerly({ "resource.max": [6] }) } });
+		expect(seen).toEqual(["columns", "items"]);
+		expect(typedActor.movedGearData).toHaveBeenCalledWith(columns);
+		expect(pc.update.mock.calls).toEqual([[{ clamp: 5, marks: 1 }, { stonetopLedger: true }]]);
 	});
 
 	it("plans without writing on a dry run, and finds nothing the second time", async () => {

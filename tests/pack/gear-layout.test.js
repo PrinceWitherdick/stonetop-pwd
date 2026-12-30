@@ -40,6 +40,39 @@ describe("the gear catalog's layout", () => {
 		}
 	});
 
+	// Book I pp. 96-97 print the ◇ before the name and the Value in its own column. The Value was once entered as
+	// the load, so a Surplus (immobile, no ◇, Value 2) weighed ◇◇. Not listed: the bronze rows, one row each for
+	// weapons of several loads.
+	it("loads the handout's items with the book's ◇, never with their Value", () => {
+		const BOOK = {
+			0: ["candle", "small-metal-tool", "glass-vial", "common-trade-tools", "uncommon-trade-tools", "specialized-trade-tools",
+				"parchment-sheets", "fine-vellum-sheets", "ink-vial-quills", "spare-parts", "exotic-root", "bezoar", "salt",
+				"whisky-skin-fine", "handful-of-silvers", "barrel-whisky-common", "barrel-whisky-fine", "surplus-trade-goods",
+				"wheelbarrow", "cart-or-sleigh", "wagon", "dog-follower", "goat", "sheep", "pig", "donkey", "mule", "horse"],
+			1: ["mace-or-flail", "battleaxe", "short-sword", "sword", "warhammer", "crossbow", "composite-bow",
+				"cuirass-boiled-leather", "vest-brigandine", "lantern", "bullseye-lantern", "block-and-tackle", "instrument",
+				"metal-tools", "mirror-hand-held", "slate-and-chalk", "wax-tablet-stylus", "empty-book-parchment",
+				"empty-book-vellum", "naphtha", "silver-alloy-dagger", "purse-of-coppers", "purse-of-silvers"],
+			2: ["hauberk-iron", "firkin-whisky-fine"],
+		};
+		for (const [load, slugs] of Object.entries(BOOK)) {
+			for (const slug of slugs) {
+				const { inventoryColumn, weight } = st(bySlug.get(slug));
+				expect(inventoryColumn === "regular" ? weight : 0, slug).toBe(Number(load));
+			}
+		}
+	});
+
+	it("lists the livestock and vehicles as other things, not as small items", () => {
+		const other = DOCS.filter(d => st(d).inventoryColumn === "other").map(d => st(d).slug).sort();
+		expect(other).toEqual(["cart-or-sleigh", "dog-follower", "donkey", "goat", "horse", "mule", "pig", "sheep", "wagon", "wheelbarrow"]);
+	});
+
+	it("gives nothing immobile a ◇", () => {
+		const loaded = DOCS.filter(d => /immobile/.test(st(d).note ?? "") && st(d).inventoryColumn !== "small").map(d => st(d).slug);
+		expect(loaded).toEqual([]);
+	});
+
 	it("opens a description on a capital and ends it as a sentence", () => {
 		for (const d of DOCS.filter(x => x.system.artifactLore)) {
 			expect(stripHtmlToText(d.system.artifactLore).trim(), st(d).slug).toMatch(/^\p{Lu}.*[.”]$/su);

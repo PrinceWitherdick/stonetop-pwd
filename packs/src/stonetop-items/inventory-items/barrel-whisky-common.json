@@ -9,10 +9,9 @@
   "flags": {
     "stonetop": {
       "slug": "barrel-whisky-common",
-      "inventoryColumn": "regular",
+      "inventoryColumn": "small",
       "sortOrder": 55,
       "note": "<em>immobile</em>, Value 1",
-      "weight": 1,
       "special": true,
       "specialCategory": "Trade Goods"
     }

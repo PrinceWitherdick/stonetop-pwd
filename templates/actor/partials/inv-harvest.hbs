@@ -1,0 +1,12 @@
+{{!-- The button that collects the provisions a row's own note or description offers (butcher a goat,
+      harvest a brightberry). See provisions.js#readProvisionsYield for what counts as an offer.
+      `data-name` so the chat record names what was butchered from the scope that drew the row, rather
+      than the handler scraping the rendered label back out of the DOM. Context: an inventory item
+      snapshot. --}}
+{{#with (provisionsYield note artifact.lore)}}
+<button type="button" class="stonetop-inv-harvest" data-name="{{../name}}" data-formula="{{this.formula}}"
+        data-roll="{{#if isRoll}}1{{else}}0{{/if}}"
+        data-tooltip-text="{{#if isRoll}}Roll {{this.formula}} uses of provisions{{else}}Take {{this.formula}} uses of provisions{{/if}}" aria-label="{{#if isRoll}}Roll {{this.formula}} uses of provisions{{else}}Take {{this.formula}} uses of provisions{{/if}}">
+	<i class="fas {{#if isRoll}}fa-dice-d6{{else}}fa-basket-shopping{{/if}}" aria-hidden="true"></i>
+</button>
+{{/with}}
