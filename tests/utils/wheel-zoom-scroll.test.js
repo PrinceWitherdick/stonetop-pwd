@@ -277,6 +277,21 @@ describe("wireWheelZoom", () => {
 			expect(el.page.size).toBe(0);
 		});
 
+		// A sheet redrawing takes the timeline out of the document: a frame run after that measures nothing.
+		it("spends a notch still waiting for its frame when a host settles it", () => {
+			const el = fakeBox({ gutter: 100 });
+			el.scrollLeft = 300;
+			const { state, off } = wire(el);
+			el.wheel({ deltaY: -100, clientX: 250, clientY: 20 });
+			off.settle();
+			expect(state.scale).toBe(2);
+			expect(el.scrollLeft).toBe(700);
+			expect(frames).toHaveLength(0);
+			vi.advanceTimersByTime(WHEEL_REST_MS * 2);
+			expect(state.scale).toBe(2);
+			expect(el.scrollLeft).toBe(700);
+		});
+
 		it("hands the host the size already shown when it comes off mid-gesture", () => {
 			const el = fakeBox();
 			const { state, off } = wire(el);

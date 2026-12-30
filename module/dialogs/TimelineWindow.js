@@ -233,6 +233,15 @@ export class TimelineWindow extends StonetopDialog {
 		this._unwireWheelZoom?.settle();
 	}
 
+	/**
+	 * ⚠ A sheet lifts this panel out of the document as it redraws (utils/mounted-panel-slot.js), and a
+	 * column out of it measures 0: a zoom settling then would lose what was under the cursor.
+	 */
+	_readPlace() {
+		this._settleZoom();
+		return super._readPlace();
+	}
+
 	/** Keep `_lastView` on wherever the reader leaves the column while it is on screen. */
 	_noteView(scroll = this._scrollColumn()) {
 		if (scroll && isDrawn(scroll)) this._lastView = this._viewOf(scroll);

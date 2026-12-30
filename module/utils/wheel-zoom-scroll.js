@@ -300,6 +300,14 @@ export function wireWheelZoom(el, { content, pinTop = "", pinLeft = "", onPrevie
 		// But a size the reader has already been shown is theirs, and goes to the host.
 		settle();
 	};
-	unwire.settle = settle;
+	// A notch still waiting for its frame is spent first: the frame would come after the host has
+	// measured, or taken the box out of the document.
+	unwire.settle = () => {
+		if (frame !== null) {
+			globalThis.cancelAnimationFrame?.(frame);
+			apply();
+		}
+		settle();
+	};
 	return unwire;
 }
