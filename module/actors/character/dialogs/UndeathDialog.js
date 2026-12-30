@@ -4,6 +4,7 @@ import { TIER_LABELS } from "../../../utils/move-results.js";
 import { classifyResult } from "../../../utils/roll-engine.js";
 import { promptRoll } from "../../../dialogs/RollDialog.js";
 import { format, localize } from "../../../utils/i18n.js";
+import { actorPairs, watchHooks } from "../../../utils/watch-hooks.js";
 import { DEATHS_DOOR_STATE, FINAL_CONSEQUENCE, deathsDoorClaimRuling, resolutionTier, resolvedHp } from "../deaths-door.js";
 import {
 	clearDeathsDoorRollMarker, deathsDoorRollClock, deathsDoorRollMarker, deathsDoorRollPosted, rollMarkerDeletion,
@@ -85,6 +86,9 @@ export class UndeathDialog extends StonetopDialog {
 		// Whether to ask what a Ghost is bound to: decided once, off the SHEET, when the window opens
 		// (refreshSections). Read off the draft instead, the box went the moment a letter was typed.
 		this._askTether = null;
+		// Takes the open window's hooks off again (_listen), and whether the character was deleted.
+		this._stopListening = null;
+		this._actorGone = false;
 	}
 
 	/** This window's id for `actorId`, which the sheet opens it under through openOrFocus. */
@@ -133,6 +137,52 @@ export class UndeathDialog extends StonetopDialog {
 		// roll: a tier that went well gets its gold back, the rest stay ember.
 		root.classList.add("deaths-door-mood--door");
 		root.classList.toggle("deaths-door-mood--spared", this._tierKey === "success");
+		this._listen();
+		// Settled while this was drawing: AppV1 ignores a close() mid-render.
+		this._closeIfSettled();
+	}
+
+	/**
+	 * Follow the character while the window is open, as Death's Door's does (DeathsDoorDialog#_listen): it closes
+	 * once the move is no longer owed (_closeIfSettled), and when the character is deleted.
+	 */
+	_listen() {
+		const actorId = this._character?._actor?.id;
+		if (this._stopListening || !actorId || typeof globalThis.Hooks?.on !== "function") return;
+		this._stopListening = watchHooks(actorPairs(actorId, {
+			onUpdate: () => this._closeIfSettled(),
+			onDelete: () => this._onActorDeleted(),
+		}));
+	}
+
+	/**
+	 * Close the window when the move it is asking about is no longer owed: brought back up, or resolved from another
+	 * window. Not while a roll or a question of this window's own is running, which look again as they finish, nor
+	 * once the costs are paid: what they came to is the player's to read.
+	 */
+	_closeIfSettled() {
+		if (!this.rendered || this._applied || this._rolling || this._confirming) return;
+		if (this._character?.deathsDoorState === DEATHS_DOOR_STATE.DYING) return;
+		this._say("settled");
+		this.close();
+	}
+
+	/** Tell the player why this window is closing. */
+	_say(key) {
+		globalThis.ui?.notifications?.info?.(format(`${_I18N}.${key}`, { name: this._character?._actor?.name ?? "", move: this._moveName }));
+	}
+
+	/** The character is gone: close whatever step this is on. */
+	_onActorDeleted() {
+		this._actorGone = true;
+		this._say("closedDeleted");
+		this.close();
+	}
+
+	async close(options = {}) {
+		this._stopListening?.();
+		this._stopListening = null;
+		return super.close(options);
 	}
 
 	/**
@@ -566,6 +616,8 @@ export class UndeathDialog extends StonetopDialog {
 			this.renderIfOpen();
 		} finally {
 			this._rolling = false;
+			// Settled while the pre-roll window was up, and then backed out of: nothing else would look again.
+			this._closeIfSettled();
 		}
 	}
 
@@ -661,8 +713,10 @@ export class UndeathDialog extends StonetopDialog {
 	 * stale window can neither roll again nor pay the costs a second time.
 	 */
 	async _stillOwed() {
+		// A deleted character still reads as dying, and there is nothing left to write to.
+		if (this._actorGone) return false;
 		if (this._character?.deathsDoorState === DEATHS_DOOR_STATE.DYING) return true;
-		globalThis.ui?.notifications?.info?.(format(`${_I18N}.settled`, { name: this._character?._actor?.name ?? "", move: this._moveName }));
+		this._say("settled");
 		await this.close();
 		return false;
 	}
@@ -874,6 +928,7 @@ export class UndeathDialog extends StonetopDialog {
 			});
 		} finally {
 			this._confirming = false;
+			this._closeIfSettled();
 		}
 		if (!swap) return;
 		// The roll is spent with the move that it settled (see the note above _landedRoll): the swap's own

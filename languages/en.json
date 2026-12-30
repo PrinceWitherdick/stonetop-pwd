@@ -684,6 +684,8 @@
         "claimHeld": "{name} is already rolling Death's Door for {actor}, so nothing was rolled here. This window follows their roll.",
         "claimSettled": "Death's Door for {actor} was settled before this roll could start, so nothing was rolled.",
         "fateSettled": "{actor} no longer owes a fate from Death's Door, so nothing was written.",
+        "closedSettled": "{actor} is no longer at Death's Door, so the window for that roll has closed.",
+        "closedDeleted": "{actor} was deleted, so their Death's Door window has closed.",
         "dyingCard": {
           "lead": "<strong>{name}</strong> is at 0 HP: they're <strong>dying</strong>.",
           "leadUndeath": "<strong>{name}</strong> is at 0 HP. Death's Door is behind them: <strong>{move}</strong> triggers instead.",
@@ -701,7 +703,7 @@
         "anotherPlayer": "Another player",
         "theCharacter": "The character",
         "yieldTaken": "{name} took over Death's Door for {actor}, so this window lands nothing.",
-        "yieldSettled": "Death's Door for {actor} was settled from another window, so this one lands nothing.",
+        "yieldSettled": "Death's Door for {actor} was settled before this roll landed, so nothing was written.",
         "tiers": {
           "success": "You wrest yourself back to the realm of the living—return to 1 HP but say how your brush with death has marked you.",
           "partial": "The Lady waves you off—you’re no longer dying but you’re out of the action.",
@@ -1057,6 +1059,7 @@
       "rolledBy": "Rolled by {name}. That roll stands.",
       "claimHeld": "{name} is already rolling {move}, so nothing was rolled here. Press Roll again once their dice land to take up their result.",
       "settled": "{move} is no longer owed: {name} is not dying, or it was resolved from another window.",
+      "closedDeleted": "{name} was deleted, so their {move} window has closed.",
       "nothingPaid": "Resolved, with nothing left to pay.",
       "dispersed": "Your essence disperses until the next sunset. You reform near <strong>{tether}</strong> with <strong>{hp} HP</strong> (Reform at your tether, on your Special Moves tab).",
       "dispersedUnbound": "Your essence disperses until the next sunset. You reform near your tether with <strong>{hp} HP</strong> (Reform at your tether, on your Special Moves tab).",

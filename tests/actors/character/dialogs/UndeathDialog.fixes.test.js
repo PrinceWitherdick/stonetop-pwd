@@ -8,14 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Handlebars from "handlebars";
 import { Window } from "happy-dom";
 
-// The pre-roll window. `during` runs while it is up (another owner rolling meanwhile, the character healed).
-const prompt = vi.hoisted(() => ({ during: null }));
+// The pre-roll window. `during` runs while it is up (another owner rolling meanwhile, the character healed), and
+// `answer` is what it comes back with (null for one backed out of).
+const prompt = vi.hoisted(() => ({ during: null, answer: {} }));
 vi.mock("../../../../module/dialogs/RollDialog.js", () => ({
 	promptRoll: async () => {
 		const during = prompt.during;
 		prompt.during = null;
 		await during?.();
-		return {};
+		return prompt.answer;
 	},
 }));
 
@@ -29,6 +30,7 @@ import { FakePostDeathInsertRepository } from "../../../fakes/FakePostDeathInser
 import { makeLiveActor } from "../../../fakes/LiveCharacter.js";
 import { readRepo } from "../../../fakes/css.js";
 import { stubConfirm } from "../../../fakes/confirm.js";
+import { useFakeHooks } from "../../../fakes/hooks.js";
 
 const INSERTS = ["revenant", "ghost", "thrall"].map(slug =>
 	JSON.parse(readRepo(`packs/src/stonetop-items/post-death-inserts/${slug}.json`)));
@@ -86,6 +88,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	prompt.during = null;
+	prompt.answer = {};
 	delete global.ChatMessage;
 	delete globalThis.foundry?.applications?.api?.DialogV2;
 });
@@ -207,6 +210,100 @@ describe("VL-1: a window left waiting never rolls or pays a second time", () => 
 		await dialog._onAlternative("ghost");
 		expect(flag(actor, "postDeathInsert").slug).toBe("revenant");
 		expect(dialog._openChoices).not.toHaveBeenCalled();
+	});
+});
+
+describe("the window closes itself once the move is not owed", () => {
+	let hooks, superClose;
+	beforeEach(() => {
+		hooks = useFakeHooks();
+		superClose = vi.spyOn(Object.getPrototypeOf(UndeathDialog.prototype), "close")
+			.mockImplementation(async function () { this.rendered = false; });
+		ui.notifications.info = vi.fn();
+	});
+	afterEach(() => { hooks.restore(); superClose.mockRestore(); });
+
+	const said = () => ui.notifications.info.mock.calls.map(([text]) => text);
+	const openOn = dialog => {
+		dialog.rendered = true;
+		dialog.renderIfOpen = vi.fn();
+		dialog._listen();
+		return dialog;
+	};
+	const revive = actor => {
+		actor.flags["stonetop-pwd"].deathsDoor = null;
+		hooks.fire("updateActor", actor);
+	};
+
+	it.each([["roll", null], ["resolve", "failure"]])("on the %s step, once, saying so", async (step, tier) => {
+		const { actor, char } = makeUndead("revenant");
+		const dialog = openOn(tier ? await landed(char, tier) : await UndeathDialog.open(char, () => {}));
+		expect(dialog._step).toBe(step);
+		hooks.fire("updateActor", { id: "someone-else" });
+		hooks.fire("updateActor", actor);   // some other write, still dying
+		expect(superClose).not.toHaveBeenCalled();
+
+		revive(actor);
+		expect(superClose).toHaveBeenCalledTimes(1);
+		expect(said()).toEqual(["Undying is no longer owed: Vess is not dying, or it was resolved from another window."]);
+		expect(hooks.handlers.size).toBe(0);
+	});
+
+	it("stays on its own costs as they are paid, and on what they came to", async () => {
+		const { actor, char } = makeUndead("thrall");
+		const dialog = openOn(await landed(char, "success"));
+		dialog._setPicked("task", true);
+		dialog._setChoice("task", "Drown the shrine");
+		const update = actor.update;
+		actor.update = async (...args) => { const out = await update.apply(actor, args); hooks.fire("updateActor", actor); return out; };
+		await dialog._onApply();
+		expect(dialog._step).toBe("done");
+		revive(actor);
+		expect(superClose).not.toHaveBeenCalled();
+	});
+
+	it("waits for a pre-roll window, then closes when it is backed out of", async () => {
+		const { actor, char } = makeUndead("revenant");
+		char.onDirectStatRoll = vi.fn();
+		const dialog = openOn(await UndeathDialog.open(char, () => {}));
+		prompt.answer = null;
+		prompt.during = () => { revive(actor); expect(superClose).not.toHaveBeenCalled(); };
+		await dialog._onRoll();
+		expect(superClose).toHaveBeenCalledTimes(1);
+		expect(said()).toHaveLength(1);
+		expect(char.onDirectStatRoll).not.toHaveBeenCalled();
+	});
+
+	it("waits for the fork's question, then closes when it is answered no", async () => {
+		const { actor, char } = makeUndead("revenant");
+		const dialog = openOn(await landed(char, "failure"));
+		stubConfirm(false).mockImplementationOnce(async () => { revive(actor); return "no"; });
+		await dialog._onAlternative("ghost");
+		expect(superClose).toHaveBeenCalledTimes(1);
+		expect(said()).toHaveLength(1);
+	});
+
+	it.each(["roll", "resolve", "done"])("on the %s step when the character is deleted", async step => {
+		const { actor, char } = makeUndead("revenant");
+		const dialog = openOn(await UndeathDialog.open(char, () => {}));
+		dialog._step = step;
+		dialog._applied = step === "done";
+		hooks.fire("deleteActor", { id: "someone-else" });
+		hooks.fire("deleteActor", { id: actor.id, pack: "world.heroes" });
+		expect(superClose).not.toHaveBeenCalled();
+		hooks.fire("deleteActor", actor);
+		expect(superClose).toHaveBeenCalledTimes(1);
+		expect(said()).toEqual(["Vess was deleted, so their Undying window has closed."]);
+	});
+
+	it("rolls nothing for a character deleted while the pre-roll window was up", async () => {
+		const { actor, char } = makeUndead("revenant");
+		char.onDirectStatRoll = vi.fn();
+		const dialog = openOn(await UndeathDialog.open(char, () => {}));
+		prompt.during = () => hooks.fire("deleteActor", actor);
+		await dialog._onRoll();
+		expect(char.onDirectStatRoll).not.toHaveBeenCalled();
+		expect(said()).toHaveLength(1);
 	});
 });
 

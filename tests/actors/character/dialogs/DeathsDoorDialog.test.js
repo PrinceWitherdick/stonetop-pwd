@@ -1363,6 +1363,166 @@ describe("DeathsDoorDialog: a roll under way, seen from every owner's window", (
 		});
 	});
 
+	// The window closes itself once it has nothing left to ask, and only then.
+	describe("closing once the character has left the Door", () => {
+		let hooks;
+		let superClose;
+		beforeEach(() => {
+			hooks = useFakeHooks();
+			superClose = vi.spyOn(Object.getPrototypeOf(DeathsDoorDialog.prototype), "close")
+				.mockImplementation(async function () { this.rendered = false; });
+			ui.notifications.info = vi.fn();
+			as("p1");
+		});
+		afterEach(() => { hooks.restore(); superClose.mockRestore(); });
+
+		// An open window, as its first draw leaves it.
+		function openOn(character) {
+			const dialog = windowOn(character);
+			dialog.rendered = true;
+			dialog.render = vi.fn();
+			dialog._syncRoll();
+			dialog._listen();
+			dialog._drawnWatchKey = dialog._watchKey();
+			return dialog;
+		}
+		// Healed above 0 HP: DeathsDoorPrompt.js clears the state and the roll's marker in the same write.
+		function revive(actor) {
+			actor.system.attributes.hp.value = 20;
+			delete actor.flags[SCOPE].deathsDoor;
+			delete actor.flags[SCOPE].deathsDoorRolling;
+			hooks.fire("updateActor", actor);
+		}
+		const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+		const said = () => ui.notifications.info.mock.calls.map(([text]) => text);
+
+		it("closes on the dice when they are brought back up, says so once, and stops listening", async () => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			hooks.fire("updateActor", { id: "someone-else" });
+			hooks.fire("updateActor", actor);   // some other write, still dying
+			expect(superClose).not.toHaveBeenCalled();
+
+			revive(actor);
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+			expect(dialog.rendered).toBe(false);
+			expect(said()).toEqual(["Wren is no longer at Death's Door, so the window for that roll has closed."]);
+			expect(hooks.handlers.size).toBe(0);
+		});
+
+		it("closes on a roll still waiting on its boosts, landing nothing", async () => {
+			const { actor, character } = dyingHero();
+			const dialog = openOn(character);
+			await rollAt(dialog, 5);
+			expect(dialog._boostsPending).toBe(true);
+			revive(actor);
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+			expect(character.setDeathsDoorState).not.toHaveBeenCalled();
+			expect(said()).toEqual(["Death's Door for Wren was settled before this roll landed, so nothing was written."]);
+		});
+
+		it.each(["result", "fate", "lastMove"])("closes on a 6-'s fate no longer owed (%s step)", async step => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			await rollAt(dialog, 4);
+			expect(stateOf(actor)).toBe(DEATHS_DOOR_STATE.FATE_PENDING);
+			dialog._step = step;
+			hooks.fire("updateActor", actor);
+			expect(superClose).not.toHaveBeenCalled();
+			revive(actor);
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([["10+", 11], ["7-9", 8]])("stays on a landed %s for as long as it is being read", async (_label, total) => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			await rollAt(dialog, total);
+			hooks.fire("updateActor", actor);
+			revive(actor);
+			await settle();
+			expect(superClose).not.toHaveBeenCalled();
+		});
+
+		it("stays on the insert's questions and on a fate it recorded", async () => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			await rollAt(dialog, 4);
+			await dialog._onStepThrough();
+			hooks.fire("updateActor", actor);
+			dialog._step = "choices";
+			actor.flags[SCOPE].deathsDoor = DEATHS_DOOR_STATE.OUT_OF_ACTION;
+			hooks.fire("updateActor", actor);
+			await settle();
+			expect(superClose).not.toHaveBeenCalled();
+		});
+
+		it("waits for dice in the air, then closes once they have landed nothing", async () => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			await rollAt(dialog, 8, { during: () => {
+				revive(actor);
+				expect(superClose).not.toHaveBeenCalled();
+			} });
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+			expect(character.setDeathsDoorState).not.toHaveBeenCalled();
+			expect(said()).toHaveLength(1);
+		});
+
+		it("closes after a roll prompt backed out of, when they were brought up behind it", async () => {
+			const { actor, character } = dyingHero({ background: null });
+			const dialog = openOn(character);
+			promptRoll.mockImplementationOnce(async () => { revive(actor); return null; });
+			await dialog._onRoll();
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+			expect(rollStat).not.toHaveBeenCalled();
+		});
+
+		it("closes a window following another owner's roll that never landed, and stays for one that did", async () => {
+			for (const [total, lands] of [[5, false], [8, false], [5, true], [8, true]]) {
+				superClose.mockClear();
+				as("p1");
+				const { actor, character } = dyingHero();
+				const mine = windowOn(character);
+				await rollAt(mine, total);
+				as("gm");
+				const theirs = openOn(character);
+				if (lands) {
+					as("p1");
+					await mine._onAcceptResult();
+					as("gm");
+					hooks.fire("updateActor", actor);
+				} else revive(actor);
+				await settle();
+				expect(superClose).toHaveBeenCalledTimes(lands ? 0 : 1);
+				expect(!!theirs._spectator).toBe(lands);
+				theirs._unlisten();
+			}
+		});
+
+		it.each(["roll", "result", "choices"])("closes on the %s step when the character is deleted, writing nothing", async step => {
+			const { actor, character } = dyingHero();
+			const dialog = openOn(character);
+			if (step !== "roll") await rollAt(dialog, 5);
+			dialog._step = step;
+			actor.update.mockClear();
+			hooks.fire("deleteActor", { id: "someone-else" });
+			hooks.fire("deleteActor", { id: actor.id, pack: "world.heroes" });
+			expect(superClose).not.toHaveBeenCalled();
+
+			hooks.fire("deleteActor", actor);
+			await settle();
+			expect(superClose).toHaveBeenCalledTimes(1);
+			expect(actor.update).not.toHaveBeenCalled();
+			expect(character.setDeathsDoorState).not.toHaveBeenCalled();
+			expect(said()).toEqual(["Wren was deleted, so their Death's Door window has closed."]);
+		});
+	});
+
 	// Audit DD-5: Hard to Kill's 7-9 trade, latched with the 7-9 so the sheet's card can offer it once this window
 	// has gone.
 	describe("Hard to Kill's 7-9 trade", () => {

@@ -24,6 +24,7 @@ import { lastDoorAdoptions } from "../homebrew-roll-bends.js";
 import { deletionUpdate } from "../../../utils/foundry-compat.js";
 import { postDyingCard } from "../../../hooks/DeathsDoorPrompt.js";
 import { format, localize } from "../../../utils/i18n.js";
+import { actorPairs, watchHooks } from "../../../utils/watch-hooks.js";
 import { rollRewrite } from "../../../utils/roll-rewrite.js";
 import { rollCardRoute } from "../../../utils/roll-card-writer.js";
 import { NO_ANSWER, relayOutcome } from "../../../utils/relay-landed.js";
@@ -350,9 +351,13 @@ export class DeathsDoorDialog extends StonetopDialog {
 		this._watched      = null;
 		this._spectator    = null;
 		this._ignoredNonce = null;
-		this._hooks        = null;
+		this._stopListening = null;
 		this._staleTimer   = null;
 		this._drawnWatchKey = null;
+		// The character was deleted: nothing this window holds has anywhere to be written (_onActorDeleted).
+		this._actorGone = false;
+		// The player has been told the Door is settled, so the window going away needs no second word (_closeIfSettled).
+		this._saidSettled = false;
 
 		// Reopened on an unresolved 6-: the roll is spent, so resume at the fates rather than
 		// offering a fresh one. The GM asking "why do you refuse?" is exactly the pause that
@@ -480,6 +485,8 @@ export class DeathsDoorDialog extends StonetopDialog {
 		this._listen();
 		this._drawnWatchKey = this._watchKey();
 		this._armStaleTimer();
+		// Settled while this was drawing, or just found so by a press (_notAtTheDoor): AppV1 ignores a close() mid-render.
+		if (this._closeIfSettled()) return;
 		// The read landed mid-render with a different answer: this render may have drawn the old one.
 		if (this._dictatesVersion !== drawnDictates || this._scalesOfferVersion !== drawnScales) this.render(false);
 	}
@@ -987,6 +994,8 @@ export class DeathsDoorDialog extends StonetopDialog {
 			this._settleOnRollEnd = false;
 			// Nothing reached the table (a write or the roll itself failed first): the Door is still to face.
 			if (claimed && !roll) await this._releaseRoll({ unlessPosted: true });
+			// Settled while the prompt was up, and then backed out of: nothing else would look again.
+			this._closeIfSettled();
 		}
 	}
 
@@ -1024,6 +1033,7 @@ export class DeathsDoorDialog extends StonetopDialog {
 			// Stopped short of the 10+ (a write failed): nothing landed, so nothing is in progress either.
 			// A no-op once it has landed, which releases the roll itself.
 			if (claimed) await this._releaseRoll();
+			this._closeIfSettled();
 		}
 	}
 
@@ -1075,6 +1085,7 @@ export class DeathsDoorDialog extends StonetopDialog {
 			this._rolling = false;
 			this._settleOnRollEnd = false;
 			if (claimed) await this._releaseRoll();
+			this._closeIfSettled();
 		}
 	}
 
@@ -1456,10 +1467,9 @@ export class DeathsDoorDialog extends StonetopDialog {
 			// Set aside here as nothing posted (Take over and roll), and found posted after all: back to take over.
 			if (this._ignoredNonce === holder.nonce) this._ignoredNonce = null;
 		}
-		if (holder?.userId !== me) {
-			ui.notifications?.info?.(holder
-				? format(`${_I18N}.claimHeld`, { name: holder.userName || _anotherPlayer(), actor: this._actorName })
-				: format(`${_I18N}.claimSettled`, { actor: this._actorName }));
+		if (!holder) this._saySettled("claimSettled");
+		else if (holder.userId !== me) {
+			ui.notifications?.info?.(format(`${_I18N}.claimHeld`, { name: holder.userName || _anotherPlayer(), actor: this._actorName }));
 		}
 		return false;
 	}
@@ -1504,6 +1514,7 @@ export class DeathsDoorDialog extends StonetopDialog {
 	 * Never Gonna Keep Me Down's 10+. A roll no longer this window's lands nothing (_yieldRoll).
 	 */
 	async _land(key) {
+		if (this._actorGone) return this._dropHold();
 		// Brought back up (or settled elsewhere) while the dice were in the air: a roll whose marker never got
 		// written, or a table with no GM to clear it, would otherwise land a tier on someone no longer dying.
 		if (this._lostRoll() || this._character?.deathsDoorState !== DEATHS_DOOR_STATE.DYING) return this._yieldRoll();
@@ -1519,9 +1530,50 @@ export class DeathsDoorDialog extends StonetopDialog {
 	 */
 	_notAtTheDoor() {
 		if (this._character?.deathsDoorState === DEATHS_DOOR_STATE.DYING) return false;
-		ui.notifications?.info?.(format(`${_I18N}.claimSettled`, { actor: this._actorName }));
+		this._saySettled("claimSettled");
 		this.renderIfOpen();
 		return true;
+	}
+
+	/** Tell the player the Door is settled, and why what they pressed did nothing. */
+	_saySettled(key) {
+		this._saidSettled = true;
+		ui.notifications?.info?.(format(`${_I18N}.${key}`, { actor: this._actorName }));
+	}
+
+	/**
+	 * Whether this window is still asking for something the character no longer owes: the dice, a boost on a roll
+	 * that has not landed, or a 6-'s fate, for someone healed, revived or settled from another window. A result
+	 * that has landed is the player's to read (and a 10+'s mark to describe) for as long as they like, whatever
+	 * the state is by then; so are the insert's questions, and another owner's result.
+	 */
+	_isSettled() {
+		const state = this._character?.deathsDoorState ?? null;
+		if (state === DEATHS_DOOR_STATE.DYING) return false;
+		// This window's own writes move the state too: whatever is running here finishes first.
+		if (this._rolling || this._boosting || this._releasingSoul || this._lastMoveMaking) return false;
+		// A followed roll that has ended is shown as theirs, if it landed anything.
+		if (this._watched && !this._spectator) this._showLanded();
+		if (this._spectator) return false;
+		if (this._step === "roll" || this._boostsPending) return true;
+		if (this._step === "choices" || this._fateApplied || state === DEATHS_DOOR_STATE.FATE_PENDING) return false;
+		return this._step !== "result" || (this._landedTier() ?? "failure") === "failure";
+	}
+
+	/** Close the window once it has nothing left to ask (_isSettled), saying so. Whether it did. */
+	_closeIfSettled() {
+		if (!this.rendered || !this._isSettled()) return false;
+		// A roll still waiting on its boosts says so for itself, as close() finds it cannot land (_yieldRoll).
+		if (!this._saidSettled && !this._boostsPending) this._saySettled("closedSettled");
+		this.close();
+		return true;
+	}
+
+	/** The character is gone: close whatever step this is on, writing nothing. */
+	_onActorDeleted() {
+		this._actorGone = true;
+		ui.notifications?.info?.(format(`${_I18N}.closedDeleted`, { actor: this._actorName }));
+		this.close();
 	}
 
 	/** Stop holding the roll here. The marker is left alone: _releaseRoll clears it, _yieldRoll leaves it to its new holder. */
@@ -1558,14 +1610,15 @@ export class DeathsDoorDialog extends StonetopDialog {
 	 */
 	_yieldRoll() {
 		const marker = deathsDoorRollMarker(this._character?._actor);
-		this._watched = marker ?? { ...this._claimed, userName: "" };
+		// With no holder and no state left there is nobody's result to show: the character was brought back up, and
+		// this window's own card would be read as another player's.
+		this._watched = marker ?? (this._character?.deathsDoorState ? { ...this._claimed, userName: "" } : null);
 		this._spectator = null;
 		this._dropHold();
 		this._boostsPending = false;
 		this._step = "roll";
-		ui.notifications?.info?.(marker
-			? format(`${_I18N}.yieldTaken`, { name: marker.userName || _anotherPlayer(), actor: this._actorName })
-			: format(`${_I18N}.yieldSettled`, { actor: this._actorName }));
+		if (!marker) this._saySettled("yieldSettled");
+		else ui.notifications?.info?.(format(`${_I18N}.yieldTaken`, { name: marker.userName || _anotherPlayer(), actor: this._actorName }));
 	}
 
 	/**
@@ -1649,8 +1702,10 @@ export class DeathsDoorDialog extends StonetopDialog {
 		// does a character brought back up mid-roll.
 		const counted = (card && total != null ? deathsDoorCardTier(card, total) : null) ?? marker.tier ?? null;
 		const landed = missed ? "failure" : state === DEATHS_DOOR_STATE.OUT_OF_ACTION ? "partial" : counted;
-		// Nothing landed at all (they were brought back up before the dice did): no result to show as theirs.
-		if (!landed) {
+		// Nothing landed at all (they were brought back up first): no result to show as theirs. The card may still
+		// name a tier, its boosts waiting: a 6- that owes no fate, or more than the 1 HP a 10+ and a traded 7-9 give.
+		const healed = !missed && !state && (Number(this._character?._actor?.system?.attributes?.hp?.value) || 0) > 1;
+		if (!landed || healed || (landed === "failure" && !missed)) {
 			this._watched = null;
 			return;
 		}
@@ -1720,17 +1775,21 @@ export class DeathsDoorDialog extends StonetopDialog {
 	}
 
 	/**
-	 * Follow the character while the window is open: its marker and state (`updateActor`), the roll's card as a
+	 * Follow the character while the window is open: its marker and state (`updateActor`), which also close the
+	 * window once it has nothing left to ask, the character going altogether (`deleteActor`), the roll's card as a
 	 * boost rewrites it (`updateChatMessage`), and who is still in the game (`userConnected`), which is what
 	 * turns a live roll into one that can be taken over.
 	 */
 	_listen() {
 		const actorId = this._character?._actor?.id;
-		if (this._hooks || !actorId || typeof Hooks?.on !== "function") return;
+		if (this._stopListening || !actorId || typeof Hooks?.on !== "function") return;
 		const redraw = () => this._redrawIfWatchChanged();
-		this._hooks = [
-			["updateActor",       Hooks.on("updateActor", actor => { if (actor?.id === actorId) redraw(); })],
-			["updateChatMessage", Hooks.on("updateChatMessage", message => {
+		this._stopListening = watchHooks([
+			...actorPairs(actorId, {
+				onUpdate: () => { if (!this._closeIfSettled()) redraw(); },
+				onDelete: () => this._onActorDeleted(),
+			}),
+			["updateChatMessage", message => {
 				// This window's own card, raised by a +1 pressed on it (another player's Diligence, say): the tier is
 				// read again. Not while a boost of its own runs; _endBoost catches up on what it let past.
 				if (message?.id && message.id === this._rollMessage?.id && this._boostsPending && !this._boosting) {
@@ -1741,14 +1800,14 @@ export class DeathsDoorDialog extends StonetopDialog {
 					return;
 				}
 				if (message?.getFlag?.(SYSTEM_ID, DEATHS_DOOR_ROLL_FLAG)) redraw();
-			})],
-			["userConnected",     Hooks.on("userConnected", redraw)],
-		];
+			}],
+			["userConnected", redraw],
+		]);
 	}
 
 	_unlisten() {
-		for (const [hook, id] of this._hooks ?? []) if (id != null) Hooks.off?.(hook, id);
-		this._hooks = null;
+		this._stopListening?.();
+		this._stopListening = null;
 		clearTimeout(this._staleTimer);
 		this._staleTimer = null;
 	}
@@ -2021,7 +2080,7 @@ export class DeathsDoorDialog extends StonetopDialog {
 	 */
 	_noFateOwed() {
 		if (this._fatePending) return false;
-		ui.notifications?.info?.(format(`${_I18N}.fateSettled`, { actor: this._actorName }));
+		this._saySettled("fateSettled");
 		this.renderIfOpen();
 		return true;
 	}
@@ -2161,6 +2220,12 @@ export class DeathsDoorDialog extends StonetopDialog {
 		// would hold every other owner off until it went stale.
 		if (this._rolling) this._settleOnRollEnd = true;
 		this._unlisten();
+		// A deleted character has no sheet to write any of it to.
+		if (this._actorGone) {
+			this._boostsPending = false;
+			if (!this._rolling) this._dropHold();
+			return super.close(options);
+		}
 		if (this._boostsPending) {
 			if (this._boosting) this._settleOnBoostEnd = true;
 			else {
