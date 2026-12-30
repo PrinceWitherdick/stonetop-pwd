@@ -2948,7 +2948,7 @@ export class StonetopSteading {
 			const fullName = actor ? characterFullName(actor) : name;
 			// What the GM should keep in mind about them: their gear's wearer tags and their typed
 			// reminders, off the live character (actors/character/gear-reminders.js). Repainted with
-			// the rest of the row on any change to the character (steading-people.js#repaintOpenSteadingRosters).
+			// the rest of the row when either changes (steading-people.js#changesRosterRow).
 			const reminders = reminderChips(actor);
 			return { traits: "", relations: "", ...p, name, notes: p.notes ?? p.etc ?? "", resolvedOccupation, playbookName, fullName,
 				img: portrait.src, imgStyle: portrait.style, reminders };

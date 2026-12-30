@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { repaintOpenSteadingRosters } from "../../../module/actors/steading/steading-people.js";
+import { readRepo } from "../../fakes/css.js";
 
 // The steading roster renders LIVE off the linked actors — an NPC's occupation/traits/notes
 // on Residents & Neighbors, a character's portrait and playbook on Players. Foundry only
@@ -136,5 +137,54 @@ describe("repaintOpenSteadingRosters on a settlement", () => {
 		steadings.push(marshedge);
 		repaintOpenSteadingRosters({ type: "npc", id: "npc2", uuid: "Actor.npc2", name: "Ailen" });
 		expect(marshedge.render).not.toHaveBeenCalled();
+	});
+});
+
+// WHAT A ROW SHOWS, AND NOTHING ELSE. A character's hit points move all through a fight and each change
+// is followed by the ledger's own write: an open steading sheet redrew whole for both, 80ms apiece.
+describe("repaintOpenSteadingRosters, told what changed", () => {
+	const repaints = (type, changed) => {
+		const row = { id: "a1", uuid: "Actor.a1", name: "Tavi" };
+		const steading = makeSteading({ players: [row], residents: [row] });
+		steadings.push(steading);
+		repaintOpenSteadingRosters({ type, ...row }, changed);
+		return steading.render.mock.calls.length > 0;
+	};
+	const flag = value => ({ flags: { "stonetop-pwd": value } });
+
+	it.each([
+		["hit points", { system: { attributes: { hp: { value: 3 } } } }],
+		["XP", { system: { attributes: { xp: { value: 3 } } } }],
+		["the ledger's own write", flag({ ledger: {} })],
+		["a flag of another kind", flag({ intro: { drafts: {} } })],
+	])("leaves the sheet alone for a character's %s", (_what, changed) => {
+		expect(repaints("character", changed)).toBe(false);
+	});
+
+	it.each([
+		["name", { name: "Tavi of the Marsh" }],
+		["picture", { img: "new.webp" }],
+		["picture's frame", flag({ portraitFrame: { x: 1 } })],
+		["frame taken off", flag({ "-=portraitFrame": null })],
+		["playbook", { system: { playbook: { name: "The Heavy" } } }],
+		["gear tags", { system: { attributes: { gearTags: ["warm"] } } }],
+		["typed reminders", { system: { reminders: "afraid of fire" } }],
+	])("repaints for a character's %s", (_what, changed) => {
+		expect(repaints("character", changed)).toBe(true);
+	});
+
+	it.each(["occupation", "traits", "relations", "home", "notes", "status"])("repaints for an NPC's %s", field => {
+		expect(repaints("npc", { system: { [field]: "x" } })).toBe(true);
+	});
+
+	it("leaves the sheet alone for an NPC's hit points, and repaints when who may write them changes", () => {
+		expect(repaints("npc", { system: { attributes: { hp: { value: 1 } } } })).toBe(false);
+		expect(repaints("npc", { ownership: { default: 3 } })).toBe(true);
+	});
+
+	// `deleteActor` hands its options second: passed on as changes they would name nothing, and the row
+	// would keep somebody who is gone.
+	it("is registered for a deletion with the actor alone", () => {
+		expect(readRepo("stonetop.js")).toContain('Hooks.on("deleteActor", actor => repaintOpenSteadingRosters(actor));');
 	});
 });

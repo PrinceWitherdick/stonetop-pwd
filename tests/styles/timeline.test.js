@@ -445,6 +445,29 @@ describe("the timeline laid across the page", () => {
 			.toBe("calc(100% * var(--wheel-zoom, 1))");
 	});
 
+	// While the wheel turns the picture is only drawn bigger, about its own corner, so what the layout
+	// would do meanwhile is done by hand (utils/wheel-zoom-scroll.js): a sticky head the window does not
+	// name slides off its edge until the wheel rests.
+	it("names every pinned head to the wheel's zoom, by the edge it is pinned to", () => {
+		const src = readRepo("module/dialogs/TimelineWindow.js");
+		const named = side => src.match(new RegExp(`${side}: "([^"]+)"`))[1].split(", ").map(s => s.replace(" > ", " "));
+		const pinned = { top: new Set(), left: new Set() };
+		for (const [, prelude, body] of stripComments(BLOCK).matchAll(/([^{}]+)\{([^{}]*position: sticky[^{}]*)\}/g)) {
+			for (const side of ["top", "left"]) {
+				if (new RegExp(`(?:^|\\s)${side}: 0;`).test(body)) for (const sel of splitSelectorList(prelude)) pinned[side].add(sel.trim());
+			}
+		}
+		expect(pinned.top.size).toBeGreaterThan(2);
+		expect(new Set(named("pinTop"))).toEqual(pinned.top);
+		expect(new Set(named("pinLeft"))).toEqual(pinned.left);
+	});
+
+	it("centres one thread's line in the window by moving its box, so the zoom can follow the corner", () => {
+		expect(value(".stonetop-timeline-canvas:has(> .stonetop-timeline-htrack)", "align-items")).toBe("center");
+		expect(value(".stonetop-timeline-htrack", "min-height")).toBeNull();
+		expect(value(".stonetop-timeline-htrack", "align-content")).toBeNull();
+	});
+
 	// The line sits at one height all the way across only because every season shares the same
 	// three rows.
 	it("shares the three rows of the axis across every season", () => {

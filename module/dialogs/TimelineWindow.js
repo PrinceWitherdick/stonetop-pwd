@@ -212,6 +212,7 @@ export class TimelineWindow extends StonetopDialog {
 		// ⚠ SO IS A SHEET TAB THE READER IS NOT ON, and a panel whose first paint has not landed yet
 		// has no column at all: both answer with the view as it last stood on screen (`_noteView`),
 		// or the one the reopening render was handed, so a reload taken from another tab keeps it.
+		this._settleZoom();
 		const scroll = this._scrollColumn();
 		if (!scroll || !isDrawn(scroll)) return this._lastView;
 		return this._viewOf(scroll);
@@ -225,6 +226,11 @@ export class TimelineWindow extends StonetopDialog {
 			left: Math.round(scroll.scrollLeft - x),
 			top:  Math.round(scroll.scrollTop - y),
 		};
+	}
+
+	/** A wheel zoom still being shown is laid out now, before the column is measured or replaced. */
+	_settleZoom() {
+		this._unwireWheelZoom?.settle?.();
 	}
 
 	/** Keep `_lastView` on wherever the reader leaves the column while it is on screen. */
@@ -265,6 +271,8 @@ export class TimelineWindow extends StonetopDialog {
 	 * has its saved size and the gutter is measured.
 	 */
 	async _render(force, options = {}) {
+		// Before anything reads the reader's place, which is kept across the redraw.
+		this._settleZoom();
 		const view = options?.view;
 		if (view && Number.isFinite(view.zoom)) {
 			this._zoom = clampScale(view.zoom, TIMELINE_ZOOM_MIN, TIMELINE_ZOOM_MAX);
@@ -839,6 +847,11 @@ export class TimelineWindow extends StonetopDialog {
 		this._unwireWheelZoom?.();
 		this._unwireWheelZoom = wireWheelZoom(root.querySelector(".stonetop-timeline-scroll"), {
 			content: ".stonetop-timeline-canvas > *",
+			// Everything the stylesheet pins to an edge (`position: sticky`), in every shape.
+			pinTop: ".stonetop-timeline-lane-heads, .stonetop-timeline-swim-head, .stonetop-timeline-swim-year",
+			pinLeft: ".stonetop-timeline-lane-spacer, .stonetop-timeline-row-head, .stonetop-timeline-year-cell, .stonetop-timeline-year > .stonetop-year-chip, .stonetop-timeline-swim-lane-head",
+			// The Ages' bands lie under their years by measuring them, and a preview scrolls nothing.
+			onPreview: () => this._unwireAgeBands?.place?.(),
 			get: () => this._zoom,
 			set: scale => { this._zoom = scale; this._noteView(); },
 			step: TIMELINE_ZOOM_STEP,

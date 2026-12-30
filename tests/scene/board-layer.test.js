@@ -591,6 +591,40 @@ describe("a repaint that keeps what it can", () => {
 		expect(board.plateBox("a").bottom).toBeGreaterThan(0);
 	});
 
+	// Setting every word again is 15 to 75ms, and a zoom from far out to close up crosses the steps one
+	// after another: done at each it stuttered, and threw every raster but the last away.
+	it("sets type for a zoom once it rests, and at once for a paint", async () => {
+		vi.useFakeTimers();
+		try {
+			const board = new BoardGraphics();
+			board.setZoom(1);
+			board.draw(await plannedBoard(), fakeStyle());
+			const word = board.captions.children[0];
+			expect(word.resolution).toBe(1);
+			board.setZoom(1.5, { settle: true });
+			vi.advanceTimersByTime(150);
+			board.setZoom(2.5, { settle: true });
+			vi.advanceTimersByTime(150);
+			expect(board.zoom).toBe(2.5);
+			expect([word.resolution, board.resolution]).toEqual([1, 1]);
+			vi.advanceTimersByTime(100);
+			expect([word.resolution, board.resolution]).toEqual([3, 3]);
+			// Back where it began before it rested: nothing to set.
+			board.setZoom(1.5, { settle: true });
+			board.setZoom(2.5, { settle: true });
+			vi.advanceTimersByTime(500);
+			expect(word.resolution).toBe(3);
+			// A paint sets it now, and a zoom that was waiting does not come after it.
+			board.setZoom(1, { settle: true });
+			board.setZoom(1.5);
+			expect(word.resolution).toBe(2);
+			vi.advanceTimersByTime(500);
+			expect(word.resolution).toBe(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("keeps the lit person's captions until the next paint, however often they are lit again", async () => {
 		const board = new BoardGraphics();
 		board.draw(await plannedBoard(), fakeStyle());

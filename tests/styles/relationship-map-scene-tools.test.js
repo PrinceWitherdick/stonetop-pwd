@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { declarations, declared, readCss, readRepo, stripComments } from "../fakes/css.js";
+import { MAP_HINT_CLASS, markMapToolHints } from "../../module/scene/relmap-tool-hints.js";
 
 // THE MAP TOOLS WINDOW: the footer's controls, stacked for a narrow window beside the canvas.
 //
@@ -49,12 +50,28 @@ describe("the Map tools window's rows", () => {
 	});
 
 	// Core sets a tooltip opening to the right flush right; the map's wrapped hints read from the left,
-	// and only while the map's tools are up and one of the bar's buttons is pointed at or focused.
+	// and only a tooltip opened from the bar while the map's tools are on it (core hands a tooltip the
+	// `data-tooltip-class` of what it opened from, or of anything holding that).
 	it("sets the map's tool hints flush left, and no other tooltip", () => {
-		const rule = CSS.match(/body:has\(([^{]*)\)\s*#tooltip\.text-right\s*\{([^}]*)\}/);
-		expect(rule?.[1]).toContain('[data-control="stonetopRelmap"][aria-pressed="true"]');
-		expect(rule?.[1]).toContain("#scene-controls-tools button:is(:hover, :focus-visible)");
-		expect(rule?.[2]).toMatch(/text-align\s*:\s*left/);
+		expect(declared(declarations(CSS, `#tooltip.${MAP_HINT_CLASS}.text-right`), "text-align")).toBe("left");
+		expect(CSS).not.toMatch(/[,}]\s*#tooltip\.text-right/);
+
+		const bar = { dataset: {} };
+		const doc = { getElementById: id => (id === "scene-controls-tools" ? bar : null) };
+		markMapToolHints(true, doc);
+		expect(bar.dataset.tooltipClass).toBe(MAP_HINT_CLASS);
+		markMapToolHints(false, doc);
+		expect(bar.dataset).toEqual({});
+		// Somebody else's class on the bar is not ours to take off.
+		bar.dataset.tooltipClass = "another-module";
+		markMapToolHints(false, doc);
+		expect(bar.dataset.tooltipClass).toBe("another-module");
+		expect(() => markMapToolHints(true, { getElementById: () => null })).not.toThrow();
+	});
+
+	it("marks the bar whenever core draws its Scene controls", () => {
+		expect(readRepo("module/scene/RelmapCanvasLayer.js"))
+			.toMatch(/Hooks\.on\("renderSceneControls", \(\) => \{[^}]*markMapToolHints\(globalThis\.ui\?\.controls\?\.control\?\.name === RELMAP_LAYER\)/);
 	});
 
 	it("centres each dial's row on its middle", () => {

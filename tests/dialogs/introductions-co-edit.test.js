@@ -1,3 +1,4 @@
+import { readRepo } from "../fakes/css.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntroductionsDialog } from "../../module/dialogs/IntroductionsDialog.js";
 
@@ -36,6 +37,18 @@ function makeActor(intro = {}) {
 			let node = (flags[scope] ??= {});
 			for (const part of parts) node = (node[part] ??= {});
 			node[leaf] = value;
+		}),
+		update: vi.fn(async function (changes, options = {}) {
+			// Core hangs the write on the options it is handed, and StonetopActor._preUpdate its ledger rows:
+			// one shared frozen object threw here, and nothing typed was saved.
+			options.updates = [changes];
+			for (const [path, value] of Object.entries(changes)) {
+				const parts = path.replace(`flags.${SCOPE}.`, "").split(".");
+				const leaf  = parts.pop();
+				let node = flags[SCOPE];
+				for (const part of parts) node = (node[part] ??= {});
+				node[leaf] = value;
+			}
 		}),
 	};
 }
@@ -320,5 +333,30 @@ describe("IntroductionsDialog co-editing: a GM and a player at one table", () =>
 		expect(t.server).toContain("[ask about the lake]");
 		expect(gm.field.value).toBe(t.server);
 		expect(player.field.value).toBe(t.server);
+	});
+});
+
+// A draft is saved at every pause in the typing. No sheet draws it, and each one used to redraw the
+// character's whole sheet, and the steading's, on every client that had them open.
+describe("IntroductionsDialog's live writes", () => {
+	const quiet = { render: false, stonetopQuiet: true };
+	const saving = actor => Object.assign(Object.create(IntroductionsDialog.prototype), {
+		_ownedActor: () => actor, _intro: () => actor.flags[SCOPE][FLAG],
+	});
+
+	it("ask no sheet to redraw, for a draft or a narration", async () => {
+		const actor = makeActor();
+		await saving(actor)._saveDraft("pc", "step4", { a: "Sela." });
+		await saving(actor)._saveNarration("pc", "r1", "Tamsin.");
+		const given = actor.update.mock.calls.map(([, options]) => options);
+		expect(given).toMatchObject([quiet, quiet]);
+		expect(given[0]).not.toBe(given[1]);
+		expect(actor.flags[SCOPE][FLAG]).toMatchObject({ drafts: { step4: { a: "Sela." } }, narration: { r1: "Tamsin." } });
+	});
+
+	// `render: false` reaches the other clients with the write, whose repaint is this hook's.
+	it("are left alone by the repaint other clients make for a write that drew nothing", () => {
+		const hook = readRepo("stonetop.js").match(/if \(options\?\.render !== false \|\| userId === game\.user\?\.id\) return;[\s\S]*?\n\}\);/)?.[0];
+		expect(hook).toContain("if (options?.stonetopQuiet) return;");
 	});
 });

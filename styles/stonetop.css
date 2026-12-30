@@ -4370,8 +4370,11 @@ input.stonetop-name-field {
    under core's resize handle in the bottom-right corner. The handle is positioned with no
    z-index and `.window-content` makes no stacking context, so the toggle's `z-index: 1`
    painted over it and swallowed the drag: the sheet could not be resized at all while the
-   sidebar was collapsed. The handle goes back on top in any window that has the sidebar. */
-:is(.window-app, .application):has(.stonetop-moves-sidebar) > .window-resizable-handle {
+   sidebar was collapsed. The handle goes back on top in every window of ours.
+   ⚠ NOT `:has(.stonetop-moves-sidebar)`: asked of the whole window, every change anywhere inside it
+   restyled everything in it (2,669 elements for one added row; 8 without). STYLEGUIDE.md section 12,
+   "Where `:has()` may stand"; guarded by tests/styles/has-cost.test.js. */
+:is(.window-app, .application).stonetop > .window-resizable-handle {
 	z-index: 2;
 }
 
@@ -4406,7 +4409,8 @@ input.stonetop-name-field {
 	margin-right: -8px;
 }
 
-.steading-sheet .sheet-wrapper:has(> .stonetop-sheet-layout > .stonetop-moves-sidebar.is-collapsed) > :not(.stonetop-sheet-layout) {
+/* The wrapper's other children, by name: a bare `:not()` here is tried on every element in the sheet. */
+.steading-sheet .sheet-wrapper:has(> .stonetop-sheet-layout > .stonetop-moves-sidebar.is-collapsed) > :is(.steading-header, .steading-stats-bar, .sheet-tabs) {
 	margin-right: 8px;
 }
 
@@ -5380,7 +5384,7 @@ label:has(.stonetop-check:disabled) { cursor: default; }
 	position: relative;
 	top: calc(-1 * var(--st-caps-lift));
 }
-.stonetop-move-mark:has(> .stonetop-move-mark-label) > :is(.stonetop-move-mark-level-text, .stonetop-move-mark-level-wrap, i) {
+.stonetop-move-mark:has(> .stonetop-move-mark-label) > :is(.stonetop-move-mark-level-text, .stonetop-move-mark-level-wrap, .stonetop-move-mark-duplicate, .stonetop-move-mark-level-caution) {
 	line-height: 1lh;
 }
 
@@ -13886,8 +13890,9 @@ form:has(.stonetop-arcanum-sheet-side[data-slug="richly-woven-rug"]) .stonetop-a
 }
 
 /* Block flow drops the flex `align-items:center`, so re-centre the now-inline
-   controls vertically. */
-:is(.tab.moves, .tab.post-death) .stonetop-move-group .stonetop-item-header:has(.stonetop-item-source) > * {
+   controls vertically. On every header, badged or not: `vertical-align` does nothing to the items of
+   the flex header, and asking `:has()` first would restyle every element in the sheet for it. */
+:is(.tab.moves, .tab.post-death) .stonetop-move-group .stonetop-item-header > * {
 	vertical-align: middle;
 }
 
@@ -37005,14 +37010,15 @@ th:has(> .stonetop-roll-table-btn) {
 	display: grid;
 	grid-template-columns: 1fr auto 1fr;
 }
-.stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) > :first-child {
+/* The flanks are asked for without `:has()`: `justify-self` does nothing in the pre-check's flex nav. */
+.stonetop-introductions .stonetop-guide-nav > :first-child {
 	justify-self: start;
 }
 .stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) .stonetop-intros-step-label {
 	justify-self: center;
 	text-align: center;
 }
-.stonetop-introductions .stonetop-guide-nav:has(.stonetop-intros-step-label) > :last-child {
+.stonetop-introductions .stonetop-guide-nav > :last-child {
 	justify-self: end;
 }
 
@@ -39252,10 +39258,9 @@ ul.stonetop-welcome-points li::before {
 	display: grid;
 	grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
 }
-.stonetop-guide-nav:has(> .stonetop-spring-step-label) > :first-child,
-.stonetop-guide-nav.cm-footer > :first-child { justify-self: start; }
-.stonetop-guide-nav:has(> .stonetop-spring-step-label) > :last-child,
-.stonetop-guide-nav.cm-footer > :last-child { justify-self: end; }
+/* On every nav: `justify-self` does nothing in the ones that are flex rows. */
+.stonetop-guide-nav > :first-child { justify-self: start; }
+.stonetop-guide-nav > :last-child { justify-self: end; }
 
 /* ── Create-a-Follower walkthrough + Monster→Follower conversion ──────────────
    Step controls inside the shared spring/guide dialog chrome. .stonetop-cf-* are
@@ -42306,7 +42311,12 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 	width: 20rem;
 	pointer-events: auto;
 	transform-origin: top center;
-	filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.4));
+	/* ⚠ A SHADOW, NOT A `drop-shadow` FILTER: the card moves on every frame of a pan or zoom, and the
+	   filter's blur was drawn again for each card each time (12 cards took a frame from 50ms to 183ms,
+	   drawn without a GPU). The radius is `.threat-card`'s own, so the shadow has the card's corners.
+	   Guarded by tests/styles/has-cost.test.js. */
+	border-radius: var(--st-radius-sm);
+	box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
 }
 
 /* --- map pin name toggle (the eye beside the sidebar) ---------------------- */
@@ -42395,7 +42405,7 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 .stonetop .threat-editor-more-toggle i { transition: transform var(--st-duration) ease; }
 /* Closed: the chevron rests pointing up (the template ships fa-chevron-up).
    Open: a half-turn to down. */
-.stonetop .threat-editor:has(.threat-editor-more.is-open) .threat-editor-more-toggle i { transform: rotate(180deg); }
+.stonetop .threat-editor-more-toggle.is-open i { transform: rotate(180deg); }
 .stonetop .threat-editor__footer { display: flex; justify-content: flex-end; margin-top: 0.25rem; }
 .stonetop .threat-editor-done {
 	display: inline-flex; align-items: center; gap: 0.4rem; width: auto;
@@ -52551,11 +52561,13 @@ a.stonetop-share-journal > i { margin-right: 3px; }
 
 /* THE MAP'S TOOL HINTS READ FROM THE LEFT. Core sets the text of a tooltip opening to the RIGHT of
    its button flush right (`TooltipManager#_setAnchor`, class `text-right`), which is fine for one word.
-   The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. Only
-   while the map's controls are up (`stonetopRelmap`, module/scene/RelmapCanvasLayer.js) and a button on
-   the tools bar is pointed at or focused, so every other tooltip stays as core sets it. */
-body:has(#scene-controls-layers button[data-control="stonetopRelmap"][aria-pressed="true"]):has(#scene-controls-tools button:is(:hover, :focus-visible))
-	#tooltip.text-right {
+   The map's hints are sentences that wrap, and wrapped flush right their lines start ragged. The class
+   is core's own `data-tooltip-class`, put on the tools bar only while the map's controls are up
+   (module/scene/relmap-tool-hints.js), so every other tooltip stays as core sets it.
+   ⚠ NOT `body:has(…)`, which this was: once any tooltip had opened to the right, every change
+   anywhere on the page (a tooltip, a chat card, a token's HUD) restyled the WHOLE page for the rest of
+   the session, 30 to 50ms each with a sheet open. Guarded by tests/styles/has-cost.test.js. */
+#tooltip.stonetop-relmap-hint.text-right {
 	text-align: left;
 }
 
@@ -57510,10 +57522,12 @@ button.stonetop-relmap-subtitle:focus-visible {
    height: the swimlane grid stretched would hand the spare height to its rows and every lane would
    grow.
 
-   THE WINDOW'S HEIGHT ONLY UNDER THE AXIS, which centres itself in the window by `min-height: 100%`
-   and so needs a grid area that tall to resolve against (the 12px is the first child's top inset,
-   the rule above). Nowhere else: a canvas padded out to the window under a SHORT timeline would let
-   the far gutter carry the timeline clean out of sight, with nothing left on screen to grab.
+   THE WINDOW'S HEIGHT ONLY UNDER THE AXIS, to centre it in the window (the 12px is the first child's
+   top inset, the rule above). Nowhere else: a canvas padded out to the window under a SHORT timeline
+   would let the far gutter carry the timeline clean out of sight, with nothing left on screen to grab.
+   Centred HERE, not inside an axis stretched to the window: the wheel's zoom draws the picture bigger
+   about its own corner, and a band moving about inside a box that stays put slid out from under the
+   cursor (utils/wheel-zoom-scroll.js; tests/styles/timeline.test.js).
 
    DOWN: exactly the column's width (`minmax(0, 1fr)` stops a long word in a card widening it), so the
    only sideways room is the gutter itself and the cards never slide under a magnifier on their own.
@@ -57573,6 +57587,7 @@ button.stonetop-relmap-subtitle:focus-visible {
 }
 
 .stonetop-timeline-canvas:has(> .stonetop-timeline-htrack) {
+	align-items: center;
 	min-height: calc(100% - 12px);
 }
 
@@ -58758,13 +58773,11 @@ html.stonetop-high-contrast .stonetop-timeline-kind--custom { --tl-kind: var(--t
 	list-style: none;
 	margin: 0;
 	padding: 0 0 8px;
-	min-height: 100%;
 	display: grid;
 	grid-template-rows: auto auto auto;
 	/* The template lists every column: a season's, and a narrow one for each year's separator. */
 	grid-template-columns: var(--timeline-hcols, none);
 	grid-auto-flow: column;
-	align-content: center;
 	column-gap: 0;
 }
 

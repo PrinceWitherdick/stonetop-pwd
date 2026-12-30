@@ -42,6 +42,14 @@ const runsIntroductions = () => isActingPrimaryGM();
 const _FLAG_SCOPE = SYSTEM_ID;
 const _INTRO_FLAG = "intro";
 
+// How a draft and a narration are written, at every pause in the typing. No sheet draws the intro flag,
+// and this window follows it through its own updateActor hook, so nobody's sheet redraws for it: core
+// skips the writer's on `render: false`, and stonetop.js's cross-client repaint skips everyone else's on
+// `stonetopQuiet`. Without them each word typed redrew the character's whole sheet, on every client that
+// had it open. Its own object for each write, because core and our own _preUpdate write onto it.
+// Guarded by tests/dialogs/introductions-co-edit.test.js.
+const _liveWrite = () => ({ render: false, stonetopQuiet: true });
+
 // The world setting holding the answers recorded during the introductions, keyed
 // by actor id → { r1, r2, r3 (strings); step4/step6 ({ answers, passed }); legacy
 // r4–r7 }. Compiled into the Chronicle journal by utils/chronicle.js. See settings.js.
@@ -855,11 +863,11 @@ export class IntroductionsDialog extends StonetopDialog {
 		const folding = Object.keys(legacy).length > 0;
 		if (!folding && cur.q === next.q && cur.a === next.a && cur.who === next.who) return;
 		if (!folding) {
-			await actor.setFlag(_FLAG_SCOPE, `${_INTRO_FLAG}.drafts.${stepKey}`, next);
+			await actor.update({ [`${base}.drafts.${stepKey}`]: next }, _liveWrite());
 			return;
 		}
 		// An old-shape draft for this step moves into its own key in the same write.
-		await actor.update({ [`${base}.drafts.${stepKey}`]: next, ...legacy });
+		await actor.update({ [`${base}.drafts.${stepKey}`]: next, ...legacy }, _liveWrite());
 	}
 
 	// Shared 300ms debounce behind the near-live draft/narration writes. Cancellable via the
@@ -1240,7 +1248,7 @@ export class IntroductionsDialog extends StonetopDialog {
 		if (!actor) return;
 		const na  = typeof value === "string" ? value : "";
 		if (this._intro(actorId).narration?.[roundKey] === na) return; // no-op if unchanged
-		await actor.setFlag(_FLAG_SCOPE, `${_INTRO_FLAG}.narration.${roundKey}`, na);
+		await actor.update({ [`flags.${_FLAG_SCOPE}.${_INTRO_FLAG}.narration.${roundKey}`]: na }, _liveWrite());
 	}
 
 	// Debounced near-live narration write (shares the single pending-write slot with the step

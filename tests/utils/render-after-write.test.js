@@ -31,6 +31,42 @@ describe("renderAfterWrite", () => {
 	});
 });
 
+// Core draws a document's own sheet as its update lands. A second draw behind it is 80ms of a character
+// sheet for nothing, so a write that draws itself is only drawn again when it did not.
+describe("renderAfterWrite, for a write that draws itself", () => {
+	const originalUi = globalThis.ui;
+	afterEach(() => { globalThis.ui = originalUi; vi.restoreAllMocks(); });
+	const own = { drawsItself: true };
+	const sheet = () => ({ _rendersAsked: 4, render: vi.fn() });
+
+	it("leaves the repaint out once core has drawn the write", async () => {
+		const app = sheet();
+		await expect(renderAfterWrite(app, (async () => { app._rendersAsked++; return "ok"; })(), "sheet", own)).resolves.toBe("ok");
+		// The count is taken as the write is handed over, so one that drew before that is no answer.
+		expect(app.render).toHaveBeenCalledTimes(1);
+		const later = sheet();
+		await renderAfterWrite(later, Promise.resolve().then(() => { later._rendersAsked++; }), "sheet", own);
+		expect(later.render).not.toHaveBeenCalled();
+	});
+
+	it("repaints for a write that changed nothing, and for one that failed", async () => {
+		globalThis.ui = { notifications: { error: vi.fn() } };
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const still = sheet();
+		await renderAfterWrite(still, Promise.resolve(), "sheet", own);
+		expect(still.render).toHaveBeenCalledTimes(1);
+		const failed = sheet();
+		await renderAfterWrite(failed, Promise.resolve().then(() => { failed._rendersAsked++; throw new Error("denied"); }), "sheet", own);
+		expect(failed.render).toHaveBeenCalledTimes(1);
+	});
+
+	it("repaints all the same for any other write", async () => {
+		const app = sheet();
+		await renderAfterWrite(app, Promise.resolve().then(() => { app._rendersAsked++; }));
+		expect(app.render).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe("the steading sheet's list writes", () => {
 	it("go through _renderAfter rather than a bare await before the render", () => {
 		const bare = STEADING_JS.match(/await this\._stonetopSteading\.editList\([^;]*\);\s*\n\s*this\.render\(false\);/g) ?? [];

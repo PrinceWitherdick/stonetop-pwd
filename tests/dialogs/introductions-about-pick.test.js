@@ -165,7 +165,7 @@ describe("IntroductionsDialog — a pick surviving the typing", () => {
 		const actor  = makeActor({ drafts: { step6: { q: 0, a: "Asked.", who: "actor-2" } } });
 		const dialog = makeDialog(actor, makeRoot());
 		await dialog._saveDraft("actor-1", "step6", { q: 0, a: "Asked.", who: "actor-3" });
-		expect(actor.setFlag).toHaveBeenCalledTimes(1);
+		expect(actor.update).toHaveBeenCalledTimes(1);
 		expect(draft(actor).who).toBe("actor-3");
 	});
 });

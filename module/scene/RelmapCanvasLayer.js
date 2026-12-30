@@ -46,6 +46,7 @@ import { pickPersonToLink } from "../dialogs/RelationshipLinkDialog.js";
 import { closeSceneTools, followSceneTools, toggleSceneTools } from "./SceneToolsWindow.js";
 import { captionPx, edgeShapes } from "../utils/relmap-edges.js";
 import { BoardGraphics } from "./board-graphics.js";
+import { markMapToolHints } from "./relmap-tool-hints.js";
 import { boardPlan, edgeGeometry, litLines, outlineGeometry, planChange, planExtent, sayOnPlan } from "./board-plan.js";
 import { boardLookClasses, fontString, readBoardStyle, styleKey } from "./board-style.js";
 import { actsForDocument, isActingPrimaryGM } from "../utils/primary-gm.js";
@@ -229,7 +230,7 @@ export function createRelmapCanvasLayer() {
 			this._repaint = foundry.utils.debounce(() => this.refresh(), RELMAP_SYNC_DEBOUNCE_MS);
 			/** A pan or zoom, drawn once a frame however many arrive in it (`onPan`). */
 			this._panFrame = coalesceFrame(() => {
-				this.graphics?.setZoom(this._zoom());
+				this.graphics?.setZoom(this._zoom(), { settle: true });
 				// The bars are in screen pixels, over a board that has just moved under them.
 				this.bars?.place();
 			}, "Stonetop | relationship map on a Scene, pan:");
@@ -2125,6 +2126,7 @@ export function installSceneBoardHooks() {
 	Hooks.on("renderSceneControls", () => {
 		pickMapOnArrival();
 		followSceneTools();
+		markMapToolHints(globalThis.ui?.controls?.control?.name === RELMAP_LAYER);
 		// And the hand under Tokens, let go of when the board no longer answers (a control or tool picked).
 		layer()?.followHand();
 	});

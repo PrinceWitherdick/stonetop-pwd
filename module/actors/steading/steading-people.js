@@ -14,6 +14,8 @@ import { isActingPrimaryGM } from "../../utils/primary-gm.js";
 // 22px avatars, where a column of the actor's dark disc reads as clutter rather than as
 // blanks — see utils/person-portrait.js, which owns both and counts either as "no art".
 import { PERSON_ROSTER_IMG as EMPTY_MEMBER_AVATAR } from "../../utils/person-portrait.js";
+import { playbookTitleChanged } from "../../utils/playbook-actors.js";
+import { touchesFlag, touchesKey } from "../../utils/touches-flag.js";
 import { SYSTEM_ID } from "../../system-id.js";
 
 // The empty field shape resolvePersonRow returns when a row has no live actor to
@@ -686,6 +688,26 @@ export async function onSteadingPeopleUpdate(actor) {
 	finally { _sweepsInFlight.delete(actor.id); }
 }
 
+/** What an NPC's row reads off `system` (resolvePersonRow). */
+const NPC_ROW_FIELDS = ["occupation", "traits", "relations", "home", "notes", "status"];
+
+/**
+ * Whether an update to this actor changed anything its roster row shows: for anyone the name, the
+ * picture and its frame, and who may write them (a settlement's cells open only for an NPC's owner);
+ * for an NPC the fields resolvePersonRow reads; for a character the playbook in their full name, and
+ * the gear tags and typed reminders their row's chips print (StonetopSteading#buildSnapshot).
+ *
+ * ⚠ A ROW THAT SHOWS SOMETHING NEW NEEDS IT HERE TOO, or an open sheet goes on showing the old one.
+ * tests/actors/steading/steading-roster-repaint.test.js pins the list.
+ */
+export function changesRosterRow(actor, changed) {
+	if (["name", "img", "ownership"].some(key => touchesKey(changed, key))) return true;
+	if (touchesFlag(changed, "portraitFrame")) return true;
+	const system = changed?.system;
+	if (actor?.type === "npc") return NPC_ROW_FIELDS.some(key => touchesKey(system, key));
+	return playbookTitleChanged(changed) || touchesKey(system, "reminders") || touchesKey(system?.attributes, "gearTags");
+}
+
 /**
  * Repaint any open steading sheet whose roster lists this actor.
  *
@@ -708,10 +730,16 @@ export async function onSteadingPeopleUpdate(actor) {
  * open settlement sheet listing this NPC repaints too. Its rows match by uuid alone: a settlement
  * row's `id` is the row's own, not the NPC's.
  *
- * @param {Actor} actor  the actor that just changed
+ * ⚠ ONLY FOR A CHANGE A ROW SHOWS. A character's hit points, XP and hold move all through a fight,
+ * each change is followed by the ledger's own write, and an open steading sheet used to redraw whole
+ * (80ms) for both, on every client that had one up.
+ *
+ * @param {Actor} actor       the actor that just changed
+ * @param {object} [changed]  what the update changed; left out (a deletion), it always repaints
  */
-export function repaintOpenSteadingRosters(actor) {
+export function repaintOpenSteadingRosters(actor, changed = null) {
 	if (actor?.type !== "npc" && actor?.type !== "character") return;
+	if (changed && !changesRosterRow(actor, changed)) return;
 	const { uuid, id } = actor;
 	const isPlayer = actor.type === "character";
 	const lists = isPlayer ? ["players"] : ["residents", "neighbors"];

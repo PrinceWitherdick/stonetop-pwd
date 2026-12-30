@@ -10,15 +10,33 @@
  * StonetopDialog use its `reportWriteFailure` instead, which names the thing in its own words.
  * tests/actors/character/render-after-writes.test.js pins the contract.
  *
+ * ONE REDRAW, NOT TWO. Core redraws a document's own sheet as its update lands, before the update's
+ * promise resolves, so the repaint here is a second whole redraw behind it (a character sheet is 80ms of
+ * one). `drawsItself` says `work` is one ordinary write to the sheet's own document, and then the repaint
+ * is left out when the sheet has been asked to draw since: `app._rendersAsked`, which the character sheet
+ * counts in `_render`. A write that failed, or changed nothing (core drops it and draws nothing), still
+ * repaints.
+ *
+ * ⚠ NOT FOR ANYTHING ELSE: a write with `render: false`, to another document, or in two steps can finish
+ * after the draw that was counted, and the sheet would keep what it showed before.
+ *
  * @param {Application} app  the sheet to repaint
  * @param {Promise|*} work   the write
  * @param {string} [what]    names the window in the console line
+ * @param {object} [opts]
+ * @param {boolean} [opts.drawsItself]  `work` is one write to the sheet's own document
  */
-export function renderAfterWrite(app, work, what = "sheet") {
+export function renderAfterWrite(app, work, what = "sheet", { drawsItself = false } = {}) {
+	const asked = app._rendersAsked;
+	let failed = false;
 	return Promise.resolve(work)
 		.catch(err => {
+			failed = true;
 			console.error(`Stonetop | ${what} write failed`, err);
 			ui.notifications?.error("That change could not be saved. The sheet has been refreshed.");
 		})
-		.finally(() => app.render(false));
+		.finally(() => {
+			if (drawsItself && !failed && app._rendersAsked !== asked) return;
+			app.render(false);
+		});
 }
