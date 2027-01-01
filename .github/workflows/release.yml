@@ -315,7 +315,7 @@ jobs:
         if: env.DRY_RUN != 'true'
         # SHA-pinned, not tag-pinned. This is the step that decides what every installed world
         # pulls from its Update button, and a floating `@v3` tag is mutable by definition.
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           generate_release_notes: true
           make_latest: ${{ steps.manifest.outputs.make_latest }}
